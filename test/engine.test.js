@@ -2007,3 +2007,106 @@ test("Zeit je Note: zweischrittige Aufgaben ohne Zeit (nie „langsam“), einsc
     assert.deepEqual(s.state.notes[q.statKey].hsec, [4.4]);
   } finally { clock.mock.restore(); stop(); mock.timers.reset(); }
 });
+
+// Welle 13, Schritt 0: Notenzeile je Denkschritt (q.steps[i].svg). Probe-Stufe mit Auswahlknöpfen in beiden Schritten
+const { stepSvg } = await import("../src/engine.js");
+const SVG_A = "<svg>Akkord</svg>", SVG_B = "<svg>Akkord und Schichtung</svg>", SVG_R = "<svg>Auflösung</svg>";
+const probeSvg = ({ step2Svg = SVG_B, revealSvg } = {}) => ({
+  svg: SVG_A, ...(revealSvg ? { revealSvg } : {}),
+  steps: [
+    { prompt: "Probe: Schritt 1?", choices: ["eins", "zwei"], answer: "eins", ok: "Richtig: eins.", bad: "Nicht ganz: eins." },
+    { prompt: "Eins: Schritt 2?", choices: ["drei", "vier"], answer: "drei", ...(step2Svg ? { svg: step2Svg } : {}) },
+  ],
+  display: "eins → drei", reveal: "Richtig wäre: drei.", partial: "Schritt 2 stimmt, Schritt 1 nicht.",
+});
+const svgLevel = (opts) => ({ id: "probe-svg", no: 1, title: "Probe Notenzeile", input: "choices", twoSteps: true, helps: ["tabelle"], helpTable: "<table></table>",
+  question: () => probeSvg(opts), check: () => false });
+
+test("stepSvg: Zeile des letzten Schritts bis i mit eigenem svg, sonst q.svg; revealedSvg mit Schritt", () => {
+  assert.equal(stepSvg({ svg: SVG_A }), SVG_A);
+  assert.equal(stepSvg({ svg: SVG_A }, 1), SVG_A);
+  const ohne = probeSvg({ step2Svg: null });
+  assert.equal(stepSvg(ohne, 0), SVG_A); assert.equal(stepSvg(ohne, 1), SVG_A);
+  const mit = probeSvg();
+  assert.equal(stepSvg(mit, 0), SVG_A); assert.equal(stepSvg(mit, 1), SVG_B);
+  // über die Zahl der Schritte hinaus: der letzte Schritt
+  assert.equal(stepSvg(mit, 5), SVG_B);
+  // ein Schritt 1 mit eigener Zeile gilt schon ab der Frage
+  assert.equal(stepSvg({ svg: SVG_A, steps: [{ svg: SVG_B }, {}] }, 0), SVG_B);
+  assert.equal(stepSvg({ svg: SVG_A, steps: [{ svg: SVG_B }, {}] }, 1), SVG_B);
+  // revealedSvg: revealSvg gewinnt, sonst die Zeile des Schritts; ohne Schritt wie bisher q.svg
+  assert.equal(revealedSvg(mit), SVG_A);
+  assert.equal(revealedSvg(mit, 1), SVG_B);
+  assert.equal(revealedSvg(probeSvg({ revealSvg: SVG_R }), 1), SVG_R);
+  assert.equal(revealedSvg({ ...mit, revealSvg: "" }, 1), SVG_B);
+});
+
+test("Ablauf Notenzeile je Schritt: nach Schritt 1 richtig ersetzt svg von Schritt 2 die Zeile, sie bleibt nach der Antwort", () => {
+  setMuted(true);
+  mock.timers.enable({ apis: ["setTimeout"] });
+  try {
+    const r = runProbe(svgLevel());
+    assert.equal(r.ui.staff.innerHTML, SVG_A);
+    r.click("eins");
+    assert.equal(r.ui.feedback.textContent, "Richtig: eins.");
+    assert.equal(r.ui.staff.innerHTML, SVG_A, "in der Pause noch die alte Zeile");
+    mock.timers.tick(DELAY_STEP_OK);
+    assert.equal(r.ui.staff.innerHTML, SVG_B);
+    assert.equal(r.ui.feedback.textContent, "Eins: Schritt 2?");
+    assert.deepEqual(r.labels(), ["drei", "vier"]);
+    r.click("drei");
+    assert.equal(r.state.correct, 1);
+    assert.equal(r.ui.staff.innerHTML, SVG_B, "ohne revealSvg bleibt die Zeile des Schritts");
+    assert.equal(isWaiting(), true);
+    // nächste Aufgabe: wieder die Zeile von Schritt 1
+    r.next();
+    assert.equal(r.ui.staff.innerHTML, SVG_A);
+    assert.deepEqual(r.labels(), ["eins", "zwei"]);
+  } finally { stop(); mock.timers.reset(); }
+});
+
+test("Ablauf Notenzeile je Schritt: nach Schritt 1 daneben erst mit „Weiter zu Schritt 2“, Teilerfolg ohne Färbung", () => {
+  setMuted(true);
+  mock.timers.enable({ apis: ["setTimeout"] });
+  try {
+    const r = runProbe(svgLevel());
+    r.click("zwei");
+    assert.equal(r.ui.feedback.textContent, "Nicht ganz: eins.");
+    assert.equal(r.ui.next.hidden, false); assert.equal(r.ui.next.textContent, NEXT_STEP);
+    mock.timers.tick(5000);
+    assert.equal(r.ui.staff.innerHTML, SVG_A, "ohne Weiter kein Wechsel");
+    r.next();
+    assert.equal(r.ui.staff.innerHTML, SVG_B);
+    r.click("drei");
+    assert.equal(r.ui.feedback.textContent, "Schritt 2 stimmt, Schritt 1 nicht.");
+    assert.equal(r.ui.staff.innerHTML, SVG_B);
+    assert.equal(r.state.correct, 0); assert.equal(r.state.answered, 1);
+  } finally { stop(); mock.timers.reset(); }
+});
+
+test("Ablauf Notenzeile je Schritt: ohne svg im Schritt bleibt die Zeile, revealSvg gewinnt nach der letzten Antwort", () => {
+  setMuted(true);
+  mock.timers.enable({ apis: ["setTimeout"] });
+  try {
+    // ohne svg in den Schritten: wie bisher
+    const a = runProbe(svgLevel({ step2Svg: null }));
+    a.click("eins"); mock.timers.tick(DELAY_STEP_OK);
+    assert.equal(a.ui.staff.innerHTML, SVG_A);
+    a.click("vier");
+    assert.equal(a.ui.staff.innerHTML, SVG_A);
+    assert.equal(a.ui.feedback.textContent, "Richtig wäre: drei.");
+    stop();
+    // revealSvg gewinnt über die Zeile von Schritt 2, bei richtig und bei daneben
+    for (const [eins, zwei] of [["eins", "drei"], ["eins", "vier"], ["zwei", "drei"]]) {
+      const b = runProbe(svgLevel({ revealSvg: SVG_R }));
+      b.click(eins);
+      if (eins === "eins") mock.timers.tick(DELAY_STEP_OK); else b.next();
+      assert.equal(b.ui.staff.innerHTML, SVG_B);
+      b.click(zwei);
+      assert.equal(b.ui.staff.innerHTML, SVG_R, `${eins}/${zwei}`);
+      b.next();
+      assert.equal(b.ui.staff.innerHTML, SVG_A);
+      stop();
+    }
+  } finally { stop(); mock.timers.reset(); }
+});

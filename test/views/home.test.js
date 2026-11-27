@@ -212,3 +212,17 @@ test("Stufenkarte: Titel mit geschütztem Leerzeichen vor ♯ und ♭", () => {
   const src = readFileSync(new URL("../../src/views/home.js", import.meta.url), "utf8");
   assert.ok(src.includes('$("#homeSmall").textContent = keepTogether(c.small);'));
 });
+
+// Welle 13, Schritt 0: Untertitel der Stufe als Text oder als Funktion (ctx) => Text, ctx mit dem Spielstand
+test("Stufenkarte: Untertitel als Text und als Funktion mit dem Spielstand", () => {
+  const base = lv("noten-1");
+  const s = fresh();
+  assert.ok(levelHtml(s, pack("noten"), { ...base, subtitle: "Violinschlüssel · 9 Noten" }).includes('<span class="small muted">Violinschlüssel · 9' + NB + "Noten"));
+  let seen = null;
+  const html = levelHtml(s, pack("noten"), { ...base, subtitle: (ctx) => { seen = ctx; return `bis 4 Vorzeichen · ${ctx.state === s ? 28 : 0} Aufgaben`; } });
+  assert.equal(seen.state, s); assert.equal(seen.notes, s.notes);
+  assert.ok(html.includes('<span class="small muted">bis 4' + NB + "Vorzeichen · 28" + NB + "Aufgaben"), html);
+  // ohne Untertitel bzw. Funktion ohne Text: leer, wie bisher
+  assert.ok(levelHtml(s, pack("noten"), { ...base, subtitle: undefined }).includes('<span class="small muted"></span>'));
+  assert.ok(levelHtml(s, pack("noten"), { ...base, subtitle: () => "" }).includes('<span class="small muted"></span>'));
+});
