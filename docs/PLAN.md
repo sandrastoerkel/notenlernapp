@@ -25,7 +25,8 @@ anzufassen.
 | 10    | Korrekturen aus der Prüfung (drei Perspektiven) | A-Befunde und kleine B-Befunde der ganzen App, Notenwerte-Befunde, wählbare Merksprüche; vor den nächsten großen Paketen |
 | 11    | Wiederholen                               | zuerst Sandras Wünsche vom 25.11.2026 (ein Knopf „Nächste Aufgabe“, Wortlaut „Dauer in Schlägen“, „Lernen“ mit Reitern) und die neue Paketreihenfolge (Intervalle vor Tonleitern); dann Voraussetzungen je Stufe, „Grundlagen wiederholen“, Wiederholung über Tage, Jahrgang über den Lehrkraft-Link mit QR-Code (Feinplan vom 25.11.2026) |
 | 12    | Noten lesen gehirngerecht                 | viertes Paket nach KONZEPT-gehirngerecht: 15 Stufen (erst mit Hilfen, dann ohne), zwei Denkschritte, Hilfen, Vorführungen, Vorzeichen auch im Bassschlüssel; Umstellung der Spielstände samt Karteikasten (Feinplan vom 26.11.2026) |
-| danach | Dreiklänge Schritt für Schritt (bis zum Dominantseptakkord) → Hörstufen; dazu eine eigene Welle „Ganz- und Halbtonschritte vor Intervalle 3“ (Zeitpunkt offen) | Reihenfolge Sandra; Vorgaben im Abschnitt „Vorgaben für die nächsten Wellen“ (Sandra, 26.11.2026) und zum Dominantseptakkord im Abschnitt danach |
+| 13    | Dreiklänge Schritt für Schritt (bis zum Dominantseptakkord) | fünftes Paket nach KONZEPT-gehirngerecht: Paket `dreiklang` mit 16 Stufen ersetzt „Dreiklänge und Quintenzirkel“ (erst mit Hilfen, dann ohne; Umkehrungen vor dem Grundton; Stufendreiklänge; Dominantseptakkord mit Akkordsymbol, seine Umkehrungen für das Musische Gymnasium), Tonarten-Auswahl der Lehrkraft „bis n Vorzeichen“, Umstellung der Spielstände (Feinplan vom 27.11.2026) |
+| danach | Hörstufen; dazu eine eigene Welle „Ganz- und Halbtonschritte vor Intervalle 3“ (Zeitpunkt offen) | Reihenfolge Sandra; Vorgaben im Abschnitt „Vorgaben für die nächsten Wellen“ (Sandra, 26.11.2026) |
 
 Vor Welle 2 muss Welle 1 gemergt und `npm test` grün sein. Welle 2 kann mit
 vier Agenten gleichzeitig laufen (am besten je ein Git-Worktree oder je ein
@@ -4736,17 +4737,852 @@ ohne Hilfen):
 - Voraussetzungen (Kanten): `intervall-4` (große und kleine Terz, kleine Septime), die Stufen „Dreiklangstypen“
   und „Stufendreiklänge“ des neuen Pakets, `tonleitern-9` (Tonleiter mit Vorzeichen).
 
-**Fachlich von Sandra zu prüfen, bevor der Feinplan entsteht** [OFFEN Sandra] – hier bewusst nichts festgelegt:
-- Nur in Dur oder auch in Moll (Dominante mit erhöhtem Leitton)?
-- Welche Tonarten (wie bei den Stufenakkorden bis 4 Vorzeichen)?
+**Fachlich von Sandra zu prüfen, bevor der Feinplan entsteht** – **entschieden (Sandra, 27.11.2026)**; der
+Feinplan steht im Abschnitt „Welle 13: Dreiklänge Schritt für Schritt“:
+- Nur in Dur oder auch in Moll (Dominante mit erhöhtem Leitton)? → **Nur in Dur**, keine Moll-Dominante.
+- Welche Tonarten (wie bei den Stufenakkorden bis 4 Vorzeichen)? → **Die Lehrkraft wählt** über den
+  Lehrkraft-Link „bis n Vorzeichen“ (z. B. 2, 3, 4 oder 7); ohne Wahl **bis 4 Vorzeichen**. Gilt für
+  Stufendreiklänge und Dominantseptakkord (Feinplan: Angabe `vz`, 2 bis 7, Stufen 9 bis 16).
 - Umkehrungen des Dominantseptakkords (Quintsextakkord, Terzquartakkord, Sekundakkord): laut Lehrplan nur MuG –
-  als eigene Stufen für die MuG-Voreinstellung, oder weglassen?
+  als eigene Stufen für die MuG-Voreinstellung, oder weglassen? → **Eigene Stufen**; „dran“ nur im Musischen
+  Gymnasium (`zweig=mug`), für alle sichtbar unter „Darüber hinaus“.
 - Auflösung in die Tonika (Leitton aufwärts, Septime abwärts) und die verminderte Quinte zwischen Terz und
-  Septime: gehört das in dieses Paket, in die „einfache Kadenz“ oder in die Hörstufen?
+  Septime: gehört das in dieses Paket, in die „einfache Kadenz“ oder in die Hörstufen? → **Später, in den
+  Hörstufen**; nicht in diesem Paket.
 - Schreibweise der Akkordsymbole (G7; in B-Tonarten z. B. B7 für den Akkord auf B – deutsche oder
-  internationale Buchstaben?).
-- Zuordnung zum Jahrgang in der Tabelle der Lehrkraft-Einstellung (Voreinstellung: Jahrgang 7).
+  internationale Buchstaben?) → **Deutsch**: H7, B7 (D7, G7, Fis7, Es7 …).
+- Zuordnung zum Jahrgang in der Tabelle der Lehrkraft-Einstellung (Voreinstellung: Jahrgang 7). → **Jahrgang 7**;
+  in den Jahrgängen danach bleibt der Dominantseptakkord offen und wiederholbar („Schon dran gewesen“,
+  Wiederholen), weil er wieder vergessen wird – mit eigenem Test.
+- Dazu: Das neue Paket **ersetzt** „Dreiklänge und Quintenzirkel“ (`akkorde`, 6 Stufen). Die Stufe
+  „Quintenzirkel“ (`akkorde-5`) entfällt, der Quintenzirkel wird in „Tonleitern“ geübt. Alte Spielstände werden
+  umgestellt (Sterne, Karteikasten, `basics`, `klasseOffen`, `unlockAll` …), mit Tabelle `RENAMED_AKKORDE`, damit
+  Skripte und Lehrkraft-Links weiter gehen; nichts Gelerntes wird gesperrt.
 
+
+## Welle 13: Dreiklänge Schritt für Schritt (bis zum Dominantseptakkord)
+
+Ausgangsstand: Branch `dreiklaenge-13` (von `main` adc79cf, Cache `notenheld-v0.2.0-15`, 630 Tests grün).
+Grundlage: KONZEPT-gehirngerecht (Sandra, 20.11.2026: Dreiklang = zwei geschichtete Terzen; Umkehrungen **vor**
+„Grundton bestimmen“; Grundton aus gemischten Stellungen in zwei Schritten – violett „Terzen schichten“, grün
+„der unterste Ton der Schichtung ist der Grundton“), die „Vorgabe für das Paket „Dreiklänge Schritt für Schritt““
+(W4, 25.11.2026) und Sandras Entscheidungen vom 27.11.2026 (unten). Baukasten wie in Welle 7 bis 12
+(`--step1…`/`--step2…`, `src/demo.js`, `src/grid.js`, `level.helps`, `level.helpTable`, `level.helpsTitle`,
+`q.steps` auch mit Noteneingabe, Warten auf „Nächste Aufgabe“, `helpOffer`). Feste Entscheidungen gelten (deutsche
+Notennamen, Namensraster mit 21 Namen oder tippen, Bassschlüssel nach Bravura, keine Figuren). Keine
+Jahrgangsstufen an den Stufen. Dieser Abschnitt ist der Feinplan; gebaut wird mit den Voreinstellungen aus
+Abschnitt 13, solange Sandra dort nichts anderes entscheidet.
+
+**Entscheidungen von Sandra (27.11.2026), verbindlich:**
+1. Dominantseptakkord nur in Dur (keine Moll-Dominante).
+2. Tonarten: Die Lehrkraft wählt über den Lehrkraft-Link „bis n Vorzeichen“; ohne Wahl gilt **bis 4 Vorzeichen**.
+   Gilt für Stufendreiklänge und Dominantseptakkord (Abschnitt 9: Angabe `vz`, Stufen 9 bis 16).
+3. Umkehrungen des Dominantseptakkords (Quintsextakkord, Terzquartakkord, Sekundakkord) als eigene Stufen; „dran“
+   nur im Musischen Gymnasium (`zweig=mug`), für alle sichtbar unter „Darüber hinaus“.
+4. Auflösung in die Tonika und die verminderte Quinte zwischen Terz und Septime: später, in den Hörstufen – nicht
+   in diesem Paket.
+5. Akkordsymbole mit deutschen Buchstaben: H7, B7 (D7, G7, Fis7, Es7 …).
+6. Dominantseptakkord in Jahrgang 7; in den Jahrgängen danach bleibt er offen und wiederholbar („Schon dran
+   gewesen“, Wiederholen), weil er wieder vergessen wird – mit eigenem Test (Abschnitt 10, Zusage 6).
+7. Das neue Paket **ersetzt** „Dreiklänge und Quintenzirkel“ (Paket `akkorde`, 6 Stufen). Die Stufe
+   „Quintenzirkel“ (`akkorde-5`) entfällt (der Quintenzirkel wird in „Tonleitern“ geübt). Alte Spielstände werden
+   umgestellt (Sterne, Karteikasten, `basics`, `klasseOffen`, `unlockAll` …, wie `migrateNoten`); nichts Gelerntes
+   wird gesperrt.
+
+**Übersicht: Schritt → Inhalt** (Einzelheiten in Abschnitt 12).
+
+| Schritt | Inhalt | Dateien (Schwerpunkt) | parallel |
+|---|---|---|---|
+| 0 | Engine: Notenzeile je Denkschritt (`steps[i].svg`), Untertitel als Funktion | `engine.js`, `views/home.js` | mit 1 |
+| 1 | Tonarten-Auswahl `vz` (Link, Seite „Für Lehrkräfte“, Spielstand), `migrateDreiklang` vorbereiten | `klasse.js`, `store.js`, `views/lehrkraft.js`, `index.html` | mit 0 |
+| 2 | Paket-Gerüst: 16 Stufen, Vorräte, Kanten, Jahrgang, Notensatz nach `src/chord.js`, Umstellung einschalten, alle Stufen-IDs in Tests | `packs/dreiklang*.js`, `chord.js`, `klasse.js`, `store.js`, Tests | – |
+| 3 | Zweischrittige Aufgaben und Rückmeldungen | `packs/dreiklang.js` | mit 4, 5, 6, 7 |
+| 4 | Hilfen | `packs/dreiklang-hilfen.js` | mit 3, 5, 6, 7 |
+| 5 | Vorführungen und Lerntafeln, Reiter „Dreiklänge“ | `packs/dreiklang-demo.js` | mit 3, 4, 6, 7 |
+| 6 | Notensatz Vierklang: Sekunden im Akkord, vier Vorzeichen | `chord.js` | mit 3, 4, 5, 7 |
+| 7 | Statistik, Browser-Skripte auf die neuen IDs | `views/stats.js`, `docs/screens/*.mjs` | mit 3, 4, 5, 6 |
+| 8 | Zusammenführen, Doku, Cache -16, Überlauf, Bildschirmfotos | Doku, `sw.js` | – |
+| danach | Prüfung aus drei Perspektiven, Korrektur, Nachprüfung (Abschnitt 14) | – | – |
+
+Abhängigkeiten: 0 und 1 → 2 → {3, 4, 5, 6, 7} → 8 → Prüfung → Korrektur → Nachprüfung.
+
+### 1. Die zwei Denkschritte
+
+Farbe nach Reihenfolge wie im Baukasten: Schritt 1 violett, Schritt 2 grün. Der Leitgedanke des Pakets steht in
+jeder Stufe: **Ein Akkord ist ein Stapel aus Terzen.** Je nach Inhalt der Stufe sind es fünf Arten:
+
+- **Dreiklangstyp (Stufen 1, 3): Terzen → Name.** Der Dreiklang steht in Grundstellung, die Terzen liegen schon
+  übereinander. Schritt 1 = **Terzen**: Welche zwei Terzen sind es, von unten gelesen (groß – klein, klein – groß,
+  klein – klein, groß – groß)? Schritt 2 = **Name**: Dur, Moll, vermindert, übermäßig.
+- **Umkehrungen (Stufe 5): Intervalle → Stellung.** Schritt 1 = **Intervalle** über dem tiefsten Ton (Terz und
+  Quinte, Terz und Sexte, Quarte und Sexte). Schritt 2 = **Stellung** (Grundstellung, Sextakkord,
+  Quartsextakkord). So erklären sich die Namen selbst; der Grundton wird dafür noch nicht gebraucht (Vorgabe:
+  Umkehrungen vor „Grundton bestimmen“).
+- **Grundton (Stufe 7) und Umkehrungen des Dominantseptakkords (Stufe 15): Terzen schichten → Grundton bzw.
+  Stellung.** Schritt 1 = **Terzen schichten**: die Töne so ordnen, dass nur Terzen übereinanderstehen.
+  Schritt 2 = **Grundton**: der unterste Ton der Schichtung (Stufe 7) bzw. **Stellung**: welcher Ton der
+  Schichtung liegt im Akkord unten (Stufe 15). Wörtlich die Vorgabe vom 20.11.2026.
+- **Stufendreiklänge (Stufe 9): Stufe → Dreiklang.** Schritt 1 = **Stufe**: vom Grundton der Tonart bis zum
+  Grundton des Dreiklangs zählen (I bis VII). Schritt 2 = **Dreiklang**: Dur, Moll oder vermindert.
+- **Dominantseptakkord (Stufen 11, 13).** Aufbauen (11): Schritt 1 = **Grundton** (die V. Stufe der Tonart),
+  Schritt 2 = **Terzen** (über dem Dur-Dreiklang die dritte, kleine Terz). Lesen (13): Schritt 1 =
+  **Akkordsymbol** (Grundton und „7“), Schritt 2 = **Tonart** (der Grundton ist die V. Stufe – von welcher
+  Dur-Tonart?).
+- Die Stufen ohne Hilfen (2, 4, 6, 8, 10, 12, 14, 16) bleiben einschrittig; ihre Auflösung nennt beide
+  Denkschritte (Abschnitt 6).
+
+**Abweichungen von der Vorgabe** (Abschnitt „Vorgabe … bis zum Dominantseptakkord“: Schritt 1 „Terzen schichten“,
+Schritt 2 „Terzen bestimmen“, für das ganze Paket):
+1. In den Stufen 1 und 3 (Grundstellung) ist der erste Schritt „Terzen bestimmen“, der zweite der Name. Grund: In
+   Grundstellung ist nichts zu schichten – der Schritt hätte eine feste Antwort (seit Welle 10 gibt es keine
+   Schritte ohne echte Wahl). „Terzen schichten“ kommt dort, wo es etwas zu ordnen gibt: Stufen 7 und 15.
+2. Bei den Umkehrungen (Stufe 5) ist der erste Schritt das Lesen der Intervalle über dem tiefsten Ton, nicht das
+   Schichten: Die Umkehrungen stehen laut Vorgabe vor dem Grundton; ihre Namen (Sext-, Quartsextakkord) kommen
+   von genau diesen Intervallen.
+3. Beim Dominantseptakkord in Grundstellung (Stufen 11 bis 14) wäre „Terzen bestimmen“ immer „groß – klein –
+   klein“ (das Paket kennt nach Entscheidung 1 keinen anderen Septakkord) – wieder ein Schritt ohne Wahl. Die
+   Schritte folgen deshalb den vier Anforderungen der Vorgabe (erkennen, bestimmen, bauen, Akkordsymbol lesen);
+   „groß – klein – klein“ steht in der Hilfe, in der Vorführung und in jeder Auflösung.
+
+Die Punkte 1 bis 3 stehen als Fragen 2 und 4 in Abschnitt 13.
+
+### 2. Stufen
+
+Paket-ID **`dreiklang`** (neu, ersetzt `akkorde`), Stufen `dreiklang-1` bis `dreiklang-16`, Titel des Pakets
+„Dreiklänge“ (`short` „Dreiklänge“ wie bisher), Untertitel „Dreiklangstypen, Umkehrungen, Stufen,
+Dominantseptakkord“. Die neue Paket-ID ist Absicht: Ein alter Lehrkraft-Link mit `dran=akkorde:n` ist damit als
+alt erkennbar und wird richtig umgerechnet (Abschnitt 9) – ohne Versionszeichen im Link (W-C12 aus Welle 12).
+
+H = Hilfen zum Aufklappen, 2S = Antwort in zwei Schritten, vz = die Tonarten-Auswahl der Lehrkraft (2 bis 7, ohne
+Wahl 4). Vorräte am Code nachgezählt (`node`, Stand adc79cf: alt 1–6 haben 46, 78, 78, 138, 43, 126 Aufgaben;
+je Schlüssel 12 Dur- und 11 Moll-Dreiklänge, 8 verminderte, 8 übermäßige; Grundtöne C D E F G A H Fis Cis B Es
+As Des, ohne Schreibweisen mit Eis, His, Fes, Ces).
+
+| Neu | Titel | Inhalt (Vorrat) | Eingabe | H | 2S | Herkunft |
+|---|---|---|---|---|---|---|
+| 1 | Dur oder Moll | 46: Dur und Moll, Grundstellung, beide Schlüssel | Auswahl | ja | Terzen → Name | neu (Inhalt alt 1) |
+| 2 | Dur oder Moll ohne Hilfen | 46 (wie 1) | Auswahl (2 Knöpfe) | – | – | alt 1 |
+| 3 | Vier Dreiklangstypen | 78: Dur, Moll, vermindert, übermäßig | Auswahl | ja | Terzen → Name | neu (Inhalt alt 2) |
+| 4 | Vier Dreiklangstypen ohne Hilfen | 78 (wie 3) | Auswahl | – | – | alt 2 |
+| 5 | Umkehrungen | 138: Dur und Moll in drei Stellungen | Auswahl | ja | Intervalle → Stellung | neu (Inhalt alt 4) |
+| 6 | Umkehrungen ohne Hilfen | 138 (wie 5) | Auswahl | – | – | alt 4 |
+| 7 | Grundton bestimmen | 138: Dur und Moll in drei Stellungen (wie 5) | Auswahl | ja | Terzen schichten → Grundton | **neu** |
+| 8 | Grundton bestimmen ohne Hilfen | 138 (wie 7) | Namensraster, Klaviatur | – | – | alt 3 (dort 78, nur Grundstellung) |
+| 9 | Stufendreiklänge in Dur | 14 · (2 · vz + 1); vz 4: 126 | Auswahl | ja | Stufe → Dreiklang | neu (Inhalt alt 6) |
+| 10 | Stufendreiklänge in Dur ohne Hilfen | wie 9 | Auswahl (I bis VII) | – | – | alt 6 |
+| 11 | Dominantseptakkord aufbauen | 2 · (2 · vz + 1); vz 4: 18 | Namensraster | ja | Grundton → Terzen | **neu** |
+| 12 | Dominantseptakkord: Welcher Ton fehlt? | 8 · (2 · vz + 1); vz 4: 72 | Namensraster | – | – | **neu** |
+| 13 | Akkordsymbol und Tonart | 2 · (2 · vz + 1); vz 4: 18 | Auswahl | ja | Akkordsymbol → Tonart | **neu** |
+| 14 | Akkordsymbol und Tonart ohne Hilfen | 3 · (2 · vz + 1); vz 4: 27 | Auswahl | – | – | **neu** |
+| 15 | Umkehrungen des Dominantseptakkords | 8 · (2 · vz + 1); vz 4: 72 | Auswahl | ja | Terzen schichten → Stellung | **neu** (MuG) |
+| 16 | Umkehrungen des Dominantseptakkords ohne Hilfen | wie 15 | Auswahl | – | – | **neu** (MuG) |
+
+Die alte Stufe 5 „Quintenzirkel“ hat keine Nachfolgerin (Entscheidung 7).
+
+Vorräte der Stufen mit Tonart (Zahl der Dur-Tonarten = 2 · vz + 1, beide Schlüssel):
+
+| vz | Tonarten | Stufen 9/10 | 11 und 13 | 12 | 14 | 15/16 |
+|---|---|---|---|---|---|---|
+| 2 | 5 | 70 | 10 | 40 | 15 | 40 |
+| 3 | 7 | 98 | 14 | 56 | 21 | 56 |
+| 4 (ohne Wahl) | 9 | 126 | 18 | 72 | 27 | 72 |
+| 5 | 11 | 154 | 22 | 88 | 33 | 88 |
+| 6 | 13 | 182 | 26 | 104 | 39 | 104 |
+| 7 | 15 | 210 | 30 | 120 | 45 | 120 |
+
+Der Dominantseptakkord je Dur-Tonart, mit `music.js` gerechnet (`degreeTriad(tonic, 5)` und darüber die
+IV. Stufe; in allen 15 Tonarten 4, 3 und 3 Halbtöne, vom Grundton zur Septime 10):
+
+| Tonart | Symbol | Töne | | Tonart | Symbol | Töne |
+|---|---|---|---|---|---|---|
+| C-Dur | G7 | G – H – D – F | | | | |
+| G-Dur (1 ♯) | D7 | D – Fis – A – C | | F-Dur (1 ♭) | C7 | C – E – G – B |
+| D-Dur (2 ♯) | A7 | A – Cis – E – G | | B-Dur (2 ♭) | F7 | F – A – C – Es |
+| A-Dur (3 ♯) | E7 | E – Gis – H – D | | Es-Dur (3 ♭) | B7 | B – D – F – As |
+| E-Dur (4 ♯) | H7 | H – Dis – Fis – A | | As-Dur (4 ♭) | Es7 | Es – G – B – Des |
+| H-Dur (5 ♯) | Fis7 | Fis – Ais – Cis – E | | Des-Dur (5 ♭) | As7 | As – C – Es – Ges |
+| Fis-Dur (6 ♯) | Cis7 | Cis – Eis – Gis – H | | Ges-Dur (6 ♭) | Des7 | Des – F – As – Ces |
+| Cis-Dur (7 ♯) | Gis7 | Gis – His – Dis – Fis | | Ces-Dur (7 ♭) | Ges7 | Ges – B – Des – Fes |
+
+- Zusammen 16 Stufen (bisher 6), davon 8 ohne Hilfen (2, 4, 6, 8, 10, 12, 14, 16). Im Karteikasten sind danach
+  32 Stufen (bisher 30: − 6 + 8), die App hat 64 Stufen (bisher 54), höchstens 192 Sterne.
+- Jede Stufe zeigt den Akkord als Säule ganzer Noten in beiden Schlüsseln; nach der Antwort klingen die Töne
+  zusammen (`playTogether`, auch zu viert). Tiefster Ton wie bisher in der Lage −2 bis 4 (`placeLow`); der
+  Dominantseptakkord reicht damit höchstens bis zur ersten Hilfslinie über der Zeile (Lage 10, gerechnet).
+- Stufen 1 bis 8 und 11 bis 16: Vorzeichen stehen **an den Noten**, keine Vorzeichnung (eine Vorzeichnung verriete
+  in 13/14 die Tonart). Stufen 9 und 10: Vorzeichnung am Zeilenanfang wie bisher (die Tonart ist genannt).
+- Stufe 12: Die Zeile zeigt drei der vier Töne des Dominantseptakkords ohne Platzhalter; jeder der vier Töne
+  fehlt gleich oft (4 Aufgaben je Akkord). Stufe 14: zwei Arten gemischt – der Akkord in Noten („Zu welcher
+  Dur-Tonart gehört dieser Dominantseptakkord?“, 2 je Tonart) und nur das Akkordsymbol über der leeren Zeile
+  („Welche Töne hat E7?“, 1 je Tonart).
+- Stufen 15 und 16: alle vier Stellungen, auch die Grundstellung (sonst wäre sie nie eine richtige Antwort).
+- **Wofür `vz` gilt:** für die Stufen 9 bis 16 (alle Stufen, in denen eine Tonart vorkommt). Die Stufen 1 bis 8
+  haben keine Tonart; ihr Vorrat (13 Grundtöne mit Vorzeichen an den Noten) ist der bisherige von alt 1 bis 4 und
+  bleibt für alle gleich – sonst hinge der Fortschritt in „Dur oder Moll“ von einer Einstellung ab, die mit der
+  Stufe nichts zu tun hat. Kleinster Wert 2: Mit weniger Tonarten hätten die Stufen 11 und 13 unter 8 Aufgaben.
+- Freischaltung unverändert der Reihe nach (ab 8 von 10 in der Stufe davor); kein `requires`.
+- Untertitel wie bisher „Beide Schlüssel · 46 Dreiklänge“, bei Stufen mit Hilfen mit „· zwei Schritte · mit
+  Hilfen“; in den Stufen 9 bis 16 als Funktion mit der Auswahl: „Dur bis 4 Vorzeichen · beide Schlüssel · 126
+  Akkorde“.
+- Hinweise der Startkarte (kurz: erster Knopf bei 320 × 640 im ersten Bildschirm, `ueberlauf.mjs`; jede Karte
+  nach jeder Textänderung messen, LESSONS):
+  - 1: „Ein Dreiklang besteht aus zwei Terzen übereinander. Dur: unten die große Terz (4 Halbtöne), oben die
+    kleine (3). Moll: umgekehrt.“ · 2: der bisherige Hinweis von alt 1.
+  - 3: „Lies die beiden Terzen von unten: Dur groß – klein, Moll klein – groß, vermindert klein – klein,
+    übermäßig groß – groß.“ · 4: der bisherige Hinweis von alt 2.
+  - 5: „Lies die Intervalle über dem tiefsten Ton. Grundstellung: Terz und Quinte. Sextakkord: Terz und Sexte.
+    Quartsextakkord: Quarte und Sexte.“ · 6: der bisherige Hinweis von alt 4.
+  - 7: „Ordne die Töne so, dass nur Terzen übereinanderstehen. Der unterste Ton dieser Schichtung ist der
+    Grundton.“ · 8: derselbe Gedanke und der Satz zur Eingabe aus alt 3 („Tippe den ganzen Namen an, z. B. Fis
+    oder B, oder schreib ihn …“). Der bisherige erste Satz von alt 3 („In der Grundstellung liegt der Grundton
+    unten …“) entfällt, er gilt nur noch für einen Teil der Aufgaben.
+  - 9: „Zähle vom Grundton der Tonart bis zum Grundton des Dreiklangs. In Dur sind I, IV und V Dur-Dreiklänge,
+    II, III und VI Moll, VII ist vermindert.“ (Wortlaut alt 6) · 10: derselbe Hinweis.
+  - 11: „Der Dominantseptakkord steht auf der V. Stufe: ein Dur-Dreiklang und darüber noch eine kleine Terz.
+    Vier Töne, drei Terzen: groß – klein – klein.“ · 12: „Drei Töne des Dominantseptakkords stehen da. Welcher
+    fehlt? Tippe den ganzen Namen an oder schreib ihn.“
+  - 13: „Das Akkordsymbol nennt den Grundton und die Septime: G7 ist der Dominantseptakkord auf G. Sein Grundton
+    ist die V. Stufe der Tonart.“ · 14: „Mal steht der Akkord in Noten da, mal nur sein Symbol.“
+  - 15: „Auch der Dominantseptakkord lässt sich umkehren. Schichte die vier Töne in Terzen und sieh nach, welcher
+    davon unten liegt.“ · 16: „Grundton unten: Grundstellung. Terz unten: Quintsextakkord. Quinte unten:
+    Terzquartakkord. Septime unten: Sekundakkord.“
+
+### 3. Hilfen (zum Aufklappen)
+
+`level.helps` mit den vorhandenen Arten „klaviatur“ (zwei Oktaven, markiert die Töne aus `q.helpMarks`) und
+„tabelle“ (`level.helpTable`, HTML aus `src/packs/dreiklang-hilfen.js`, reine Funktionen), `level.helpText` und
+eigener Überschrift `level.helpsTitle`; keine neue Hilfe-Art in der Engine. Vor der Antwort hebt keine Hilfe die
+Lösung hervor: Die Klaviatur markiert nur die Töne, die in der Zeile stehen (wie bei den Intervallen); in Stufe 11
+steht dort nur der Grundton der Tonart. Alle Stufen mit Hilfen warten auf „Nächste Aufgabe“.
+
+| Stufe | `helpsTitle` | Inhalt | `helpText` |
+|---|---|---|---|
+| 1, 3 | „Hilfen: Klaviatur und Terzen“ | Klaviatur mit den drei Tönen; Terz-Tabelle; Typen-Tabelle (1: Dur, Moll; 3: alle vier) | „Zähle die Halbtöne von Ton zu Ton: 4 = große Terz, 3 = kleine Terz.“, dazu der feste Satz `COUNT_RULE` |
+| 5 | „Hilfen: Stellungen“ | Stellungs-Tabelle | „Zähle die Stufen vom tiefsten Ton zu jedem der beiden anderen. Beide Noten zählen mit.“ |
+| 7 | „Hilfen: Terzenreihe“ | Terzenreihe | „Ordne die Töne so, dass sie in der Terzenreihe nebeneinanderstehen. Vorzeichen ändern die Reihenfolge nicht.“ |
+| 9 | „Hilfen: Stufen in Dur“ | Stufen-Tabelle | „Zähle vom Grundton der Tonart. Der Grundton selbst ist die I. Stufe.“ |
+| 11 | „Hilfen: Klaviatur und Terzen“ | Klaviatur mit dem Grundton der Tonart; Terz-Tabelle; Zeile „Dominantseptakkord: groß – klein – klein“ | „V. Stufe: fünf Töne der Tonleiter, der Grundton zählt mit. Darüber große Terz, kleine Terz, kleine Terz.“ |
+| 13 | „Hilfen: Klaviatur und Akkordsymbol“ | Klaviatur mit den vier Tönen; Symbol-Zeile | „Der unterste Ton ist der Grundton, er gibt dem Symbol den Namen. Von ihm fünf Töne abwärts (er zählt mit) liegt der Grundton der Tonart.“ |
+| 15 | „Hilfen: Terzenreihe und Stellungen“ | Terzenreihe; Stellungs-Tabelle des Dominantseptakkords | „Schichte erst in Terzen. Dann: Welcher Ton der Schichtung liegt im Akkord unten?“ |
+
+- **Terz-Tabelle** (`terzTabelle()`): zwei Zeilen – „große Terz | 4 Halbtöne“, „kleine Terz | 3 Halbtöne“.
+- **Typen-Tabelle** (`typenTabelle(types)`): je Typ eine Zeile „Dur | groß – klein | 4 + 3“, „Moll | klein – groß |
+  3 + 4“, „vermindert | klein – klein | 3 + 3“, „übermäßig | groß – groß | 4 + 4“ (aus `TRIAD_TYPES`, Reihenfolge
+  der Terzen von unten). Sie nennt die Regel der Stufe – das ist die Hilfe (wie die Pyramide die Schläge nennt);
+  die Denkarbeit bleibt das Bestimmen der Terzen.
+- **Stellungs-Tabelle** (`stellungTabelle()`): „Terz und Quinte | Grundstellung“, „Terz und Sexte | Sextakkord
+  (1. Umkehrung)“, „Quarte und Sexte | Quartsextakkord (2. Umkehrung)“ (`INVERSION_LABELS`).
+- **Terzenreihe** (`terzenreihe()`): Kästchentabelle (`tileTable`) mit einer Zeile „C E G H D F A C“ – die
+  Stammtöne im Terzabstand; fest, für jede Aufgabe gleich.
+- **Stufen-Tabelle** (`stufenTabelle()`): „I II III IV V VI VII“ mit „Dur Moll Moll Dur Dur Moll vermindert“
+  darunter (`DEGREE_TYPES`), die Spalten I, IV und V hinterlegt (`family`), Kopf „Hauptstufen: I, IV, V“.
+- **Symbol-Zeile**: „G7 = Dominantseptakkord auf G (G – H – D – F)“ als festes Beispiel, darunter „Der Grundton
+  ist die V. Stufe der Tonart.“
+- **Stellungs-Tabelle des Dominantseptakkords** (`d7StellungTabelle()`): „Grundton unten | Grundstellung“, „Terz
+  unten | Quintsextakkord (1. Umkehrung)“, „Quinte unten | Terzquartakkord (2. Umkehrung)“, „Septime unten |
+  Sekundakkord (3. Umkehrung)“; dritte Spalte „über dem tiefsten Ton“: „Terz, Quinte, Septime“, „Quinte und
+  Sexte“, „Terz und Quarte“, „Sekunde“ (am Beispiel G7 nachgerechnet: h–d–f–g, d–f–g–h, f–g–h–d).
+- Nach der Antwort: „Vorführen“ (Abschnitt 4) in allen acht Stufen mit Hilfen.
+- Stufen ohne Hilfen haben keinen Bereich „Hilfen“; nach einer schwachen Runde bietet die Ergebniskarte „Stufe n
+  mit Hilfen üben“ an (`helpOffer`, gilt von selbst für 2, 4, 6, 8, 10, 12, 14, 16).
+
+### 4. Vorführungen (`src/demo.js`, Bilder rein in `src/packs/dreiklang-demo.js`)
+
+Kurz halten (Mängelliste B11): höchstens 5 Bilder, Ausnahme „So baust du einen Dominantseptakkord“ mit 6 (Terz
+für Terz, Vorgabe Sandra). Jede Vorführung ist Lerntafel (Reiter „Dreiklänge“, je Schlüssel eigene Beispiele) und
+„Vorführen“ der eben gelösten Aufgabe in den Hilfen. Markierungen als Rahmen, Klammern bzw. eigene Elemente über
+der Zeile; Farben nur `--step1…`/`--step2…`. Jedes Teil der Bühne bekommt ein `order` (LESSONS: unter 600 px ist
+die Bühne `display: contents`).
+
+1. **„So erkennst du den Dreiklang“** – `terzenDemo(item)`, Marken „1 · Terzen“ / „2 · Name“; Stufen 1 und 3.
+   Frage → violett: Klammer um die untere Terz mit „große Terz (4)“, Klaviatur mit gezählten Tasten → violett:
+   Klammer um die obere Terz „kleine Terz (3)“ → Ergebnis „Dur (C-Dur-Dreiklang)“, Marken „groß – klein“ / „Dur“.
+   4 Bilder; Töne: je Terz die zwei Töne nacheinander, im Ergebnis der Dreiklang zusammen.
+2. **„So erkennst du die Stellung“** – `stellungDemo(item)`, Marken „1 · Intervalle“ / „2 · Stellung“; Stufe 5.
+   Frage → violett: Klammer tiefster–mittlerer Ton mit dem Intervall → violett: Klammer tiefster–höchster Ton →
+   Ergebnis „Sextakkord (1. Umkehrung)“, Marken „Terz und Sexte“ / „Sextakkord“. 4 Bilder.
+3. **„So findest du den Grundton“** – `grundtonDemo(item)`, Marken „1 · Terzen schichten“ / „2 · Grundton“;
+   Stufe 7. Frage → violett: neben dem Akkord entsteht die Schichtung, der versetzte Ton wandert eine Oktave
+   (Satz „Das C rückt eine Oktave nach unten – jetzt stehen nur Terzen übereinander.“; in Grundstellung „Die Töne
+   stehen schon in Terzen.“) → grün: der unterste Ton der Schichtung umrahmt, Satz „Der unterste Ton ist der
+   Grundton: C.“ → Ergebnis „Grundton C (C-Dur-Dreiklang)“. 4 Bilder; Töne: Akkord, Schichtung, Grundton.
+4. **„So bestimmst du die Stufe“** – `stufenDemo(item)`, Marken „1 · Stufe“ / „2 · Dreiklang“; Stufe 9. Frage →
+   violett: die Tonleiter der Tonart mit den Stufenzahlen bis zum Grundton des Dreiklangs → grün: der Dreiklang
+   mit seinen Terzen → Ergebnis „V. Stufe: D-Dur-Dreiklang“. 4 Bilder.
+5. **„So baust du einen Dominantseptakkord“** – `d7Demo(k, clef)`, Marken „1 · Grundton“ / „2 · Terzen“; Stufe 11.
+   Frage („Dominantseptakkord von C-Dur“) → violett: Tonleiter, die V. Stufe umrahmt („Die V. Stufe von C-Dur
+   ist G.“) → grün: große Terz („G – H, 4 Halbtöne“) → grün: kleine Terz („H – D, 3 Halbtöne: der
+   Dur-Dreiklang“) → grün: kleine Terz („D – F, 3 Halbtöne: die Septime“) → Ergebnis „G7 (G – H – D – F)“,
+   Marken „V. Stufe G“ / „groß – klein – klein“. 6 Bilder; Töne: je Bild der neue Ton, **im Ergebnis der ganze
+   Akkord zusammen**. `demo.js` spielt `tones` heute nacheinander; für den Zusammenklang bekommt ein Bild das
+   optionale Feld `together: true` (kleine Ergänzung in `demo.js`, Schritt 5; `playChord` gibt es).
+6. **„So liest du ein Akkordsymbol“** – `symbolDemo(item)`, Marken „1 · Akkordsymbol“ / „2 · Tonart“; Stufe 13.
+   Frage → violett: der unterste Ton umrahmt, darüber das Symbol („Grundton E, vier Töne: E7“) → grün: vom
+   Grundton fünf Töne abwärts („E ist die V. Stufe von A-Dur.“) → Ergebnis „E7 → A-Dur“. 4 Bilder.
+7. **„So erkennst du die Umkehrung“** – `d7StellungDemo(item)`, Marken „1 · Terzen schichten“ / „2 · Stellung“;
+   Stufe 15. Wie 3 mit vier Tönen; grün: „Im Akkord liegt H unten, die Terz: Quintsextakkord.“ 4 Bilder.
+
+Beispiele der Lerntafeln (fest, je Schlüssel; der Test rechnet jede Zeile mit `music.js` nach): C-Dur und a-Moll
+(1); C-Dur als Sextakkord und als Quartsextakkord (2, 3); C-Dur, alle sieben Stufen, vorgeführt die V. (4); C-Dur
+→ G7 und Es-Dur → B7 (5, 6; B7 zeigt die deutsche Schreibweise); G7 als Quintsextakkord (7).
+
+### 5. Lerntafeln, Reiter „Dreiklänge“
+
+Der Reiter heißt weiter „Dreiklänge“, seine `id` wird `dreiklang` (`LEARN_TABS`). Reihenfolge: So erkennst du den
+Dreiklang (Vorführung) · Dreiklangstypen (wie bisher: die vier Typen nebeneinander, je Schlüssel) · So erkennst
+du die Stellung (Vorführung) · So findest du den Grundton (Vorführung) · Stufendreiklänge in Dur (neu: die
+C-Dur-Tonleiter mit den sieben Dreiklängen und der Stufen-Tabelle; Vorführung) · So baust du einen
+Dominantseptakkord (Vorführung) · Akkordsymbole (neu: Tabelle „Tonart · Symbol · Töne“ aus Abschnitt 2 für die
+Tonarten der Auswahl `vz` aus `ctx.state`; Vorführung „So liest du ein Akkordsymbol“) · Umkehrungen des
+Dominantseptakkords (Stellungs-Tabelle und Vorführung) · Quintenzirkel (der Ring wie bisher, unverändert; er
+zeigt, dass der Grundton des Dominantseptakkords im Uhrzeigersinn neben der Tonart steht). Tafeln mit Vorführung
+tragen `data-dk-board="terzen|stellung|grundton|stufen|d7|symbol|d7stellung"`. „Erst anschauen“ führt für alle
+16 Stufen in den Reiter „Dreiklänge“.
+
+### 6. Eingabe und Rückmeldung
+
+**Engine-Erweiterungen (Schritt 0), beide klein und ohne Wirkung auf vorhandene Stufen:**
+- `q.steps[i].svg` (optional): Notenzeile ab Schritt i. Beim Wechsel zum Schritt ersetzt die Engine das SVG der
+  Aufgabe, wenn der Schritt eines mitbringt (Stufe 7: neben dem Akkord die Schichtung in Violett; Stufe 11: der
+  Dur-Dreiklang der V. Stufe; Stufe 15 wie 7). `revealSvg` nach der letzten Antwort wie bisher.
+- `level.subtitle` darf wie `hint` eine Funktion `(ctx) => Text` sein (`textOf`; Startseite `home.js`): die
+  Stufen 9 bis 16 nennen die Tonarten-Auswahl und die Zahl der Aufgaben.
+- Ausweg, falls `steps[i].svg` in Schritt 0 nicht sauber fertig wird (entscheidet der Koordinator): Der Text
+  nach Schritt 1 nennt die Schichtung bzw. den Dreiklang in Worten, die Zeile bleibt; in „Umgesetzt“ vermerken.
+
+**Tonarten-Auswahl in den Aufgaben.** `question(prev, ctx)` der Stufen 9 bis 16 liest `vzOf(ctx.state)` aus
+`klasse.js` (2 bis 7; ohne Spielstand, ohne Jahrgang oder mit unbrauchbarem Wert 4). `level.items` ist der Vorrat
+für vz 4; `vorrat(no, vz)` im Rechenkern liefert jeden anderen. Weil die Engine die Stufe auch ohne Spielstand
+befragt (`okTextsMax`, `levelNoteSteps`), setzen die Stufen 10, 12, 14 und 16 `autoNext: false` fest (sie warten
+auch nach „richtig“ – wie bisher alt 6; die Länge der Texte hinge sonst von der Auswahl ab).
+
+**Die Schritte je Stufe.** Texte nach Schritt 1 „Richtig: …“ / „Nicht ganz: …“, **ohne die Antwort von
+Schritt 2**; die Frage von Schritt 2 nennt das Ergebnis von Schritt 1 (Entscheidung 27.11.2026, J-B3). `display` =
+beide Schritte, `partial`, wenn nur Schritt 1 daneben lag, `reveal` „Richtig wäre: …“ mit dem Weg. Knöpfe mit
+Notennamen oder Akkordsymbolen stehen in der Reihenfolge der Stammtöne (C D E F G A H), nie in der Reihenfolge
+der Noten im Bild – sonst verriete der Platz des Knopfs die Antwort.
+- Stufen 1, 3: Schritt 1 „Welche Terzen liegen übereinander? Lies von unten.“ Knöpfe „groß – klein“ | „klein –
+  groß“ (Stufe 3 dazu „klein – klein“ | „groß – groß“, `cols: 2`). Danach „Richtig: unten eine große Terz
+  (4 Halbtöne), oben eine kleine (3).“ Schritt 2 „Groß – klein: Welcher Dreiklang?“ Knöpfe Dur | Moll (Stufe 3:
+  alle vier Typen). `display` „groß – klein → Dur (C-Dur-Dreiklang)“; `reveal` „Richtig wäre: Dur. Das war ein
+  C-Dur-Dreiklang: unten eine große Terz (4 Halbtöne), oben eine kleine (3).“; `partial` „Der Name stimmt, die
+  Terzen nicht: groß – klein → Dur.“
+- Stufe 5: Schritt 1 „Welche Intervalle liegen über dem tiefsten Ton?“ Knöpfe „Terz und Quinte“ | „Terz und
+  Sexte“ | „Quarte und Sexte“ (`cols: 1`). Schritt 2 „Terz und Sexte – welche Stellung?“ (`INVERSION_LABELS`,
+  `cols: 1`). `display` „Terz und Sexte → Sextakkord von C-Dur“; `reveal` wie alt 4 („Richtig wäre: Sextakkord
+  (1. Umkehrung). Unten liegt E, die Terz des C-Dur-Dreiklangs.“), davor die Intervalle.
+- Stufe 7: Schritt 1 „Wie stehen die Töne in Terzen übereinander? Lies von unten.“ Drei Knöpfe mit den drei
+  Reihenfolgen der Töne, z. B. „C – E – G“ | „E – G – C“ | „G – C – E“ (`cols: 1`); genau eine ist eine
+  Terzschichtung (gerechnet über die Stammtöne wie `triadRoot`). Danach „Richtig: C – E – G, nur Terzen.“ – das
+  Wort „Grundton“ fällt hier nicht. Schritt 2 (mit `svg`: Akkord und Schichtung) „In Terzen: C – E – G. Welcher
+  Ton ist der Grundton?“ Knöpfe C | E | G. `display` „Terzen C – E – G → Grundton C (C-Dur-Dreiklang)“; `reveal`
+  „Der Grundton ist C. In Terzen: C – E – G, der unterste Ton der Schichtung ist der Grundton. Das war ein
+  Sextakkord von C-Dur.“
+- Stufe 9: Schritt 1 „Auf welcher Stufe von G-Dur steht der Dreiklang?“ I bis VII (sieben Knöpfe wie alt 6).
+  Danach „Richtig: E ist die VI. Stufe von G-Dur.“ Schritt 2 „VI. Stufe – welcher Dreiklang steht dort?“ Dur |
+  Moll | vermindert. `display` „VI. Stufe · Moll → e-Moll-Dreiklang“; `reveal` wie alt 6.
+- Stufe 11 (`input: "letters"`, `acc`, `namesOnly` – die Schreibweise zählt, B ist nicht Ais): Die Zeile ist
+  leer. Schritt 1 (`note: "names"`) „Dominantseptakkord von A-Dur: Auf welchem Ton steht er? (V. Stufe)“. Danach
+  „Richtig: Die V. Stufe von A-Dur ist E.“ Schritt 2 (`note: "names"`, mit `svg`: E – Gis – H) „Über E steht der
+  Dur-Dreiklang E – Gis – H. Welcher Ton kommt als dritte Terz dazu?“ `display` „V. Stufe E · groß – klein –
+  klein → E7 (E – Gis – H – D)“; `revealSvg` der ganze Akkord mit dem Symbol darüber; `reveal` „Richtig wäre: D.
+  Der Dominantseptakkord von A-Dur ist E7: E – Gis – H – D.“
+- Stufe 13: Schritt 1 „Welches Akkordsymbol hat dieser Dominantseptakkord?“ Vier Knöpfe aus den vier Tönen des
+  Akkords, je mit „7“ (z. B. D7 | E7 | Gis7 | H7). Danach „Richtig: Der Grundton ist E, also E7.“ Schritt 2 „E7:
+  E ist die V. Stufe – von welcher Dur-Tonart?“ Vier Dur-Tonarten, die im Quintenzirkel nebeneinanderliegen
+  (ein zufälliges Fenster von vier, das die richtige enthält; in der Reihenfolge des Quintenzirkels; nie zwei
+  gleich klingende). `display` „E7 · E ist die V. Stufe → A-Dur“.
+- Stufe 15: Schritt 1 wie Stufe 7 mit vier Reihenfolgen (z. B. „D – F – G – H“ …, `cols: 1`). Schritt 2 „In
+  Terzen: G – H – D – F. Welche Stellung hat der Akkord?“ Knöpfe „Grundstellung“ | „Quintsextakkord
+  (1. Umkehrung)“ | „Terzquartakkord (2. Umkehrung)“ | „Sekundakkord (3. Umkehrung)“ (`cols: 1`). `display`
+  „Terzen G – H – D – F · unten H, die Terz → Quintsextakkord von G7“.
+- Stufen ohne Hilfen (einschrittig): 2 „Dur oder Moll?“, 4 „Welcher Dreiklangstyp?“, 6 „Welche Stellung?“, 8 „Wie
+  heißt der Grundton?“ (Namensraster, Klaviatur nach Tonklasse wie alt 3), 10 „Welche Stufe in G-Dur?“ – jeweils
+  wie bisher; 12 „Dominantseptakkord von A-Dur: Welcher Ton fehlt?“ (Namensraster, `namesOnly`); 14 „Zu welcher
+  Dur-Tonart gehört dieser Dominantseptakkord?“ (vier Tonarten wie Stufe 13) bzw. „Welche Töne hat E7?“ (vier
+  Tonfolgen, `cols: 1`: richtig „E – Gis – H – D“; Ablenker auf demselben Grundton, mit `spell` gerechnet:
+  Dur-Dreiklang mit großer Septime, Moll-Dreiklang mit kleiner Septime, verminderter Dreiklang mit kleiner
+  Septime – nur als Tonfolgen, ohne Namen; bräuchte einer ein Doppelvorzeichen, entfällt er, mindestens drei
+  Knöpfe); 16 „Welche Stellung?“ (vier Knöpfe). Die Auflösung nennt immer den Weg (Terzen, Intervalle,
+  Schichtung, V. Stufe).
+- Akkordsymbole: `symbol(root)` = `gName(root) + "7"` – damit von selbst deutsch (H7, B7, Fis7, Es7;
+  Entscheidung 5). Ein Test hält alle 15 Symbole der Tabelle in Abschnitt 2 fest.
+
+**Notensatz (`src/chord.js`, Schritt 2 und 6).** `chordSvg`, `placeAccidentals`, `accClash`, `accTouchesLedger`,
+`keyAcc`, `placeLow` ziehen unverändert aus `akkorde.js` in das neue Modul `src/chord.js` (Schritt 2). Neu
+(Schritt 6):
+- **Sekunde im Akkord:** In den Umkehrungen des Dominantseptakkords liegen Septime und Grundton eine Sekunde
+  auseinander (h–d–f–**g**, d–**f–g**–h, **f–g**–h–d). Zwei Köpfe im Sekundabstand stehen nicht übereinander: Der
+  obere rückt um eine Kopfbreite nach rechts. Maße (Versatz, Hilfslinien, Vorzeichen vor versetzten Köpfen) wie
+  in Paket E an Verovio/Bravura messen und im Kommentar festhalten – **[OFFEN Messung]**, nichts schätzen.
+- **Vier Vorzeichen in einer Säule** (Gis7, Ges7 bei vz 7; drei bei Es7, Fis7, Cis7, As7, Des7): `accClash` ist
+  an Paaren und Dreiergruppen gemessen. Für jede Säule der Vorräte 11 bis 16 bei vz 7 prüfen (Test: kein
+  Vorzeichen überdeckt ein anderes oder einen Kopf; Bild bei 320 px ansehen) – **[OFFEN Messung]** für die
+  Spaltenfolge bei vier Zeichen.
+- Akkordsymbol über der Zeile (`revealSvg` 11, Frage 14): Text in der Schrift der Beschriftungen, Klasse
+  `dk-satz-symbol`.
+
+### 7. Voraussetzungen (`needs`, `stepNeeds`, `skill`, `guess`)
+
+Regeln wie in Welle 11 (Ziele sind Stufen ohne Hilfen, weiter vorn im selben Paket oder in einem früheren Paket;
+kein Kreis). `guess` nur Stufe 2 (zwei Knöpfe).
+
+| Stufe | `needs` | `stepNeeds` | `skill` |
+|---|---|---|---|
+| `dreiklang-1` | `intervall-4`, `noten-15` | `[["intervall-4"], []]` | Titel |
+| `dreiklang-2` | `intervall-4`, `noten-15` (wie alt 1) | – | „Dur- und Moll-Dreiklang“; `guess` |
+| `dreiklang-3` | `dreiklang-2`, `intervall-4` | `[["intervall-4"], ["dreiklang-2"]]` | Titel |
+| `dreiklang-4` | `dreiklang-2`, `intervall-4` (wie alt 2) | – | „Dreiklangstypen“ |
+| `dreiklang-5` | `dreiklang-2`, `intervall-2` | `[["intervall-2"], []]` | Titel |
+| `dreiklang-6` | `dreiklang-2`, `intervall-2` (wie alt 4) | – | „Umkehrungen“ |
+| `dreiklang-7` | `dreiklang-6`, `noten-15` | `[["noten-15"], []]` | Titel |
+| `dreiklang-8` | `dreiklang-6`, `noten-15` | – | „Grundton eines Dreiklangs“ |
+| `dreiklang-9` | `tonleitern-9`, `dreiklang-4` | `[["tonleitern-9"], ["dreiklang-4"]]` | Titel |
+| `dreiklang-10` | `tonleitern-9`, `dreiklang-4` (wie alt 6) | – | „Stufendreiklänge in Dur“ |
+| `dreiklang-11` | `dreiklang-10`, `intervall-4`, `tonleitern-9` | `[["tonleitern-9"], ["intervall-4"]]` | Titel |
+| `dreiklang-12` | `dreiklang-10`, `intervall-4`, `tonleitern-9` | – | „Dominantseptakkord aufbauen“ |
+| `dreiklang-13` | `dreiklang-12`, `tonleitern-9` | `[["noten-15"], ["tonleitern-9"]]` | Titel |
+| `dreiklang-14` | `dreiklang-12`, `tonleitern-9` | – | – (kein Ziel) |
+| `dreiklang-15` | `dreiklang-12`, `dreiklang-8` | `[["dreiklang-8"], ["dreiklang-6"]]` | Titel |
+| `dreiklang-16` | `dreiklang-12`, `dreiklang-8` | – | – (kein Ziel) |
+
+Die Kanten zum Dominantseptakkord folgen der Vorgabe (`intervall-4`, Dreiklangstypen über `dreiklang-10`,
+Stufendreiklänge, `tonleitern-9`). Kein anderes Paket zeigt auf „Dreiklänge“ (es ist das letzte); die Kanten von
+`akkorde-1` bis `-6` entfallen mit dem Paket. Die ganze Tabelle wird als ein Test geprüft (64 Stufen), die
+Tiefensuche auf Kreise bleibt. `skill` ohne Klammern (`shortSkill`).
+
+### 8. Wiederholen
+
+- **Karteikasten:** die acht Stufen ohne Hilfen. Die Einträge alter Stände zieht die Umstellung um (Abschnitt 10).
+- **Runden „Wiederholen“ und „Grundlagen wiederholen“:** nur einschrittige Stufen (Auswahl, Namensraster, in
+  Stufe 12 `namesOnly` wie `intervall-9`) – die gemischte Runde kann das schon. Die Aufgaben der Stufen 10, 12,
+  14, 16 folgen auch dort der Auswahl `vz` (`makeMixed` reicht `state` weiter; Test).
+- **Der Dominantseptakkord bleibt wiederholbar (Entscheidung 6):** Ist `dreiklang-12` bzw. `-14` ohne Hilfen
+  mit 8 von 10 geschafft, kommt sie nach 1, 3, 7, 14 und 30 Tagen wieder – unabhängig vom Jahrgang; ab Jahrgang 8
+  stehen die Stufen 11 bis 14 unter „Schon dran gewesen“ und sind sofort offen (Abschnitt 9, Test Zusage 6).
+- **Fehlermuster** (ab drei Fehlern desselben Schritts, `gapText`): Stufe 1 und 3 erster Schritt → „Intervalle
+  rein, klein, groß“ (Intervalle 4); Stufe 3 zweiter Schritt → Stufe 2; Stufe 5 erster Schritt → Intervalle 2;
+  Stufe 7 erster Schritt → Noten lesen 15; Stufe 9 → Tonleitern 9 bzw. Stufe 4; Stufe 11 → Tonleitern 9 bzw.
+  Intervalle 4; Stufe 13 → Noten lesen 15 bzw. Tonleitern 9; Stufe 15 → Stufe 8 bzw. Stufe 6. Schritte mit `[]`
+  sind neu in der Stufe: kein Muster.
+- `uhr40.mjs` und `test/repeat.sim.test.js` benutzen `akkorde-3` als Beispiel einer Stufe im Kasten: über
+  `RENAMED_AKKORDE["akkorde-3"]` holen (`dreiklang-8`) und prüfen, dass sie ohne Hilfen ist.
+
+### 9. Jahrgang und Tonarten-Auswahl der Lehrkraft (`src/klasse.js`, Seite „Für Lehrkräfte“)
+
+**Tabelle „dran bis Stufe n“** (Paket `dreiklang` statt `akkorde`; die übrigen Pakete unverändert):
+
+| Jahrgang | bisher `akkorde` (6) | neu `dreiklang` (16) | Begründung (LehrplanPLUS wie Welle 11, Abschnitt 4) |
+|---|---|---|---|
+| 5 | 0 | 0 | „Dur-Dreiklang (Grundform)“ hat weiter keine eigene Stufe (Stufe 1 fragt Dur oder Moll; Sandra 26.11.2026: passt so) |
+| 6 | 4 | 8 | Mu6 „Dreiklänge in Dur und Moll; Dreiklangsumkehrung“: Stufen 1–2, 5–6, dazu Grundton 7–8 (bisher alt 3); 3–4 (vermindert, übermäßig) liegen in der Reihe davor (Sandra 26.11.2026: passt so) |
+| 7 | 6 | 14 (MuG: 16) | Mu7 „Haupt- und Nebenstufen“: 9–10; Kompetenzerwartung für alle „… ebenso wie den Dominantseptakkord … auf der Grundlage von Akkordsymbolen“: 11–14 (Entscheidung 6); nur MuG „Dominantseptakkord und seine Umkehrungen“: 15–16 (Entscheidung 3) |
+| 8 bis 13 | 6 | 14 (MuG: 16) | keine weiteren Inhalte; alles ist Wiederholung, der Dominantseptakkord bleibt „Schon dran gewesen“ |
+
+Außerhalb des MuG stehen die Stufen 15 und 16 in jedem Jahrgang unter „Darüber hinaus“: sichtbar, nicht gesperrt
+(übliche Regel: frei ab 8 von 10 in Stufe 14 bzw. 15), über den eigenen Zuschnitt als „dran“ wählbar. Mit
+Jahrgang 7 sind „Jetzt dran“ die Stufen 9 bis 14 (MuG bis 16). `mug(d, j)` setzt ab Jahrgang 7 `dreiklang: 16`
+(ab 6 wie bisher `intervalle: 10`).
+
+**Tonarten-Auswahl „bis n Vorzeichen“ (Entscheidung 2).**
+- **Angabe im Link:** `vz=n`, n von 2 bis 7, z. B. `#klasse=7&vz=3` oder `#klasse=7&zweig=mug&dran=dreiklang:14&vz=2`.
+  Genannt wird sie nur, wenn sie von 4 abweicht (kurzer Link, kleiner QR-Code). `parseLink` bleibt streng: `vz`
+  doppelt, leer, außerhalb 2 bis 7, mit führender Null oder zusammen mit `klasse=keine` → der ganze Link wird
+  verworfen. `parseLink` liefert immer `{ jahrgang, zweig, dran, vz }` (ohne Angabe `vz: 4`); `buildLink`,
+  `sameKlasse` (fehlendes `vz` zählt als 4) und `klasseText` kennen das Feld. Konstanten `VZ_MIN = 2`,
+  `VZ_MAX = 7`, `VZ_STANDARD = 4`, `VZ_WERTE`; reine Funktion `vzOf(state)`.
+- **Bestätigung auf dem Gerät des Kindes:** `klasseText` hängt bei einer Abweichung an: „Jahrgang 7, Tonarten bis
+  3 Vorzeichen“ (Reihenfolge: Jahrgang, Musisches Gymnasium, eigene Auswahl, Tonarten). Ein Link, der nur `vz`
+  ändert, fragt wieder (andere Einstellung).
+- **Spielstand:** `klasse.vz` (2 bis 7). `setKlasse` prüft und speichert es (fehlend → 4), `clearKlasse` entfernt
+  es mit dem Jahrgang (dann gilt 4). Alte Stände haben das Feld nicht: `vzOf` liest 4, **keine Umstellung, kein
+  Speichern**. Eine Hochwassermarke braucht `vz` nicht: Eine andere Auswahl ändert nur, aus welchen Tonarten die
+  Aufgaben kommen – sie schließt keine Stufe und fasst Sterne, Karteikasten und Statistik nicht an (Zusage 7).
+- **Seite „Für Lehrkräfte“:** in der Karte „Was ist dran?“ unter den Paketen eine Zeile „Tonarten bei
+  Stufendreiklängen und Dominantseptakkord“ mit der Auswahl `#tVz` „bis 2 Vorzeichen“ … „bis 7 Vorzeichen“,
+  vorbelegt „bis 4 Vorzeichen“; darunter klein „Gilt für die Stufen 9 bis 16 von „Dreiklänge“.“ Jahrgang- oder
+  Zweigwechsel und „Voreinstellung für Jahrgang n“ setzen sie auf 4 zurück; `isPreset` rechnet sie mit. Die
+  Auswahl steht auch dann da, wenn „Dreiklänge“ in dem Jahrgang noch nicht dran ist (sie gilt für jede offene
+  Stufe).
+- **Zusage der Seite anpassen:** Der Satz „Der Link enthält nur den Jahrgang und die Auswahl der Stufen …“
+  (`index.html`, KONZEPT, README, ARCHITEKTUR) nennt künftig auch die Tonarten-Auswahl; der Test dazu prüft die
+  Form jedes erzeugten Links (nur `klasse`, `zweig`, `dran`, `vz`).
+
+**Links, die schon verteilt sind.**
+- `#klasse=n` und `#klasse=n&zweig=mug` (ohne `dran`): gelten weiter und ergeben die neue Voreinstellung.
+- `dran=akkorde:m` (m von 0 bis 6): `parseLink` erkennt die alte Paket-ID und rechnet nach `DRAN_AKKORDE` in
+  `dreiklang` um (Abschnitt 10); `akkorde` und `dreiklang` im selben Link → verworfen (doppelt). `buildLink`
+  schreibt nur noch `dreiklang`. Test: Jeder Link, den das alte `buildLink` erzeugen konnte (Jahrgang 5 bis 13 ×
+  Zweig × `akkorde` 0 bis 6), wird angenommen und öffnet mindestens die Bilder der Stufen, die er früher öffnete.
+- In ARCHITEKTUR und „Umgesetzt“ genau so benennen – nicht stärker.
+
+### 10. Spielstände (`src/store.js`)
+
+Einmalige Umstellung `migrateDreiklang` mit Marker `MIGRATION_DREIKLANG = "dreiklang-neu"` (ein frischer Stand
+trägt ihn). Sie läuft in `migrateAll` nach `migrateNoten` und **vor** `migrateWiederholen`. `migrateV1` lässt den
+Marker stehen (v1 kannte nur „Noten lesen“). Alles in einem Durchgang in neue Objekte.
+
+| Alt | Neu | |
+|---|---|---|
+| `akkorde-1` Dur oder Moll | `dreiklang-2` | gleicher Inhalt, ohne Hilfen |
+| `akkorde-2` Vier Dreiklangstypen | `dreiklang-4` | gleicher Inhalt |
+| `akkorde-3` Grundton bestimmen | `dreiklang-8` | gleicher Titel; neu aus allen drei Stellungen (bisher nur Grundstellung, dort mit vermindert und übermäßig) |
+| `akkorde-4` Umkehrungen | `dreiklang-6` | gleicher Inhalt |
+| `akkorde-5` Quintenzirkel | – | entfällt (Entscheidung 7) |
+| `akkorde-6` Stufenakkorde in Dur | `dreiklang-10` | gleicher Inhalt (bei vz 4) |
+
+| Was | Regel |
+|---|---|
+| `levels` | `RENAMED_AKKORDE` (Tabelle oben); der ganze Eintrag wandert mit (`stars`, `best`, `played`, `last`, `day`). Der Eintrag `akkorde-5` entfällt (`ENTFALLEN_AKKORDE`). |
+| `current` | nach `RENAMED_AKKORDE`; `akkorde-5` → `dreiklang-6` (das Bild der Stufe davor), dort bei fehlendem Eintrag mit dem Merker `offen` |
+| `rep`, `basicsOk` | nach `RENAMED_AKKORDE`, unverändert (Fach, Fälligkeit, „zuletzt“ bzw. Tag); alle fünf Ziele sind Stufen ohne Hilfen. `akkorde-5` entfällt. |
+| `basics` (Merker je Zielstufe) | nach `RENAMED_AKKORDE`; `akkorde-5` entfällt |
+| `klasse.dran`, `klasseOffen` | Schlüssel `akkorde` → `dreiklang` mit `DRAN_AKKORDE`: 0→0, 1→2, 2→4, 3→8, 4→8, 5→8, 6→10 (ein Wert über 6 wie 6). 3→8, weil das Bild von alt 3 die Stufe 8 ist und die Umkehrungen jetzt davor liegen. **Ausnahme für `klasse.dran`:** Stand dort genau die alte Voreinstellung des Jahrgangs (6 ab Jahrgang 7), wird daraus die neue (14, im MuG 16) – eine 7. Klasse mit dem Link `#klasse=7` bekommt den Dominantseptakkord als „Jetzt dran“, ohne neuen Link. `migrateKlasseOffen` hebt danach die Marke. |
+| `klasse.vz` | bleibt, wie es ist (fehlt in alten Ständen → gilt als 4) |
+| offene, nie gespielte Stufen | Merker `offen: true`, siehe unten |
+| `notes`, `xp`, Serie, `sprueche`, alles zu anderen Paketen | unverändert (das alte Paket schrieb keine `statKey`s) |
+
+**Was offen war, bleibt offen.** Vor jedem Bild einer alten Stufe steht jetzt eine neue Stufe mit Hilfen (vor 2
+die 1, vor 4 die 3 …). Die Umstellung rechnet vor dem Umbenennen aus, welche alten Stufen nach der alten Regel
+offen waren (der Reihe nach ab 8 von 10; ohne `unlockAll` und ohne Jahrgang – die bleiben Schalter bzw. Marke),
+und setzt für jede davon ohne gespielte Runde `{ stars: 0, best: 0, played: 0, offen: true }` unter der neuen ID
+(`isUnlocked` liest den Merker seit Welle 12). Weil alt 1 immer offen war, ist `dreiklang-2` nach der Umstellung
+eines alten Stands immer offen. Neue Stufen können zu sein, obwohl spätere offen sind (z. B. 7, bis 6 geschafft
+ist) – wie in Welle 8, 9 und 12 hingenommen und als Test festgehalten; „Stufe n mit Hilfen üben“ öffnet sie.
+
+**Zusagen und ihre Tests** (jeder Satz über alle Zustände, nicht über Beispiele; alter Aufbau im Test als Stummel
+mit sechs Stufen der Reihe nach; neue Datei `test/dreiklang-umstellung.test.js`):
+1. *Sterne, beste Runde und Runden bleiben – außer denen der entfallenen Stufe „Quintenzirkel“:* für alle
+   3⁶ = 729 Stände (je Stufe: nie gespielt / gespielt mit 5 / gespielt mit 8) ist der Eintrag jeder alten Stufe
+   außer alt 5 unter der neuen ID gleich; Summe der Sterne = alte Summe minus die Sterne von alt 5; `xp`, Serie
+   und `answered` unverändert.
+2. *Was offen war, bleibt offen:* für alle 729 Stände × Marke `klasseOffen.akkorde` 0 … 6 × `unlockAll` aus/an ×
+   Jahrgang (keiner, 5 … 13) × Zweig ist das Bild jeder alten offenen Stufe (außer alt 5) danach offen
+   (`isUnlocked` mit dem echten Paket).
+3. *Karteikasten:* für alle 2⁶ Teilmengen von Einträgen (mit verschiedenen Fächern und Tagen, auch ungültigen)
+   gilt die Tabelle; Einträge anderer Pakete unverändert; kein Eintrag zeigt danach auf eine Stufe mit Hilfen oder
+   auf eine ID, die es nicht gibt; dasselbe für `basics` und `basicsOk`.
+4. *Jahrgang:* für `dran.akkorde` und Marke 0 … 8 × Jahrgang 5 … 13 × Zweig gilt `DRAN_AKKORDE` bzw. die
+   Ausnahme; der Schlüssel `akkorde` ist danach weg; die anderen Pakete bleiben; offen danach ⊇ offen davor
+   (Bilder).
+5. Zweites Laden ändert nichts und speichert nicht; v1-Stand, Stand vor Welle 7, vor Welle 11, vor Welle 12 und
+   frischer Stand laufen durch `migrateAll` (Reihenfolge); `current` für alle sechs alten Werte und einen
+   unbekannten; nach der Umstellung ist `current` eine offene Stufe, wenn es vorher eine war.
+6. *Der Dominantseptakkord bleibt offen und wiederholbar (Entscheidung 6):* für Jahrgang 7 … 13 × Zweig ×
+   {frischer Stand, umgestellter alter Stand} × jede Auswahl `vz`: `dreiklang-11` bis `-14` sind offen
+   (`isUnlocked`), stehen in `sections` unter „jetzt“ (Jahrgang 7) bzw. „gewesen“ (8 … 13), nie unter „hinaus“,
+   und lassen sich starten (`makeRound` liefert zehn gültige Aufgaben). Nach einer Runde mit 8 von 10 in
+   `dreiklang-12` bzw. `-14` steht die Stufe im Kasten und ist am nächsten Tag in `due` und `reviewPlan`. Jeder
+   Wechsel 7 → 8 → … → 13 → „keine“ und zurück auf 5: Die vier Stufen bleiben offen (Hochwassermarke). Im MuG
+   dasselbe für 15 und 16; ohne MuG stehen 15 und 16 in jedem Jahrgang unter „hinaus“ und öffnen nach der
+   üblichen Regel.
+7. *Die Tonarten-Auswahl schließt nichts:* für jeden Wechsel von `vz` (2 … 7, auch Entfernen des Jahrgangs) bleibt
+   die Menge der offenen Stufen gleich, Sterne, Kasten und `notes` bleiben; für jedes `vz` hat jede der Stufen
+   9 bis 16 mindestens 10 verschiedene Aufgaben, jede Aufgabe liegt in einer Tonart mit höchstens `vz`
+   Vorzeichen, und die Zahl der Aufgaben stimmt mit der Tabelle in Abschnitt 2 und mit dem Untertitel überein.
+
+App-Texte versprechen dazu nichts Neues. In Doku und „Umgesetzt“ steht genau das: Sterne und Freischaltung
+bleiben, außer den Sternen der entfallenen Stufe „Quintenzirkel“ (höchstens 3); der Karteikasten bleibt bis auf
+den Eintrag zu dieser Stufe. Der Satz in ARCHITEKTUR, die Einstellung der Lehrkraft werde „beim Laden nie
+stillschweigend geändert“, wird um die Ausnahme oben ergänzt (alte Voreinstellung → neue Voreinstellung).
+
+Anzupassen: jede Stelle mit der Liste der Marker (`fresh()`, Tests – jetzt sechs), ARCHITEKTUR „Fortschritt“.
+
+### 11. Statistik und gewichtete Auswahl
+
+- **`statKey`s (neu im Paket)** je Gruppe, damit „Schwache Stellen“ und die gewichtete Auswahl greifen
+  (`adapt.pickAmong` wie bei den Intervallen: die Gruppe wird gewichtet, der Zug in der Gruppe bleibt
+  gleichverteilt; `ctx.heute`): Stufen 1–4 je Typ und Schlüssel („Dur-Dreiklang (Violin)“), 5–6 je Stellung
+  („Sextakkord (Bass)“), 7–8 „Grundton im Sextakkord (Violin)“, 9–10 je Stufe („Stufe V in Dur“), 11–14 je Symbol
+  („G7“), 15–16 je Stellung („Quintsextakkord“). Stufe mit und ohne Hilfen teilen sich den Eintrag; eine
+  zweischrittige Aufgabe zählt nur richtig, wenn beide Schritte stimmen, und trägt keine Zeit ein (W-B2). Ein
+  Test gleicht `statKey` der Aufgabe und `statOf` des Vorrats für alle Aufgaben ab; kein Text gleicht einem
+  `statKey` eines anderen Pakets.
+- Statistik „je Stufe“ und Sterne-Summe (64 Stufen, 192 Sterne) folgen aus dem Paket; die Überschrift der Gruppe
+  heißt „Dreiklänge“. Notenkarte und Blitz bleiben unberührt.
+- Der Hinweis zum Jahrgang in der Statistik zeigt die Tonarten-Auswahl mit (`klasseText`).
+
+### 12. Feinplan je Schritt
+
+Je Schritt ein eigener Opus-Agent, danach Prüfung und Korrektur; parallele Schritte in eigenen
+`git worktree`-Ordnern mit der **festen Dateiaufteilung und dem Klassen-Vorsatz** unten, der Koordinator führt
+zusammen und trägt „Umgesetzt“ ein. Vor jedem Commit `npm test`; Commits klein und sofort (LESSONS). Lokaler
+Server je Agent auf eigenem Port 8100–8199. Keine Musiktheorie und keine Daten erfinden: Alles, was eine Stufe
+zeigt oder sagt, steht in diesem Plan oder wird aus `music.js` gerechnet; Unklares als [OFFEN] in den Commit.
+
+**Vorab festgelegt (gilt für alle Schritte):**
+- **CSS:** Schritt 2 legt am Ende von `css/style.css` fünf leere, beschriftete Abschnitte an. Jeder Schritt
+  schreibt nur in seinen Abschnitt und nur Klassen mit seinem Vorsatz:
+  | Abschnitt | Vorsatz | Schritt |
+  |---|---|---|
+  | „Dreiklänge: Schritte“ | `dk-schritt-` | 3 |
+  | „Dreiklänge: Hilfen“ | `dk-hilfe-` | 4 |
+  | „Dreiklänge: Vorführung“ | `dk-demo-` | 5 |
+  | „Dreiklänge: Notensatz“ | `dk-satz-` | 6 |
+  | „Lehrkräfte: Tonarten“ | `lk-vz-` | 1 |
+  Ein Test (Schritt 2) liest jeden Abschnitt und lässt dort nur Selektoren mit dem eigenen Vorsatz zu (dazu die
+  vorhandenen Klassen `chord`, `ledger`, `acc`, `note` in „Notensatz“). Nach dem Zusammenführen läuft der Browser
+  noch einmal über alle Hilfen.
+- **Rechenkern `src/packs/dreiklang-kern.js`** (Schritt 2, danach von 3 bis 5 nur benutzt; fehlt etwas, meldet
+  der Agent es dem Koordinator, statt die Datei zu ändern):
+  - Vorrat: `vorrat(no, vz = 4)` → Liste; Einträge `{ clef, notes, root, key, … }` mit `type`, `inv`
+    (Dreiklänge), `k`, `deg` (Stufen), `k`, `inv`, `fehlt` (Index des fehlenden Tons, nur Stufe 12), `art`
+    (`"noten"` | `"symbol"`, nur Stufe 14).
+  - `terzen(notes)` → z. B. `["gross", "klein"]` (Halbtöne 4/3 zwischen benachbarten Tönen der Schichtung),
+    `TERZ_TEXT = { gross: "groß", klein: "klein" }`, `terzenText(notes)` → „groß – klein“.
+  - `schichtung(notes)` → die Töne in Terzen von unten (über die Stammtöne, für drei und vier Töne; `null`, wenn
+    es keine gibt), `reihenfolgen(notes)` → alle Drehungen als Namenslisten, `ueberBass(notes)` → Intervallzahlen
+    über dem tiefsten Ton, `stellung(notes)` → 0 … 3.
+  - `d7(k)` → vier Töne, `symbol(root)`, `tonartVon(root)` (Dur-Tonart, deren V. Stufe `root` ist),
+    `tonartKnoepfe(k, rand)`, `D7_STELLUNGEN = ["Grundstellung", "Quintsextakkord", "Terzquartakkord",
+    "Sekundakkord"]`, `D7_LABELS` (mit „(1. Umkehrung)“ …).
+  - `SCHRITTE = { terzen: ["1 · Terzen", "2 · Name"], stellung: ["1 · Intervalle", "2 · Stellung"], grundton:
+    ["1 · Terzen schichten", "2 · Grundton"], stufe: ["1 · Stufe", "2 · Dreiklang"], bauen: ["1 · Grundton",
+    "2 · Terzen"], symbol: ["1 · Akkordsymbol", "2 · Tonart"], d7stellung: ["1 · Terzen schichten",
+    "2 · Stellung"] }`, `ART` je Stufennummer, `statOf(no, item)`.
+- **Felder der Aufgabe, die parallele Schritte lesen** (Schritt 2 setzt sie schon; LESSONS zu `q.spruch`):
+  `q.item` (der Eintrag des Vorrats, unverändert), `q.clef`, `q.helpMarks`, `q.statKey`. Die Engine ruft
+  `level.demo(q)` ohne Spielstand; jede Vorführung liest nur `q.item` und `q.clef`. Hilfen hängen nicht von der
+  Aufgabe ab (gleiches HTML für alle Aufgaben einer Stufe; die Klaviatur baut die Engine aus `q.helpMarks`).
+- **Namen der Exporte** (Gerüste in Schritt 2, liefern schon gültige, schlichte Ausgaben):
+  `dreiklang-hilfen.js`: `terzTabelle`, `typenTabelle`, `stellungTabelle`, `terzenreihe`, `stufenTabelle`,
+  `symbolZeile`, `d7StellungTabelle`; `dreiklang-demo.js`: `terzenDemo`, `stellungDemo`, `grundtonDemo`,
+  `stufenDemo`, `d7Demo`, `symbolDemo`, `d7StellungDemo`, `boards`, dazu `circleRing`, `circleHtml` (der Ring,
+  unverändert aus `akkorde.js`).
+- **Vorhandene Tests, die Stufen, IDs oder Zahlen des alten Pakets festhalten** (mit `grep` am Stand adc79cf
+  gesucht; jeder ist einem Schritt zugeordnet; vor dem Bau noch einmal `grep -rn "akkorde\|Dreikl" test/` und
+  `grep -rn readFileSync test/`):
+  | Datei | Stelle | Schritt |
+  |---|---|---|
+  | `test/packs/akkorde.test.js` | ganz: Notensatz-Tests → `test/chord.test.js`, Paket-Tests → `test/packs/dreiklang.test.js` („sechs Stufen“, Knopfzahlen, Stufe 5 Quintenzirkel entfällt, Ring-Tests bleiben) | 2 |
+  | `test/engine.test.js` | Import; `usesNames` (`["akkorde-3"]` → 8, 11, 12); Tabelle `want` zu `okWaits` (`akkorde-3` … `-6`); `originText` „Dreiklänge · Stufe 6“ | 2 (Werte von `want` für die neuen Stufen: 3) |
+  | `test/klasse.test.js` | `dranFor` (5, 6, 7 …), `klasseOffen`, `sections`/`nextUp` (`akkorde-5`, `-6`), Links mit `akkorde:n`, „`akkorde:7` ist ungültig“ | 2 (neue Tests zu `vz`: 1, nur anhängen) |
+  | `test/repeat.test.js` | `due`/`reviewPlan` mit `akkorde-1`, ganze Tabelle der Voraussetzungen (54 → 64 Stufen, Zeilen `akkorde-*`), `skill`-Texte, `guess`-Liste, `basicsOffer`/`afterBasics` mit `akkorde-1`/`-2`, „30 Stufen im Kasten“ → 32, Ausnahmeliste „stepNeeds hat so viele Einträge wie Schritte“ | 2 (Ausnahmeliste wieder entfernen: 3) |
+  | `test/repeat.sim.test.js` | `akkorde-3` | 2 |
+  | `test/store.test.js` | Import, `OLD_ORDER`, Paketreihenfolge, Stände mit `akkorde-1`/`-3`, Liste der Marker | 2 (neue Tests zu `setKlasse` mit `vz`: 1, nur anhängen) |
+  | `test/noten-paket.test.js`, `test/noten-umstellung.test.js` | Kanten `akkorde-1`/`-3` → `noten-15`; `akkorde`-IDs als Beispiel „anderes Paket“ | 2 |
+  | `test/sprueche.test.js` | Import von `circleRing`, `circleHtml`, Lerntafel „Quintenzirkel“ | 2 |
+  | `test/views/home.test.js` | `continueText`, `reviewListText`, Abschnitte mit Jahrgang (`["akkorde", 6]`, `akkorde-5`/`-6` als „jetzt“) | 2 |
+  | `test/views/learn.test.js` | Tafeln je Reiter (`akkorde: { both: [...] }`), Reiter mit Schlüsselwahl | 2 (endgültige Tafelliste: 5) |
+  | `test/views/lehrkraft.test.js`, `test/qr.test.js` | Links mit `akkorde:n` (neu: `dreiklang:n`; ein alter Link bleibt als Test der Umrechnung), längster Link (jetzt mit `vz`) | 2 (Auswahl `#tVz`: 1) |
+  | `test/views/practice.test.js` | `perLevelLine`, `needLabel`, `placesText`, `reviewLine`, `practiceOffer`, `needOffer`, `resultLine` mit `akkorde`-IDs | 2 |
+  | `test/packs/tonleitern.test.js`, `test/store.test.js` | Liste der Paket-IDs | 2 |
+  | `test/sw.test.js` | PRECACHE (liest das Verzeichnis; `sw.js` anpassen) | 2 |
+  Regel dazu (LESSONS): Erwartungen nur dort ändern, wo die neue Nummerierung oder der neue Aufbau es begründet;
+  nach der Umnummerierung jede Testdatei einzeln laufen lassen (`timeout 100 node --test <Datei>`), Ersetzungen
+  über eindeutige Textstellen.
+
+#### Schritt 0 – Engine: Notenzeile je Schritt, Untertitel als Funktion (parallel zu Schritt 1)
+- Dateien: `src/engine.js`, `src/views/home.js` (nur der Untertitel der Stufe über `textOf`),
+  `test/engine.test.js`, `test/views/home.test.js` (beide nur anhängen). Nicht: Pakete, `store.js`, `klasse.js`,
+  `index.html`, CSS.
+- Inhalt: Abschnitt 6 „Engine-Erweiterungen“.
+- Akzeptanz: die 630 Tests unverändert grün (kein vorhandener Test wird angepasst; vorher `grep -rn readFileSync
+  test/`); neue Tests mit einer Probe-Stufe: Schritt 2 mit `svg` ersetzt die Zeile (nach Schritt 1 richtig und
+  nach „Weiter zu Schritt 2“), ohne `svg` bleibt sie; `revealSvg` gewinnt nach der letzten Antwort; Untertitel
+  als Text und als Funktion. Browser (420 und 320 px): eine vorhandene zweischrittige Stufe (Intervalle 3, Noten
+  lesen 11) verhält sich wie vorher.
+
+#### Schritt 1 – Tonarten-Auswahl und Umstellung vorbereiten (parallel zu Schritt 0)
+- Dateien: `src/klasse.js` (nur `vz`: Konstanten, `vzOf`, `parseLink`, `buildLink`, `sameKlasse`, `klasseText`;
+  die Tabelle `DRAN` bleibt bis Schritt 2), `src/store.js` (`setKlasse`/`clearKlasse` mit `vz`;
+  `MIGRATION_DREIKLANG`, `RENAMED_AKKORDE`, `ENTFALLEN_AKKORDE`, `DRAN_AKKORDE`, `migrateDreiklang(s)` als
+  Funktion fertig und getestet, aber noch **nicht** in `migrateAll` und `fresh()`), `src/views/lehrkraft.js`,
+  `index.html` (nur die Karte „Was ist dran?“ der Seite „Für Lehrkräfte“ und der Satz „Der Link enthält nur …“),
+  `src/app.js` (nur falls der Dialog `vz` nicht von selbst zeigt), `css/style.css` Abschnitt „Lehrkräfte:
+  Tonarten“ (`lk-vz-`; hier selbst anlegen, Schritt 2 lässt ihn stehen), Tests: `test/klasse.test.js`,
+  `test/store.test.js`, `test/views/lehrkraft.test.js`, `test/qr.test.js` (alle nur anhängen), neu
+  `test/dreiklang-umstellung.test.js`.
+- Inhalt: Abschnitt 9 „Tonarten-Auswahl“ ganz; Abschnitt 10 als Funktion.
+- Tests: Rundlauf `parseLink(buildLink(…))` für alle Jahrgänge × Zweig × `vz` 2 … 7; jede ungültige Form von
+  `vz` wird verworfen; `sameKlasse`, `klasseText`; `setKlasse` hebt die Marke wie bisher und speichert `vz`;
+  Zusagen 1 bis 5 und der Teil „Wechsel von `vz` schließt nichts“ aus Zusage 7 gegen einen Stummel des neuen
+  Pakets (16 Stufen der Reihe nach, Hilfen in den ungeraden); der längste Link mit `vz` passt in den QR-Code.
+- Akzeptanz: alle vorhandenen Tests grün; Browser: Seite „Für Lehrkräfte“ bei 320 und 420 px, hell und dunkel –
+  Auswahl, Link, QR-Code, Rücksetzen auf die Voreinstellung; Link mit `vz=3` auf einem zweiten Profil
+  übernehmen, Dialog nennt „Tonarten bis 3 Vorzeichen“.
+
+#### Schritt 2 – Paket-Gerüst und Umnummerierung (nach 0 und 1; allein)
+- Dateien: neu `src/chord.js` (Notensatz unverändert aus `akkorde.js`), `src/packs/dreiklang.js`,
+  `dreiklang-kern.js` (in diesem Schritt fertig), `dreiklang-hilfen.js` und `dreiklang-demo.js` (Gerüste mit den
+  endgültigen Namen), `src/packs/akkorde.js` **entfällt**, `src/packs/index.js`, `src/klasse.js` (Tabelle,
+  Kommentar, `mug`, alte Paket-ID in `parseLink`), `src/store.js` (nur: `migrateDreiklang` in `migrateAll`,
+  Marker in `fresh()`), `src/views/learn.js` (nur `LEARN_TABS`), `sw.js` (nur `PRECACHE`), `css/style.css` (nur
+  die vier leeren Abschnitte „Dreiklänge: …“), alle Tests der Tabelle oben.
+- Inhalt: die 16 Stufen aus Abschnitt 2 mit Vorräten (auch je `vz`), Titeln, Untertiteln, Hinweisen, `helps` mit
+  `helpsTitle`/`helpText`/`helpTable` aus dem Gerüst, `demo` aus dem Gerüst, `VORAUSSETZUNGEN` (Abschnitt 7),
+  `statKey` und gewichtete Auswahl (Abschnitt 11), Jahrgangstabelle (Abschnitt 9), Lerntafeln „Dreiklangstypen“
+  und „Quintenzirkel“ wie bisher. Alle Stufen in diesem Schritt noch **einschrittig** (die Stufen mit Hilfen
+  warten schon auf „Nächste Aufgabe“ und fragen bis Schritt 3 nur ihren zweiten Schritt).
+- Tests: Zahl jedes Vorrats für jedes `vz` (Tabellen in Abschnitt 2), Stufe 5 = 6 = 7 = 8 im Vorrat, die 15
+  Dominantseptakkorde Ton für Ton (4, 3, 3 Halbtöne; Symbol; Tonart), jede Aufgabe von 12 hat genau eine Lösung,
+  keine Aufgabe doppelt; Tabelle der Kanten als Ganzes (64 Stufen), kein Kreis, jedes Ziel ohne Hilfen; `boxIds`
+  32 Stufen; alte Stände durch `load` mit dem echten Paket – Zusagen 1 bis 7 gegen `PACKS`; alte Links;
+  CSS-Vorsätze; PRECACHE.
+- Akzeptanz: `npm test` grün; Browser: jede der 16 Stufen startet und läuft eine Runde (vz 2, 4 und 7), Hilfen
+  gehen auf, alter Spielstand (alle sechs geschafft; nur 1 und 2; 4 geschafft und 5 aktuell; mit Jahrgang 7) wird
+  richtig umgestellt, „Heute“ und Statistik zeigen die neuen Stufen; andere Pakete unverändert.
+
+#### Schritt 3 – Zweischrittige Aufgaben und Rückmeldungen (parallel zu 4, 5, 6, 7)
+- Dateien: `src/packs/dreiklang.js` (Aufgaben, Texte), `test/packs/dreiklang.test.js`, `test/engine.test.js`
+  (nur die Zeile `want` zu `okWaits`), `test/repeat.test.js` (nur die Ausnahmeliste zu `stepNeeds`),
+  `css/style.css` nur Abschnitt „Dreiklänge: Schritte“ (`dk-schritt-`). Nicht: Kern, Hilfen, Vorführung,
+  `chord.js`.
+- Inhalt: Abschnitt 6 „Die Schritte je Stufe“: `steps` (mit `svg` in 7, 11, 15), `ok`/`bad`, `display`,
+  `reveal`, `revealSvg`, `partial`, `twoSteps`, Untertitel „· zwei Schritte · mit Hilfen“.
+- Tests (über **alle** Aufgaben jeder Stufe und jedes `vz`, nicht Stichproben): Schritt 1 und 2 eindeutig (genau
+  ein richtiger Knopf, kein Knopf doppelt, nie weniger als zwei); genau eine Reihenfolge ist eine Terzschichtung;
+  kein Text nach Schritt 1 enthält die Antwort von Schritt 2 als Antwort (Stufe 7: nicht „Grundton“; 13: nicht
+  die Tonart; 15: nicht die Stellung); die Frage von Schritt 2 nennt das Ergebnis von Schritt 1; Knöpfe mit
+  Namen in der Reihenfolge der Stammtöne; der richtige Knopf steht über den Vorrat verteilt auf jedem Platz;
+  alle Aufgaben einer Stufe haben dieselbe Folge von Schrittarten (`stepInput`), `question` kommt ohne
+  `ctx.state` aus; `okWaits` wie Abschnitt 6; Wortliste (`texte.test.js`).
+- Akzeptanz: Browser 420 und 320 px, hell und dunkel: in jeder der acht Stufen eine Aufgabe ganz richtig, eine
+  mit Schritt 1 daneben (Teilerfolg), eine mit Schritt 2 daneben; Tastatur (Ziffern, Namen + Enter);
+  Startkarten gemessen; keine Konsolenfehler.
+
+#### Schritt 4 – Hilfen (parallel zu 3, 5, 6, 7)
+- Dateien: `src/packs/dreiklang-hilfen.js`, neu `test/packs/dreiklang-hilfen.test.js`, `css/style.css` nur
+  Abschnitt „Dreiklänge: Hilfen“ (`dk-hilfe-`).
+- Inhalt: Abschnitt 3.
+- Tests: jede Tabelle gegen `music.js` (`TRIAD_TYPES`, `DEGREE_TYPES`, `INVERSION_LABELS`, Terzenreihe = jeder
+  zweite Stammton, Stellungen des Dominantseptakkords gegen `ueberBass` an allen 15 Akkorden); keine Hilfe hängt
+  von der Aufgabe ab oder hebt etwas hervor; Klassen nur mit `dk-hilfe-`.
+- Akzeptanz: Browser 320 und 420 px, hell und dunkel: Hilfen aller acht Stufen auf und zu, kein Überlauf;
+  Klaviatur mit drei bzw. vier Tönen lesbar (Ausschnitt `fit`); Farben nur aus Tokens (`css.test.js`).
+
+#### Schritt 5 – Vorführungen und Lerntafeln (parallel zu 3, 4, 6, 7)
+- Dateien: `src/packs/dreiklang-demo.js`, neu `test/packs/dreiklang-demo.test.js`, `src/demo.js` (nur
+  `together` am Bild) mit `test/demo.test.js` (anhängen), `test/views/learn.test.js` (Tafelliste), `css/style.css`
+  nur Abschnitt „Dreiklänge: Vorführung“ (`dk-demo-`).
+- Inhalt: Abschnitte 4 und 5.
+- Tests: Bilderfolge jeder Vorführung für **jede** Aufgabe ihrer Stufe und jedes `vz` (Anzahl ≤ 5 bzw. 6, Schritte
+  0 → 1 → 2 → Ergebnis, Marken in der Farbe ihres Schritts, Ergebnis-Titel = `display`-Kern, Töne = die Noten des
+  Bilds, im Ergebnis `together`); Lerntafel-Beispiele gegen `music.js`; Tafeln je Schlüssel; `data-dk-board`;
+  die Tabelle „Akkordsymbole“ folgt `vz`.
+- Akzeptanz: Browser: alle Lerntafel-Vorführungen in beiden Schlüsseln bis zum letzten Bild; „Vorführen“ in je
+  einer Aufgabe der acht Stufen; bei 320 px Reihenfolge der Bühne von oben nach unten im Bild angesehen (jedes
+  Teil mit `order`); der Akkord klingt im Ergebnis zusammen; Reiterwechsel hält die Vorführung an.
+
+#### Schritt 6 – Notensatz Vierklang (parallel zu 3, 4, 5, 7)
+- Dateien: `src/chord.js`, `test/chord.test.js`, `css/style.css` nur Abschnitt „Dreiklänge: Notensatz“
+  (`dk-satz-`). Die Signatur von `chordSvg(notes, clef, x, opts)` bleibt.
+- Inhalt: Abschnitt 6 „Notensatz“ (Sekunde im Akkord, vier Vorzeichen, Akkordsymbol über der Zeile als
+  `symbolSvg(text, x)`).
+- Tests: alle vorhandenen Notensatz-Tests unverändert grün (Dreiklänge sehen aus wie vorher); für jede Säule der
+  Vorräte 11 bis 16 bei vz 7 in beiden Schlüsseln: Köpfe im Sekundabstand versetzt, sonst übereinander; kein
+  Vorzeichen überdeckt ein anderes, einen Kopf oder eine Hilfslinie (Rechtecke gerechnet); Maße im Kommentar mit
+  Quelle der Messung.
+- Akzeptanz: Bilder aller 15 Dominantseptakkorde in vier Stellungen und beiden Schlüsseln bei 320 und 420 px
+  angesehen. Ohne Messwerte (**[OFFEN Messung]**) baut der Schritt nichts Geschätztes: Dann meldet er es, und
+  der Koordinator entscheidet (Ausweg: Stufen 15/16 erst mit der Korrekturrunde freigeben).
+
+#### Schritt 7 – Statistik und Browser-Skripte (parallel zu 3, 4, 5, 6)
+- Dateien: `src/views/stats.js`, `test/views/stats.test.js`, `docs/screens/ueberlauf.mjs`, `pruefung.mjs`,
+  `uhr40.mjs`, `screenshots.mjs`, `spiel.mjs`.
+- Inhalt: Abschnitt 11 (Statistik); in den Skripten **nach der Regel in CLAUDE.md** alles aus den Listen im Code:
+  - Stufen, Eingabearten und Startkarten aus `PACKS` (Stufen mit Hilfen = `hasHelps`, zweischrittig =
+    `twoSteps`, Namensraster = `usesNames`); `START_CARDS` nimmt alle Stufen mit Hilfen von „Dreiklänge“ aus dem
+    Paket, nicht als Liste von Hand; `FIRST_SCREEN` entsprechend.
+  - Stufen „früherer Bedeutung“ über `RENAMED_AKKORDE` (`"akkorde-1"` → Startkarte mit Empfehlung, `"akkorde-6"`
+    → Stufe im Kasten), mit Prüfung der Eigenschaft (ohne Hilfen, im Kasten, `guess`) und Abbruch, wenn sie
+    nicht stimmt; Ausgabe, welche Stufe wirklich offen ist.
+  - Probe-Spielstände aus `fresh()` (trägt jetzt sechs Marker); dazu ein **alter** Stand ohne den Marker
+    „dreiklang-neu“ für die Bilder der Umstellung.
+  - Seite „Für Lehrkräfte“: jede Auswahl aus `VZ_WERTE`, Dialoge mit `&vz=` und mit einem alten Link
+    `dran=akkorde:1`; die Auswahl je Paket aus `optionsFor`.
+  - `spiel.mjs` beantwortet die neuen Schritte (Auswahl und Namensraster über `checkStep`); `pruefung.mjs`
+    schreibt nach `/tmp/notenheld-pruefung-w13/` und spielt die Stufen 9 bis 16 mit vz 2, 4 und 7.
+- Akzeptanz: `npm test` grün; `node docs/screens/ueberlauf.mjs --selftest` in Ordnung (der volle Lauf folgt in
+  Schritt 8).
+
+#### Schritt 8 – Zusammenführen, Doku, Cache, Bildschirmfotos (zuletzt, allein)
+- Zusammenführen der Arbeitsbäume 3 bis 7 (Konflikte nur in den vereinbarten Abschnitten zu erwarten), `npm
+  test`, jede Testdatei einzeln; danach der Browser über alle Hilfen und Vorführungen (LESSONS).
+- Doku: `docs/ARCHITEKTUR.md` (Paket „Dreiklänge“ mit 16 Stufen, `src/chord.js`, die drei neuen Paket-Dateien,
+  `steps[i].svg`, Untertitel als Funktion, `together`, Baukasten-Abschnitt „Dreiklänge (Welle 13)“, Jahrgang mit
+  `vz`, `migrateDreiklang`, alte Links, 64 Stufen), `docs/KONZEPT.md` (Link der Lehrkraft mit der
+  Tonarten-Auswahl), `README.md`, `CLAUDE.md` (Stand Welle 13, Entscheidungen vom 27.11.2026), dieser Plan
+  („Umgesetzt“, Zahlen nachgerechnet), `LESSONS.md` über den Rückblick (step-retro). Jede Zusage in den Texten
+  mit dem Code abgleichen.
+- `sw.js`: `CACHE = "notenheld-v0.2.0-16"`; PRECACHE-Test grün (`akkorde.js` heraus, vier neue Dateien hinein).
+- Browser (Server läuft): `node docs/screens/ueberlauf.mjs` bei 320 px (dunkel) und 420 px (hell), je 0 Treffer
+  und 0 Konsolenfehler, Zeitlimit mindestens 30 Minuten, im Hintergrund (zehn Stufen mehr als in Welle 12);
+  `uhr40.mjs` Kuala Lumpur und Berlin; `pruefung.mjs` nach `/tmp/notenheld-pruefung-w13/`; `screenshots.mjs` für
+  die README-Bilder.
+
+**Akzeptanz der Welle.** `npm test` grün; alle 16 Stufen je eine Runde bei 420 und 320 px, hell und dunkel, die
+Stufen 9 bis 16 mit vz 2, 4 und 7; in den acht Stufen mit Hilfen Hilfen auf/zu, beide Schritte, „Vorführen“ bis
+zum Ergebnis; Lerntafeln in beiden Schlüsseln; alter Spielstand richtig umgestellt (Zusagen 1 bis 7); Runden
+„Wiederholen“ und „Grundlagen wiederholen“ mit Stufen von „Dreiklänge“; Link mit `vz` und alter Link mit
+`akkorde:n` übernommen; kein waagrechter Überlauf, keine Konsolenfehler; andere Pakete unverändert; Wortliste;
+Farben nur über Tokens.
+
+**Entscheidungen des Feinplans (ohne Rückfrage, jeweils begründet oben).**
+- Neue Paket-ID `dreiklang` (alte Links und alte Stände sind damit erkennbar); Titel des Pakets „Dreiklänge“.
+- Angabe `vz` im Link, 2 bis 7, ohne Wahl 4; gilt für die Stufen 9 bis 16, nicht für 1 bis 8; im Spielstand als
+  `klasse.vz`, ohne Umstellung und ohne Hochwassermarke.
+- Jahrgang 6 → bis Stufe 8, Jahrgang 7 → bis Stufe 14 (MuG 16). Eine gespeicherte alte Voreinstellung ab
+  Jahrgang 7 wird zur neuen Voreinstellung.
+- Die Sterne der entfallenen Stufe „Quintenzirkel“ entfallen mit ihr (höchstens 3; Erfahrungspunkte und Serie
+  bleiben). Alt 3 „Grundton bestimmen“ wandert samt Sternen und Karteikasten auf die neue Stufe 8, obwohl die
+  jetzt mehr verlangt – eine Wiederholung zeigt es, und der Kasten stellt sich von selbst nach.
+- Der Ring „Quintenzirkel“ bleibt als Lerntafel im Reiter „Dreiklänge“.
+- `statKey`s und gewichtete Auswahl auch in „Dreiklänge“.
+- Knöpfe mit Namen in der Reihenfolge der Stammtöne; Dominantseptakkord ohne Vorzeichnung, Vorzeichen an den
+  Noten.
+- Nicht in dieser Welle: Moll-Dominante, Auflösung in die Tonika, verminderte Quinte (Entscheidungen 1 und 4),
+  andere Septakkorde, Kadenz, weite Lage, Hörstufen, die Welle „Ganz- und Halbtonschritte vor Intervalle 3“.
+
+### 13. Offen für Sandra (Welle 13)
+
+Gebaut wird jeweils die **Voreinstellung**, solange Sandra nichts anderes entscheidet.
+
+1. **Umfang: 16 Stufen, davon vier zum Dominantseptakkord in Grundstellung (11 bis 14).**
+   - a) 16 Stufen wie in Abschnitt 2: aufbauen (11, 12), Akkordsymbol und Tonart (13, 14), Umkehrungen (15, 16).
+     **(Voreinstellung)**
+   - b) 14 Stufen: nur ein Paar zum Dominantseptakkord (aufbauen mit Hilfen; ohne Hilfen gemischt aus „Welcher Ton
+     fehlt?“ und „Akkordsymbol und Tonart“).
+   - c) 18 Stufen: „Welche Töne hat E7?“ (nur das Symbol) als eigenes Paar statt gemischt in Stufe 14.
+2. **Die zwei Denkschritte bei den Dreiklangstypen (Stufen 1, 3) und beim Grundton (Stufe 7).**
+   - a) Typ: erst die beiden Terzen von unten („groß – klein“), dann der Name. Grundton: erst die Reihenfolge
+     der Töne in Terzen wählen („C – E – G“), dann den Grundton antippen. **(Voreinstellung)**
+   - b) Typ: Schritt 1 nur die untere Terz (groß oder klein), Schritt 2 der Name.
+   - c) Grundton: Schritt 1 „Welcher Ton muss eine Oktave nach unten bzw. oben?“ statt der Reihenfolge.
+3. **Umkehrungen der Dreiklänge (Stufe 5): Woran erkennt man die Stellung, bevor der Grundton dran war?**
+   - a) An den Intervallen über dem tiefsten Ton: Terz und Quinte, Terz und Sexte, Quarte und Sexte – daher die
+     Namen. **(Voreinstellung)**
+   - b) An der Lage der Quarte („keine Quarte“, „Quarte oben“, „Quarte unten“).
+   - c) Einschrittig mit Hilfen (nur „Welche Stellung?“).
+4. **Dominantseptakkord in Grundstellung: Was wird gefragt?**
+   - a) Aufbauen: V. Stufe der Tonart nennen, dann den vierten Ton (dritte Terz); ohne Hilfen „Welcher Ton
+     fehlt?“. Lesen: Akkordsymbol wählen, dann die Tonart; ohne Hilfen auch „Welche Töne hat E7?“.
+     **(Voreinstellung)**
+   - b) Zusätzlich „Dreiklang oder Dominantseptakkord?“ als erste, leichte Stufe (Vorgabe „Unterscheidung vom
+     Dreiklang“; hier weggelassen, weil die Zahl der Köpfe die Antwort verrät).
+   - c) Beim Aufbauen alle vier Töne nacheinander eingeben statt nur Grundton und Septime.
+5. **Haupt- und Nebenstufen: Wortlaut.** Sicher ist: I, IV, V sind Dur-Dreiklänge (Hauptstufen), II, III, VI
+   Moll, VII vermindert (so steht es im Code und im bisherigen Hinweis).
+   - a) Die Texte sagen „Hauptstufen: I, IV, V“ und nennen II, III und VI „Nebenstufen“; die VII. Stufe heißt nur
+     „verminderter Dreiklang“, ohne Zuordnung. Die Namen Tonika, Subdominante, Dominante stehen in der Lerntafel
+     und in der Auflösung der Stufen I, IV, V; gefragt werden sie nicht. **(Voreinstellung)**
+   - b) Die VII. Stufe zählt in den Texten zu den Nebenstufen.
+   - c) Schritt 2 der Stufe 9 fragt „Hauptstufe oder Nebenstufe?“ statt „Dur, Moll oder vermindert?“.
+
+### 14. Prüfung aus drei Perspektiven, Korrektur, Nachprüfung
+
+Nach Schritt 8, wie in Welle 10 bis 12:
+- **Prüfung aus drei Perspektiven** (Lehrkraft, Jugendliche, Wissenschaft) über jede Stufe, Hilfe, Vorführung und
+  Lerntafel des Pakets, die Seite „Für Lehrkräfte“ mit der Tonarten-Auswahl und die Umstellung alter Stände;
+  Grundlage sind die Bilder aus `/tmp/notenheld-pruefung-w13/` und der laufende Stand. Berichte nach
+  `pruefung-3-perspektiven/<Datum>_Welle13_Pruefung_{lehrkraft,jugendliche,wissenschaft}.md`, Befunde A/B/C.
+  Besonders ansehen: jede Zusage in Texten gegen den Code (Regel in CLAUDE.md); Notensatz der Vierklänge;
+  ob ein Knopfplatz die Antwort verrät; Startkarten bei 320 × 640; „Schon dran gewesen“ in Jahrgang 8 bis 13.
+- **Korrektur** in parallelen Zweigen mit fester Dateiaufteilung (TEXT: Pakettexte, Tests, Doku; LOGIK:
+  `engine.js`, `views/*.js`, `store.js`, `klasse.js`), jede Korrektur sofort als kleiner Commit.
+- **Nachprüfung** nach dem Zusammenführen: jeder A- und B-Befund am Code und im Browser; `npm test` auch mit
+  vorgestellter Uhr (+1 und +35 Tage); `ueberlauf.mjs` noch einmal. Ergebnis und Entscheidungen hier eintragen.
+- Push und Deploy nur mit Sandras Ja.
 
 ## Später (nicht geplant, nur notiert)
 
