@@ -2,6 +2,7 @@
 // Alle Funktionen außer load und save sind rein bis auf das Verändern des übergebenen
 // Zustands; nur load und save greifen auf localStorage zu.
 import { FENSTER, ZEIT_DECKEL } from "./adapt.js";
+import { VZ_MIN, VZ_MAX, VZ_STANDARD } from "./klasse.js";
 
 export const KEY_V1 = "notenheld.v1";
 export const KEY_V2 = "notenheld.v2";
@@ -224,6 +225,102 @@ export function migrateNoten(s) {
   return true;
 }
 
+// "dreiklang-neu" (Welle 13 „Dreiklänge Schritt für Schritt“, PLAN Welle 13, Abschnitt 10): Das Paket „Dreiklänge“
+// (16 Stufen dreiklang-1 … -16) ersetzt „Dreiklänge und Quintenzirkel“ (akkorde-1 … -6). Jede alte Stufe landet auf der
+// neuen Stufe gleichen Inhalts ohne Hilfen: 1→2, 2→4, 3→8, 4→6, 6→10; alt 5 „Quintenzirkel“ entfällt (Entscheidung 7,
+// der Quintenzirkel wird in „Tonleitern“ geübt) samt Sternen, Karteikasten-Eintrag und Merkern.
+// Schritt 1: als Funktion fertig und getestet (test/dreiklang-umstellung.test.js), aber noch NICHT eingeschaltet –
+// migrateAll ruft sie erst ab Schritt 2 (nach migrateNoten, vor migrateWiederholen), und erst dann trägt fresh() den
+// Marker. migrateV1 lässt den Marker stehen (v1 kannte nur „Noten lesen“).
+export const MIGRATION_DREIKLANG = "dreiklang-neu";
+export const RENAMED_AKKORDE = Object.fromEntries([[1, 2], [2, 4], [3, 8], [4, 6], [6, 10]]
+  .map(([a, b]) => [`akkorde-${a}`, `dreiklang-${b}`]));
+export const ENTFALLEN_AKKORDE = ["akkorde-5"];
+// current auf der entfallenen Stufe: weiter mit dem Bild der Stufe davor (alt 4 → dreiklang-6)
+const CURRENT_ENTFALLEN = { "akkorde-5": "dreiklang-6" };
+// „dran bis Stufe n“ (klasse.dran.akkorde, klasseOffen.akkorde → …dreiklang): 0→0, 1→2, 2→4, 3→8, 4→8, 5→8, 6→10; ein
+// Wert über 6 (gab es nicht) wie 6. 3→8, weil das Bild von alt 3 die Stufe 8 ist und die Umkehrungen (6) davor liegen.
+export const DRAN_AKKORDE = { 0: 0, 1: 2, 2: 4, 3: 8, 4: 8, 5: 8, 6: 10 };
+const AKKORDE_ALT = 6;
+// Ausnahme für klasse.dran: Stand dort genau die alte Voreinstellung des Jahrgangs (Tabelle in klasse.js bis Welle 12:
+// Jahrgang 5 → 0, 6 → 4, ab 7 → 6, im MuG gleich), wird daraus die neue Voreinstellung (5 → 0, 6 → 8, ab 7 → 14, im MuG
+// 16; PLAN Welle 13, Abschnitt 9). So bekommt eine 7. Klasse mit dem Link #klasse=7 den Dominantseptakkord als „Jetzt
+// dran“, ohne neuen Link. Für 5 und 6 ergibt die Ausnahme dasselbe wie DRAN_AKKORDE. Hier als feste Zahlen, weil es
+// die Tabellen von damals sind (ein Test gleicht die neue Voreinstellung ab Schritt 2 mit klasse.dranFor ab).
+export const ALTE_VOREINSTELLUNG_AKKORDE = (jahrgang) => (jahrgang === 5 ? 0 : jahrgang === 6 ? 4 : 6);
+export const NEUE_VOREINSTELLUNG_DREIKLANG = (jahrgang, zweig) =>
+  (jahrgang === 5 ? 0 : jahrgang === 6 ? 8 : zweig === "mug" ? 16 : 14);
+const dk = (id) => Number(String(id).slice("dreiklang-".length));
+
+// Einträge je Stufen-ID umbenennen (rep, basics, basicsOk): RENAMED_AKKORDE, ENTFALLEN_AKKORDE fällt weg, alles andere
+// bleibt. Unverändert übernommen (Fach, Fälligkeit, „zuletzt“ bzw. Tag); alle Bilder sind Stufen ohne Hilfen.
+function renameAkkorde(map) {
+  if (!isMap(map)) return map;
+  const out = {};
+  for (const [id, e] of Object.entries(map)) if (!RENAMED_AKKORDE[id] && !ENTFALLEN_AKKORDE.includes(id)) out[id] = e;
+  for (const [id, e] of Object.entries(map)) if (RENAMED_AKKORDE[id]) out[RENAMED_AKKORDE[id]] = e;
+  return out;
+}
+
+// Gibt true zurück, wenn sie gelaufen ist. Alles in einem Durchgang in neue Objekte.
+// „Was offen war, bleibt offen“ wie migrateNoten: Vor dem Umbenennen wird nach der alten Regel (der Reihe nach ab
+// 8 von 10; ohne unlockAll – bleibt ein Schalter; ohne Jahrgang – dessen Marke rechnet DRAN_AKKORDE um) bestimmt,
+// welche alten Stufen offen waren. Jede davon (außer alt 5) ohne gespielte Runde bekommt unter der neuen ID den Merker
+// offen: true ({ stars: 0, best: 0, played: 0, offen: true }); isUnlocked liest ihn. Weil alt 1 immer offen war, ist
+// dreiklang-2 nach der Umstellung eines alten Stands immer offen. Die neuen Stufen mit Hilfen davor (1, 3, 5, 7, 9)
+// können zu sein, obwohl ihre Nachfolgerin offen ist – wie in Welle 8, 9 und 12 hingenommen.
+export function migrateDreiklang(s) {
+  const done = Array.isArray(s.migrated) ? s.migrated : [];
+  if (done.includes(MIGRATION_DREIKLANG)) return false;
+  const old = isMap(s.levels) ? s.levels : {};
+  const best = (id) => ((old[id] || {}).best || 0);
+  const played = (id) => ((old[id] || {}).played || 0) > 0;
+  // levels: der ganze Eintrag wandert; eine schon belegte neue ID (nur bei beschädigten Ständen) verliert nichts
+  const levels = {};
+  const put = (to, st) => { levels[to] = levels[to] ? { ...levels[to], ...st, ...mergeLevel(levels[to], st) } : st; };
+  for (const [id, st] of Object.entries(old)) if (!RENAMED_AKKORDE[id] && !ENTFALLEN_AKKORDE.includes(id)) put(id, st);
+  for (const [id, st] of Object.entries(old)) if (RENAMED_AKKORDE[id]) put(RENAMED_AKKORDE[id], st);
+  const merker = (to) => { levels[to] = { stars: 0, best: 0, played: 0, ...(levels[to] || {}), offen: true }; };
+  for (let i = 1; i <= AKKORDE_ALT; i++) {
+    const id = `akkorde-${i}`, to = RENAMED_AKKORDE[id];
+    if (!to) continue;
+    const warOffen = i === 1 || best(`akkorde-${i - 1}`) >= 8;
+    if (!warOffen || played(id)) continue;
+    if (((levels[`dreiklang-${dk(to) - 1}`] || {}).best || 0) >= 8) continue;
+    merker(to);
+  }
+  s.levels = levels;
+  if (RENAMED_AKKORDE[s.current]) s.current = RENAMED_AKKORDE[s.current];
+  else if (CURRENT_ENTFALLEN[s.current]) {
+    s.current = CURRENT_ENTFALLEN[s.current];
+    if (!levels[s.current]) merker(s.current);
+  }
+  if (isMap(s.rep)) s.rep = renameAkkorde(s.rep);
+  if (isMap(s.basics)) s.basics = renameAkkorde(s.basics);
+  if (isMap(s.basicsOk)) s.basicsOk = renameAkkorde(s.basicsOk);
+  // Jahrgang: Schlüssel akkorde → dreiklang nach DRAN_AKKORDE; unbrauchbare Werte bleiben, wie sie sind (klasseDran
+  // liest sie als 0). Stehen beide Schlüssel da (beschädigt), gilt das Größere.
+  const dran = (n) => (Number.isInteger(n) && n >= 0 ? DRAN_AKKORDE[Math.min(n, AKKORDE_ALT)] : n);
+  const umziehen = (m, wert) => {
+    const { akkorde, ...rest } = m;
+    const neu = wert(akkorde);
+    const alt = rest.dreiklang;
+    rest.dreiklang = Number.isInteger(alt) && Number.isInteger(neu) ? Math.max(alt, neu) : (Number.isInteger(alt) ? alt : neu);
+    return rest;
+  };
+  if (isMap(s.klasse) && isMap(s.klasse.dran) && "akkorde" in s.klasse.dran) {
+    const j = s.klasse.jahrgang, n = s.klasse.dran.akkorde;
+    const voreinstellung = Number.isInteger(j) && j >= 5 && j <= 13 && n === ALTE_VOREINSTELLUNG_AKKORDE(j);
+    s.klasse = {
+      ...s.klasse,
+      dran: umziehen(s.klasse.dran, (a) => (voreinstellung ? NEUE_VOREINSTELLUNG_DREIKLANG(j, s.klasse.zweig ?? null) : dran(a))),
+    };
+  }
+  if (isMap(s.klasseOffen) && "akkorde" in s.klasseOffen) s.klasseOffen = umziehen(s.klasseOffen, dran);
+  s.migrated = [...done, MIGRATION_DREIKLANG];
+  return true;
+}
+
 // "wiederholen" (25.11.2026, Welle 11): Jede schon geschaffte Stufe ohne Hilfen (beste Runde >= 8) kommt in Fach 1
 // des Karteikastens (repeat.js). Die Fälligkeiten werden verteilt, damit nach dem Update nicht alles auf einmal
 // fällig ist: in der Reihenfolge von boxIds (Pakete in der Reihenfolge PACKS, Grundlagen zuerst) je Tag
@@ -416,15 +513,21 @@ function raiseKlasseOffen(s, dran) {
 // Stand bleibt dann wie er war. Beide heben die Hochwassermarke s.klasseOffen (W-A1) auf das Maximum aus Marke,
 // bisheriger und neuer Einstellung: Ein niedrigerer Jahrgang und das Entfernen schließen nichts („Dein Fortschritt
 // bleibt, es schließt sich nichts.“).
+// Tonarten-Auswahl (Welle 13, k.vz von 2 bis 7, fehlend = 4): wird mit gespeichert, als klasse.vz nur, wenn sie von 4
+// abweicht (kanonische Form wie klasse.parseLink; klasse.vzOf liest ein fehlendes Feld als 4). Sie braucht keine
+// Hochwassermarke: Sie ändert nur, aus welchen Tonarten Aufgaben kommen, und öffnet oder schließt keine Stufe.
+// clearKlasse entfernt sie mit dem Jahrgang.
 export function setKlasse(s, k) {
   const ok = k && Number.isInteger(k.jahrgang) && k.jahrgang >= 5 && k.jahrgang <= 13
     && (k.zweig === null || k.zweig === undefined || k.zweig === "mug")
     && k.dran && typeof k.dran === "object" && !Array.isArray(k.dran)
-    && Object.values(k.dran).every((n) => Number.isInteger(n) && n >= 0);
+    && Object.values(k.dran).every((n) => Number.isInteger(n) && n >= 0)
+    && (k.vz === undefined || k.vz === null || (Number.isInteger(k.vz) && k.vz >= VZ_MIN && k.vz <= VZ_MAX));
   if (!ok) throw new Error("Ungültige Einstellung für den Jahrgang");
   if (s.klasse && s.klasse.dran && typeof s.klasse.dran === "object") raiseKlasseOffen(s, s.klasse.dran);
   raiseKlasseOffen(s, k.dran);
-  s.klasse = { jahrgang: k.jahrgang, zweig: k.zweig ?? null, dran: { ...k.dran } };
+  const vz = k.vz ?? VZ_STANDARD;
+  s.klasse = { jahrgang: k.jahrgang, zweig: k.zweig ?? null, dran: { ...k.dran }, ...(vz !== VZ_STANDARD ? { vz } : {}) };
   return s;
 }
 

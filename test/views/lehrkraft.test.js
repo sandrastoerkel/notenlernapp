@@ -150,3 +150,72 @@ test("Seite „Für Lehrkräfte“: Voreinstellung „angelehnt an“, was auf d
   assert.ok(card.includes('id="tOpen"') && card.includes('id="tSource"'));
   assert.ok(!/\b(du|dein|deine)\b/i.test(plainText(card)));
 });
+
+/* ---------- Tonarten-Auswahl #tVz (Welle 13, Schritt 1; PLAN Welle 13, Abschnitt 9) ---------- */
+import { vzOptions } from "../../src/views/lehrkraft.js";
+import { VZ_WERTE, sameKlasse } from "../../src/klasse.js";
+
+test("vz: Auswahl „bis 2 Vorzeichen“ … „bis 7 Vorzeichen“", () => {
+  assert.deepEqual(vzOptions(), VZ_WERTE.map((n) => ({ value: n, label: `bis ${n} Vorzeichen` })));
+  assert.equal(vzOptions().length, 6);
+});
+
+test("vz: Link nur mit vz ≠ 4; Rundlauf für alle Jahrgänge × Zweig × vz; nur die Angaben klasse, zweig, dran, vz", () => {
+  let n = 0;
+  for (const j of JAHRGAENGE) for (const mug of [false, true]) for (const vz of VZ_WERTE) {
+    for (const f of [{ ...form(j, mug), vz }, { ...form(j, mug, { noten: 3 }), vz }]) {
+      const link = linkFor(BASE, f, PACKS);
+      const k = parseLink(link, PACKS);
+      assert.deepEqual(k, { jahrgang: j, zweig: mug ? "mug" : null, dran: f.dran, ...(vz !== 4 ? { vz } : {}) }, link);
+      assert.equal(/&vz=\d$/.test(link), vz !== 4, link);
+      const keys = link.slice(link.indexOf("#") + 1).split("&").map((p) => p.split("=")[0]);
+      assert.ok(keys.every((key) => ["klasse", "zweig", "dran", "vz"].includes(key)), link);
+      n++;
+    }
+  }
+  assert.equal(n, 9 * 2 * 6 * 2);
+  assert.equal(linkFor(BASE, { ...form(7), vz: 3 }, PACKS), `${BASE}#klasse=7&vz=3`);
+  assert.equal(linkFor(BASE, { ...form(7), vz: 4 }, PACKS), `${BASE}#klasse=7`);
+});
+
+test("vz: Voreinstellung nur mit 4; presetForm setzt die Tonarten zurück; Beschriftung des QR-Codes nennt sie", () => {
+  for (const j of JAHRGAENGE) for (const mug of [false, true]) {
+    assert.ok(isPreset(presetForm(j, mug), PACKS));
+    assert.ok(isPreset({ ...presetForm(j, mug), vz: 4 }, PACKS));
+    for (const vz of VZ_WERTE.filter((v) => v !== 4)) assert.ok(!isPreset({ ...presetForm(j, mug), vz }, PACKS), `${j} ${vz}`);
+    // ohne Feld vz: Tonarten bis 4
+    assert.ok(!("vz" in presetForm(j, mug)));
+    assert.ok(sameKlasse(parseLink(linkFor(BASE, presetForm(j, mug), PACKS), PACKS), parseLink(`#klasse=${j}${mug ? "&zweig=mug" : ""}&vz=4`, PACKS)));
+  }
+  assert.equal(qrLabel({ ...form(7), vz: 3 }), "QR-Code für Jahrgang 7, Tonarten bis 3 Vorzeichen");
+  assert.equal(qrLabel({ ...form(7, true, { noten: 3 }), vz: 7 }), "QR-Code für Jahrgang 7, Musisches Gymnasium, eigene Auswahl, Tonarten bis 7 Vorzeichen");
+  assert.equal(qrLabel({ ...form(7), vz: 4 }), "QR-Code für Jahrgang 7");
+});
+
+test("vz: der längste Link (alle Pakete abweichend, MuG, vz) passt in den QR-Code und liest sich zurück", () => {
+  // je Paket der Wert mit den meisten Ziffern, der von der Voreinstellung abweicht
+  for (const j of JAHRGAENGE) for (const vz of [2, 7]) {
+    const def = dranFor(j, "mug");
+    const dran = Object.fromEntries(PACKS.map((p) => [p.id, def[p.id] === p.levels.length ? p.levels.length - 1 : p.levels.length]));
+    const f = { jahrgang: j, mug: true, dran, vz };
+    const link = linkFor(BASE, f, PACKS);
+    assert.ok(link.includes("&dran=") && link.endsWith(`&vz=${vz}`), link);
+    const svg = qrHtml(link, qrLabel(f));
+    assert.match(svg, /^<svg /, link);
+    assert.equal(lies(svgModule(svg)).text, link);
+  }
+});
+
+test("Seite „Für Lehrkräfte“: Auswahl #tVz in der Karte „Was ist dran?“ mit Hinweis; Satz „Der Link enthält nur …“ nennt die Tonarten", () => {
+  const card = html.slice(html.indexOf("<h3>Was ist dran?</h3>"), html.indexOf("<h3>Link für die Klasse</h3>"));
+  assert.ok(card.includes('<select id="tVz"'));
+  assert.ok(card.indexOf('id="tDran"') < card.indexOf('id="tVz"'), "unter den Paketen");
+  assert.ok(plainText(card).includes("Tonarten bei Stufendreiklängen und Dominantseptakkord"));
+  assert.ok(plainText(card).includes("Gilt für die Stufen 9 bis 16 von „Dreiklänge“."));
+  const intro = plainText(html.match(/<section id="view-lehrkraft"[\s\S]*?<p class="muted">([\s\S]*?)<\/p>/)[1]);
+  assert.ok(intro.includes("Der Link enthält nur den Jahrgang, die Auswahl der Stufen und die Auswahl der Tonarten – keine Namen, keine Ergebnisse."));
+  assert.ok(!intro.includes("Der Link enthält nur den Jahrgang und die Auswahl der Stufen"));
+  // neue Klassen nur mit dem Vorsatz lk-vz- (vorhandene Klassen dran-row, dran-pack, small, muted werden mitbenutzt)
+  const classes = [...card.matchAll(/class="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/));
+  for (const c of classes) assert.ok(c.startsWith("lk-vz-") || ["dran-row", "dran-pack", "small", "muted", "card", "stack", "row", "btn", "ghost"].includes(c), c);
+});

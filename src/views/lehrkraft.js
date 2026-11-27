@@ -3,7 +3,7 @@
 // Die Seite setzt NICHTS auf diesem Gerät: Sie liest und schreibt keinen Spielstand (kein ctx.state, kein
 // ctx.save, kein localStorage), sie erzeugt nur Link und Code. Gesetzt wird der Jahrgang erst auf dem Gerät des
 // Kindes nach dessen Bestätigung (app.js). Der QR-Code entsteht im Gerät (src/qr.js), ohne Netz.
-import { JAHRGAENGE, dranFor, buildLink, klasseText } from "../klasse.js";
+import { JAHRGAENGE, dranFor, buildLink, klasseText, VZ_WERTE, VZ_STANDARD } from "../klasse.js";
 import { qrSvg } from "../qr.js";
 
 const $ = (s) => document.querySelector(s);
@@ -19,8 +19,18 @@ export function optionsFor(pack) {
   })];
 }
 
-// Formular → Einstellung für buildLink: { jahrgang, zweig, dran }
-const klasseOf = (form) => ({ jahrgang: form.jahrgang, zweig: form.mug ? "mug" : null, dran: { ...form.dran } });
+// Auswahl „Tonarten bei Stufendreiklängen und Dominantseptakkord“ (Welle 13, #tVz): „bis 2 Vorzeichen“ … „bis 7
+// Vorzeichen“, Voreinstellung 4 (VZ_STANDARD)
+export const vzOptions = () => VZ_WERTE.map((n) => ({ value: n, label: `bis ${n} Vorzeichen` }));
+// Tonarten-Auswahl des Formulars (form.vz fehlt = 4)
+const vzOfForm = (form) => form.vz ?? VZ_STANDARD;
+
+// Formular → Einstellung für buildLink: { jahrgang, zweig, dran }, dazu vz, wenn es nicht 4 ist (kanonische Form wie
+// klasse.parseLink)
+const klasseOf = (form) => {
+  const vz = vzOfForm(form);
+  return { jahrgang: form.jahrgang, zweig: form.mug ? "mug" : null, dran: { ...form.dran }, ...(vz !== VZ_STANDARD ? { vz } : {}) };
+};
 
 // Link für die Klasse (nur Abweichungen von der Voreinstellung im Link, siehe klasse.buildLink); jeder Link ist
 // einer, den parseLink annimmt (Rundlauf in den Tests)
@@ -28,12 +38,12 @@ export const linkFor = (base, form, packs) => buildLink(base, klasseOf(form), pa
 // Link „Jahrgang wieder entfernen“
 export const removeLinkFor = (base) => buildLink(base, null, []);
 
-// Formular mit der Voreinstellung eines Jahrgangs (Tabelle in klasse.js)
+// Formular mit der Voreinstellung eines Jahrgangs (Tabelle in klasse.js); ohne Feld vz, also Tonarten bis 4 Vorzeichen
 export const presetForm = (jahrgang, mug = false) => ({ jahrgang, mug: !!mug, dran: dranFor(jahrgang, mug ? "mug" : null) });
-// Entspricht die Auswahl der Voreinstellung?
+// Entspricht die Auswahl der Voreinstellung (Stufen je Paket und Tonarten bis 4 Vorzeichen)?
 export function isPreset(form, packs) {
   const def = dranFor(form.jahrgang, form.mug ? "mug" : null) || {};
-  return packs.every((p) => (form.dran[p.id] || 0) === (def[p.id] || 0));
+  return vzOfForm(form) === VZ_STANDARD && packs.every((p) => (form.dran[p.id] || 0) === (def[p.id] || 0));
 }
 export const presetLabel = (jahrgang) => `Voreinstellung für Jahrgang ${jahrgang}`;
 
@@ -66,7 +76,8 @@ export function init(c) {
   $("#tJahrgang").innerHTML = JAHRGAENGE.map((j) => `<option value="${j}">${j}</option>`).join("");
   $("#tDran").innerHTML = ctx.packs.map((p) => `<label class="dran-row"><span class="dran-pack">${p.title}</span>
       <select data-pack="${p.id}">${optionsFor(p).map((o) => `<option value="${o.value}">${esc(o.label)}</option>`).join("")}</select></label>`).join("");
-  // Jahrgang oder Zweig gewechselt: Auswahl folgt der Voreinstellung
+  $("#tVz").innerHTML = vzOptions().map((o) => `<option value="${o.value}">${esc(o.label)}</option>`).join("");
+  // Jahrgang oder Zweig gewechselt: Auswahl folgt der Voreinstellung (auch die Tonarten: zurück auf 4)
   $("#tJahrgang").addEventListener("change", () => { form = presetForm(+$("#tJahrgang").value, form.mug); update(); });
   $("#tMug").addEventListener("change", () => { form = presetForm(form.jahrgang, $("#tMug").checked); update(); });
   $("#tDran").addEventListener("change", (e) => {
@@ -75,6 +86,7 @@ export function init(c) {
     form.dran[sel.dataset.pack] = +sel.value;
     update();
   });
+  $("#tVz").addEventListener("change", () => { form.vz = +$("#tVz").value; update(); });
   $("#tPreset").addEventListener("click", () => { form = presetForm(form.jahrgang, form.mug); update(); });
   $("#tCopy").addEventListener("click", () => copy("#tLink", "#tCopied"));
   $("#tCopyRemove").addEventListener("click", () => copy("#tRemoveLink", "#tCopiedRemove"));
@@ -106,6 +118,7 @@ function update() {
   $("#tJahrgang").value = String(form.jahrgang);
   $("#tMug").checked = form.mug;
   $("#tDran").querySelectorAll("select[data-pack]").forEach((s) => { s.value = String(form.dran[s.dataset.pack] || 0); });
+  $("#tVz").value = String(vzOfForm(form));
   $("#tPreset").textContent = presetLabel(form.jahrgang);
   $("#tPreset").disabled = isPreset(form, packs);
   $("#tCustom").hidden = isPreset(form, packs);
