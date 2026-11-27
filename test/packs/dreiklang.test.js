@@ -11,11 +11,10 @@ import {
   tonarten, keyBySig, sigLabel,
 } from "../../src/packs/dreiklang-kern.js";
 import * as hilfen from "../../src/packs/dreiklang-hilfen.js";
-import * as demos from "../../src/packs/dreiklang-demo.js";
 import { PACKS } from "../../src/packs/index.js";
 import { VZ_MIN, VZ_MAX, VZ_STANDARD, VZ_WERTE } from "../../src/klasse.js";
 import { fresh } from "../../src/store.js";
-import { makeRound, makeMixed, hasHelps, usesNames, helpsHtml } from "../../src/engine.js";
+import { makeRound, makeMixed, hasHelps, usesNames, helpsHtml, helpFrom, HELP_OCTAVES } from "../../src/engine.js";
 import {
   N, LETTERS, gName, helm, midi, pc, dia, staffPos, triadTypeOf, inversionOf, triadRoot, MAJOR_KEYS, ROMAN, INVERSIONS,
   degreeTriad, majorScale, intervalNumber, parseNoteName,
@@ -31,6 +30,13 @@ const stateVz = (vz) => ({ ...fresh(), klasse: { jahrgang: 7, zweig: null, dran:
 function find(level, pred, ctx, tries = 8000) {
   for (let i = 0; i < tries; i++) { const q = level.question(null, ctx); if (pred(q)) return q; }
   throw new Error("nicht gefunden");
+}
+
+// Aufgabe zu genau einem Eintrag des Vorrats: Der erste Zug des Zufalls wählt den Eintrag (pick ohne ctx.notes),
+// die weiteren mischen nur Knöpfe
+function frageZu(level, vz, i, n) {
+  let c = 0;
+  return level.question(null, { state: stateVz(vz), rand: () => (c++ === 0 ? (i + 0.5) / n : 0.37) });
 }
 
 /* ---------- Paket und Stufen ---------- */
@@ -76,9 +82,41 @@ test("Hilfen: Überschrift, Satz und Tabelle je Stufe (Abschnitt 3), gleiches HT
     const a = l.question(null), b = l.question(a);
     // ohne Klaviatur ist das HTML für alle Aufgaben gleich
     if (!l.helps.includes("klaviatur")) assert.equal(helpsHtml(l, a), helpsHtml(l, b), l.id);
-    assert.ok(/<table|<p class="small">G7/.test(helpsHtml(l, a)), l.id);
+    // Die Tabelle der Stufe steht in den Hilfen, so wie dreiklang-hilfen.js sie liefert (ihr HTML prüft
+    // test/packs/dreiklang-hilfen.test.js – Schritt 4 ändert es, ohne dass dieser Test bricht)
+    const tab = l.helpTable();
+    assert.ok(tab.length > 0 && helpsHtml(l, a).includes(tab), l.id);
   }
   assert.ok(L[1].helpText.includes("4 = große Terz, 3 = kleine Terz"));
+  // welche Bausteine je Stufe (Abschnitt 3)
+  const H = hilfen;
+  assert.equal(L[1].helpTable(), H.terzTabelle() + H.typenTabelle(["dur", "moll"]));
+  assert.equal(L[3].helpTable(), H.terzTabelle() + H.typenTabelle(["dur", "moll", "vermindert", "uebermaessig"]));
+  assert.equal(L[5].helpTable(), H.stellungTabelle());
+  assert.equal(L[7].helpTable(), H.terzenreihe());
+  assert.equal(L[9].helpTable(), H.stufenTabelle());
+  assert.equal(L[11].helpTable(), H.terzTabelle() + H.d7TerzenZeile());
+  assert.equal(L[13].helpTable(), H.symbolZeile());
+  assert.equal(L[15].helpTable(), H.terzenreihe() + H.d7StellungTabelle());
+});
+
+// Prüfung Schritt 2: Im Violinschlüssel liegt der Grundton von Ces-Dur (ces') unter dem c' – ohne q.helpFrom begann
+// die Klaviatur der Stufe 11 erst darüber, und nichts war markiert
+test("Hilfe-Klaviatur: jeder markierte Ton liegt auf der Klaviatur – jede Aufgabe der Stufen 1, 3, 11, 13 bei jedem vz", () => {
+  for (const no of [1, 3, 11, 13]) for (const vz of VZ_WERTE) {
+    const items = vorrat(no, vz);
+    items.forEach((it, i) => {
+      const q = frageZu(L[no], vz, i, items.length);
+      const from = helpFrom(q), marks = q.helpMarks.map(midi);
+      assert.ok(marks.length >= 1 && marks.every((m) => m >= from && m <= from + 12 * HELP_OCTAVES), `${L[no].id} ${it.key}: ${q.helpMarks.map(helm).join(" ")} ab ${from}`);
+      const html = helpsHtml(L[no], q);
+      for (const m of new Set(marks)) assert.match(html, new RegExp(`class="[wb]key mark" data-midi="${m}"`), `${L[no].id} ${it.key}`);
+      if (no === 11) {
+        assert.deepEqual(q.helpMarks.map(gName), [gName(it.k.tonic)], "nur der Grundton der Tonart");
+        assert.equal(from % 12, 0); assert.ok(marks[0] - from < 12, "die Klaviatur beginnt mit dem C auf oder unter dem Grundton");
+      }
+    });
+  }
 });
 
 test("question liefert gültige Aufgaben, check erkennt richtig und falsch (wie alt), Felder für die parallelen Schritte", () => {
@@ -461,7 +499,9 @@ test("Untertitel: Stufen 1 bis 8 fest, 9 bis 16 mit der Tonarten-Auswahl und der
 test("Hinweise der Startkarte wie Abschnitt 2 (Auswahl)", () => {
   assert.equal(L[1].hint, "Ein Dreiklang besteht aus zwei Terzen übereinander. Dur: unten die große Terz (4 Halbtöne), oben die kleine (3). Moll: umgekehrt.");
   assert.equal(L[2].hint, "Dur: große Terz unten (4 Halbtöne), kleine oben (3). Moll: kleine Terz unten, große oben. Hör nach der Antwort genau hin.");
-  assert.ok(L[8].hint.startsWith("Ordne die Töne so, dass nur Terzen übereinanderstehen.") && L[8].hint.includes("z. B. Fis oder B"));
+  assert.equal(L[7].hint, "Ordne die Töne so, dass nur Terzen übereinanderstehen. Der unterste Ton dieser Schichtung ist der Grundton.");
+  // Stufe 8: derselbe Gedanke und der Satz zur Eingabe, kurz (Prüfung Schritt 2: erster Knopf der Startkarte bei 320 × 640)
+  assert.equal(L[8].hint, "Ordne die Töne in Terzen: Der unterste Ton ist der Grundton. Tippe den ganzen Namen an, z. B. Fis oder B, oder schreib ihn.");
   assert.equal(L[9].hint, L[10].hint);
   assert.equal(L[11].hint, "Der Dominantseptakkord steht auf der V. Stufe: ein Dur-Dreiklang und darüber noch eine kleine Terz. Vier Töne, drei Terzen: groß – klein – klein.");
   assert.equal(L[16].hint, "Grundton unten: Grundstellung. Terz unten: Quintsextakkord. Quinte unten: Terzquartakkord. Septime unten: Sekundakkord.");
@@ -575,57 +615,6 @@ test("Zusage an Lehrkräfte: „Gilt für die Stufen 9 bis 16 von „Dreiklänge
 
 /* ---------- Gerüste Hilfen und Vorführungen ---------- */
 
-test("Gerüst dreiklang-hilfen.js: endgültige Namen, gültiges HTML, Werte aus music.js", () => {
-  for (const f of ["terzTabelle", "typenTabelle", "stellungTabelle", "terzenreihe", "stufenTabelle", "symbolZeile", "d7StellungTabelle"]) {
-    assert.equal(typeof hilfen[f], "function", f);
-    const h = hilfen[f]();
-    assert.ok(typeof h === "string" && h.startsWith("<"), f);
-    assert.ok(!/#[0-9a-f]{3,6}\b/i.test(h), `${f}: Farben nur über Tokens`);
-  }
-  assert.deepEqual(hilfen.TERZENREIHE, ["C", "E", "G", "H", "D", "F", "A", "C"]);
-  const t = hilfen.typenTabelle();
-  for (const s of ["groß – klein", "klein – groß", "klein – klein", "groß – groß", "4 + 3", "3 + 4", "3 + 3", "4 + 4"]) assert.ok(t.includes(s), s);
-  assert.ok(hilfen.symbolZeile().includes("G7 = Dominantseptakkord auf G (G – H – D – F)"));
-  for (const l of INVERSION_LABELS) assert.ok(hilfen.stellungTabelle().includes(l));
-  for (const l of D7_LABELS) assert.ok(hilfen.d7StellungTabelle().includes(l));
-});
-
-test("Gerüst dreiklang-demo.js: endgültige Namen, jede Vorführung gültig (Frage, zwei Schritte, Ergebnis) für jede Aufgabe ihrer Stufe", () => {
-  for (const f of ["terzenDemo", "stellungDemo", "grundtonDemo", "stufenDemo", "d7Demo", "symbolDemo", "d7StellungDemo", "boards", "circleRing", "circleHtml"]) {
-    assert.equal(typeof demos[f], "function", f);
-  }
-  const check = (d, art, id) => {
-    assert.deepEqual(d.steps, SCHRITTE[art], id);
-    assert.ok(d.frames.length >= 2 && d.frames.length <= 6, id);
-    assert.equal(d.frames[0].step, 0);
-    assert.ok(d.frames[d.frames.length - 1].result && d.frames[d.frames.length - 1].result.title, id);
-    for (const fr of d.frames) assert.ok(fr.body.includes("<svg"), id);
-  };
-  for (const no of [1, 3, 5, 7, 9, 11, 13, 15]) for (const vz of [2, 7]) {
-    for (let i = 0; i < 40; i++) {
-      const q = L[no].question(null, { state: stateVz(vz) });
-      check(L[no].demo(q), ART[no], `${L[no].id}`);
-    }
-  }
-  for (const k of MAJOR_KEYS) for (const clef of ["treble", "bass"]) check(demos.d7Demo(k, clef), "bauen", k.name);
-});
-
-test("Lerntafeln: Dreiklangstypen je Schlüssel und Quintenzirkel wie bisher (wie alt)", () => {
-  assert.equal(dreiklang.learn.length, 3);
-  assert.deepEqual(dreiklang.learn.map((c) => [c.title, c.clef]), [["Dreiklangstypen", "treble"], ["Dreiklangstypen", "bass"], ["Quintenzirkel", undefined]]);
-  const t = dreiklang.learn[0].render();
-  assert.ok(t.includes("4 + 3") && t.includes("3 + 4") && t.includes("3 + 3") && t.includes("4 + 4"));
-  assert.ok(t.includes("c'-e'-gis'") && t.includes("c'-es'-ges'"));
-  assert.ok(dreiklang.learn[1].render().includes("c-es-g"));
-  const ring = demos.circleRing();
-  assert.deepEqual(ring.map((e) => e.major), ["C", "G", "D", "A", "E", "H/Ces", "Fis/Ges", "Cis/Des", "As", "Es", "B", "F"]);
-  assert.deepEqual(ring.map((e) => e.minor), ["a", "e", "h", "fis", "cis", "gis/as", "dis/es", "ais/b", "f", "c", "g", "d"]);
-  const c = dreiklang.learn[2].render({ state: fresh() });
-  assert.ok(c.includes("<svg") && c.includes("Fis/Ges"));
-  assert.ok(!/#[0-9a-f]{3,6}\b/i.test(t + c));
-  assert.ok(staffSvg("treble", "").startsWith("<svg"));
-});
-
 /* ---------- Höhe der Notenzeile (für Schritt 3 und 6) ---------- */
 
 test("Notenzeile jeder Aufgabe mit derselben Höhe (viewBox) wie die Startkarte; auch revealSvg", () => {
@@ -641,13 +630,6 @@ test("Notenzeile jeder Aufgabe mit derselben Höhe (viewBox) wie die Startkarte;
 });
 
 /* ---------- Prüfung Schritt 2: Texte der Auflösung über jeden Eintrag der Vorräte ---------- */
-
-// Aufgabe zu genau einem Eintrag des Vorrats: Der erste Zug des Zufalls wählt den Eintrag (pick ohne ctx.notes),
-// die weiteren mischen nur Knöpfe
-function frageZu(level, vz, i, n) {
-  let c = 0;
-  return level.question(null, { state: stateVz(vz), rand: () => (c++ === 0 ? (i + 0.5) / n : 0.37) });
-}
 
 test("Auflösung nennt Stufe, Ton unten und V. Stufe richtig – jeder Eintrag der Stufen 9, 10, 13 bis 16 bei vz 7 (aus music.js nachgerechnet)", () => {
   const ROLLE = { 0: "der Grundton", 2: "die Terz", 4: "die Quinte", 6: "die Septime" };

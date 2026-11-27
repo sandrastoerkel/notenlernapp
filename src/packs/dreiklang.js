@@ -17,7 +17,7 @@ import {
   vorrat, statOf, TYPE_NAMES, TYPEN_DUR_MOLL, TYPEN_ALLE, INVERSION_LABELS, D7_LABELS, triadLabel, terzenText, d7,
   symbol, tonartKnoepfe, STUFEN_MIT_VZ,
 } from "./dreiklang-kern.js";
-import { terzTabelle, typenTabelle, stellungTabelle, terzenreihe, stufenTabelle, symbolZeile, d7StellungTabelle } from "./dreiklang-hilfen.js";
+import { terzTabelle, typenTabelle, stellungTabelle, terzenreihe, stufenTabelle, symbolZeile, d7StellungTabelle, d7TerzenZeile } from "./dreiklang-hilfen.js";
 import { terzenDemo, stellungDemo, grundtonDemo, stufenDemo, d7Demo, symbolDemo, d7StellungDemo, boards } from "./dreiklang-demo.js";
 
 // Aus dem Kern weitergereicht (Aufrufer und Tests)
@@ -118,15 +118,17 @@ const welcheStufe = (no) => (it) => ({
   choices: ROMAN,
 });
 // Stufe 11: der vierte Ton über dem Dur-Dreiklang der V. Stufe (Antwort des zweiten Schritts). Hilfe-Klaviatur: nur
-// der Grundton der Tonart (vor der Antwort keine Markierung der Lösung).
+// der Grundton der Tonart (vor der Antwort keine Markierung der Lösung). Sie beginnt mit dem C auf oder unter diesem
+// Ton (q.helpFrom wie in „Tonleitern“): Sonst läge ces' (Ces-Dur im Violinschlüssel, Taste H unter c') links neben der
+// Klaviatur, und nichts wäre markiert (Prüfung Schritt 2).
 const bauen = (no) => (it) => {
-  const t = it.notes, k = it.k;
+  const t = it.notes, k = it.k, ton = placeLow(k.tonic.letter, k.tonic.acc, it.clef);
   return {
     ...base(no, it), svg: chordStaff(t.slice(0, 3), it.clef),
     prompt: `Dominantseptakkord von ${k.name}: Über ${gName(t[0])} steht der Dur-Dreiklang ${namen(t.slice(0, 3))}. Welcher Ton kommt als dritte Terz dazu?`,
     answer: nameAnswer(t[3]), note: t[3], namesOnly: true,
     revealSvg: chordStaff(t, it.clef),
-    helpMarks: [placeLow(k.tonic.letter, k.tonic.acc, it.clef)],
+    helpMarks: [ton], helpFrom: 12 * Math.floor(midi(ton) / 12),
     display: `V. Stufe ${gName(t[0])} · groß – klein – klein → ${symbol(t[0])} (${namen(t)})`,
     reveal: `Richtig wäre: ${gName(t[3])}. ${d7Text(k)}`,
   };
@@ -197,7 +199,7 @@ const H = {
   9: helps(["tabelle"], "Hilfen: Stufen in Dur", "Zähle vom Grundton der Tonart. Der Grundton selbst ist die I. Stufe.",
     () => stufenTabelle(), (q) => stufenDemo(q.item)),
   11: helps(["klaviatur", "tabelle"], "Hilfen: Klaviatur und Terzen", "V. Stufe: fünf Töne der Tonleiter, der Grundton zählt mit. Darüber große Terz, kleine Terz, kleine Terz.",
-    () => terzTabelle() + `<p class="small">Dominantseptakkord: groß – klein – klein</p>`, (q) => d7Demo(q.item.k, q.item.clef)),
+    () => terzTabelle() + d7TerzenZeile(), (q) => d7Demo(q.item.k, q.item.clef)),
   13: helps(["klaviatur", "tabelle"], "Hilfen: Klaviatur und Akkordsymbol", "Der unterste Ton ist der Grundton, er gibt dem Symbol den Namen. Von ihm fünf Töne abwärts (er zählt mit) liegt der Grundton der Tonart.",
     () => symbolZeile(), (q) => symbolDemo(q.item)),
   15: helps(["tabelle"], "Hilfen: Terzenreihe und Stellungen", "Schichte erst in Terzen. Dann: Welcher Ton der Schichtung liegt im Akkord unten?",
@@ -228,7 +230,9 @@ const RAW = [
   { title: "Grundton bestimmen", input: "choices", wort: "Akkorde", make: () => grundtonAuswahl(7),
     hint: "Ordne die Töne so, dass nur Terzen übereinanderstehen. Der unterste Ton dieser Schichtung ist der Grundton." },
   { title: "Grundton bestimmen ohne Hilfen", input: "letters", acc: true, wort: "Akkorde", make: () => grundtonName(8),
-    hint: "Ordne die Töne so, dass nur Terzen übereinanderstehen. Der unterste Ton dieser Schichtung ist der Grundton. Tippe den ganzen Namen an, z. B. Fis oder B, oder schreib ihn („fis“, „b“) und drück Enter." },
+    // Hinweis kurz (Prüfung Schritt 2): Mit der Empfehlung „Grundlagen wiederholen“ lag der erste Knopf bei 320 × 640
+    // sonst unter dem Menü (571–633, Grenze 580; jetzt 502–564). Wie getippt wird, steht in der Zeile „Tastatur: …“.
+    hint: "Ordne die Töne in Terzen: Der unterste Ton ist der Grundton. Tippe den ganzen Namen an, z. B. Fis oder B, oder schreib ihn." },
   { title: "Stufendreiklänge in Dur", input: "choices", wort: "Akkorde", make: () => stufenDreiklang(9), hint: STUFEN_SATZ },
   { title: "Stufendreiklänge in Dur ohne Hilfen", input: "choices", wort: "Akkorde", make: () => welcheStufe(10), hint: STUFEN_SATZ, example: 12 },
   { title: `${D7} aufbauen`, input: "letters", acc: true, namesOnly: true, wort: "Akkorde", make: () => bauen(11), hint: D7_SATZ },

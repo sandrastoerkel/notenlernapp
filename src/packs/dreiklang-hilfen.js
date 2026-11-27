@@ -4,7 +4,7 @@
 // ab: jede Stufe zeigt für alle Aufgaben dasselbe HTML (die Klaviatur baut die Engine aus q.helpMarks).
 import { gName, TRIAD_TYPES, ROMAN, MAJOR_KEYS } from "../music.js";
 import { tileTable } from "../grid.js";
-import { INVERSION_LABELS, DEGREE_TYPES, TYPE_NAMES, TERZ_TEXT, D7_LABELS, d7, symbol } from "./dreiklang-kern.js";
+import { INVERSION_LABELS, DEGREE_TYPES, TYPE_NAMES, TERZ_TEXT, D7_LABELS, d7, symbol, terzenText } from "./dreiklang-kern.js";
 
 const cell = (text) => ({ text });
 // Schlichte Tabelle für Text-Zellen (Gerüst): Kästchen (tt-box) sind für kurze Zahlen gebaut, Wörter wie „groß – klein“
@@ -48,6 +48,10 @@ export const stufenTabelle = () => `<p class="small">Hauptstufen: I, IV, V</p>` 
   head: ["Stufe", "Dreiklang"],
   rows: ROMAN.map((r, i) => ({ label: r, cells: [cell(TYPE_NAMES[DEGREE_TYPES[i]])] })),
 });
+
+// Zeile unter der Terz-Tabelle der Stufe 11: „Dominantseptakkord: groß – klein – klein“ (aus den Tönen von G7 gerechnet).
+// Eigener Export seit der Prüfung von Schritt 2, damit das HTML aller Hilfen in dieser Datei liegt (Schritt 4).
+export const d7TerzenZeile = () => `<p class="small">Dominantseptakkord: ${terzenText(d7(MAJOR_KEYS.find((k) => k.sig === 0)))}</p>`;
 
 // „G7 = Dominantseptakkord auf G (G – H – D – F)“ (C-Dur, aus d7 gerechnet), darunter der Satz zur V. Stufe
 const C_DUR = MAJOR_KEYS.find((k) => k.sig === 0);
