@@ -5382,6 +5382,33 @@ zeigt oder sagt, steht in diesem Plan oder wird aus `music.js` gerechnet; Unklar
   nach „Weiter zu Schritt 2“), ohne `svg` bleibt sie; `revealSvg` gewinnt nach der letzten Antwort; Untertitel
   als Text und als Funktion. Browser (420 und 320 px): eine vorhandene zweischrittige Stufe (Intervalle 3, Noten
   lesen 11) verhält sich wie vorher.
+- **Umgesetzt (27.11.2026).** Wie geplant (3d17204, 7a250da): `stepSvg(q, i)`, `revealedSvg(q, step)`, Ersetzen der
+  Zeile beim Schrittwechsel, `level.subtitle` über `textOf` mit `{ state, notes }`. Der Ausweg aus Abschnitt 6 wird
+  nicht gebraucht.
+- **Geprüft (27.11.2026, Fable): bestanden, kein A-Befund, ein B-Befund (Testlücke) behoben.** 636 Tests grün (630 +
+  5 + 1), jede Datei einzeln mit `timeout` und `npm test`. Nur die vier Dateien des Schritts geändert, Tests nur
+  angehängt; keine Datei von Schritt 1 berührt.
+  - Vorhandene Stufen unverändert, unabhängig nachgeprüft: eigener Vergleich gegen `adc79cf` (Arbeitsbaum daneben)
+    mit festem Zufall im Ersatz-DOM – alle 54 Stufen, Eingabe Buchstaben und Klaviatur, je drei Zufallsfolgen (324
+    ganze Runden, 4392 Antworten zufällig richtig und daneben): jede Setzung der Notenzeile, Rückmeldung, Knöpfe,
+    „Weiter zu Schritt 2“/„Nächste Aufgabe“, Ergebnis und beide Formen jeder Stufenkarte ohne Unterschied. Keine
+    vorhandene Aufgabe bringt `steps[i].svg` mit, kein vorhandener Untertitel ist eine Funktion.
+  - Tests gegen den Code geprüft (acht Veränderungen am Code, je ein Lauf): sieben ließen mindestens einen Test
+    scheitern. **B1:** `q.svg` statt `stepSvg(q, 0)` beim Erscheinen der Aufgabe blieb grün – die Zeile eines
+    ersten Schritts war nur an der reinen Funktion geprüft, nicht im Ablauf. Test ergänzt (f33f05b).
+  - Fokus und Tastatur am Code: Ersetzt wird nur der Inhalt von `#pStaff` (kein `tabindex`, nichts Fokussierbares
+    darin), nach dem Aufheben der Sperre und vor dem Neuaufbau der Antworten; der Fokus-Weg (`keepFocus`,
+    `resume`) ist unberührt.
+  - **Nicht geprüft: der echte Browser.** Der Prüfer durfte in seiner Umgebung keinen Server für diesen Zweig
+    starten; die Browser-Läufe (420 und 320 px) stehen nur im Commit des Umsetzers (3d17204). Nachholen spätestens
+    in der Prüfung von Schritt 2 mit den ersten echten Zeilen je Schritt (LESSONS: Fokus-Regeln im echten Browser).
+  - C, für die Schritte 2 und 3 (kein Fehler in Schritt 0): (1) Die Zeile eines Schritts braucht dieselbe Höhe
+    (`viewBox`) wie `q.svg`, sonst springen die Antwortknöpfe beim Wechsel – bei 320 px messen. (2) `#pStaff` ist
+    kein `aria-live`-Bereich und jede Zeile heißt „Notenzeile“: Bildschirmleser erfahren den Wechsel nur über den
+    Fragetext des Schritts, der Text muss also sagen, was neu zu sehen ist. (3) Hilfen und „Vorführen“ bekommen
+    `q`, nicht die Zeile des Schritts – wer dort die Schichtung zeigen will, baut sie selbst. (4) Im Wechsel prüft
+    die Engine nur `q.steps[r.step].svg`, `stepSvg` wird dort nicht gerufen; gleichwertig, solange die Zeile nur
+    an diesen drei Stellen gesetzt wird.
 
 #### Schritt 1 – Tonarten-Auswahl und Umstellung vorbereiten (parallel zu Schritt 0)
 - Dateien: `src/klasse.js` (nur `vz`: Konstanten, `vzOf`, `parseLink`, `buildLink`, `sameKlasse`, `klasseText`;
