@@ -2110,3 +2110,21 @@ test("Ablauf Notenzeile je Schritt: ohne svg im Schritt bleibt die Zeile, reveal
     }
   } finally { stop(); mock.timers.reset(); }
 });
+
+// Prüfung Schritt 0: Die Zeile eines ersten Schritts gilt schon beim Erscheinen der Aufgabe (showQuestion über stepSvg)
+test("Ablauf Notenzeile je Schritt: svg im ersten Schritt steht ab der Frage und bleibt bis zur nächsten Aufgabe", () => {
+  setMuted(true);
+  mock.timers.enable({ apis: ["setTimeout"] });
+  try {
+    const frage = () => { const q = probeSvg({ step2Svg: null }); q.steps[0].svg = SVG_B; return q; };
+    const r = runProbe({ ...svgLevel(), question: frage });
+    assert.equal(r.ui.staff.innerHTML, SVG_B, "nicht q.svg");
+    r.click("eins"); mock.timers.tick(DELAY_STEP_OK);
+    assert.equal(r.ui.staff.innerHTML, SVG_B, "Schritt 2 ohne eigene Zeile: die von Schritt 1 bleibt");
+    r.click("vier");
+    assert.equal(r.ui.staff.innerHTML, SVG_B, "nach der Antwort nicht zurück auf q.svg");
+    r.next();
+    assert.equal(r.ui.staff.innerHTML, SVG_B);
+    assert.deepEqual(r.labels(), ["eins", "zwei"]);
+  } finally { stop(); mock.timers.reset(); }
+});
