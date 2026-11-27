@@ -35,12 +35,14 @@ export const stellungTabelle = () => tileTable({
 export const TERZENREIHE = Object.freeze(Array.from({ length: 8 }, (_, i) => ["C", "D", "E", "F", "G", "A", "H"][(2 * i) % 7]));
 export const terzenreihe = () => tileTable({ head: [], rows: [{ label: "Terzen", cells: TERZENREIHE.map(cell) }] });
 
-// „I II III IV V VI VII“ mit „Dur Moll Moll Dur Dur Moll vermindert“, Hauptstufen I, IV, V hinterlegt
+// Je Stufe „I | Dur“ … „VII | vermindert“ (DEGREE_TYPES), die Hauptstufen I, IV, V im Satz darüber, in zwei
+// Hälften nebeneinander (split). Gerüst: Die Form aus dem Plan (I bis VII als Spalten, Hauptstufen hinterlegt) war bei
+// 320 px 390 px breit (Browserprüfung Schritt 2) – Schritt 4 entscheidet über die endgültige Form.
 export const HAUPTSTUFEN = Object.freeze([0, 3, 4]);
-export const stufenTabelle = () => tileTable({
-  head: ["Hauptstufen: I, IV, V", ...ROMAN],
-  rows: [{ label: "Dreiklang", cells: DEGREE_TYPES.map((t) => cell(TYPE_NAMES[t])) }],
-  family: HAUPTSTUFEN.slice(),
+export const stufenTabelle = () => `<p class="small">Hauptstufen: I, IV, V</p>` + tileTable({
+  head: ["Stufe", "Dreiklang"],
+  rows: ROMAN.map((r, i) => ({ label: r, cells: [cell(TYPE_NAMES[DEGREE_TYPES[i]])] })),
+  split: true,
 });
 
 // „G7 = Dominantseptakkord auf G (G – H – D – F)“ (C-Dur, aus d7 gerechnet), darunter der Satz zur V. Stufe

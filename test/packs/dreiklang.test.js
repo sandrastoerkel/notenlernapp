@@ -56,7 +56,8 @@ test("Paket in der Registry, 16 Stufen dreiklang-1 … -16, Hilfen in den ungera
   assert.deepEqual(dreiklang.levels.filter(usesNames).map((l) => l.no), [8, 11, 12]);
   assert.deepEqual(dreiklang.levels.filter((l) => l.namesOnly).map((l) => l.no), [11, 12]);
   assert.deepEqual(dreiklang.levels.filter((l) => l.autoNext === false).map((l) => l.no), [10, 12, 14, 16]);
-  assert.deepEqual(dreiklang.levels.map((l) => l.title), [
+  // Titel mit weichem Trennzeichen in „Dominant\u00adseptakkord“ (320 px)
+  assert.deepEqual(dreiklang.levels.map((l) => l.title.replace(/\u00ad/g, "")), [
     "Dur oder Moll", "Dur oder Moll ohne Hilfen", "Vier Dreiklangstypen", "Vier Dreiklangstypen ohne Hilfen",
     "Umkehrungen", "Umkehrungen ohne Hilfen", "Grundton bestimmen", "Grundton bestimmen ohne Hilfen",
     "Stufendreiklänge in Dur", "Stufendreiklänge in Dur ohne Hilfen", "Dominantseptakkord aufbauen",

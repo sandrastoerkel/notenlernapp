@@ -206,6 +206,9 @@ const H = {
 
 /* ---------- Die 16 Stufen ---------- */
 
+// „Dominantseptakkord“ mit weichem Trennzeichen in den Titeln der Stufenkarten: Das Wort allein ist in der Schrift
+// der Titel 168 px breit und schob die Startseite bei 320 px auf 335 px (Browserprüfung Schritt 2)
+const D7 = "Dominant\u00adseptakkord";
 const D7_SATZ = "Der Dominantseptakkord steht auf der V. Stufe: ein Dur-Dreiklang und darüber noch eine kleine Terz. Vier Töne, drei Terzen: groß – klein – klein.";
 const STUFEN_SATZ = "Zähle vom Grundton der Tonart bis zum Grundton des Dreiklangs. In Dur sind I, IV und V Dur-Dreiklänge, II, III und VI Moll, VII ist vermindert.";
 // make(rand) → Aufgabe aus einem Eintrag; rand für Knöpfe mit Zufall (Tonarten, Tonfolgen)
@@ -228,8 +231,8 @@ const RAW = [
     hint: "Ordne die Töne so, dass nur Terzen übereinanderstehen. Der unterste Ton dieser Schichtung ist der Grundton. Tippe den ganzen Namen an, z. B. Fis oder B, oder schreib ihn („fis“, „b“) und drück Enter." },
   { title: "Stufendreiklänge in Dur", input: "choices", wort: "Akkorde", make: () => stufenDreiklang(9), hint: STUFEN_SATZ },
   { title: "Stufendreiklänge in Dur ohne Hilfen", input: "choices", wort: "Akkorde", make: () => welcheStufe(10), hint: STUFEN_SATZ, example: 12 },
-  { title: "Dominantseptakkord aufbauen", input: "letters", acc: true, namesOnly: true, wort: "Akkorde", make: () => bauen(11), hint: D7_SATZ },
-  { title: "Dominantseptakkord: Welcher Ton fehlt?", input: "letters", acc: true, namesOnly: true, wort: "Aufgaben", make: () => fehlt(12),
+  { title: `${D7} aufbauen`, input: "letters", acc: true, namesOnly: true, wort: "Akkorde", make: () => bauen(11), hint: D7_SATZ },
+  { title: `${D7}: Welcher Ton fehlt?`, input: "letters", acc: true, namesOnly: true, wort: "Aufgaben", make: () => fehlt(12),
     hint: "Drei Töne des Dominantseptakkords stehen da. Welcher fehlt? Tippe den ganzen Namen an oder schreib ihn." },
   { title: "Akkordsymbol und Tonart", input: "choices", wort: "Akkorde",
     make: (rand) => tonart(13, rand, (it) => `${symbol(it.root)}: ${gName(it.root)} ist die V. Stufe – von welcher Dur-Tonart?`),
@@ -237,9 +240,9 @@ const RAW = [
   { title: "Akkordsymbol und Tonart ohne Hilfen", input: "choices", wort: "Aufgaben",
     make: (rand) => { const n = tonart(14, rand, () => "Zu welcher Dur-Tonart gehört dieser Dominantseptakkord?"), s = toene(14, rand); return (it) => (it.art === "symbol" ? s(it) : n(it)); },
     hint: "Mal steht der Akkord in Noten da, mal nur sein Symbol." },
-  { title: "Umkehrungen des Dominantseptakkords", input: "choices", wort: "Akkorde", make: () => d7Stellung(15, "Welche Stellung hat der Akkord?"),
+  { title: `Umkehrungen des ${D7}s`, input: "choices", wort: "Akkorde", make: () => d7Stellung(15, "Welche Stellung hat der Akkord?"),
     hint: "Auch der Dominantseptakkord lässt sich umkehren. Schichte die vier Töne in Terzen und sieh nach, welcher davon unten liegt." },
-  { title: "Umkehrungen des Dominantseptakkords ohne Hilfen", input: "choices", wort: "Akkorde", make: () => d7Stellung(16, "Welche Stellung?"),
+  { title: `Umkehrungen des ${D7}s ohne Hilfen`, input: "choices", wort: "Akkorde", make: () => d7Stellung(16, "Welche Stellung?"),
     hint: "Grundton unten: Grundstellung. Terz unten: Quintsextakkord. Quinte unten: Terzquartakkord. Septime unten: Sekundakkord." },
 ];
 
