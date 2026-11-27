@@ -5538,6 +5538,8 @@ Farben nur über Tokens.
 
 Gebaut wird jeweils die **Voreinstellung**, solange Sandra nichts anderes entscheidet.
 
+**Entscheidung Sandra (27.11.2026):** alle fünf Punkte mit Voreinstellung a) (16 Stufen; beide Terzen, dann Name / Reihenfolge in Terzen, dann Grundton; Intervalle über dem Basston; Bauen + Lesen; VII ohne Zuordnung).
+
 1. **Umfang: 16 Stufen, davon vier zum Dominantseptakkord in Grundstellung (11 bis 14).**
    - a) 16 Stufen wie in Abschnitt 2: aufbauen (11, 12), Akkordsymbol und Tonart (13, 14), Umkehrungen (15, 16).
      **(Voreinstellung)**
