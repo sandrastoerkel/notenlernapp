@@ -218,3 +218,45 @@ test("Klaviatur: Beschriftung auf markierten weißen Tasten mindestens 4,5 : 1, 
   const engine = readFileSync(new URL("../src/engine.js", import.meta.url), "utf8");
   assert.match(engine, /all\(r\.ui\.piano, "rect\[data-semi\]"\)\.filter\(\(k\) => cur\(r\)\.check\(q, \+k\.dataset\.semi\)\)\.forEach\(\(k\) => markAnswer\(k, "ok"\)\)/);
 });
+
+/* ---------- Welle 13: feste CSS-Abschnitte je Schritt (PLAN Welle 13, Abschnitt 12) ---------- */
+
+// Abschnitte „/* ===== Titel (…) ===== */“ bis zum nächsten solchen Kopf oder zum Dateiende
+const CSS_ABSCHNITTE = [
+  ["Dreiklänge: Schritte", "dk-schritt-", []],
+  ["Dreiklänge: Hilfen", "dk-hilfe-", []],
+  ["Dreiklänge: Vorführung", "dk-demo-", []],
+  ["Dreiklänge: Notensatz", "dk-satz-", ["chord", "ledger", "acc", "note"]],
+  ["Lehrkräfte: Tonarten", "lk-vz-", []],
+];
+function abschnitte(text) {
+  const heads = [...text.matchAll(/\/\* ===== ([^(=]+?)\s*(\([^)]*\))?\s*===== \*\//g)];
+  return Object.fromEntries(heads.map((h, i) => [h[1].trim(), text.slice(h.index + h[0].length, i + 1 < heads.length ? heads[i + 1].index : text.length)]));
+}
+// Klassen in den Selektoren eines Abschnitts (ohne Kommentare; auch in @media)
+const klassenIn = (body) => {
+  const t = body.replace(/\/\*[\s\S]*?\*\//g, "");
+  const sels = [...t.matchAll(/([^{}]+)\{/g)].map((m) => m[1]).filter((s) => !s.trim().startsWith("@"));
+  return [...new Set(sels.flatMap((s) => [...s.matchAll(/\.([a-zA-Z_][\w-]*)/g)].map((m) => m[1])))];
+};
+function fremdeKlassen(text) {
+  const a = abschnitte(text), out = [];
+  for (const [titel, vorsatz, erlaubt] of CSS_ABSCHNITTE) {
+    if (!(titel in a)) { out.push(`${titel}: fehlt`); continue; }
+    for (const k of klassenIn(a[titel])) if (!k.startsWith(vorsatz) && !erlaubt.includes(k)) out.push(`${titel}: .${k}`);
+  }
+  return out;
+}
+
+test("CSS-Abschnitte der Welle 13: alle fünf da, je nur Klassen mit dem eigenen Vorsatz", () => {
+  assert.deepEqual(fremdeKlassen(css), []);
+  // die vier Abschnitte „Dreiklänge: …“ stehen am Ende der Datei, nach „Lehrkräfte: Tonarten“
+  const order = Object.keys(abschnitte(css));
+  assert.deepEqual(order.slice(-5), ["Lehrkräfte: Tonarten", "Dreiklänge: Schritte", "Dreiklänge: Hilfen", "Dreiklänge: Vorführung", "Dreiklänge: Notensatz"]);
+  // Gegenprobe: eine fremde Klasse (auch in @media und hinter Kombinatoren) oder ein fehlender Abschnitt fällt auf
+  const fremd = css.replace("/* ===== Dreiklänge: Hilfen", ".dk-schritt-x .dk-demo-y { color: var(--fg); }\n@media (max-width: 400px) { .tt > .zz { gap: 0; } }\n/* ===== Dreiklänge: Hilfen");
+  assert.deepEqual(fremdeKlassen(fremd), ["Dreiklänge: Schritte: .dk-demo-y", "Dreiklänge: Schritte: .tt", "Dreiklänge: Schritte: .zz"]);
+  assert.deepEqual(fremdeKlassen(css.replace("===== Dreiklänge: Vorführung", "===== Dreiklaenge: Vorfuehrung")), ["Dreiklänge: Vorführung: fehlt"]);
+  const satz = css + "\n.chord .note.dk-satz-symbol, .ledger { fill: var(--fg); }\n";
+  assert.deepEqual(fremdeKlassen(satz), []);
+});

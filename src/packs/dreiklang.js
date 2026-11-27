@@ -152,9 +152,14 @@ const tonart = (no, rand, prompt) => (it) => ({
 // mit großer Septime, Moll-Dreiklang mit kleiner Septime, verminderter Dreiklang mit kleiner Septime. Bräuchte einer
 // ein Doppelvorzeichen, entfällt er.
 const VIERKLANG_ABLENKER = [[4, 7, 11], [3, 7, 10], [3, 6, 10]];
+// Ersatz, nur damit es mindestens drei Knöpfe sind (betrifft nur Ges7 bei vz 7: Moll- und verminderter Dreiklang auf
+// Ges bräuchten Doppel-♭): übermäßiger Dreiklang mit kleiner Septime, ebenfalls nur als Tonfolge ohne Namen.
+// [OFFEN Sandra/Prüfung: im Plan nicht genannt, Welle 13, Schritt 2]
+const ABLENKER_ERSATZ = [4, 8, 10];
 export function toeneKnoepfe(root, rand = Math.random) {
   const echt = namen(d7Like(root, [4, 7, 10]));
   const ablenker = VIERKLANG_ABLENKER.map((s) => d7Like(root, s)).filter(Boolean).map(namen);
+  if (ablenker.length < 2 && d7Like(root, ABLENKER_ERSATZ)) ablenker.push(namen(d7Like(root, ABLENKER_ERSATZ)));
   return shuffle([echt, ...ablenker], rand);
 }
 function d7Like(root, [a, b, c]) {

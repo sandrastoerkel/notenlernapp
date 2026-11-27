@@ -1,7 +1,7 @@
-// Welle 13, Schritt 1: Umstellung „Dreiklänge und Quintenzirkel“ (akkorde-1 … -6) auf „Dreiklänge“ (dreiklang-1 … -16)
-// – migrateDreiklang, PLAN Welle 13, Abschnitt 10. In Schritt 1 als Funktion fertig, aber noch nicht eingeschaltet
-// (migrateAll und fresh() folgen in Schritt 2). Getestet gegen Stummel des alten Pakets (6 Stufen der Reihe nach) und des
-// neuen (16 Stufen der Reihe nach, Hilfen in den ungeraden). Jede Zusage über alle Zustände, nicht über Beispiele, und
+// Welle 13, Schritt 1 und 2: Umstellung „Dreiklänge und Quintenzirkel“ (akkorde-1 … -6) auf „Dreiklänge“ (dreiklang-1 …
+// -16) – migrateDreiklang, PLAN Welle 13, Abschnitt 10. Seit Schritt 2 eingeschaltet (migrateAll, fresh()) und gegen das
+// echte Paket getestet (alter Aufbau weiter als Stummel mit 6 Stufen der Reihe nach); unten dazu load mit PACKS und
+// Zusage 6. Jede Zusage über alle Zustände, nicht über Beispiele, und
 // jede mit einer Gegenprobe: Eine absichtlich geschwächte Umstellung (bzw. setKlasse) muss die Prüfung scheitern lassen.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -13,13 +13,21 @@ import {
   klasseOffenBis,
 } from "../src/store.js";
 import { JAHRGAENGE, dranFor, VZ_WERTE, vzOf } from "../src/klasse.js";
-import { boxIds, inBox } from "../src/repeat.js";
+import { boxIds, inBox, due, reviewPlan, afterRound } from "../src/repeat.js";
+import dreiklang from "../src/packs/dreiklang.js";
+import { PACKS } from "../src/packs/index.js";
+import { makeRound } from "../src/engine.js";
+import { sections } from "../src/klasse.js";
+import { load, KEY_V2, recordRound, migrateAll } from "../src/store.js";
 
 const OLD = { id: "akkorde", levels: Array.from({ length: 6 }, (_, i) => ({ id: `akkorde-${i + 1}`, no: i + 1 })) };
-const NEW = {
+// Seit Schritt 2 das echte Paket (in Schritt 1 ein Stummel mit 16 Stufen der Reihe nach, Hilfen in den ungeraden; der
+// Test „Stummel = Paket“ unten hält fest, dass das echte Paket genau so aufgebaut ist)
+const STUMMEL = {
   id: "dreiklang",
   levels: Array.from({ length: 16 }, (_, i) => ({ id: `dreiklang-${i + 1}`, no: i + 1, ...((i + 1) % 2 ? { helps: ["tabelle"] } : {}) })),
 };
+const NEW = dreiklang;
 const NEW_IDS = new Set(NEW.levels.map((l) => l.id));
 const NEW_BOX = boxIds([NEW]);
 const OLD_IDS = OLD.levels.map((l) => l.id);
@@ -397,8 +405,8 @@ test("Zusage 5, Gegenprobe: current auf der entfallenen Stufe stehengelassen fä
 });
 
 // Reihenfolge von migrateAll ab Schritt 2 (Abschnitt 10): drei Umbenennungen, migrateNoten, migrateDreiklang,
-// migrateWiederholen, migrateKlasseOffen. Hier von Hand nachgebaut (in Schritt 1 ruft migrateAll migrateDreiklang
-// noch nicht auf).
+// migrateWiederholen, migrateKlasseOffen. Hier von Hand nachgebaut (aus Schritt 1); der Test „migrateAll = Kette“ unten
+// hält fest, dass migrateAll seit Schritt 2 genau so läuft.
 function kette(s, ids = NEW_BOX) {
   const r = [migrateIntervalle(s), migrateTonleitern(s), migrateNotenwerte(s), migrateNoten(s), migrateDreiklang(s),
     migrateWiederholen(s, ids, HEUTE, 0), migrateKlasseOffen(s)];
@@ -531,4 +539,140 @@ test("Zusage 7, Gegenprobe: ein setKlasse ohne Hochwassermarke oder eines, das S
   assert.throws(() => zusage7(ohneMarke), assert.AssertionError);
   const sterneWeg = (s, k) => { setKlasse(s, k); if (k.vz && k.vz !== 4) for (const e of Object.values(s.levels)) e.stars = 0; return s; };
   assert.throws(() => zusage7(sterneWeg), assert.AssertionError);
+});
+
+/* ---------- Schritt 2: eingeschaltet, echtes Paket, load mit PACKS ---------- */
+
+test("Stummel aus Schritt 1 = echtes Paket: 16 Stufen der Reihe nach, Hilfen in den ungeraden, kein requires", () => {
+  assert.deepEqual(dreiklang.levels.map((l) => l.id), STUMMEL.levels.map((l) => l.id));
+  assert.deepEqual(dreiklang.levels.map((l) => inBox(l)), STUMMEL.levels.map((l) => inBox(l)));
+  assert.ok(dreiklang.levels.every((l) => !("requires" in l)));
+  assert.deepEqual(boxIds([dreiklang]), boxIds([STUMMEL]));
+  assert.ok(PACKS.includes(dreiklang) && !PACKS.some((p) => p.id === "akkorde"));
+  // Voreinstellungen von klasse.js = NEUE_VOREINSTELLUNG_DREIKLANG (Ausnahme der Umstellung)
+  for (const j of JAHRGAENGE) for (const z of ZWEIGE) assert.equal(dranFor(j, z).dreiklang, NEUE_VOREINSTELLUNG_DREIKLANG(j, z));
+  // fresh() trägt den Marker, migrateAll ruft migrateDreiklang in der Kette des Plans
+  assert.ok(fresh().migrated.includes(MIGRATION_DREIKLANG));
+  for (const code of [0, 100, 3 ** 6 - 1]) {
+    const a = oldState({ levels: levelsOf(code), current: "akkorde-5", klasse: alteKlasse({ jahrgang: 7, zweig: null }), klasseOffen: { akkorde: 6 } });
+    a.migrated = []; const b = clone(a);
+    migrateAll(a, NEW_BOX, HEUTE, 0); kette(b);
+    assert.deepEqual(a, b, `${code}`);
+  }
+});
+
+function memStorage(init = {}) {
+  const data = { ...init };
+  let writes = 0;
+  return { data, get writes() { return writes; }, getItem: (k) => (k in data ? data[k] : null), setItem: (k, v) => { writes++; data[k] = String(v); } };
+}
+const PACK_BOX = boxIds(PACKS);
+const NOW = new Date("2026-11-27T12:00:00");
+
+test("load mit PACKS: alte Stände (alle 3⁶ × Jahrgang) – Zusagen 1, 2, 3, 5 über den echten Weg", () => {
+  const P = Object.fromEntries(PACKS.map((p) => [p.id, p]));
+  for (const code of ALLE) for (const f of [null, { jahrgang: 6, zweig: null }, { jahrgang: 7, zweig: "mug" }]) {
+    const levels = levelsOf(code);
+    const alt = oldState({ levels: clone(levels), klasse: alteKlasse(f), klasseOffen: f ? { akkorde: ALTE_VOREINSTELLUNG_AKKORDE(f.jahrgang) } : {},
+      rep: { "akkorde-3": PROFILE[1](1), "akkorde-5": PROFILE[0](0) }, current: `akkorde-${(code % 6) + 1}` });
+    const warOffen = OLD_IDS.filter((id) => isUnlocked(alt, OLD, id));
+    const st = memStorage({ [KEY_V2]: JSON.stringify(alt) });
+    const s = load(st, NOW, PACK_BOX);
+    const tag = `${code} ${JSON.stringify(f)}`;
+    // Zusage 1: jeder Eintrag (außer alt 5) unter der neuen ID gleich
+    for (const id of BLEIBT) if (levels[id]) assert.deepEqual(s.levels[RENAMED_AKKORDE[id]], levels[id], tag);
+    assert.ok(!Object.keys(s.levels).some(isAlt), tag);
+    // Zusage 2: was offen war, bleibt offen (Bilder, echtes Paket)
+    for (const id of warOffen) if (RENAMED_AKKORDE[id]) assert.ok(isUnlocked(s, P.dreiklang, RENAMED_AKKORDE[id]), `${tag} ${id}`);
+    // Zusage 3: kein Kasten-Eintrag auf einer Stufe mit Hilfen oder einer ID, die es nicht gibt
+    for (const id of Object.keys(s.rep)) {
+      const l = PACKS.flatMap((p) => p.levels).find((x) => x.id === id);
+      assert.ok(l && inBox(l), `${tag} ${id}`);
+    }
+    assert.ok(!("akkorde-5" in s.rep) && "dreiklang-8" in s.rep, tag);
+    // current zeigt auf eine Stufe, die es gibt; Jahrgang ohne den alten Schlüssel
+    assert.ok(NEW_IDS.has(s.current), tag);
+    if (f) assert.equal(s.klasse.dran.dreiklang, dranFor(f.jahrgang, f.zweig).dreiklang, tag);
+    // Zusage 5: gespeichert, zweites Laden ändert nichts und speichert nicht
+    assert.deepEqual(JSON.parse(st.data[KEY_V2]), s, tag);
+    const w = st.writes;
+    assert.deepEqual(load(st, NOW, PACK_BOX), s, tag);
+    assert.equal(st.writes, w, tag);
+  }
+  // frischer Stand: nichts zu tun, nichts gespeichert
+  const leer = memStorage({ [KEY_V2]: JSON.stringify(fresh()) });
+  load(leer, NOW, PACK_BOX);
+  assert.equal(leer.writes, 0);
+});
+
+/* ---------- Zusage 6: Der Dominantseptakkord bleibt offen und wiederholbar (Entscheidung 6) ---------- */
+
+const D7_IDS = [11, 12, 13, 14].map((n) => `dreiklang-${n}`);
+const MUG_IDS = ["dreiklang-15", "dreiklang-16"];
+const startStaende = () => {
+  const alt = oldState({ levels: levelsOf(3 ** 6 - 1), klasse: alteKlasse({ jahrgang: 7, zweig: null }), klasseOffen: { akkorde: 6 } });
+  migrateAll(alt, PACK_BOX, HEUTE, 0);
+  return { frisch: fresh(), umgestellt: alt };
+};
+
+function zusage6(setK = setKlasse) {
+  for (const j of [7, 8, 9, 10, 11, 12, 13]) for (const zweig of ZWEIGE) for (const [art, s0] of Object.entries(startStaende())) for (const vz of VZ_WERTE) {
+    const tag = `${j} ${zweig} ${art} vz${vz}`;
+    const s = setK(clone(s0), { jahrgang: j, zweig, dran: dranFor(j, zweig), ...(vz === 4 ? {} : { vz }) });
+    const sec = sections(s, PACKS);
+    const ids = zweig === "mug" ? [...D7_IDS, ...MUG_IDS] : D7_IDS;
+    for (const id of ids) {
+      assert.ok(isUnlocked(s, NEW, id), `${tag}: ${id} offen`);
+      assert.ok(!sec.hinaus.includes(id), `${tag}: ${id} nicht „Darüber hinaus“`);
+      if (j === 7) assert.ok(sec.jetzt.includes(id) || sec.gewesen.includes(id), `${tag}: ${id}`);
+      else assert.ok(sec.gewesen.includes(id), `${tag}: ${id} „Schon dran gewesen“`);
+      if (j === 7 && art === "frisch") assert.ok(sec.jetzt.includes(id), `${tag}: ${id} „Jetzt dran“`);
+      // lässt sich starten: zehn gültige Aufgaben aus der Auswahl vz
+      const l = NEW.levels.find((x) => x.id === id);
+      const round = makeRound(l, 10, { notes: s.notes, state: s });
+      assert.equal(round.length, 10, tag);
+      for (const q of round) { assert.ok(l.check(q, q.answer), tag); assert.ok(Math.abs(q.item.k.sig) <= vz, tag); }
+    }
+    if (zweig !== "mug") for (const id of MUG_IDS) assert.ok(sec.hinaus.includes(id), `${tag}: ${id} „Darüber hinaus“`);
+    // wiederholbar: nach 8 von 10 in Stufe 12 bzw. 14 im Kasten, am nächsten Tag fällig und in der Runde „Wiederholen“
+    for (const id of ["dreiklang-12", "dreiklang-14"]) {
+      const t = clone(s);
+      delete (t.rep || {})[id];
+      recordRound(t, id, 8);
+      const r = afterRound(t, NEW.levels.find((x) => x.id === id), 8, HEUTE);
+      assert.ok(r && t.rep[id], `${tag}: ${id} im Kasten`);
+      const morgen = addDays(HEUTE, 1);
+      assert.ok(due(t, PACKS, morgen).includes(id), `${tag}: ${id} fällig`);
+      const plan = reviewPlan({ ...t, rep: { [id]: t.rep[id] } }, PACKS, morgen);
+      assert.deepEqual(plan.map((e) => e.id), [id], tag);
+    }
+  }
+}
+
+test("Zusage 6: Jahrgang 7 … 13 × Zweig × frisch/umgestellt × vz – Stufen 11 bis 14 offen, „jetzt“ bzw. „gewesen“, startbar, wiederholbar; MuG auch 15, 16", () => {
+  zusage6();
+});
+
+test("Zusage 6: Wechsel 7 → 8 → … → 13 → keine → 5 – die Stufen bleiben offen (Hochwassermarke); ohne MuG öffnen 15, 16 nach der üblichen Regel", () => {
+  for (const zweig of ZWEIGE) for (const [art, s0] of Object.entries(startStaende())) {
+    const s = clone(s0);
+    const ids = zweig === "mug" ? [...D7_IDS, ...MUG_IDS] : D7_IDS;
+    for (const j of [7, 8, 9, 10, 11, 12, 13, "keine", 5]) {
+      if (j === "keine") clearKlasse(s); else setKlasse(s, { jahrgang: j, zweig, dran: dranFor(j, zweig) });
+      for (const id of ids) assert.ok(isUnlocked(s, NEW, id), `${zweig} ${art} ${j}: ${id}`);
+    }
+  }
+  // ohne MuG: 15 erst nach 8 von 10 in 14, 16 nach 8 von 10 in 15
+  const s = setKlasse(fresh(), { jahrgang: 9, zweig: null, dran: dranFor(9) });
+  assert.ok(!isUnlocked(s, NEW, "dreiklang-15") && !isUnlocked(s, NEW, "dreiklang-16"));
+  recordRound(s, "dreiklang-14", 8);
+  assert.ok(isUnlocked(s, NEW, "dreiklang-15") && !isUnlocked(s, NEW, "dreiklang-16"));
+  recordRound(s, "dreiklang-15", 8);
+  assert.ok(isUnlocked(s, NEW, "dreiklang-16"));
+});
+
+test("Zusage 6, Gegenprobe: ein setKlasse ohne Hochwassermarke für den Dominantseptakkord fällt auf", () => {
+  // Jahrgang ab 8 schneidet „Dreiklänge“ auf 10 ab und senkt die Marke: dann sind 11 bis 14 zu
+  const kaputt = (s, k) => { setKlasse(s, k); if (k.jahrgang >= 8) { s.klasse = { ...s.klasse, dran: { ...s.klasse.dran, dreiklang: 10 } }; s.klasseOffen = { ...s.klasseOffen, dreiklang: 10 }; } return s; };
+  assert.throws(() => zusage6(kaputt), assert.AssertionError);
 });
