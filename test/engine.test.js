@@ -1549,6 +1549,10 @@ function noteDom() {
         return e.kids().find((k) => k.kind === "btn" && k.dataset.letter === m[1] && (m[2] !== undefined ? k.dataset.acc === m[2] : m[3] ? k.dataset.acc === undefined : true)) || null;
       },
     };
+    // Wie im Browser: Jede Zuweisung an innerHTML ersetzt die Kinder, auch bei gleichem Text (Prüfung Welle 13,
+    // Schritt 2 – sonst blieben gleich beschriftete Auswahlknöpfe im Ersatz-DOM dieselben und behielten den Fokus)
+    let html = "";
+    Object.defineProperty(e, "innerHTML", { enumerable: true, get: () => html, set(v) { html = String(v); e._html = null; } });
     return e;
   }
   const ui = { staff: el(), feedback: el(), count: el(), dots: el(), answers: el(), typed: el(), piano: el(), helps: el(), helpsBody: el(), next: el() };
@@ -2131,5 +2135,80 @@ test("Ablauf Notenzeile je Schritt: svg im ersten Schritt steht ab der Frage und
     r.next();
     assert.equal(r.ui.staff.innerHTML, SVG_B);
     assert.deepEqual(r.labels(), ["eins", "zwei"]);
+  } finally { stop(); mock.timers.reset(); }
+});
+
+// Prüfung Welle 13, Schritt 2 (B-Befund der Browserprüfung, alle Stufen mit Auswahlknöpfen): Die Knöpfe entstehen bei
+// jedem Schrittwechsel und zu jeder neuen Aufgabe neu. Lag der Fokus auf einem Antwortknopf (Tab + Enter), fiel er auf
+// <body> – Tab begann wieder am Seitenanfang. Er geht jetzt wie bei den Noten-Schritten auf den Antwortbereich.
+const wahlFrage = () => ({
+  svg: "<svg></svg>", statKey: "probe:wahl", display: "eins → drei", prompt: "Schritt 1?", reveal: "Richtig wäre: eins, drei.", partial: "Fast.",
+  steps: [
+    { prompt: "Schritt 1?", choices: ["eins", "zwei"], answer: "eins", ok: "Richtig: eins.", bad: "Nicht ganz: eins." },
+    { prompt: "Schritt 2?", choices: ["drei", "vier"], answer: "drei" },
+  ],
+});
+const WAHL_2 = { id: "probe-wahl-2", no: 1, title: "Probe Wahl 2", input: "choices", twoSteps: true, helps: ["tabelle"], helpTable: "<table></table>",
+  question: wahlFrage, check: () => false };
+const WAHL_1 = { id: "probe-wahl-1", no: 2, title: "Probe Wahl 1", input: "choices", autoNext: false,
+  question: () => ({ svg: "<svg></svg>", statKey: "probe:wahl1", prompt: "Welche?", choices: ["ja", "nein"], answer: "ja", display: "ja", reveal: "Richtig wäre: ja." }),
+  check: (q, v) => v === q.answer };
+
+test("Auswahlknöpfe: Fokus bleibt beim Schrittwechsel und zur nächsten Aufgabe im Antwortbereich, nicht auf <body>", () => {
+  setMuted(true);
+  mock.timers.enable({ apis: ["setTimeout"] });
+  try {
+    const mitFokus = (r, text) => { const b = r.btn(text); b.focus(); r.ui.answers.onclick({ target: b }); return b; };
+    const enter = (r) => { assert.equal(r.key("Enter"), true); mock.timers.tick(SWITCH_GUARD); };
+    // zwei Schritte: Schritt 1 richtig, nach der Pause stehen die Knöpfe von Schritt 2 da
+    const r = runProbe(WAHL_2);
+    mitFokus(r, "eins"); mock.timers.tick(DELAY_STEP_OK);
+    assert.deepEqual(r.labels(), ["drei", "vier"]);
+    assert.equal(r.doc.activeElement, r.ui.answers, "Schrittwechsel nach „richtig“");
+    // Schritt 2 beantwortet, weiter mit Enter (der Fokus liegt auf dem Antwortknopf, nicht auf „Nächste Aufgabe“)
+    mitFokus(r, "drei"); enter(r);
+    assert.equal(r.ui.count.textContent, "2 / 10"); assert.deepEqual(r.labels(), ["eins", "zwei"]);
+    assert.equal(r.doc.activeElement, r.ui.answers, "nächste Aufgabe");
+    // Schritt 1 daneben, „Weiter zu Schritt 2“ mit Enter
+    mitFokus(r, "zwei"); enter(r);
+    assert.deepEqual(r.labels(), ["drei", "vier"]);
+    assert.equal(r.doc.activeElement, r.ui.answers, "Schrittwechsel nach „daneben“");
+    // ohne Fokus im Antwortbereich (Maus ohne Fokus, Tippen, Ziffern): nichts wird fokussiert
+    r.doc.activeElement = r.doc.body;
+    r.click("vier"); enter(r); r.click("eins"); mock.timers.tick(DELAY_STEP_OK); r.click("drei"); enter(r);
+    assert.equal(r.ui.count.textContent, "4 / 10");
+    assert.equal(r.doc.activeElement, r.doc.body);
+    stop();
+    // ein Schritt: zur nächsten Aufgabe (richtig und daneben)
+    const e = runProbe(WAHL_1);
+    mitFokus(e, "ja"); enter(e);
+    assert.equal(e.ui.count.textContent, "2 / 10");
+    assert.equal(e.doc.activeElement, e.ui.answers, "einschrittig, nach „richtig“");
+    mitFokus(e, "nein"); enter(e);
+    assert.equal(e.doc.activeElement, e.ui.answers, "einschrittig, nach „daneben“");
+    e.doc.activeElement = e.doc.body;
+    e.click("ja"); enter(e);
+    assert.equal(e.doc.activeElement, e.doc.body);
+    stop();
+    // echte Stufen: jede Stufe aller Pakete, deren erste Aufgabe mit Auswahlknöpfen beginnt – drei Aufgaben lang
+    // liegt der Fokus nach jedem Neuaufbau der Knöpfe im Antwortbereich
+    let stufen = 0;
+    for (const p of PACKS) for (const level of p.levels) {
+      if (level.input !== "choices") continue;
+      stufen++;
+      const x = runProbe(level);
+      for (let n = 0; n < 6 && x.ui.count.textContent !== "4 / 10"; n++) {
+        const vorher = x.btns();
+        assert.ok(vorher.length >= 2, level.id);
+        vorher[0].focus(); x.ui.answers.onclick({ target: vorher[0] });
+        // weiter: von selbst (Pause) oder mit Enter, bis neue Knöpfe dastehen
+        if (x.ui.next.hidden) mock.timers.tick(Math.max(DELAY_STEP_OK, DELAY_OK));
+        if (!x.ui.next.hidden) enter(x);
+        assert.ok(!x.btns().includes(vorher[0]), `${level.id}: die Knöpfe sind neu entstanden`);
+        assert.equal(x.doc.activeElement, x.ui.answers, `${level.id}: Fokus im Antwortbereich`);
+      }
+      stop();
+    }
+    assert.ok(stufen >= 20, "Stufen mit Auswahlknöpfen in allen Paketen");
   } finally { stop(); mock.timers.reset(); }
 });

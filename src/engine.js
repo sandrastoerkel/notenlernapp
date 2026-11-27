@@ -639,10 +639,13 @@ function begin(r) {
   showQuestion(r);
 }
 
+// Antworten des aktuellen Schritts aufbauen. true, wenn die Knöpfe neu entstanden sind (Stufen mit Auswahlknöpfen:
+// immer; Stufen mit Buchstaben: nur, wenn der Schritt eine andere Art braucht) – der Aufrufer hält dann den Fokus
+// im Antwortbereich (keepFocus).
 function showChoices(r) {
   const { ui } = r, set = choiceSet(r.items[r.idx], r.step);
   if (cur(r).input !== "choices") return showStepAnswers(r);
-  if (!ui.answers) return;
+  if (!ui.answers) return false;
   ui.answers.innerHTML = choicesHtml(set.choices);
   const cls = setClass(set);
   ui.answers.classList.add("choices");
@@ -652,6 +655,7 @@ function showChoices(r) {
   if (set.cols) ui.answers.style.setProperty("--cols", set.cols);
   else if (short) ui.answers.style.setProperty("--cols", choiceCols(set.choices));
   else ui.answers.style.removeProperty("--cols");
+  return true;
 }
 
 function showQuestion(r) {
@@ -675,7 +679,8 @@ function showQuestion(r) {
   if (ui.dots) ui.dots.innerHTML = dotsHtml(r.marks, r.idx, r.items.length);
   if (!r.mixed && ui.helpsBody && hasHelps(r.level)) ui.helpsBody.innerHTML = helpsHtml(r.level, q, { state: r.hooks.state });
   // Welle 12: Bei Stufen mit Noten-Schritten entstehen die Knöpfe auch zur neuen Aufgabe neu (z. B. Buchstaben →
-  // Auswahl). Lag der Fokus im Antwortbereich, bleibt er dort (keepFocus), statt auf <body> zu fallen.
+  // Auswahl), bei Stufen mit Auswahlknöpfen zu jeder Aufgabe (Welle 13, Prüfung Schritt 2). Lag der Fokus im
+  // Antwortbereich, bleibt er dort (keepFocus), statt auf <body> zu fallen.
   const had = !r.mixed && (focusWithin(ui.answers) || focusWithin(ui.piano));
   const rebuilt = showChoices(r) === true;
   // Hatte die vorige Aufgabe zuletzt einen anderen Schritt (z. B. Namensraster, jetzt Auswahl), stimmen
@@ -749,8 +754,12 @@ function answerStep(r, value, el) {
     r.locked = false; r.step++;
     // Bringt der Schritt eine eigene Notenzeile mit (q.steps[i].svg, Welle 13), ersetzt sie die bisherige
     if (q.steps[r.step].svg) ui.staff.innerHTML = q.steps[r.step].svg;
-    if (cur(r).input === "choices") showChoices(r);
-    else nextNoteStep(r);
+    if (cur(r).input === "choices") {
+      // Die Knöpfe des nächsten Schritts ersetzen die bisherigen: Fokus wie in nextNoteStep im Antwortbereich halten
+      const had = focusWithin(ui.answers) || focusWithin(ui.piano);
+      showChoices(r);
+      keepFocus(r, had);
+    } else nextNoteStep(r);
     ui.feedback.textContent = q.steps[r.step].prompt || ""; ui.feedback.className = "feedback";
   };
   // Schritt 1 richtig: kurz weiter. Daneben: kein Zeitgeber, „Weiter zu Schritt 2“ (Knopf, Enter, Leertaste)
