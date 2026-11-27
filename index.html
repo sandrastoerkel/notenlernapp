@@ -196,7 +196,7 @@
       <p class="eyebrow">Link und QR-Code</p>
       <h2>Für Lehrkräfte</h2>
     </div>
-    <p class="muted">Hier erzeugen Sie einen Link und einen QR-Code für Ihre Klasse. Die Schülerinnen und Schüler öffnen den Link oder scannen den Code und bestätigen einmal. Der Link enthält nur den Jahrgang und die Auswahl der Stufen – keine Namen, keine Ergebnisse. Nichts verlässt das Gerät. Auf diesem Gerät ändert sich durch diese Seite nichts.</p>
+    <p class="muted">Hier erzeugen Sie einen Link und einen QR-Code für Ihre Klasse. Die Schülerinnen und Schüler öffnen den Link oder scannen den Code und bestätigen einmal. Der Link enthält nur den Jahrgang, die Auswahl der Stufen und die Auswahl der Tonarten – keine Namen, keine Ergebnisse. Nichts verlässt das Gerät. Auf diesem Gerät ändert sich durch diese Seite nichts.</p>
 
     <div class="card stack">
       <h3>Jahrgang</h3>
@@ -209,6 +209,9 @@
     <div class="card stack">
       <h3>Was ist dran?</h3>
       <div class="stack" id="tDran"></div>
+      <label class="dran-row lk-vz-row"><span class="dran-pack">Tonarten bei Stufendreiklängen und Dominantseptakkord</span>
+        <select id="tVz" aria-describedby="tVzNote"></select></label>
+      <p class="small muted lk-vz-note" id="tVzNote">Gilt für die Stufen 9 bis 16 von „Dreiklänge“.</p>
       <p class="small" id="tCustom" hidden>Eigene Auswahl: Im Link stehen nur die Abweichungen von der Voreinstellung.</p>
       <div class="row"><button class="btn ghost" id="tPreset">Voreinstellung für Jahrgang 5</button></div>
       <p class="small" id="tOpen">Auf den Geräten der Klasse ist danach alles bis zur gewählten Stufe sofort offen; darüber hinaus gilt weiter ‚frei ab 8 von 10‘. Was einmal offen war, bleibt offen.</p>

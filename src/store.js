@@ -2,6 +2,7 @@
 // Alle Funktionen außer load und save sind rein bis auf das Verändern des übergebenen
 // Zustands; nur load und save greifen auf localStorage zu.
 import { FENSTER, ZEIT_DECKEL } from "./adapt.js";
+import { VZ_MIN, VZ_MAX, VZ_STANDARD } from "./klasse.js";
 
 export const KEY_V1 = "notenheld.v1";
 export const KEY_V2 = "notenheld.v2";
@@ -416,15 +417,21 @@ function raiseKlasseOffen(s, dran) {
 // Stand bleibt dann wie er war. Beide heben die Hochwassermarke s.klasseOffen (W-A1) auf das Maximum aus Marke,
 // bisheriger und neuer Einstellung: Ein niedrigerer Jahrgang und das Entfernen schließen nichts („Dein Fortschritt
 // bleibt, es schließt sich nichts.“).
+// Tonarten-Auswahl (Welle 13, k.vz von 2 bis 7, fehlend = 4): wird mit gespeichert, als klasse.vz nur, wenn sie von 4
+// abweicht (kanonische Form wie klasse.parseLink; klasse.vzOf liest ein fehlendes Feld als 4). Sie braucht keine
+// Hochwassermarke: Sie ändert nur, aus welchen Tonarten Aufgaben kommen, und öffnet oder schließt keine Stufe.
+// clearKlasse entfernt sie mit dem Jahrgang.
 export function setKlasse(s, k) {
   const ok = k && Number.isInteger(k.jahrgang) && k.jahrgang >= 5 && k.jahrgang <= 13
     && (k.zweig === null || k.zweig === undefined || k.zweig === "mug")
     && k.dran && typeof k.dran === "object" && !Array.isArray(k.dran)
-    && Object.values(k.dran).every((n) => Number.isInteger(n) && n >= 0);
+    && Object.values(k.dran).every((n) => Number.isInteger(n) && n >= 0)
+    && (k.vz === undefined || k.vz === null || (Number.isInteger(k.vz) && k.vz >= VZ_MIN && k.vz <= VZ_MAX));
   if (!ok) throw new Error("Ungültige Einstellung für den Jahrgang");
   if (s.klasse && s.klasse.dran && typeof s.klasse.dran === "object") raiseKlasseOffen(s, s.klasse.dran);
   raiseKlasseOffen(s, k.dran);
-  s.klasse = { jahrgang: k.jahrgang, zweig: k.zweig ?? null, dran: { ...k.dran } };
+  const vz = k.vz ?? VZ_STANDARD;
+  s.klasse = { jahrgang: k.jahrgang, zweig: k.zweig ?? null, dran: { ...k.dran }, ...(vz !== VZ_STANDARD ? { vz } : {}) };
   return s;
 }
 

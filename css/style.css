@@ -824,3 +824,9 @@ svg.ok .beam { fill: var(--ok); } svg.bad .beam { fill: var(--bad); }
    die Aufforderung „Tippe auf die Notenzeile“ dicht über der Notenzeile */
 #lClefs { justify-self: start; }
 #lTip { margin: 0 0 -8px; }
+
+/* ===== Lehrkräfte: Tonarten (Welle 13, Schritt 1; nur Klassen mit dem Vorsatz lk-vz-) ===== */
+/* Auswahl „Tonarten bei Stufendreiklängen und Dominantseptakkord“ unter den Paketen der Karte „Was ist dran?“: durch
+   eine Linie von den Paketen abgesetzt, der Hinweis direkt darunter */
+.lk-vz-row { padding-top: 10px; border-top: 1px solid var(--line); }
+.lk-vz-note { margin-top: -6px; }

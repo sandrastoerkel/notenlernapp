@@ -6,6 +6,21 @@
 export const JAHRGAENGE = [5, 6, 7, 8, 9, 10, 11, 12, 13];
 export const ZWEIGE = ["mug"]; // Musisches Gymnasium; sonst zweig = null
 
+// Tonarten-Auswahl der Lehrkraft „bis n Vorzeichen“ (Welle 13, Entscheidung 2; PLAN Welle 13, Abschnitt 9): gilt für
+// die Stufen mit Tonart in „Dreiklänge“ (Stufendreiklänge, Dominantseptakkord). Im Link als vz=n, nur wenn n von der
+// Voreinstellung 4 abweicht; im Spielstand als klasse.vz. Kanonische Form überall: das Feld vz steht nur da, wenn es
+// von 4 abweicht (fehlt es, gilt 4) – so bleiben Einstellungen ohne Tonarten-Auswahl genau wie bisher.
+export const VZ_MIN = 2;
+export const VZ_MAX = 7;
+export const VZ_STANDARD = 4;
+export const VZ_WERTE = Object.freeze(Array.from({ length: VZ_MAX - VZ_MIN + 1 }, (_, i) => VZ_MIN + i));
+const validVz = (n) => Number.isInteger(n) && n >= VZ_MIN && n <= VZ_MAX;
+// vz einer Einstellung (fehlt oder unbrauchbar → 4)
+const vzVon = (k) => (k && validVz(k.vz) ? k.vz : VZ_STANDARD);
+// Tonarten-Auswahl aus dem Spielstand: klasse.vz (2 bis 7); ohne Spielstand, ohne Jahrgang oder mit unbrauchbarem
+// Wert 4. Rein, liest nur.
+export const vzOf = (state) => vzVon(state && state.klasse);
+
 // „dran bis Stufe n“ je Paket-ID (0 = noch nichts aus dem Paket). Jeder Jahrgang enthält alles Frühere.
 // Quelle: LehrplanPLUS Gymnasium Bayern, Fachlehrplan Musik, Lernbereich 4 „Musik und ihre Grundlagen“, abgerufen
 // am 25.11.2026 (Zitate und Begründung in docs/PLAN.md, Welle 11, Abschnitt 4):
@@ -48,18 +63,21 @@ const levelCount = (pack) => pack.levels.length;
 const strictInt = (t) => (/^(0|[1-9][0-9]?)$/.test(t) ? Number(t) : NaN);
 
 // Ist die Adresse eine Jahrgangs-Angabe (dann prüft app.js sie und zeigt bei Fehlern den Hinweis)? Gilt für jede
-// Angabe mit klasse, zweig oder dran, auch in falscher Schreibweise (#Klasse=6), damit ein verunglückter Link nicht
+// Angabe mit klasse, zweig, dran oder vz, auch in falscher Schreibweise (#Klasse=6), damit ein verunglückter Link nicht
 // stillschweigend übergangen wird.
 export function isKlasseLink(hash) {
   const h = String(hash || "").replace(/^[^#]*#/, "");
-  return h.split("&").some((p) => /^(klasse|zweig|dran)(=|$)/i.test(p));
+  return h.split("&").some((p) => /^(klasse|zweig|dran|vz)(=|$)/i.test(p));
 }
 
-// Adresse (ganzer Link oder nur "#…") lesen. Ergebnis { jahrgang, zweig, dran } (dran vollständig je Paket),
-// { keine: true } oder null. Streng: nur die Formen
-//   klasse=N · klasse=N&zweig=mug · klasse=N&dran=<paket>:<n>,… · klasse=N&zweig=mug&dran=… · klasse=keine
+// Adresse (ganzer Link oder nur "#…") lesen. Ergebnis { jahrgang, zweig, dran } (dran vollständig je Paket), dazu vz,
+// wenn die Tonarten-Auswahl von 4 abweicht (sonst fehlt das Feld, siehe VZ_STANDARD), { keine: true } oder null.
+// Streng: nur die Formen
+//   klasse=N · klasse=N&zweig=mug · klasse=N&dran=<paket>:<n>,… · klasse=N&zweig=mug&dran=… · klasse=keine,
+//   jede der ersten vier auch mit &vz=n (n von 2 bis 7)
 // (Reihenfolge der Angaben beliebig). Null bei leerem Wert, unbekannter oder doppelter Angabe, unbekanntem oder
-// doppeltem Paket, Zahl außerhalb 0 … Stufenzahl, Jahrgang außerhalb 5 … 13 und bei Großschreibung.
+// doppeltem Paket, Zahl außerhalb 0 … Stufenzahl, Jahrgang außerhalb 5 … 13, vz außerhalb 2 … 7 oder mit führender
+// Null, vz zusammen mit klasse=keine und bei Großschreibung.
 export function parseLink(hash, packs) {
   let h = String(hash || "");
   const at = h.indexOf("#");
@@ -69,7 +87,7 @@ export function parseLink(hash, packs) {
   const params = {};
   for (const part of h.split("&")) {
     const m = /^([a-z]+)=(.*)$/.exec(part);
-    if (!m || !["klasse", "zweig", "dran"].includes(m[1]) || m[1] in params || m[2] === "") return null;
+    if (!m || !["klasse", "zweig", "dran", "vz"].includes(m[1]) || m[1] in params || m[2] === "") return null;
     params[m[1]] = m[2];
   }
   if (!("klasse" in params)) return null;
@@ -96,16 +114,22 @@ export function parseLink(hash, packs) {
   }
   // nur Pakete, die es gibt (die Tabelle nennt alle fünf)
   for (const id of Object.keys(dran)) if (!packs.some((p) => p.id === id)) delete dran[id];
-  return { jahrgang, zweig, dran };
+  if (!("vz" in params)) return { jahrgang, zweig, dran };
+  const vz = strictInt(params.vz);
+  if (!validVz(vz)) return null;
+  return vz === VZ_STANDARD ? { jahrgang, zweig, dran } : { jahrgang, zweig, dran, vz };
 }
 
 // Link für die Klasse: base + "#klasse=…". k = null oder { keine: true } → "#klasse=keine". Genannt wird nur,
-// was von der Voreinstellung abweicht (zweig=mug, dran nur für abweichende Pakete, in der Reihenfolge der Pakete).
-// parseLink(buildLink(base, k, packs), packs) ergibt wieder k (mit vollständigem dran).
+// was von der Voreinstellung abweicht (zweig=mug, dran nur für abweichende Pakete, in der Reihenfolge der Pakete,
+// vz nur, wenn es nicht 4 ist; Reihenfolge klasse, zweig, dran, vz).
+// parseLink(buildLink(base, k, packs), packs) ergibt wieder k (mit vollständigem dran; vz: 4 fällt weg).
 export function buildLink(base, k, packs) {
   const b = String(base || "").replace(/#.*$/, "");
   if (!k || k.keine) return `${b}#klasse=keine`;
   if (!validJahrgang(k.jahrgang) || !validZweig(k.zweig ?? null)) throw new Error("Ungültiger Jahrgang");
+  if (k.vz !== undefined && k.vz !== null && !validVz(k.vz)) throw new Error("Ungültige Tonarten-Auswahl");
+  const vz = vzVon(k);
   const zweig = k.zweig ?? null;
   const def = dranFor(k.jahrgang, zweig);
   const diff = packs
@@ -115,13 +139,15 @@ export function buildLink(base, k, packs) {
       if (!Number.isInteger(n) || n < 0 || n > levelCount(p)) throw new Error(`Ungültige Stufe für ${p.id}`);
       return `${p.id}:${n}`;
     });
-  return `${b}#klasse=${k.jahrgang}${zweig ? `&zweig=${zweig}` : ""}${diff.length ? `&dran=${diff.join(",")}` : ""}`;
+  return `${b}#klasse=${k.jahrgang}${zweig ? `&zweig=${zweig}` : ""}${diff.length ? `&dran=${diff.join(",")}` : ""}`
+    + (vz !== VZ_STANDARD ? `&vz=${vz}` : "");
 }
 
-// Gleiche Einstellung? (null bzw. undefined gelten als „keine“)
+// Gleiche Einstellung? (null bzw. undefined gelten als „keine“; ein fehlendes vz zählt als 4)
 export function sameKlasse(a, b) {
   if (!a || !b) return !a && !b;
   if (a.jahrgang !== b.jahrgang || (a.zweig ?? null) !== (b.zweig ?? null)) return false;
+  if (vzVon(a) !== vzVon(b)) return false;
   const da = a.dran || {}, db = b.dran || {};
   const keys = new Set([...Object.keys(da), ...Object.keys(db)]);
   return [...keys].every((id) => (da[id] || 0) === (db[id] || 0));
@@ -135,10 +161,13 @@ const eigen = (k) => {
 };
 
 // „Jahrgang 6“ / „Jahrgang 6, Musisches Gymnasium“ / „Jahrgang 6, eigene Auswahl“ (beides: „…, Musisches
-// Gymnasium, eigene Auswahl“); "" ohne Einstellung
+// Gymnasium, eigene Auswahl“), bei einer Tonarten-Auswahl ungleich 4 zuletzt „Tonarten bis 3 Vorzeichen“; "" ohne
+// Einstellung
 export function klasseText(k) {
   if (!k || !validJahrgang(k.jahrgang)) return "";
-  return [`Jahrgang ${k.jahrgang}`, k.zweig === "mug" ? "Musisches Gymnasium" : "", eigen(k) ? "eigene Auswahl" : ""]
+  const vz = vzVon(k);
+  return [`Jahrgang ${k.jahrgang}`, k.zweig === "mug" ? "Musisches Gymnasium" : "", eigen(k) ? "eigene Auswahl" : "",
+    vz !== VZ_STANDARD ? `Tonarten bis ${vz} Vorzeichen` : ""]
     .filter(Boolean).join(", ");
 }
 

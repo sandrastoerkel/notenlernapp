@@ -355,3 +355,132 @@ test("sections: Geschafftes wandert nach „Schon dran gewesen“; jede Stufe st
     assert.deepEqual(new Set(all), new Set(allIds));
   }
 });
+
+/* ---------- Tonarten-Auswahl vz (Welle 13, Schritt 1; PLAN Welle 13, Abschnitt 9) ---------- */
+// Kanonische Form: vz steht nur in Link und Einstellung, wenn es von 4 abweicht; fehlt es, gilt 4.
+import { VZ_MIN, VZ_MAX, VZ_STANDARD, VZ_WERTE, vzOf } from "../src/klasse.js";
+
+test("vz: Konstanten 2 … 7, Voreinstellung 4", () => {
+  assert.equal(VZ_MIN, 2);
+  assert.equal(VZ_MAX, 7);
+  assert.equal(VZ_STANDARD, 4);
+  assert.deepEqual([...VZ_WERTE], [2, 3, 4, 5, 6, 7]);
+  assert.ok(Object.isFrozen(VZ_WERTE));
+});
+
+test("vz: Rundlauf parseLink(buildLink(…)) für alle Jahrgänge × Zweig × vz 2 … 7 × Zuschnitt; vz nur ≠ 4 im Link", () => {
+  let n = 0;
+  for (const j of JAHRGAENGE) for (const zweig of [null, "mug"]) for (const vz of VZ_WERTE) {
+    const zuschnitte = [dranFor(j, zweig), Object.fromEntries(IDS.map((id) => [id, 0])), { ...COUNT }];
+    for (const dran of zuschnitte) {
+      const k = { jahrgang: j, zweig, dran: { ...dran }, vz };
+      const link = buildLink(BASE, k, PACKS);
+      const want = vz === 4 ? { jahrgang: j, zweig, dran: { ...dran } } : { ...k };
+      assert.deepEqual(parseLink(link, PACKS), want, link);
+      assert.equal(link.includes("vz="), vz !== 4, link);
+      if (vz !== 4) assert.ok(link.endsWith(`&vz=${vz}`), link);
+      // nur die vier Angaben klasse, zweig, dran, vz
+      const keys = link.slice(link.indexOf("#") + 1).split("&").map((p) => p.split("=")[0]);
+      assert.ok(keys.every((key) => ["klasse", "zweig", "dran", "vz"].includes(key)), link);
+      n++;
+    }
+  }
+  assert.equal(n, 9 * 2 * 6 * 3);
+  // ohne vz und mit vz: 4 dasselbe
+  assert.equal(buildLink(BASE, { jahrgang: 7, zweig: null, dran: dranFor(7), vz: 4 }, PACKS), BASE + "#klasse=7");
+  assert.equal(buildLink(BASE, { jahrgang: 7, zweig: null, dran: dranFor(7), vz: 3 }, PACKS), BASE + "#klasse=7&vz=3");
+  assert.equal(buildLink(BASE, { jahrgang: 7, zweig: "mug", dran: { ...dranFor(7, "mug"), noten: 3 }, vz: 2 }, PACKS),
+    BASE + "#klasse=7&zweig=mug&dran=noten:3&vz=2");
+  // ausdrücklich vz=4 im Link: angenommen, ergibt die kanonische Form ohne vz
+  assert.deepEqual(parseLink("#klasse=7&vz=4", PACKS), parseLink("#klasse=7", PACKS));
+  // Reihenfolge beliebig
+  assert.deepEqual(parseLink("#vz=3&klasse=7", PACKS), { jahrgang: 7, zweig: null, dran: dranFor(7), vz: 3 });
+  assert.deepEqual(parseLink("#klasse=7&vz%3D3", PACKS), { jahrgang: 7, zweig: null, dran: dranFor(7), vz: 3 });
+  // ungültiges vz in buildLink: Fehler statt eines Links, den parseLink verwürfe
+  for (const vz of [1, 8, 0, -4, 3.5, "3", NaN]) assert.throws(() => buildLink(BASE, { jahrgang: 7, zweig: null, dran: dranFor(7), vz }, PACKS), String(vz));
+});
+
+test("vz: jede ungültige Form verwirft den ganzen Link", () => {
+  const BAD = [
+    "#klasse=7&vz=", "#klasse=7&vz", "#klasse=7&vz=1", "#klasse=7&vz=8", "#klasse=7&vz=0", "#klasse=7&vz=03", "#klasse=7&vz=04",
+    "#klasse=7&vz=-3", "#klasse=7&vz=3.0", "#klasse=7&vz=+3", "#klasse=7&vz= 3", "#klasse=7&vz=drei", "#klasse=7&vz=3&vz=3",
+    "#klasse=7&vz=3&vz=4", "#klasse=7&Vz=3", "#klasse=7&VZ=3", "#klasse=keine&vz=3", "#vz=3", "#klasse=7&vz=7x", "#klasse=7&vz=12",
+  ];
+  for (const h of BAD) assert.equal(parseLink(h, PACKS), null, h);
+  // Gegenprobe: jede gültige Zahl wird angenommen
+  for (const vz of VZ_WERTE) assert.ok(parseLink(`#klasse=7&vz=${vz}`, PACKS), String(vz));
+  // auch #vz=… allein ist eine (verunglückte) Jahrgangs-Angabe: app.js zeigt dann den Hinweis
+  for (const h of ["#vz=3", "#klasse=6&vz=9", "#VZ=3"]) assert.ok(isKlasseLink(h), h);
+  assert.ok(!isKlasseLink("#vzx=3"));
+});
+
+test("vz: sameKlasse (fehlendes vz = 4) – ein Link, der nur vz ändert, ist eine andere Einstellung", () => {
+  const a = parseLink("#klasse=7", PACKS);
+  assert.ok(sameKlasse(a, { ...a, vz: 4 }));
+  assert.ok(sameKlasse({ ...a, vz: 4 }, a));
+  for (const vz of VZ_WERTE.filter((v) => v !== 4)) {
+    const b = parseLink(`#klasse=7&vz=${vz}`, PACKS);
+    assert.ok(!sameKlasse(a, b) && !sameKlasse(b, a), String(vz));
+    assert.ok(sameKlasse(b, { ...a, vz }));
+    for (const w of VZ_WERTE) assert.equal(sameKlasse(b, { ...a, vz: w }), w === vz);
+  }
+});
+
+test("vz: klasseText hängt die Tonarten zuletzt an (Jahrgang, MuG, eigene Auswahl, Tonarten)", () => {
+  assert.equal(klasseText(parseLink("#klasse=7&vz=3", PACKS)), "Jahrgang 7, Tonarten bis 3 Vorzeichen");
+  assert.equal(klasseText(parseLink("#klasse=7&vz=4", PACKS)), "Jahrgang 7");
+  assert.equal(klasseText(parseLink("#klasse=7&zweig=mug&vz=7", PACKS)), "Jahrgang 7, Musisches Gymnasium, Tonarten bis 7 Vorzeichen");
+  assert.equal(klasseText(parseLink("#klasse=7&zweig=mug&dran=noten:3&vz=2", PACKS)),
+    "Jahrgang 7, Musisches Gymnasium, eigene Auswahl, Tonarten bis 2 Vorzeichen");
+  assert.equal(klasseText(parseLink("#klasse=9&dran=noten:3&vz=5", PACKS)), "Jahrgang 9, eigene Auswahl, Tonarten bis 5 Vorzeichen");
+  // vz allein ist keine „eigene Auswahl“ der Stufen
+  for (const vz of VZ_WERTE) assert.ok(!klasseText({ jahrgang: 6, zweig: null, dran: dranFor(6), vz }).includes("eigene Auswahl"));
+  // unbrauchbares vz (nur in beschädigten Ständen): wie 4
+  assert.equal(klasseText({ jahrgang: 6, zweig: null, dran: dranFor(6), vz: 9 }), "Jahrgang 6");
+});
+
+test("vz: vzOf liest klasse.vz; ohne Spielstand, ohne Jahrgang oder unbrauchbar 4", () => {
+  for (const vz of VZ_WERTE) assert.equal(vzOf({ ...fresh(), klasse: { jahrgang: 7, zweig: null, dran: dranFor(7), vz } }), vz);
+  for (const s of [undefined, null, {}, fresh(), { klasse: null }, { klasse: "7" }, { klasse: { jahrgang: 7, dran: {} } }]) assert.equal(vzOf(s), 4);
+  for (const vz of [1, 8, 0, "3", 3.5, null, -2]) assert.equal(vzOf({ klasse: { jahrgang: 7, dran: {}, vz } }), 4, String(vz));
+});
+
+test("vz: setKlasse speichert vz (nur ≠ 4), hebt die Marke wie bisher; clearKlasse entfernt es; Ungültiges wird abgewiesen", () => {
+  for (const s0 of STAENDE) for (const vz of VZ_WERTE) {
+    const k = parseLink(`#klasse=7&vz=${vz}`, PACKS);
+    const ohne = setKlasse(clone(s0), parseLink("#klasse=7", PACKS));
+    const s = setKlasse(clone(s0), k);
+    assert.deepEqual(s.klasse, vz === 4 ? { jahrgang: 7, zweig: null, dran: dranFor(7) } : { jahrgang: 7, zweig: null, dran: dranFor(7), vz });
+    assert.equal(vzOf(s), vz);
+    // Marke, Fortschritt und alles andere wie ohne vz
+    assert.deepEqual({ ...s, klasse: null }, { ...ohne, klasse: null });
+    assert.deepEqual(offen(s), offen(ohne));
+    clearKlasse(s);
+    assert.equal(s.klasse, null);
+    assert.equal(vzOf(s), 4);
+    assert.deepEqual(s.klasseOffen, ohne.klasseOffen);
+  }
+  // vz: 4 und vz: null gespeichert wie ohne
+  assert.deepEqual(setKlasse(fresh(), { ...parseLink("#klasse=6", PACKS), vz: 4 }).klasse, { jahrgang: 6, zweig: null, dran: dranFor(6) });
+  assert.deepEqual(setKlasse(fresh(), { ...parseLink("#klasse=6", PACKS), vz: null }).klasse, { jahrgang: 6, zweig: null, dran: dranFor(6) });
+  for (const vz of [1, 8, 0, "3", 3.5, NaN]) {
+    const u = clone(STAENDE[2]);
+    const before = clone(u);
+    assert.throws(() => setKlasse(u, { ...parseLink("#klasse=6", PACKS), vz }), String(vz));
+    assert.deepEqual(u, before);
+  }
+});
+
+test("vz: Zusage 7 (Teil) – ein Wechsel der Tonarten-Auswahl schließt nichts und fasst keinen Fortschritt an", () => {
+  // jeder Wechsel vz → vz' (auch über „Jahrgang entfernen“), für jeden Stand und jeden Jahrgang × Zweig
+  for (const s0 of STAENDE) for (const j of JAHRGAENGE) for (const zweig of [null, "mug"]) {
+    const s = setKlasse(clone(s0), { jahrgang: j, zweig, dran: dranFor(j, zweig) });
+    const vorher = offen(s);
+    const fest = { levels: clone(s.levels), rep: clone(s.rep), notes: clone(s.notes), xp: s.xp, klasseOffen: clone(s.klasseOffen) };
+    for (const vz of [...VZ_WERTE, ...[...VZ_WERTE].reverse(), "keine", 3, "keine", 7]) {
+      if (vz === "keine") clearKlasse(s); else setKlasse(s, { jahrgang: j, zweig, dran: dranFor(j, zweig), vz });
+      assert.deepEqual(offen(s), vorher, `${j} ${zweig} ${vz}`);
+      assert.deepEqual({ levels: s.levels, rep: s.rep, notes: s.notes, xp: s.xp, klasseOffen: s.klasseOffen }, fest);
+    }
+  }
+});
