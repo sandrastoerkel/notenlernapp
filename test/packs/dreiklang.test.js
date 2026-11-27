@@ -292,6 +292,18 @@ test("Stufe 12: jeder der vier Töne fehlt gleich oft; jede Aufgabe hat genau ei
   const q = find(L[12], (x) => x.item.fehlt === 0);
   assert.equal((q.svg.match(/class="notehead/g) || []).length, 3);
   assert.ok(L[12].check(q, { letter: q.note.letter, acc: q.note.acc }));
+  // Prüfung Schritt 2: Die Antwort ist der fehlende Ton – für jeden der vier Plätze (nicht nur den Grundton), in jeder
+  // Tonart; die anderen drei Töne des Akkords sind falsch, die Zeile zeigt genau die drei anderen
+  for (const k of MAJOR_KEYS) for (let f = 0; f < 4; f++) {
+    const x = find(L[12], (y) => y.item.fehlt === f && y.item.k === k, { state: stateVz(7) });
+    const t = x.item.notes, miss = t[f];
+    assert.deepEqual(x.answer, { letter: miss.letter, acc: miss.acc }, `${k.name} ${f}`);
+    assert.ok(L[12].check(x, { letter: miss.letter, acc: miss.acc }));
+    for (const n of t) if (n !== miss) assert.ok(!L[12].check(x, { letter: n.letter, acc: n.acc }), `${k.name} ${f}: ${gName(n)}`);
+    assert.ok(x.reveal.startsWith(`Richtig wäre: ${gName(miss)}. `) && x.display.startsWith(`${gName(miss)} fehlte: `), x.reveal);
+    assert.deepEqual(x.helpMarks, t.filter((n) => n !== miss));
+    assert.equal(x.svg, staffSvg(x.clef, chordSvg(t.filter((n) => n !== miss), x.clef, 170, { keySig: 0 })));
+  }
 });
 
 test("Stufen 13, 14: Tonarten-Knöpfe – vier Nachbarn im Quintenzirkel, nie zwei gleich klingende; 14 gemischt Noten und Symbol", () => {
@@ -325,6 +337,17 @@ test("Stufe 14: Ablenker „Welche Töne hat …?“ auf demselben Grundton mit 
     assert.equal(new Set(kn).size, kn.length);
     assert.ok(kn.includes(d7(it.k).map(gName).join(" – ")));
     for (const t of kn) assert.ok(t.startsWith(gName(it.root) + " – "), t);
+  }
+  // Prüfung Schritt 2: Zahl der Knöpfe je Symbol – vier, wo alle drei Ablenker ohne Doppelvorzeichen gehen; drei, wo
+  // einer entfällt (Gis7: große Septime Fisis; Es7, As7, Des7: verminderte Quinte mit Doppel-♭) und bei Ges7 (zwei
+  // entfallen, dafür der Ersatz). Der Ersatz (übermäßiger Dreiklang mit kleiner Septime) steht nur bei Ges7.
+  const zahl = Object.fromEntries(MAJOR_KEYS.map((k) => { const r = d7(k)[0]; return [symbol(r), toeneKnoepfe(r, () => 0.3).length]; }));
+  assert.deepEqual(zahl, { Ges7: 3, Des7: 3, As7: 3, Es7: 3, B7: 4, F7: 4, C7: 4, G7: 4, D7: 4, A7: 4, E7: 4, H7: 4, Fis7: 4, Cis7: 4, Gis7: 3 });
+  for (const k of MAJOR_KEYS) {
+    const r = d7(k)[0], kn = toeneKnoepfe(r, () => 0.3);
+    // übermäßige Quinte über dem Grundton (8 Halbtöne) nur im Ersatz
+    const ueb = kn.filter((t) => { const q5 = parseNoteName(t.split(" – ")[2]); return pc(midi(N(q5.letter, 4, q5.acc)) - midi(r)) === 8; });
+    assert.equal(ueb.length, symbol(r) === "Ges7" ? 1 : 0, symbol(r));
   }
   // Ges7 (vz 7): nur der Dur-Dreiklang mit großer Septime geht ohne Doppel-♭, dazu der Ersatz
   assert.deepEqual(toeneKnoepfe(N("G", 4, -1), () => 0.5).slice().sort(), ["Ges – B – D – Fes", "Ges – B – Des – F", "Ges – B – Des – Fes"]);
@@ -471,6 +494,8 @@ test("statKeys: je Gruppe wie Abschnitt 11, Stufe mit und ohne Hilfen teilen sic
   assert.ok(byNo(7).includes("Grundton im Sextakkord (Violin)"));
   assert.deepEqual(byNo(9), ROMAN.map((r) => `Stufe ${r} in Dur`));
   assert.deepEqual(byNo(11).sort(), D7_TABELLE.map((r) => r[1]).sort());
+  // Prüfung Schritt 2: auch 13 und 14 je Symbol (11 bis 14 teilen sich die Einträge)
+  for (const no of [12, 13, 14]) assert.deepEqual(byNo(no).sort(), byNo(11).sort(), `Stufe ${no}`);
   assert.deepEqual(byNo(15), ["Dominantseptakkord in Grundstellung", "Quintsextakkord", "Terzquartakkord", "Sekundakkord"]);
   for (const [a, b] of [[1, 2], [3, 4], [5, 6], [7, 8], [9, 10], [11, 12], [13, 14], [15, 16]]) assert.deepEqual(byNo(a).sort(), byNo(b).sort());
   // keine Gleichheit mit statKeys anderer Pakete (aus deren Aufgaben gesammelt)
@@ -612,5 +637,59 @@ test("Notenzeile jeder Aufgabe mit derselben Höhe (viewBox) wie die Startkarte;
       assert.equal(vb(q.svg), h, l.id);
       if (q.revealSvg) assert.equal(vb(q.revealSvg), h, `${l.id}: revealSvg`);
     }
+  }
+});
+
+/* ---------- Prüfung Schritt 2: Texte der Auflösung über jeden Eintrag der Vorräte ---------- */
+
+// Aufgabe zu genau einem Eintrag des Vorrats: Der erste Zug des Zufalls wählt den Eintrag (pick ohne ctx.notes),
+// die weiteren mischen nur Knöpfe
+function frageZu(level, vz, i, n) {
+  let c = 0;
+  return level.question(null, { state: stateVz(vz), rand: () => (c++ === 0 ? (i + 0.5) / n : 0.37) });
+}
+
+test("Auflösung nennt Stufe, Ton unten und V. Stufe richtig – jeder Eintrag der Stufen 9, 10, 13 bis 16 bei vz 7 (aus music.js nachgerechnet)", () => {
+  const ROLLE = { 0: "der Grundton", 2: "die Terz", 4: "die Quinte", 6: "die Septime" };
+  const abstand = (a, b) => (LETTERS.indexOf(b.letter) - LETTERS.indexOf(a.letter) + 7) % 7;
+  for (const no of [9, 10, 13, 14, 15, 16]) {
+    const items = vorrat(no, 7);
+    items.forEach((it, i) => {
+      const q = frageZu(L[no], 7, i, items.length);
+      assert.equal(q.item, it, `${L[no].id}: Eintrag ${i}`);
+      const sc = majorScale(it.k.tonic);
+      if (no <= 10) {
+        // Stufe = Platz des Grundtons in der Tonleiter der Tonart
+        const deg = sc.findIndex((n) => n.letter === it.root.letter && n.acc === it.root.acc) + 1;
+        assert.ok(deg >= 1 && deg === it.deg, it.key);
+        if (no === 9) {
+          assert.ok(q.prompt.includes(`auf der ${ROMAN[deg - 1]}. Stufe von ${it.k.name}`), q.prompt);
+          assert.ok(q.display.startsWith(`${ROMAN[deg - 1]}. Stufe · ${q.answer} → `), q.display);
+          assert.ok(q.reveal.includes(`Auf der ${ROMAN[deg - 1]}. Stufe von ${it.k.name} steht ein `), q.reveal);
+        } else {
+          assert.equal(q.answer, ROMAN[deg - 1]);
+          assert.ok(q.display.endsWith(`, Stufe ${ROMAN[deg - 1]}`), q.display);
+          assert.ok(q.reveal.startsWith(`Richtig wäre: ${ROMAN[deg - 1]}. Der Grundton ${gName(it.root)} ist die ${ROMAN[deg - 1]}. Stufe von ${it.k.name}`), q.reveal);
+        }
+        return;
+      }
+      // Dominantseptakkord: Der Grundton ist der fünfte Ton der Tonleiter
+      assert.equal(gName(it.root), gName(sc[4]), it.key);
+      if (no === 13 || (no === 14 && it.art === "noten")) {
+        assert.equal(q.answer, it.k.name);
+        assert.equal(q.reveal, `Richtig wäre: ${it.k.name}. ${gName(sc[4])} ist die V. Stufe von ${it.k.name}.`);
+        assert.equal(q.display, `${gName(sc[4])}7 · ${gName(sc[4])} ist die V. Stufe → ${it.k.name}`);
+      } else if (no === 14) {
+        const t = [sc[4], sc[6], sc[1], sc[3]].map(gName).join(" – ");
+        assert.equal(q.answer, t);
+        assert.equal(q.reveal, `Richtig wäre: ${t}. ${gName(sc[4])}7 ist der Dominantseptakkord auf ${gName(sc[4])}: groß – klein – klein.`);
+        assert.equal(q.display, `${gName(sc[4])}7: ${t} (V. Stufe von ${it.k.name})`);
+      } else {
+        const low = it.notes.slice().sort((a, b) => dia(a) - dia(b))[0], d = abstand(it.root, low);
+        assert.equal(q.answer, D7_LABELS[[0, 2, 4, 6].indexOf(d)], it.key);
+        assert.equal(q.reveal, `Richtig wäre: ${q.answer}. Unten liegt ${gName(low)}, ${ROLLE[d]} von ${gName(sc[4])}7.`);
+        assert.equal(q.display, `${q.answer} von ${gName(sc[4])}7 (unten ${gName(low)})`);
+      }
+    });
   }
 });
