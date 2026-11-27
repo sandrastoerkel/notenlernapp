@@ -830,3 +830,11 @@ svg.ok .beam { fill: var(--ok); } svg.bad .beam { fill: var(--bad); }
    eine Linie von den Paketen abgesetzt, der Hinweis direkt darunter */
 .lk-vz-row { padding-top: 10px; border-top: 1px solid var(--line); }
 .lk-vz-note { margin-top: -6px; }
+
+/* ===== Dreiklänge: Schritte (Welle 13, Schritt 3; nur Klassen mit dem Vorsatz dk-schritt-) ===== */
+
+/* ===== Dreiklänge: Hilfen (Welle 13, Schritt 4; nur Klassen mit dem Vorsatz dk-hilfe-) ===== */
+
+/* ===== Dreiklänge: Vorführung (Welle 13, Schritt 5; nur Klassen mit dem Vorsatz dk-demo-) ===== */
+
+/* ===== Dreiklänge: Notensatz (Welle 13, Schritt 6; nur Klassen mit dem Vorsatz dk-satz-, dazu chord, ledger, acc, note) ===== */

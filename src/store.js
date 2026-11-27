@@ -2,7 +2,7 @@
 // Alle Funktionen außer load und save sind rein bis auf das Verändern des übergebenen
 // Zustands; nur load und save greifen auf localStorage zu.
 import { FENSTER, ZEIT_DECKEL } from "./adapt.js";
-import { VZ_MIN, VZ_MAX, VZ_STANDARD } from "./klasse.js";
+import { VZ_MIN, VZ_MAX, VZ_STANDARD, DRAN_AKKORDE } from "./klasse.js";
 
 export const KEY_V1 = "notenheld.v1";
 export const KEY_V2 = "notenheld.v2";
@@ -23,7 +23,7 @@ export const UMSTELLUNG_JE_TAG = 3;
 export const fresh = () => ({
   xp: 0, dayStreak: 0, lastDay: null, levels: {}, notes: {}, answered: 0, correct: 0,
   bestCombo: 0, blitzRecord: 0, unlockAll: false, muted: false, input: "letters", current: "noten-1",
-  migrated: [MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_NOTEN, MIGRATION_WIEDERHOLEN],
+  migrated: [MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_NOTEN, MIGRATION_DREIKLANG, MIGRATION_WIEDERHOLEN],
   // Gewählte Merksprüche (Welle 10, Schritt 4): je Kennung { wahl: n } oder { eigen: "…" }, siehe sprueche.js.
   // Ältere Stände ohne das Feld bekommen beim Laden {} aus fresh() und werden deshalb nicht neu gespeichert.
   sprueche: {},
@@ -229,8 +229,7 @@ export function migrateNoten(s) {
 // (16 Stufen dreiklang-1 … -16) ersetzt „Dreiklänge und Quintenzirkel“ (akkorde-1 … -6). Jede alte Stufe landet auf der
 // neuen Stufe gleichen Inhalts ohne Hilfen: 1→2, 2→4, 3→8, 4→6, 6→10; alt 5 „Quintenzirkel“ entfällt (Entscheidung 7,
 // der Quintenzirkel wird in „Tonleitern“ geübt) samt Sternen, Karteikasten-Eintrag und Merkern.
-// Schritt 1: als Funktion fertig und getestet (test/dreiklang-umstellung.test.js), aber noch NICHT eingeschaltet –
-// migrateAll ruft sie erst ab Schritt 2 (nach migrateNoten, vor migrateWiederholen), und erst dann trägt fresh() den
+// Seit Schritt 2 eingeschaltet: migrateAll ruft sie nach migrateNoten und vor migrateWiederholen, fresh() trägt den
 // Marker. migrateV1 lässt den Marker stehen (v1 kannte nur „Noten lesen“).
 export const MIGRATION_DREIKLANG = "dreiklang-neu";
 export const RENAMED_AKKORDE = Object.fromEntries([[1, 2], [2, 4], [3, 8], [4, 6], [6, 10]]
@@ -240,7 +239,8 @@ export const ENTFALLEN_AKKORDE = ["akkorde-5"];
 const CURRENT_ENTFALLEN = { "akkorde-5": "dreiklang-6" };
 // „dran bis Stufe n“ (klasse.dran.akkorde, klasseOffen.akkorde → …dreiklang): 0→0, 1→2, 2→4, 3→8, 4→8, 5→8, 6→10; ein
 // Wert über 6 (gab es nicht) wie 6. 3→8, weil das Bild von alt 3 die Stufe 8 ist und die Umkehrungen (6) davor liegen.
-export const DRAN_AKKORDE = { 0: 0, 1: 2, 2: 4, 3: 8, 4: 8, 5: 8, 6: 10 };
+// Die Tabelle steht seit Schritt 2 in klasse.js (parseLink rechnet alte Links damit um) und wird hier weitergereicht.
+export { DRAN_AKKORDE };
 const AKKORDE_ALT = 6;
 // Ausnahme für klasse.dran: Stand dort genau die alte Voreinstellung des Jahrgangs (Tabelle in klasse.js bis Welle 12:
 // Jahrgang 5 → 0, 6 → 4, ab 7 → 6, im MuG gleich), wird daraus die neue Voreinstellung (5 → 0, 6 → 8, ab 7 → 14, im MuG
@@ -361,22 +361,23 @@ export function migrateKlasseOffen(s) {
 
 // Alle Umstellungen in der festen Reihenfolge; jede läuft (nicht mit || verketten, sonst liefe die zweite
 // beim ersten Laden nicht). true, wenn eine etwas geändert hat. migrateNotenwerte fasst nur notenwerte-* an
-// und steht nur der Ordnung halber als dritte; migrateNoten (Welle 12) folgt nach den drei Umbenennungen und vor
-// migrateWiederholen (die legt Einträge mit den neuen IDs an); migrateWiederholen kommt nach den Umbenennungen (braucht die neuen
+// und steht nur der Ordnung halber als dritte; migrateNoten (Welle 12) und migrateDreiklang (Welle 13) folgen nach den
+// drei Umbenennungen und vor migrateWiederholen (die legt Einträge mit den neuen IDs an); migrateWiederholen kommt nach den Umbenennungen (braucht die neuen
 // Stufen-IDs); migrateKlasseOffen hebt zuletzt die Marke zum Jahrgang (läuft bei jedem Laden, ändert selten etwas).
 export function migrateAll(s, boxIds, heute = today(), offsetMin = new Date().getTimezoneOffset()) {
   const a = migrateIntervalle(s), b = migrateTonleitern(s), c = migrateNotenwerte(s);
   const n = migrateNoten(s);
+  const k = migrateDreiklang(s);
   const d = migrateWiederholen(s, boxIds, heute, offsetMin);
   const e = migrateKlasseOffen(s);
-  return a || b || c || n || d || e;
+  return a || b || c || n || k || d || e;
 }
 
 const defaultStorage = () => { try { return globalThis.localStorage || null; } catch (e) { return null; } };
 
 // Zustand laden: zuerst v2, sonst v1 übernehmen und als v2 speichern (v1 bleibt unverändert).
 // Danach die einmaligen Umstellungen (migrateAll: migrateIntervalle, migrateTonleitern, migrateNotenwerte,
-// migrateNoten, migrateWiederholen mit boxIds und dem örtlichen Tag von now); geändert wird nur einmal gespeichert.
+// migrateNoten, migrateDreiklang, migrateWiederholen mit boxIds und dem örtlichen Tag von now); geändert wird nur einmal gespeichert.
 export function load(storage = defaultStorage(), now = new Date(), boxIds = null) {
   try {
     if (!storage) return fresh();

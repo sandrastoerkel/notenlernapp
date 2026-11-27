@@ -1,6 +1,6 @@
 // Jahrgang über den Lehrkraft-Link (Welle 11, Schritt 11). Reines Modul: keine Seite, kein Speicher.
 // Die Einstellung kommt nur über einen Link der Lehrkraft auf das Gerät (#klasse=6, #klasse=6&zweig=mug,
-// #klasse=6&dran=intervalle:6,akkorde:1, #klasse=keine) und wird erst nach einer Bestätigung gespeichert
+// #klasse=6&dran=intervalle:6,dreiklang:2, #klasse=keine) und wird erst nach einer Bestätigung gespeichert
 // (app.js, store.setKlasse). Leitsatz: Der Jahrgang ordnet und öffnet, er sperrt nie etwas.
 
 export const JAHRGAENGE = [5, 6, 7, 8, 9, 10, 11, 12, 13];
@@ -32,16 +32,30 @@ export const vzOf = (state) => vzVon(state && state.klasse);
 //   Stufe (Dreiklänge 1 fragt Dur oder Moll) → 0 [OFFEN Sandra].
 // - 6 (Mu6): „Intervalle bis zur Oktave: rein, groß und klein“ → Intervalle 1–4; nur MuG „übermäßige und verminderte
 //   Intervalle“ → Intervalle 1–10; „Tonleitern und Dreiklänge in Dur und Moll; Dreiklangsumkehrung“ → Tonleitern
-//   1–13 (10–11 und die parallele Molltonart als Auslegung, [OFFEN Sandra]), Dreiklänge 1–4 (Stufe 2 vermindert und
-//   übermäßig wird mitgezogen, [OFFEN Sandra]).
-// - 7 (Mu7): „Einfache Kadenz, Haupt- und Nebenstufen“ → Dreiklänge 1–6 (Stufe 5 Quintenzirkel wird mitgezogen,
-//   [OFFEN Sandra]).
-// - 8 bis 13 (Mu8 bis Mu13): keine weiteren Inhalte aus dem Umfang der App; alles ist Wiederholung. Intervalle 5–10
-//   bleiben außerhalb des MuG „Darüber hinaus“ [OFFEN Sandra].
-const D5 = { noten: 15, notenwerte: 10, intervalle: 2, tonleitern: 9, akkorde: 0 };
-const D6 = { noten: 15, notenwerte: 10, intervalle: 4, tonleitern: 13, akkorde: 4 };
-const D7 = { noten: 15, notenwerte: 10, intervalle: 4, tonleitern: 13, akkorde: 6 };
-const mug = (d, j) => (j >= 6 ? { ...d, intervalle: 10 } : { ...d });
+//   1–13 (10–11 und die parallele Molltonart als Auslegung, [OFFEN Sandra]), Dreiklänge 1–8 (Welle 13: Dur und Moll
+//   1–2, Umkehrungen 5–6, Grundton 7–8; vermindert und übermäßig 3–4 liegen in der Reihe davor; Sandra 26.11.2026:
+//   passt so).
+// - 7 (Mu7): „Haupt- und Nebenstufen“ → Dreiklänge 9–10; Kompetenzerwartung für alle „… ebenso wie den
+//   Dominantseptakkord … auf der Grundlage von Akkordsymbolen“ → 11–14 (Welle 13, Entscheidung 6); nur MuG
+//   „Dominantseptakkord und seine Umkehrungen“ → 15–16 (Entscheidung 3). Seit Welle 13 ersetzt das Paket „Dreiklänge“
+//   (dreiklang, 16 Stufen) „Dreiklänge und Quintenzirkel“ (akkorde, 6 Stufen); alte Links mit dran=akkorde:n rechnet
+//   parseLink um (DRAN_AKKORDE).
+// - 8 bis 13 (Mu8 bis Mu13): keine weiteren Inhalte aus dem Umfang der App; alles ist Wiederholung (der
+//   Dominantseptakkord bleibt „Schon dran gewesen“, Entscheidung 6). Intervalle 5–10 bleiben außerhalb des MuG
+//   „Darüber hinaus“ [OFFEN Sandra].
+const D5 = { noten: 15, notenwerte: 10, intervalle: 2, tonleitern: 9, dreiklang: 0 };
+const D6 = { noten: 15, notenwerte: 10, intervalle: 4, tonleitern: 13, dreiklang: 8 };
+const D7 = { noten: 15, notenwerte: 10, intervalle: 4, tonleitern: 13, dreiklang: 14 };
+// Musisches Gymnasium: ab Jahrgang 6 alle zehn Stufen der Intervalle, ab Jahrgang 7 alle 16 Stufen der Dreiklänge
+const mug = (d, j) => ({ ...d, ...(j >= 6 ? { intervalle: 10 } : {}), ...(j >= 7 ? { dreiklang: 16 } : {}) });
+
+// Alte Links (bis Welle 12) nennen das frühere Paket „Dreiklänge und Quintenzirkel“ als dran=akkorde:m (m von 0 bis 6).
+// parseLink rechnet m in „dran bis Stufe n“ von „Dreiklänge“ um: 0→0, 1→2, 2→4, 3→8, 4→8, 5→8, 6→10 (dieselbe Tabelle
+// wie die Umstellung der Spielstände, store.js re-exportiert sie). akkorde und dreiklang im selben Link → verworfen.
+export const ALTE_PAKET_ID = "akkorde";
+export const NEUE_PAKET_ID = "dreiklang";
+export const DRAN_AKKORDE = Object.freeze({ 0: 0, 1: 2, 2: 4, 3: 8, 4: 8, 5: 8, 6: 10 });
+const AKKORDE_STUFEN = 6;
 
 export const DRAN = Object.freeze(Object.fromEntries(JAHRGAENGE.map((j) =>
   [j, Object.freeze({ ...(j === 5 ? D5 : j === 6 ? D6 : D7) })])));
@@ -104,12 +118,21 @@ export function parseLink(hash, packs) {
     const seen = new Set();
     for (const item of params.dran.split(",")) {
       const m = /^([a-z]+):([0-9]+)$/.exec(item);
-      if (!m || seen.has(m[1])) return null;
-      const pack = packs.find((p) => p.id === m[1]);
+      // alte Paket-ID: zählt wie „dreiklang“ (doppelt → verworfen), Zahl nach der alten Stufenzahl geprüft
+      const alt = !!m && m[1] === ALTE_PAKET_ID && packs.some((p) => p.id === NEUE_PAKET_ID);
+      const id = alt ? NEUE_PAKET_ID : m && m[1];
+      if (!m || seen.has(id)) return null;
       const n = strictInt(m[2]);
+      if (alt) {
+        if (!(n >= 0 && n <= AKKORDE_STUFEN)) return null;
+        seen.add(id);
+        dran[id] = DRAN_AKKORDE[n];
+        continue;
+      }
+      const pack = packs.find((p) => p.id === id);
       if (!pack || !(n >= 0 && n <= levelCount(pack))) return null;
-      seen.add(m[1]);
-      dran[m[1]] = n;
+      seen.add(id);
+      dran[id] = n;
     }
   }
   // nur Pakete, die es gibt (die Tabelle nennt alle fünf)

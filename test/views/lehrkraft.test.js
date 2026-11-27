@@ -28,11 +28,11 @@ test("optionsFor: „noch nichts“ und je Stufe „bis Stufe n · Titel“", ()
 test("linkFor: Voreinstellung ohne dran, MuG mit zweig=mug, eigene Auswahl nur mit den Abweichungen", () => {
   assert.equal(linkFor(BASE, form(6), PACKS), `${BASE}#klasse=6`);
   assert.equal(linkFor(BASE, form(6, true), PACKS), `${BASE}#klasse=6&zweig=mug`);
-  assert.equal(linkFor(BASE, form(6, false, { intervalle: 6, akkorde: 1 }), PACKS), `${BASE}#klasse=6&dran=intervalle:6,akkorde:1`);
+  assert.equal(linkFor(BASE, form(6, false, { intervalle: 6, dreiklang: 2 }), PACKS), `${BASE}#klasse=6&dran=intervalle:6,dreiklang:2`);
   // MuG mit Intervalle bis 10 = Voreinstellung des MuG → kein dran
   assert.equal(linkFor(BASE, form(7, true, { intervalle: 10 }), PACKS), `${BASE}#klasse=7&zweig=mug`);
   // dieselbe Zahl wie die Voreinstellung steht nie im Link, Reihenfolge der Pakete
-  assert.equal(linkFor(BASE, form(9, false, { akkorde: 2, noten: 3, tonleitern: 13 }), PACKS), `${BASE}#klasse=9&dran=noten:3,akkorde:2`);
+  assert.equal(linkFor(BASE, form(9, false, { dreiklang: 2, noten: 3, tonleitern: 13 }), PACKS), `${BASE}#klasse=9&dran=noten:3,dreiklang:2`);
   // 0 = „noch nichts“
   assert.equal(linkFor(BASE, form(5, false, { tonleitern: 0 }), PACKS), `${BASE}#klasse=5&dran=tonleitern:0`);
   // Basis mit Angabe nach „#“: die Angabe fällt weg
@@ -76,18 +76,18 @@ test("Voreinstellung: presetForm, isPreset, Beschriftung des Knopfs", () => {
   assert.deepEqual(presetForm(6), { jahrgang: 6, mug: false, dran: dranFor(6) });
   assert.deepEqual(presetForm(6, true).dran, dranFor(6, "mug"));
   assert.ok(isPreset(presetForm(7, true), PACKS));
-  assert.ok(!isPreset(form(7, false, { akkorde: 1 }), PACKS));
+  assert.ok(!isPreset(form(7, false, { dreiklang: 2 }), PACKS));
   assert.equal(presetLabel(6), "Voreinstellung für Jahrgang 6");
 });
 
 test("QR-Code: sprechende Beschriftung, Modulgröße ≥ 6, Ruhezone, Rücklesen ergibt den Link (kurz und lang)", () => {
   assert.equal(qrLabel(form(6)), "QR-Code für Jahrgang 6");
   assert.equal(qrLabel(form(6, true)), "QR-Code für Jahrgang 6, Musisches Gymnasium");
-  assert.equal(qrLabel(form(6, false, { akkorde: 1 })), "QR-Code für Jahrgang 6, eigene Auswahl");
+  assert.equal(qrLabel(form(6, false, { dreiklang: 2 })), "QR-Code für Jahrgang 6, eigene Auswahl");
   assert.equal(qrLabel(form(6)), `QR-Code für ${klasseText({ jahrgang: 6, zweig: null, dran: dranFor(6) })}`);
   assert.ok(QR_SCALE >= 6 && QR_SCALE_SMALL >= 6 && QR_SCALE > QR_SCALE_SMALL);
   const kurz = linkFor(BASE, form(6), PACKS);
-  const lang = linkFor(BASE, form(13, true, { noten: 3, notenwerte: 4, intervalle: 6, tonleitern: 7, akkorde: 1 }), PACKS);
+  const lang = linkFor(BASE, form(13, true, { noten: 3, notenwerte: 4, intervalle: 6, tonleitern: 7, dreiklang: 10 }), PACKS);
   for (const [link, label, scale] of [[kurz, qrLabel(form(6)), QR_SCALE], [lang, "QR-Code für …", QR_SCALE], [removeLinkFor(BASE), REMOVE_LABEL, QR_SCALE_SMALL]]) {
     const svg = qrHtml(link, label, scale);
     assert.match(svg, /^<svg /);

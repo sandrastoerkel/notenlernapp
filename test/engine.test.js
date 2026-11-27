@@ -19,7 +19,7 @@ import noten from "../src/packs/noten.js";
 import { fresh } from "../src/store.js";
 import { N, same, gName, LETTERS, midi } from "../src/music.js";
 import { status as adaptStatus } from "../src/adapt.js";
-import akkorde from "../src/packs/akkorde.js";
+import dreiklang from "../src/packs/dreiklang.js";
 import notenwerte, { ITEMS_8 } from "../src/packs/notenwerte.js";
 
 const key = (k, mods = {}) => ({ key: k, metaKey: false, ctrlKey: false, altKey: false, ...mods });
@@ -320,7 +320,7 @@ test("usesNames: Namensraster nur bei Buchstaben-Stufen mit Vorzeichen", () => {
   assert.equal(usesNames({ input: "choices", acc: true }), false);
   assert.equal(usesNames(null), false);
   assert.deepEqual(noten.levels.filter(usesNames).map((l) => l.id), ["noten-11", "noten-12", "noten-13", "noten-14", "noten-15"]);
-  assert.deepEqual(akkorde.levels.filter(usesNames).map((l) => l.id), ["akkorde-3"]);
+  assert.deepEqual(dreiklang.levels.filter(usesNames).map((l) => l.id), ["dreiklang-8", "dreiklang-11", "dreiklang-12"]);
 });
 
 test("Stufen mit Namensraster: jede Antwort hat einen Knopf, Feedback mit deutschem Namen", () => {
@@ -435,13 +435,14 @@ test("waitsAfter: Hilfen, daneben, richtig mit kurzem oder langem Text", () => {
 test("Abschlussprüfung Welle 10: Weiterlaufen nach „richtig“ je Stufe, nicht je Text", async () => {
   const { PACKS } = await import("../src/packs/index.js");
   const { okWaits, okTextsMax, OK_SAMPLE } = await import("../src/engine.js");
-  const want = { "notenwerte-3": false, "notenwerte-10": false, "notenwerte-5": false, "tonleitern-3": false, "tonleitern-11": true, "akkorde-3": true, "akkorde-4": false, "akkorde-5": true, "akkorde-6": true, "intervall-2": false };
+  const want = { "notenwerte-3": false, "notenwerte-10": false, "notenwerte-5": false, "tonleitern-3": false, "tonleitern-11": true, "dreiklang-8": true, "dreiklang-6": false, "dreiklang-10": true, "intervall-2": false };
   for (const p of PACKS) for (const level of p.levels) {
     if (hasHelps(level)) continue;
     const w = okWaits(level);
     // gleiche Entscheidung mit größerer Stichprobe
-    // (Stufen mit level.autoNext sind festgelegt: Notenwerte 3 und 10 laufen weiter, längster Text 48 Zeichen)
-    if (typeof level.autoNext === "boolean") { assert.equal(w, !level.autoNext, level.id); assert.ok(okTextsMax(level) <= 48, level.id); }
+    // (Stufen mit level.autoNext sind festgelegt: Notenwerte 3 und 10 laufen weiter, längster Text 48 Zeichen; seit
+    // Welle 13 warten Dreiklänge 10, 12, 14, 16 fest mit autoNext: false – für sie gilt die Grenze der Länge nicht)
+    if (typeof level.autoNext === "boolean") { assert.equal(w, !level.autoNext, level.id); if (level.autoNext) assert.ok(okTextsMax(level) <= 48, level.id); }
     else assert.equal(okTextsMax(level, OK_SAMPLE * 4) > AUTO_OK_MAX, w, level.id);
     // innerhalb der Stufe einheitlich: jede richtige Antwort wartet oder keine, egal wie lang der Text ist
     let prev = null;
@@ -522,6 +523,10 @@ test("helpsTitle: nennt nur, was die Stufe zeigt; alle Stufen mit Klaviatur und 
     ["noten-11", "Hilfen: Vorzeichen"], ["noten-13", "Hilfen: Vorzeichen"],
     ["notenwerte-1", "Hilfen: Merkmale"], ["notenwerte-2", "Hilfen: Pausen"], ["notenwerte-4", "Hilfen: Notenwert-Pyramide"],
     ["notenwerte-6", "Hilfen: Notenwert-Pyramide"], ["notenwerte-8", "Hilfen: Zählleiste und Pyramide"], ["tonleitern-12", "Hilfen: Klaviatur"],
+    // Welle 13 (PLAN Abschnitt 3)
+    ["dreiklang-1", "Hilfen: Klaviatur und Terzen"], ["dreiklang-3", "Hilfen: Klaviatur und Terzen"], ["dreiklang-5", "Hilfen: Stellungen"],
+    ["dreiklang-7", "Hilfen: Terzenreihe"], ["dreiklang-9", "Hilfen: Stufen in Dur"], ["dreiklang-11", "Hilfen: Klaviatur und Terzen"],
+    ["dreiklang-13", "Hilfen: Klaviatur und Akkordsymbol"], ["dreiklang-15", "Hilfen: Terzenreihe und Stellungen"],
   ]);
   assert.equal(helpsTitle({ helps: ["tabelle"], helpTable: "<table></table>" }), "Hilfen: Tabelle");
   assert.equal(helpsTitle({ helps: ["klaviatur", "tabelle"] }), "Hilfen: Klaviatur", "Tabelle ohne helpTable wird nicht gezeigt");
@@ -838,7 +843,7 @@ test("Nächste Aufgabe steht nur einmal da (alle Pakete)", () => withDoc(() => {
       }
       stop();
     }
-    assert.equal(withDemo, 23, "Noten lesen 1, 2, 4, 6, 7, 9, 11, 13; Notenwerte 1, 4, 6, 8; Intervalle 1, 3, 5, 8; Tonleitern 1, 2, 4, 6, 8, 10, 12");
+    assert.equal(withDemo, 31, "Noten lesen 1, 2, 4, 6, 7, 9, 11, 13; Notenwerte 1, 4, 6, 8; Intervalle 1, 3, 5, 8; Tonleitern 1, 2, 4, 6, 8, 10, 12; Dreiklänge 1, 3, 5, 7, 9, 11, 13, 15");
     assert.ok(without > 0);
   } finally { stop(); mock.timers.reset(); }
 }));
@@ -1177,7 +1182,7 @@ test("makeMixed mit echten Stufen: 4 + 3 + 3 aus drei Paketen, jede Aufgabe stel
 
 test("originText: Paket (Kurzname, J-C4) · Stufe, „Stufe 4“ bricht nicht um", () => {
   assert.equal(originText(lvl("intervall-4").pack, lvl("intervall-4").level), "Intervalle · Stufe 4");
-  assert.equal(originText(lvl("akkorde-6").pack, lvl("akkorde-6").level), "Dreiklänge · Stufe 6");
+  assert.equal(originText(lvl("dreiklang-6").pack, lvl("dreiklang-6").level), "Dreiklänge · Stufe 6");
 });
 
 test("perLevelOf: Ergebnis je Stufe, Reihenfolge des Plans, weitere Stufen nach erstem Auftreten", () => {

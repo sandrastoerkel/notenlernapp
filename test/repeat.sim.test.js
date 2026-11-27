@@ -3,7 +3,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { due, reviewPlan, applyReview, afterRound, nextDue, MAX_STUFEN, RUNDE_WIEDERHOLEN } from "../src/repeat.js";
-import { fresh, today, dayDiff, recordRound, isUnlocked, touchStreak } from "../src/store.js";
+import { fresh, today, dayDiff, recordRound, isUnlocked, touchStreak, RENAMED_AKKORDE } from "../src/store.js";
+import { inBox } from "../src/repeat.js";
 import { PACKS } from "../src/packs/index.js";
 
 const KL = -480, MEZ = -60;
@@ -98,7 +99,11 @@ test("Lauf über 40 Tage (W-B2): ein einzelner Fehler an Tag 4 – „fast“, F
 
 test("nach langer Pause mit vielen fälligen Stufen: immer nur eine Runde, Grundlagen zuerst, nichts geht verloren", () => {
   const heute = "2026-12-22";
-  const ids = ["tonleitern-5", "akkorde-3", "intervall-4", "noten-12", "notenwerte-9", "noten-5", "intervall-2"];
+  // Stufe „Grundton bestimmen“ von „Dreiklänge“ über die Umbenennung (früher akkorde-3, seit Welle 13 dreiklang-8);
+  // sie muss eine Stufe ohne Hilfen sein (im Kasten)
+  const DK = RENAMED_AKKORDE["akkorde-3"];
+  assert.ok(inBox(PACKS.flatMap((p) => p.levels).find((l) => l.id === DK)), DK);
+  const ids = ["tonleitern-5", DK, "intervall-4", "noten-12", "notenwerte-9", "noten-5", "intervall-2"];
   const s = { ...fresh(), rep: Object.fromEntries(ids.map((id) => [id, { fach: 2, faellig: "2026-12-01", zuletzt: "2026-11-28" }])) };
   const rounds = [];
   while (due(s, PACKS, heute).length) {
@@ -110,7 +115,7 @@ test("nach langer Pause mit vielen fälligen Stufen: immer nur eine Runde, Grund
   assert.deepEqual(rounds, [
     ["noten-5", "noten-12", "notenwerte-9"],
     ["intervall-2", "intervall-4", "tonleitern-5"],
-    ["akkorde-3"],
+    [DK],
   ]);
   for (const id of ids) assert.equal(s.rep[id].fach, 3);
 });

@@ -11,7 +11,8 @@ import tonleitern, { SHARPS_ALL, FLATS_ALL, circleBoard } from "../src/packs/ton
 import { learnCardsHtml } from "../src/views/learn.js";
 import { startHint, startMore } from "../src/views/practice.js";
 import { PACKS } from "../src/packs/index.js";
-import akkorde, { circleRing, circleHtml } from "../src/packs/akkorde.js";
+import dreiklang from "../src/packs/dreiklang.js";
+import { circleRing, circleHtml } from "../src/packs/dreiklang-demo.js";
 
 const memStorage = (init = {}) => {
   const data = { ...init }; let writes = 0;
@@ -404,7 +405,7 @@ test("Prüfung Schritt 4: Tafel „Quintenzirkel“ der Dreiklänge zeigt die ge
   assert.ok(h.includes('<span data-spruch-show="kreuz-tonarten">Geh Du Alter Esel Hole Fische</span>'));
   assert.ok(h.includes('<span data-spruch-show="be-tonarten">Frische Brezen Essen Asse Des Gesangs</span>'));
   s.sprueche["be-tonarten"] = { eigen: "Faule Bären Essen Abends Dicke Gurken<b>&</b>" };
-  h = akkorde.learn.find((c) => c.title === "Quintenzirkel").render({ state: s });
+  h = dreiklang.learn.find((c) => c.title === "Quintenzirkel").render({ state: s });
   assert.ok(h.includes("Gurken&lt;b&gt;&amp;&lt;/b&gt;") && !h.includes("<b>&</b>"));
   assert.ok(circleHtml().includes("Geh Du Alter Esel Hole Fische"), "ohne Spielstand die Voreinstellung");
 });

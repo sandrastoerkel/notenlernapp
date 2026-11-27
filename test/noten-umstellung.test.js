@@ -212,11 +212,11 @@ test("Zusage 3: Karteikasten – alle 2⁸ Teilmengen × drei Belegungen", () =>
 test("Zusage 3: basics wie levels, basicsOk wie der Kasten (beim Paar der frühere Tag) – alle 2⁸ Teilmengen", () => {
   for (let mask = 0; mask < 256; mask++) for (const dreh of [false, true]) {
     const day = (i) => addDays(HEUTE, dreh ? -i : i - 8);
-    const basics = { "akkorde-1": HEUTE }, basicsOk = { "intervall-4": "2026-11-20" };
+    const basics = { "dreiklang-2": HEUTE }, basicsOk = { "intervall-4": "2026-11-20" };
     for (let i = 0; i < 8; i++) if (mask & (1 << i)) { basics[`noten-${i + 1}`] = day(i); basicsOk[`noten-${i + 1}`] = day(i); }
     const s = oldState({ basics: { ...basics }, basicsOk: { ...basicsOk } });
     migrateNoten(s);
-    const wb = { "akkorde-1": HEUTE };
+    const wb = { "dreiklang-2": HEUTE };
     for (const [a, b] of Object.entries(RENAMED_NOTEN)) if (basics[a]) wb[b] = basics[a];
     assert.deepEqual(s.basics, wb);
     const wo = { "intervall-4": "2026-11-20" };
@@ -228,7 +228,7 @@ test("Zusage 3: basics wie levels, basicsOk wie der Kasten (beim Paar der frühe
 
 test("Zusage 4: Jahrgang – dran.noten und Marke 0 … 8 nach DRAN_NOTEN, die anderen Pakete bleiben", () => {
   for (let d = 0; d <= 8; d++) for (let m = 0; m <= 8; m++) {
-    const dran = { noten: d, notenwerte: 7, intervalle: 2, tonleitern: 9, akkorde: 0 };
+    const dran = { noten: d, notenwerte: 7, intervalle: 2, tonleitern: 9, dreiklang: 0 };
     const s = oldState({ klasse: { jahrgang: 6, zweig: "mug", dran: { ...dran } }, klasseOffen: { noten: m, tonleitern: 13 } });
     migrateNoten(s);
     assert.deepEqual(s.klasse, { jahrgang: 6, zweig: "mug", dran: { ...dran, noten: DRAN_NOTEN[d] } });
@@ -239,7 +239,7 @@ test("Zusage 4: Jahrgang – dran.noten und Marke 0 … 8 nach DRAN_NOTEN, die a
     assert.equal(klasseOffenBis(s, "noten"), Math.max(DRAN_NOTEN[d], DRAN_NOTEN[m], 1));
   }
   // ohne Jahrgang, ohne Marke, ohne Eintrag für „Noten lesen“: nichts wird angelegt
-  for (const [klasse, klasseOffen] of [[null, {}], [{ jahrgang: 7, zweig: null, dran: { akkorde: 3 } }, { akkorde: 3 }]]) {
+  for (const [klasse, klasseOffen] of [[null, {}], [{ jahrgang: 7, zweig: null, dran: { dreiklang: 8 } }, { dreiklang: 8 }]]) {
     const s = oldState({ klasse: structuredClone(klasse), klasseOffen: { ...klasseOffen } });
     migrateNoten(s);
     assert.deepEqual(s.klasse, klasse);
@@ -281,7 +281,7 @@ test("Zusage 5: current für alle acht alten Werte, andere Pakete und Unbekannte
     migrateNoten(s);
     assert.equal(s.current, RENAMED_NOTEN[`noten-${i}`]);
   }
-  for (const c of ["intervall-3", "tonleitern-11", "notenwerte-9", "akkorde-2", "noten-99", undefined, null]) {
+  for (const c of ["intervall-3", "tonleitern-11", "notenwerte-9", "dreiklang-2", "noten-99", undefined, null]) {
     const s = oldState({ current: c });
     migrateNoten(s);
     assert.equal(s.current, c);

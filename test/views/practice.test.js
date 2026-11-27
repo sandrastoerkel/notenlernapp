@@ -175,7 +175,7 @@ test("Welle 10, B5/B15: Tastaturhinweis ohne Klammerzusatz, Ergebniskarte mit Ko
   assert.equal(avgText(0.1), "0,1");
   assert.equal(avgText(2.345), "2,3");
   assert.equal(resultLine({ id: "noten" }, 12, 2.34), "+12 XP · Ø 2,3 s pro Note");
-  for (const id of ["notenwerte", "tonleitern", "intervalle", "akkorde"]) assert.equal(resultLine({ id }, 5, 0.1), "+5 XP · Ø 0,1 s pro Aufgabe");
+  for (const id of ["notenwerte", "tonleitern", "intervalle", "dreiklang"]) assert.equal(resultLine({ id }, 5, 0.1), "+5 XP · Ø 0,1 s pro Aufgabe");
   const src = readFileSync(new URL("../../src/views/practice.js", import.meta.url), "utf8");
   assert.ok(src.includes("${resultLine(pack, gained, avg)}") && !src.includes("s pro Note${"));
 });
@@ -210,7 +210,7 @@ test("Gemischte Runde (vorläufig, Welle 11, Schritt 6): Kopf und Zeile je Stufe
   assert.equal(perLevelLine(PACKS, { id: "intervall-2", n: 3, ok: 3 }), "Intervalle 2 · 3 von 3");
   assert.equal(perLevelLine(PACKS, { id: "noten-12", n: 4, ok: 2 }), "Noten lesen 12 · 2 von 4");
   // Kurzname des Pakets (J-C4)
-  assert.equal(perLevelLine(PACKS, { id: "akkorde-1", n: 3, ok: 2 }), "Dreiklänge 1 · 2 von 3");
+  assert.equal(perLevelLine(PACKS, { id: "dreiklang-2", n: 3, ok: 2 }), "Dreiklänge 2 · 2 von 3");
   assert.equal(perLevelLine(PACKS, { id: "notenwerte-5", n: 3, ok: 3 }), "Notenwerte 5 · 3 von 3");
 });
 
@@ -237,7 +237,7 @@ test("Startkarte: „Dafür brauchst du: …“ mit Knöpfen, Knopf und Grund de
   assert.ok(h.includes("</button>, <button") && !h.includes("·"), h);
   assert.equal(needLabel(PACKS, "notenwerte-3"), `Notenwerte und Pausen erkennen (Notenwerte${NB}3)`);
   assert.equal(needLabel(PACKS, "intervall-4"), `Intervalle rein, klein, groß (Intervalle${NB}4)`);
-  assert.equal(needLabel(PACKS, "akkorde-1"), `Dur- und Moll-Dreiklang (Dreiklänge${NB}1)`);
+  assert.equal(needLabel(PACKS, "dreiklang-2"), `Dur- und Moll-Dreiklang (Dreiklänge${NB}2)`);
   // der volle Name der Fähigkeit bleibt im title
   assert.ok(h.includes('title="Notenstufen zählen (Prime bis Oktave)"'), h);
   assert.equal(reasonText(PACKS, { kind: "nie", id: "noten-12" }), "Tipp: „Vorzeichen im Violinschlüssel“ hast du in der App noch nicht geübt.");
@@ -262,7 +262,7 @@ test("Ergebniskarte: Zahlwörter, Orte, Satz zum Fehlermuster, Knöpfe", () => {
   assert.equal(placesText(PACKS, ["intervall-2"]), "Intervalle, Stufe 2");
   assert.equal(placesText(PACKS, ["notenwerte-3", "notenwerte-5", "notenwerte-7"]), "Notenwerte, Stufen 3, 5 und 7");
   assert.equal(placesText(PACKS, ["intervall-2", "tonleitern-3"]), "Intervalle, Stufe 2 und in Tonleitern, Stufe 3");
-  assert.equal(placesText(PACKS, ["akkorde-1", "intervall-4"]), "Dreiklänge, Stufe 1 und in Intervalle, Stufe 4");
+  assert.equal(placesText(PACKS, ["dreiklang-2", "intervall-4"]), "Dreiklänge, Stufe 2 und in Intervalle, Stufe 4");
   // Korrektur nach der Prüfung Welle 11 (J-B7, W-B5): ohne Nachzählen; einschrittig keine Behauptung über die Ursache
   assert.equal(gapText(PACKS, { needs: ["intervall-2"], count: 3, step: 0 }),
     `Der erste Schritt (Notenstufen zählen) hat oft nicht geklappt. Das übst du in Intervalle, Stufe${NB}2.`);
@@ -348,8 +348,8 @@ test("Runde „Wiederholen“: Kopf, Urteil je Stufe, Knopf bei „noch wacklig�
     `Notenwerte${NB}5 · 2${NB}von${NB}3 · ${AGAIN}fast · morgen noch einmal`);
   assert.equal(reviewLine(PACKS, { id: "tonleitern-5", n: 3, richtig: 1, urteil: "wacklig", sitzt: false, fach: 1, inTagen: 1 }),
     `Tonleitern${NB}5 · 1${NB}von${NB}3 · ${AGAIN}noch${NB}wacklig · morgen noch einmal`);
-  assert.equal(reviewLine(PACKS, { id: "akkorde-1", n: 10, richtig: 10, urteil: "sitzt", sitzt: true, fach: 5, inTagen: 30 }),
-    `Dreiklänge${NB}1 · 10${NB}von${NB}10 · ${OK}sitzt · wieder in${NB}30${NB}Tagen`);
+  assert.equal(reviewLine(PACKS, { id: "dreiklang-2", n: 10, richtig: 10, urteil: "sitzt", sitzt: true, fach: 5, inTagen: 30 }),
+    `Dreiklänge${NB}2 · 10${NB}von${NB}10 · ${OK}sitzt · wieder in${NB}30${NB}Tagen`);
   // ältere Ergebnisse ohne Zahlen: ohne „… von …“
   assert.equal(reviewLine(PACKS, { id: "intervall-4", sitzt: true, fach: 3, inTagen: 7 }), `Intervalle${NB}4 · ${OK}sitzt · wieder in${NB}7${NB}Tagen`);
   // nichts Rotes: keine Klasse für „bad“ in der Zeile
@@ -361,7 +361,8 @@ test("Runde „Wiederholen“: Kopf, Urteil je Stufe, Knopf bei „noch wacklig�
   // seit Welle 12: vor Noten lesen 12 steht Stufe 11 mit Hilfen
   assert.deepEqual(practiceOffer(PACKS, "noten-12"), { id: "noten-11", label: `Stufe${NB}11 mit Hilfen üben` });
   assert.deepEqual(practiceOffer(PACKS, "notenwerte-3"), { id: "notenwerte-2", label: `Stufe${NB}2 mit Hilfen üben` });
-  assert.deepEqual(practiceOffer(PACKS, "akkorde-2"), { id: "akkorde-2", label: `Stufe${NB}2 üben` });
+  // seit Welle 13: vor Dreiklänge 2 steht Stufe 1 mit Hilfen
+  assert.deepEqual(practiceOffer(PACKS, "dreiklang-2"), { id: "dreiklang-1", label: `Stufe${NB}1 mit Hilfen üben` });
   // Knopf nur unter „noch wacklig“, nicht unter „fast“ und „sitzt“ (Nachprüfung Welle 11); ältere Ergebnisse ohne urteil
   // über sitzt (nicht sitzt = noch wacklig)
   assert.deepEqual(reviewOffers(PACKS, [
@@ -421,7 +422,8 @@ test("„Grundlagen wiederholt“: Knopf zum Üben je Zeile mit Fehlern, Hauptkn
   assert.deepEqual(needOffer(PACKS, "noten-15"), { id: "noten-15", label: `Noten lesen${NB}15 üben` });
   assert.deepEqual(needOffer(PACKS, "notenwerte-5"), { id: "notenwerte-4", label: `Notenwerte${NB}4 mit Hilfen üben` });
   assert.deepEqual(needOffer(PACKS, "tonleitern-3"), { id: "tonleitern-2", label: `Tonleitern${NB}2 mit Hilfen üben` });
-  assert.deepEqual(needOffer(PACKS, "akkorde-1"), { id: "akkorde-1", label: `Dreiklänge${NB}1 üben` });
+  assert.deepEqual(needOffer(PACKS, "dreiklang-2"), { id: "dreiklang-1", label: `Dreiklänge${NB}1 mit Hilfen üben` });
+  assert.deepEqual(needOffer(PACKS, "tonleitern-9"), { id: "tonleitern-8", label: `Tonleitern${NB}8 mit Hilfen üben` });
   const res = (perLevel) => ({ perLevel, total: perLevel.reduce((a, e) => a + e.n, 0), correct: perLevel.reduce((a, e) => a + e.ok, 0) });
   // Bild 042: Intervalle 2 · 0 von 3 → Hauptknopf „Intervalle 1 mit Hilfen üben“, „Zurück“ nicht hervorgehoben
   let p = basicsResultPlan(PACKS, res([{ id: "noten-12", n: 3, ok: 3 }, { id: "intervall-2", n: 3, ok: 0 }]));
@@ -508,6 +510,7 @@ test("helpOffer: Stufe ohne Hilfen unter 8 Richtigen → die Stufe mit Hilfen di
     notenwerte: ["3→2", "5→4", "7→6", "9→8"],
     intervalle: ["2→1", "4→3", "6→5", "9→8"],
     tonleitern: ["3→2", "5→4", "7→6", "9→8", "11→10", "13→12"],
+    dreiklang: ["2→1", "4→3", "6→5", "8→7", "10→9", "12→11", "14→13", "16→15"],
   });
 });
 

@@ -1,0 +1,60 @@
+// Hilfen zum Aufklappen im Paket „Dreiklänge“ (Welle 13, PLAN Abschnitt 3): reine Funktionen, die HTML liefern.
+// Gerüst aus Schritt 2 mit den endgültigen Namen und schlichten, gültigen Tabellen (Kästchentabelle aus grid.js);
+// Aussehen und Feinheiten baut Schritt 4 (Klassen nur mit dem Vorsatz dk-hilfe-). Keine Hilfe hängt von der Aufgabe
+// ab: jede Stufe zeigt für alle Aufgaben dasselbe HTML (die Klaviatur baut die Engine aus q.helpMarks).
+import { gName, TRIAD_TYPES, ROMAN, MAJOR_KEYS } from "../music.js";
+import { tileTable } from "../grid.js";
+import { INVERSION_LABELS, DEGREE_TYPES, TYPE_NAMES, TERZ_TEXT, D7_LABELS, d7, symbol } from "./dreiklang-kern.js";
+
+const cell = (text) => ({ text });
+
+// „große Terz | 4 Halbtöne“, „kleine Terz | 3 Halbtöne“
+export const terzTabelle = () => tileTable({
+  head: ["Terz", "Halbtöne"],
+  rows: [{ label: "große Terz", cells: [cell("4")] }, { label: "kleine Terz", cells: [cell("3")] }],
+});
+
+// Je Typ „Dur | groß – klein | 4 + 3“ (aus TRIAD_TYPES, Terzen von unten)
+const terzWort = (semi) => (semi === 4 ? TERZ_TEXT.gross : TERZ_TEXT.klein);
+export const typenTabelle = (types = Object.keys(TRIAD_TYPES)) => tileTable({
+  head: ["Dreiklang", "Terzen von unten", "Halbtöne"],
+  rows: types.map((t) => {
+    const [a, b] = TRIAD_TYPES[t].steps;
+    return { label: TYPE_NAMES[t], cells: [cell(`${terzWort(a)} – ${terzWort(b)}`), cell(`${a} + ${b}`)] };
+  }),
+});
+
+// „Terz und Quinte | Grundstellung“, „Terz und Sexte | Sextakkord (1. Umkehrung)“, „Quarte und Sexte | …“
+const UEBER_DREIKLANG = ["Terz und Quinte", "Terz und Sexte", "Quarte und Sexte"];
+export const stellungTabelle = () => tileTable({
+  head: ["über dem tiefsten Ton", "Stellung"],
+  rows: INVERSION_LABELS.map((l, i) => ({ label: UEBER_DREIKLANG[i], cells: [cell(l)] })),
+});
+
+// Die Stammtöne im Terzabstand, fest für jede Aufgabe: C E G H D F A C (jeder zweite Stammton)
+export const TERZENREIHE = Object.freeze(Array.from({ length: 8 }, (_, i) => ["C", "D", "E", "F", "G", "A", "H"][(2 * i) % 7]));
+export const terzenreihe = () => tileTable({ head: [], rows: [{ label: "Terzen", cells: TERZENREIHE.map(cell) }] });
+
+// „I II III IV V VI VII“ mit „Dur Moll Moll Dur Dur Moll vermindert“, Hauptstufen I, IV, V hinterlegt
+export const HAUPTSTUFEN = Object.freeze([0, 3, 4]);
+export const stufenTabelle = () => tileTable({
+  head: ["Hauptstufen: I, IV, V", ...ROMAN],
+  rows: [{ label: "Dreiklang", cells: DEGREE_TYPES.map((t) => cell(TYPE_NAMES[t])) }],
+  family: HAUPTSTUFEN.slice(),
+});
+
+// „G7 = Dominantseptakkord auf G (G – H – D – F)“ (C-Dur, aus d7 gerechnet), darunter der Satz zur V. Stufe
+const C_DUR = MAJOR_KEYS.find((k) => k.sig === 0);
+export function symbolZeile() {
+  const t = d7(C_DUR);
+  return `<p class="small">${symbol(t[0])} = Dominantseptakkord auf ${gName(t[0])} (${t.map(gName).join(" – ")})</p>`
+    + `<p class="small">Der Grundton ist die V. Stufe der Tonart.</p>`;
+}
+
+// „Grundton unten | Grundstellung | Terz, Quinte, Septime“ … (über dem tiefsten Ton: Schritt 4 prüft gegen ueberBass)
+const D7_UNTEN = ["Grundton unten", "Terz unten", "Quinte unten", "Septime unten"];
+const D7_UEBER = ["Terz, Quinte, Septime", "Quinte und Sexte", "Terz und Quarte", "Sekunde"];
+export const d7StellungTabelle = () => tileTable({
+  head: ["im Akkord", "Stellung", "über dem tiefsten Ton"],
+  rows: D7_LABELS.map((l, i) => ({ label: D7_UNTEN[i], cells: [cell(l), cell(D7_UEBER[i])] })),
+});

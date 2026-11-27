@@ -47,8 +47,8 @@ test("inBox und boxIds: nur Stufen ohne Hilfen, in der Reihenfolge der Pakete", 
   const order = PACKS.flatMap((p) => p.levels.map((l) => l.id));
   assert.deepEqual(ids, order.filter((id) => ids.includes(id)));
   assert.deepEqual(ids.slice(0, 8), ["noten-3", "noten-5", "noten-8", "noten-10", "noten-12", "noten-14", "noten-15", "notenwerte-3"]);
-  // Welle 12: 30 Stufen im Kasten (bisher 31)
-  assert.equal(ids.length, 30);
+  // Welle 12: 30 Stufen im Kasten (bisher 31); Welle 13: 32 (− 6 + 8, die Stufen ohne Hilfen von „Dreiklänge“)
+  assert.equal(ids.length, 32);
 });
 
 test("enter: Fach 1, fällig morgen, nur ohne vorhandenen Eintrag", () => {
@@ -69,12 +69,12 @@ test("due: fällig bis heute, am längsten fällig zuerst, bei Gleichstand Grund
     "noten-12": { fach: 2, faellig: "2026-11-25", zuletzt: null },
     "intervall-4": { fach: 1, faellig: "2026-11-25", zuletzt: null },
     "noten-5": { fach: 1, faellig: "2026-11-25", zuletzt: null },
-    "akkorde-1": { fach: 3, faellig: "2026-11-20", zuletzt: null }, // am längsten fällig
+    "dreiklang-2": { fach: 3, faellig: "2026-11-20", zuletzt: null }, // am längsten fällig
     "notenwerte-5": { fach: 1, faellig: "2026-11-26", zuletzt: null }, // morgen: nicht fällig
     "intervall-3": { fach: 1, faellig: "2026-11-20", zuletzt: null }, // mit Hilfen: nie im Kasten
     "gibt-es-nicht": { fach: 1, faellig: "2026-11-20", zuletzt: null },
   });
-  assert.deepEqual(due(s, PACKS, T), ["akkorde-1", "noten-5", "noten-12", "intervall-4", "tonleitern-5"]);
+  assert.deepEqual(due(s, PACKS, T), ["dreiklang-2", "noten-5", "noten-12", "intervall-4", "tonleitern-5"]);
   assert.deepEqual(due(s, PACKS, "2026-11-19"), []);
   assert.deepEqual(due(fresh(), PACKS, T), []);
   assert.deepEqual(due({ ...fresh(), rep: undefined }, PACKS, T), []);
@@ -95,7 +95,7 @@ test("reviewPlan: höchstens drei Stufen, 10 / 5 + 5 / 4 + 3 + 3, Reihenfolge wi
   assert.deepEqual(reviewPlan(fresh(), PACKS, T), []);
   assert.deepEqual(reviewPlan(dueOn(["noten-5"]), PACKS, T), [{ id: "noten-5", n: 10 }]);
   assert.deepEqual(reviewPlan(dueOn(["intervall-2", "noten-5"]), PACKS, T), [{ id: "noten-5", n: 5 }, { id: "intervall-2", n: 5 }]);
-  assert.deepEqual(reviewPlan(dueOn(["tonleitern-5", "intervall-2", "noten-5", "noten-12", "akkorde-1"]), PACKS, T),
+  assert.deepEqual(reviewPlan(dueOn(["tonleitern-5", "intervall-2", "noten-5", "noten-12", "dreiklang-2"]), PACKS, T),
     [{ id: "noten-5", n: 4 }, { id: "noten-12", n: 3 }, { id: "intervall-2", n: 3 }]);
   for (const ids of [["a-1"], ["a-1", "a-3"], ["a-1", "a-3", "b-3"], ["a-2", "b-2", "b-4"], ["a-1", "a-2", "a-3", "b-2"]]) {
     const plan = reviewPlan(dueOn(ids), FAKE, T);
@@ -160,12 +160,12 @@ test("withGuess und applyReview: Ratestufe mit 5 Aufgaben und einem Fehler sitzt
   assert.equal(n.sitzt, true);
   // ohne Fehler sitzt auch die Ratestufe
   assert.equal(applyReview(s, [{ id: "tonleitern-3", n: 5, ok: 5, guess: true }], T)[0].sitzt, true);
-  // echte Pakete: reviewPlan trägt guess an Tonleitern 3 und Dreiklänge 1
+  // echte Pakete: reviewPlan trägt guess an Tonleitern 3 und Dreiklänge 2
   const plan2 = reviewPlan(dueOn(["noten-5", "tonleitern-3"]), PACKS, T);
   assert.deepEqual(plan2, [{ id: "noten-5", n: 5 }, { id: "tonleitern-3", n: 5, guess: true }]);
   // normale Runde in einer Ratestufe: 10 Aufgaben, 8 von 10 wie bisher
-  const t = withRep({ "akkorde-1": { fach: 1, faellig: T, zuletzt: null } });
-  assert.equal(afterRound(t, level("akkorde-1"), 8, T).sitzt, true);
+  const t = withRep({ "dreiklang-2": { fach: 1, faellig: T, zuletzt: null } });
+  assert.equal(afterRound(t, level("dreiklang-2"), 8, T).sitzt, true);
 });
 
 test("applyReview: Fach 1 → 2 → 3 → 4 → 5 mit 1, 3, 7, 14, 30 Tagen; Fach 5 bleibt und kommt nach 30 Tagen wieder", () => {
@@ -349,7 +349,7 @@ test("dueText und dayText", () => {
 /* ---------- Voraussetzungen (Schritt 5) ---------- */
 
 // Die ganze Tabelle aus docs/PLAN.md (Welle 11, Abschnitt 1; „Noten lesen“ und die Kanten dorthin nach Welle 12,
-// Abschnitt 7) als erwartete Werte: jede der 54 Stufen, so wie needsOf sie liefert (gesetztes Feld oder Voreinstellung).
+// Abschnitt 7; „Dreiklänge“: PLAN Welle 13, Abschnitt 7) als erwartete Werte: jede der 64 Stufen, so wie needsOf sie liefert (gesetztes Feld oder Voreinstellung).
 const NEEDS = {
   "noten-1": [], "noten-2": [], "noten-3": [], "noten-4": ["noten-3"], "noten-5": ["noten-3"],
   "noten-6": [], "noten-7": [], "noten-8": [], "noten-9": ["noten-8"], "noten-10": ["noten-8"],
@@ -370,8 +370,14 @@ const NEEDS = {
   "tonleitern-8": ["tonleitern-5"], "tonleitern-9": ["tonleitern-5"],
   "tonleitern-10": ["tonleitern-9"], "tonleitern-11": ["tonleitern-9"],
   "tonleitern-12": ["intervall-2", "tonleitern-3"], "tonleitern-13": ["intervall-2", "tonleitern-3"],
-  "akkorde-1": ["intervall-4", "noten-15"], "akkorde-2": ["akkorde-1", "intervall-4"], "akkorde-3": ["noten-15"],
-  "akkorde-4": ["akkorde-1", "intervall-2"], "akkorde-5": ["tonleitern-11"], "akkorde-6": ["tonleitern-9", "akkorde-2"],
+  "dreiklang-1": ["intervall-4", "noten-15"], "dreiklang-2": ["intervall-4", "noten-15"],
+  "dreiklang-3": ["dreiklang-2", "intervall-4"], "dreiklang-4": ["dreiklang-2", "intervall-4"],
+  "dreiklang-5": ["dreiklang-2", "intervall-2"], "dreiklang-6": ["dreiklang-2", "intervall-2"],
+  "dreiklang-7": ["dreiklang-6", "noten-15"], "dreiklang-8": ["dreiklang-6", "noten-15"],
+  "dreiklang-9": ["tonleitern-9", "dreiklang-4"], "dreiklang-10": ["tonleitern-9", "dreiklang-4"],
+  "dreiklang-11": ["dreiklang-10", "intervall-4", "tonleitern-9"], "dreiklang-12": ["dreiklang-10", "intervall-4", "tonleitern-9"],
+  "dreiklang-13": ["dreiklang-12", "tonleitern-9"], "dreiklang-14": ["dreiklang-12", "tonleitern-9"],
+  "dreiklang-15": ["dreiklang-12", "dreiklang-8"], "dreiklang-16": ["dreiklang-12", "dreiklang-8"],
 };
 // Voraussetzungen je Denkschritt (zweischrittige Stufen laut Tabelle)
 const STEP_NEEDS = {
@@ -385,7 +391,14 @@ const STEP_NEEDS = {
   "intervall-7": [["intervall-2"], ["intervall-6"]],
   "tonleitern-4": [["tonleitern-3"], ["noten-12"]],
   "tonleitern-12": [["intervall-2"], ["tonleitern-3"]],
+  "dreiklang-1": [["intervall-4"], []], "dreiklang-3": [["intervall-4"], ["dreiklang-2"]],
+  "dreiklang-5": [["intervall-2"], []], "dreiklang-7": [["noten-15"], []],
+  "dreiklang-9": [["tonleitern-9"], ["dreiklang-4"]], "dreiklang-11": [["tonleitern-9"], ["intervall-4"]],
+  "dreiklang-13": [["noten-15"], ["tonleitern-9"]], "dreiklang-15": [["dreiklang-8"], ["dreiklang-6"]],
 };
+// Welle 13, Schritt 2: Die Stufen mit Hilfen von „Dreiklänge“ sind bis Schritt 3 noch einschrittig, tragen aber schon
+// ihre stepNeeds (Abschnitt 7). Schritt 3 entfernt diese Ausnahme wieder.
+const EINSCHRITTIG_BIS_SCHRITT_3 = ["dreiklang-1", "dreiklang-3", "dreiklang-5", "dreiklang-7", "dreiklang-9", "dreiklang-11", "dreiklang-13", "dreiklang-15"];
 const SKILLS = {
   "noten-3": "Linien und Zwischenräume im Violinschlüssel", "noten-5": "Noten im Violinschlüssel",
   "noten-8": "Linien und Zwischenräume im Bassschlüssel", "noten-10": "Noten im Bassschlüssel",
@@ -395,7 +408,9 @@ const SKILLS = {
   "intervall-2": "Notenstufen zählen (Prime bis Oktave)", "intervall-4": "Intervalle rein, klein, groß",
   "intervall-6": "Verminderte und übermäßige Intervalle", "intervall-7": "Intervalle abwärts", "intervall-9": "Intervalle bauen",
   "tonleitern-3": "Ganz- und Halbtonschritte", "tonleitern-5": "Dur-Tonleitern", "tonleitern-9": "Vorzeichen der Dur-Tonleitern",
-  "tonleitern-11": "Tonart aus den Vorzeichen", "akkorde-1": "Dur- und Moll-Dreiklang", "akkorde-2": "Dreiklangstypen",
+  "tonleitern-11": "Tonart aus den Vorzeichen", "dreiklang-2": "Dur- und Moll-Dreiklang", "dreiklang-4": "Dreiklangstypen",
+  "dreiklang-6": "Umkehrungen", "dreiklang-8": "Grundton eines Dreiklangs", "dreiklang-10": "Stufendreiklänge in Dur",
+  "dreiklang-12": "Dominantseptakkord aufbauen",
 };
 const ALL = PACKS.flatMap((p, pi) => p.levels.map((l, li) => ({ l, pi, li })));
 const posOf = (id) => ALL.find((e) => e.l.id === id);
@@ -406,8 +421,8 @@ function sample(l, n = 200) {
   return out;
 }
 
-test("Voraussetzungen: die ganze Tabelle (jede der 54 Stufen)", () => {
-  assert.equal(ALL.length, 54);
+test("Voraussetzungen: die ganze Tabelle (jede der 64 Stufen)", () => {
+  assert.equal(ALL.length, 64);
   assert.deepEqual(Object.keys(NEEDS).sort(), ALL.map((e) => e.l.id).sort());
   for (const { l } of ALL) assert.deepEqual(needsOf(PACKS, l.id), NEEDS[l.id], l.id);
   // stepNeeds genau an den Stufen der Tabelle
@@ -439,7 +454,9 @@ test("Voraussetzungen: Regeln – ID vorhanden, Ziel ohne Hilfen, früher im sel
   }
   // skill genau an den Stufen, auf die verwiesen wird
   const referenced = new Set(ALL.flatMap(({ l }) => [...needsOf(PACKS, l.id), ...(l.stepNeeds || []).flat()]));
-  assert.deepEqual([...referenced].sort(), Object.keys(SKILLS).sort());
+  // tonleitern-11 war nur Ziel der entfallenen Stufe „Quintenzirkel“ (akkorde-5); ihr skill bleibt bis zur Doku in
+  // Schritt 8 stehen (Welle 13, Schritt 2) – sonst gilt: skill genau an den Stufen, auf die verwiesen wird
+  assert.deepEqual([...referenced, "tonleitern-11"].sort(), Object.keys(SKILLS).sort());
   for (const { l } of ALL) assert.equal(l.skill, SKILLS[l.id], `${l.id}: skill`);
 });
 
@@ -475,7 +492,7 @@ test("Voraussetzungen: stepNeeds hat so viele Einträge wie die Stufe Schritte",
   for (const { l } of ALL) {
     const qs = sample(l);
     const maxSteps = Math.max(...qs.map((q) => (Array.isArray(q.steps) ? q.steps.length : 1)));
-    if (l.stepNeeds) {
+    if (l.stepNeeds && !EINSCHRITTIG_BIS_SCHRITT_3.includes(l.id)) {
       assert.equal(l.stepNeeds.length, maxSteps, `${l.id}: ${l.stepNeeds.length} Einträge, ${maxSteps} Schritte`);
       assert.equal(maxSteps, 2, l.id);
       for (const e of l.stepNeeds) assert.ok(Array.isArray(e), l.id);
@@ -512,7 +529,7 @@ test("skillOf und needsText", () => {
   assert.equal(skillOf(null), "");
   assert.equal(needsText(PACKS, "intervall-3"), "Notenstufen zählen (Prime bis Oktave) · Vorzeichen im Violinschlüssel");
   assert.equal(needsText(PACKS, "intervall-4"), "Notenstufen zählen (Prime bis Oktave) · Vorzeichen im Violinschlüssel · Vorzeichen im Bassschlüssel");
-  assert.equal(needsText(PACKS, "akkorde-1"), "Intervalle rein, klein, groß · Noten in beiden Schlüsseln");
+  assert.equal(needsText(PACKS, "dreiklang-2"), "Intervalle rein, klein, groß · Noten in beiden Schlüsseln");
   assert.equal(needsText(PACKS, "notenwerte-5"), "Notenwerte und Pausen erkennen");
   assert.equal(needsText(PACKS, "noten-1"), "");
   assert.equal(needsText(PACKS, "notenwerte-1"), "");
@@ -521,10 +538,12 @@ test("skillOf und needsText", () => {
   assert.deepEqual(level("noten-15").needs, ["noten-5", "noten-10", "noten-12", "noten-14"]);
 });
 
-test("guess: genau die Stufen mit zwei Antwortknöpfen (Tonleitern 1–3, Dreiklänge 1)", () => {
+test("guess: genau die Stufen mit zwei Antwortknöpfen (Tonleitern 1–3, Dreiklänge 2)", () => {
   const guess = ALL.filter(({ l }) => l.guess === true).map(({ l }) => l.id);
-  assert.deepEqual(guess, ["tonleitern-1", "tonleitern-2", "tonleitern-3", "akkorde-1"]);
+  assert.deepEqual(guess, ["tonleitern-1", "tonleitern-2", "tonleitern-3", "dreiklang-2"]);
   for (const { l } of ALL) {
+    // dreiklang-1 hat bis Schritt 3 nur den zweiten Schritt (Dur | Moll); danach zwei Schritte, also kein guess
+    if (l.id === "dreiklang-1") continue;
     const qs = sample(l, 100);
     const twoButtons = qs.every((q) => {
       const steps = Array.isArray(q.steps) ? q.steps : [q];
@@ -532,9 +551,9 @@ test("guess: genau die Stufen mit zwei Antwortknöpfen (Tonleitern 1–3, Dreikl
     });
     assert.equal(twoButtons, l.guess === true, `${l.id}: guess`);
   }
-  // in der Runde „Wiederholen“ bekommt Dreiklänge 1 den größten Anteil
-  assert.deepEqual(reviewPlan(dueOn(["noten-5", "intervall-2", "akkorde-1"]), PACKS, T),
-    [{ id: "noten-5", n: 3 }, { id: "intervall-2", n: 3 }, { id: "akkorde-1", n: 4, guess: true }]);
+  // in der Runde „Wiederholen“ bekommt Dreiklänge 2 den größten Anteil
+  assert.deepEqual(reviewPlan(dueOn(["noten-5", "intervall-2", "dreiklang-2"]), PACKS, T),
+    [{ id: "noten-5", n: 3 }, { id: "intervall-2", n: 3 }, { id: "dreiklang-2", n: 4, guess: true }]);
 });
 
 /* ---------- „Grundlagen wiederholen“ und Fehlermuster (Welle 11, Schritt 7) ---------- */
@@ -542,7 +561,7 @@ test("guess: genau die Stufen mit zwei Antwortknöpfen (Tonleitern 1–3, Dreikl
 test("basicsPlan: 6 Aufgaben gleich verteilt für 1, 2, 3, 4 Voraussetzungen; only; ohne Voraussetzungen leer", () => {
   assert.equal(RUNDE_GRUNDLAGEN, 6);
   assert.deepEqual(basicsPlan(PACKS, "intervall-1"), [{ id: "noten-5", n: 6 }]);
-  assert.deepEqual(basicsPlan(PACKS, "akkorde-1"), [{ id: "intervall-4", n: 3 }, { id: "noten-15", n: 3 }]);
+  assert.deepEqual(basicsPlan(PACKS, "dreiklang-2"), [{ id: "intervall-4", n: 3 }, { id: "noten-15", n: 3 }]);
   assert.deepEqual(basicsPlan(PACKS, "noten-15"), [{ id: "noten-5", n: 2 }, { id: "noten-10", n: 2 }, { id: "noten-12", n: 1 }, { id: "noten-14", n: 1 }]);
   assert.deepEqual(basicsPlan(PACKS, "noten-14"), [{ id: "noten-10", n: 3 }, { id: "noten-12", n: 3 }]);
   assert.deepEqual(basicsPlan(PACKS, "notenwerte-10"),
@@ -566,54 +585,54 @@ test("basicsOffer: show bei Voraussetzungen; Empfehlung bei nie gespielt, fälli
   assert.deepEqual(basicsOffer(fresh(), PACKS, "noten-1", T), { show: false, recommend: false, reason: null });
   // nie gespielt (auch eine über den Jahrgang geöffnete Stufe zählt so)
   let s = fresh();
-  assert.deepEqual(basicsOffer(s, PACKS, "akkorde-1", T), { show: true, recommend: true, reason: { kind: "nie", id: "intervall-4" } });
+  assert.deepEqual(basicsOffer(s, PACKS, "dreiklang-2", T), { show: true, recommend: true, reason: { kind: "nie", id: "intervall-4" } });
   played(s, "intervall-4", 9);
-  assert.deepEqual(basicsOffer(s, PACKS, "akkorde-1", T).reason, { kind: "nie", id: "noten-15" });
+  assert.deepEqual(basicsOffer(s, PACKS, "dreiklang-2", T).reason, { kind: "nie", id: "noten-15" });
   played(s, "noten-15", 8);
-  assert.deepEqual(basicsOffer(s, PACKS, "akkorde-1", T), { show: true, recommend: false, reason: null });
+  assert.deepEqual(basicsOffer(s, PACKS, "dreiklang-2", T), { show: true, recommend: false, reason: null });
   // zuletzt unter 8 (last), nicht die beste Runde
   played(s, "noten-15", 6, "2026-11-21", 10);
-  assert.deepEqual(basicsOffer(s, PACKS, "akkorde-1", T).reason, { kind: "schwach", id: "noten-15" });
+  assert.deepEqual(basicsOffer(s, PACKS, "dreiklang-2", T).reason, { kind: "schwach", id: "noten-15" });
   // ältere Stände ohne last: die beste Runde zählt
   s.levels["noten-15"] = { stars: 1, best: 7, played: 2 };
-  assert.deepEqual(basicsOffer(s, PACKS, "akkorde-1", T).reason, { kind: "schwach", id: "noten-15" });
+  assert.deepEqual(basicsOffer(s, PACKS, "dreiklang-2", T).reason, { kind: "schwach", id: "noten-15" });
   s.levels["noten-15"] = { stars: 2, best: 8, played: 2 };
-  assert.equal(basicsOffer(s, PACKS, "akkorde-1", T).recommend, false);
+  assert.equal(basicsOffer(s, PACKS, "dreiklang-2", T).recommend, false);
   // fällig im Karteikasten
   s.rep = { "intervall-4": { fach: 2, faellig: T, zuletzt: "2026-11-22" } };
-  assert.deepEqual(basicsOffer(s, PACKS, "akkorde-1", T).reason, { kind: "faellig", id: "intervall-4" });
+  assert.deepEqual(basicsOffer(s, PACKS, "dreiklang-2", T).reason, { kind: "faellig", id: "intervall-4" });
   s.rep["intervall-4"].faellig = addDays(T, 1);
-  assert.equal(basicsOffer(s, PACKS, "akkorde-1", T).recommend, false);
+  assert.equal(basicsOffer(s, PACKS, "dreiklang-2", T).recommend, false);
 });
 
 test("basicsOffer und afterBasics: Empfehlung verschwindet nach einer Runde mit höchstens einem Fehler und kommt wieder", () => {
   const s = fresh();
   played(s, "intervall-4", 9);
   // noten-15 nie gespielt → empfohlen
-  assert.equal(basicsOffer(s, PACKS, "akkorde-1", T).recommend, true);
+  assert.equal(basicsOffer(s, PACKS, "dreiklang-2", T).recommend, true);
   // zwei Fehler: kein Merker
-  assert.equal(afterBasics(s, "akkorde-1", 4, 6, T), false);
-  assert.equal(s.basics["akkorde-1"], undefined);
-  assert.equal(basicsOffer(s, PACKS, "akkorde-1", T).recommend, true);
+  assert.equal(afterBasics(s, "dreiklang-2", 4, 6, T), false);
+  assert.equal(s.basics["dreiklang-2"], undefined);
+  assert.equal(basicsOffer(s, PACKS, "dreiklang-2", T).recommend, true);
   // ein Fehler: Merker, Empfehlung weg (auch wenn noten-15 weiter nie in einer normalen Runde lag)
-  assert.equal(afterBasics(s, "akkorde-1", 5, 6, T), true);
-  assert.equal(s.basics["akkorde-1"], T);
-  assert.deepEqual(basicsOffer(s, PACKS, "akkorde-1", T), { show: true, recommend: false, reason: null });
-  // nur für diese Stufe: akkorde-2 (braucht akkorde-1, nie gespielt) bleibt empfohlen
-  assert.equal(basicsOffer(s, PACKS, "akkorde-2", T).recommend, true);
+  assert.equal(afterBasics(s, "dreiklang-2", 5, 6, T), true);
+  assert.equal(s.basics["dreiklang-2"], T);
+  assert.deepEqual(basicsOffer(s, PACKS, "dreiklang-2", T), { show: true, recommend: false, reason: null });
+  // nur für diese Stufe: dreiklang-4 (braucht dreiklang-2, nie gespielt) bleibt empfohlen
+  assert.equal(basicsOffer(s, PACKS, "dreiklang-4", T).recommend, true);
   // schwache Runde am selben Tag weckt nichts, am nächsten Tag schon
   played(s, "intervall-4", 5, T, 9);
-  assert.equal(basicsOffer(s, PACKS, "akkorde-1", T).recommend, false);
+  assert.equal(basicsOffer(s, PACKS, "dreiklang-2", T).recommend, false);
   played(s, "intervall-4", 5, addDays(T, 1), 9);
-  assert.deepEqual(basicsOffer(s, PACKS, "akkorde-1", addDays(T, 1)).reason, { kind: "schwach", id: "intervall-4" });
+  assert.deepEqual(basicsOffer(s, PACKS, "dreiklang-2", addDays(T, 1)).reason, { kind: "schwach", id: "intervall-4" });
   // neue Grundlagen-Runde ohne Fehler am Tag darauf: wieder weg
-  afterBasics(s, "akkorde-1", 6, 6, addDays(T, 1));
-  assert.equal(basicsOffer(s, PACKS, "akkorde-1", addDays(T, 1)).recommend, false);
+  afterBasics(s, "dreiklang-2", 6, 6, addDays(T, 1));
+  assert.equal(basicsOffer(s, PACKS, "dreiklang-2", addDays(T, 1)).recommend, false);
   // fällig: schon am Tag des Merkers fällig zählt nicht neu, später fällig schon
   s.rep = { "intervall-4": { fach: 1, faellig: addDays(T, 1), zuletzt: T } };
-  assert.equal(basicsOffer(s, PACKS, "akkorde-1", addDays(T, 3)).recommend, false);
+  assert.equal(basicsOffer(s, PACKS, "dreiklang-2", addDays(T, 3)).recommend, false);
   s.rep["intervall-4"].faellig = addDays(T, 3);
-  assert.deepEqual(basicsOffer(s, PACKS, "akkorde-1", addDays(T, 3)).reason, { kind: "faellig", id: "intervall-4" });
+  assert.deepEqual(basicsOffer(s, PACKS, "dreiklang-2", addDays(T, 3)).reason, { kind: "faellig", id: "intervall-4" });
   // Zurücksetzen löscht den Merker (Fortschritt)
   assert.deepEqual(fresh().basics, {});
 });

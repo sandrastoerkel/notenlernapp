@@ -25,7 +25,7 @@ test("„Weiter üben“ nennt Paket und Stufe, nie gespielt: „Starten“", ()
   assert.equal(continueText(fresh(), PACKS), `Starten: Noten lesen, Stufe${NB}1`);
   const s = Object.assign(fresh(), { current: "tonleitern-6", levels: { "tonleitern-6": { played: 1, best: 6, stars: 1 } } });
   assert.equal(continueText(s, PACKS), `Weiter üben: Tonleitern, Stufe${NB}6`);
-  assert.equal(continueText(Object.assign(fresh(), { current: "akkorde-2" }), PACKS), `Starten: Dreiklänge, Stufe${NB}2`);
+  assert.equal(continueText(Object.assign(fresh(), { current: "dreiklang-2" }), PACKS), `Starten: Dreiklänge, Stufe${NB}2`);
 });
 
 test("Merker offen (Welle 12) zählt auf der Startseite nicht als gespielt: „Starten“, offen, ohne „beste Runde“", () => {
@@ -51,7 +51,7 @@ test("todayCard: etwas fällig – „Wiederholen“, Aufzählung mit „und“,
   assert.equal(c.cont, `Weiter üben: Tonleitern, Stufe${NB}6`);
   assert.equal(c.small, "");
   // zwei fällige Stufen, eine fällige Stufe
-  assert.equal(reviewListText(PACKS, [{ id: "akkorde-1", n: 5 }, { id: "notenwerte-5", n: 5 }]), `10 Aufgaben aus Dreiklänge${NB}1 und Notenwerte${NB}5`);
+  assert.equal(reviewListText(PACKS, [{ id: "dreiklang-2", n: 5 }, { id: "notenwerte-5", n: 5 }]), `10 Aufgaben aus Dreiklänge${NB}2 und Notenwerte${NB}5`);
   assert.equal(reviewListText(PACKS, [{ id: "noten-5", n: 10 }]), `10 Aufgaben aus Noten lesen${NB}5`);
   // lange Pause: viele fällig, die Karte nennt nur die nächste Runde (höchstens drei Stufen), keine Zahl des Versäumten
   const many = {};
@@ -135,25 +135,25 @@ test("homeSections: Jahrgang 5 ohne Fortschritt – alles aus „dran“ in „J
   assert.equal(h.jetzt.ids.length, 15 + 10 + 2 + 9);
   assert.deepEqual(h.gewesen.groups, []);
   assert.equal(h.hinaus.title, "Darüber hinaus");
-  assert.deepEqual(h.hinaus.groups.map((g) => [g.pack.id, g.ids.length]), [["intervalle", 8], ["tonleitern", 4], ["akkorde", 6]]);
+  assert.deepEqual(h.hinaus.groups.map((g) => [g.pack.id, g.ids.length]), [["intervalle", 8], ["tonleitern", 4], ["dreiklang", 16]]);
   // jede Stufe genau einmal
   const shown = [...h.jetzt.ids, ...h.gewesen.groups.flatMap((g) => g.ids), ...h.hinaus.groups.flatMap((g) => g.ids)];
   assert.deepEqual([...shown].sort(), [...allIds].sort());
   // „Weiter üben“ nimmt die erste Stufe aus „Jetzt dran“
-  assert.equal(continueId(mitKlasse(5, null, { current: "akkorde-3" }), PACKS), "noten-1");
-  assert.equal(continueText(mitKlasse(5, null, { current: "akkorde-3" }), PACKS), `Starten: Noten lesen, Stufe${NB}1`);
+  assert.equal(continueId(mitKlasse(5, null, { current: "dreiklang-8" }), PACKS), "noten-1");
+  assert.equal(continueText(mitKlasse(5, null, { current: "dreiklang-8" }), PACKS), `Starten: Noten lesen, Stufe${NB}1`);
 });
 
-test("homeSections: Jahrgang 7 – „Jetzt dran“ = Dreiklänge 5 und 6, Früheres in „Schon dran gewesen“ je Paket", () => {
+test("homeSections: Jahrgang 7 – „Jetzt dran“ = Dreiklänge 9 bis 14 (Welle 13), Früheres in „Schon dran gewesen“ je Paket", () => {
   const h = homeSections(mitKlasse(7), PACKS);
-  assert.deepEqual(h.jetzt.ids, ["akkorde-5", "akkorde-6"]);
-  assert.deepEqual(h.gewesen.groups.map((g) => g.pack.id), ["noten", "notenwerte", "intervalle", "tonleitern", "akkorde"]);
-  assert.deepEqual(h.hinaus.groups.map((g) => [g.pack.id, g.ids]), [["intervalle", ["intervall-5", "intervall-6", "intervall-7", "intervall-8", "intervall-9", "intervall-10"]]]);
-  assert.equal(continueText(mitKlasse(7), PACKS), `Starten: Dreiklänge, Stufe${NB}5`);
+  assert.deepEqual(h.jetzt.ids, [9, 10, 11, 12, 13, 14].map((n) => `dreiklang-${n}`));
+  assert.deepEqual(h.gewesen.groups.map((g) => g.pack.id), ["noten", "notenwerte", "intervalle", "tonleitern", "dreiklang"]);
+  assert.deepEqual(h.hinaus.groups.map((g) => [g.pack.id, g.ids]), [["intervalle", ["intervall-5", "intervall-6", "intervall-7", "intervall-8", "intervall-9", "intervall-10"]], ["dreiklang", ["dreiklang-15", "dreiklang-16"]]]);
+  assert.equal(continueText(mitKlasse(7), PACKS), `Starten: Dreiklänge, Stufe${NB}9`);
   // geschafft (beste Runde ≥ 8) rückt nach „Schon dran gewesen“; „Weiter üben“ nimmt die nächste
-  const s = mitKlasse(7, null, { levels: { "akkorde-5": { played: 2, best: 9, stars: 3 } } });
-  assert.deepEqual(homeSections(s, PACKS).jetzt.ids, ["akkorde-6"]);
-  assert.equal(continueId(s, PACKS), "akkorde-6");
+  const s = mitKlasse(7, null, { levels: { "dreiklang-9": { played: 2, best: 9, stars: 3 } } });
+  assert.deepEqual(homeSections(s, PACKS).jetzt.ids, [10, 11, 12, 13, 14].map((n) => `dreiklang-${n}`));
+  assert.equal(continueId(s, PACKS), "dreiklang-10");
   // MuG: nichts darüber hinaus
   assert.deepEqual(homeSections(mitKlasse(7, "mug"), PACKS).hinaus.groups, []);
   assert.equal(homeSections(mitKlasse(7, "mug"), PACKS).hint, "Jahrgang 7, Musisches Gymnasium · über den Link deiner Lehrkraft");
@@ -166,7 +166,7 @@ test("homeSections: Jahrgang 9 – „Jetzt dran“ leer mit Satz; alles Neue ge
   assert.equal(h.jetzt.empty, nothingNewText({ jahrgang: 9 }));
   // ohne „Jetzt dran“ bleibt „Weiter üben“ bei der aktuellen Stufe
   assert.equal(continueId(mitKlasse(9, null, { current: "tonleitern-6" }), PACKS), "tonleitern-6");
-  const done = mitKlasse(7, null, { levels: { "akkorde-5": { best: 8 }, "akkorde-6": { best: 10 } } });
+  const done = mitKlasse(7, null, { levels: Object.fromEntries([9, 10, 11, 12, 13, 14].map((n) => [`dreiklang-${n}`, { best: n % 2 ? 8 : 10 }])) });
   assert.equal(homeSections(done, PACKS).jetzt.empty, allDoneText({ jahrgang: 7 }));
   assert.equal(allDoneText({ jahrgang: 7 }), "Was in Jahrgang 7 neu ist, hast du mit mindestens 8 von 10 geschafft. Alles hier ist zum Wiederholen da.");
   assert.deepEqual(Object.values(SECTION_TITLES), ["Jetzt dran", "Schon dran gewesen", "Darüber hinaus"]);
@@ -179,9 +179,9 @@ test("„Jetzt dran“ je Paket gruppiert, ohne Paketnamen in der Unterzeile", (
   const h = homeSections(mitKlasse(5), PACKS);
   assert.deepEqual(h.jetzt.groups.map((g) => [g.pack.id, g.ids.length]), [["noten", 15], ["notenwerte", 10], ["intervalle", 2], ["tonleitern", 9]]);
   assert.deepEqual(h.jetzt.groups.flatMap((g) => g.ids), h.jetzt.ids);
-  assert.deepEqual(homeSections(mitKlasse(7), PACKS).jetzt.groups.map((g) => [g.pack.id, g.ids]), [["akkorde", ["akkorde-5", "akkorde-6"]]]);
+  assert.deepEqual(homeSections(mitKlasse(7), PACKS).jetzt.groups.map((g) => [g.pack.id, g.ids]), [["dreiklang", [9, 10, 11, 12, 13, 14].map((n) => `dreiklang-${n}`)]]);
   assert.deepEqual(homeSections(mitKlasse(9), PACKS).jetzt.groups, []);
-  assert.ok(!/<span class="small muted">Dreiklänge · /.test(levelHtml(fresh(), pack("akkorde"), lv("akkorde-5"))));
+  assert.ok(!/<span class="small muted">Dreiklänge · /.test(levelHtml(fresh(), pack("dreiklang"), lv("dreiklang-9"))));
   // die Ansicht rendert „Jetzt dran“ mit packsHtml und h3 (wie „Schon dran gewesen“)
   const src = readFileSync(new URL("../../src/views/home.js", import.meta.url), "utf8");
   assert.ok(src.includes('packsHtml(s, h.jetzt.groups, dueSet, unsure, "h3", cur)'));
@@ -191,8 +191,8 @@ test("„Jetzt dran“ je Paket gruppiert, ohne Paketnamen in der Unterzeile", (
 test("Stufenkarte: hervorgehoben ist die Stufe von „Weiter üben“ (mit Jahrgang continueId), sonst die aktuelle", () => {
   const s = mitKlasse(7, null, { current: "noten-1" });
   const cur = continueId(s, PACKS);
-  assert.equal(cur, "akkorde-5");
-  assert.match(levelHtml(s, pack("akkorde"), lv("akkorde-5"), new Set(), cur), /class="level\s+current"/);
+  assert.equal(cur, "dreiklang-9");
+  assert.match(levelHtml(s, pack("dreiklang"), lv("dreiklang-9"), new Set(), cur), /class="level\s+current"/);
   assert.ok(!/current/.test(levelHtml(s, pack("noten"), lv("noten-1"), new Set(), cur)));
   // ohne Angabe wie bisher: die aktuelle Stufe
   assert.match(levelHtml(s, pack("noten"), lv("noten-1")), /class="level\s+current"/);

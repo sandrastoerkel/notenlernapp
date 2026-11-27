@@ -83,7 +83,7 @@ test("Reiter: Tafeln je Reiter und Schlüssel", () => {
     takt: { both: ["So zählst du einen Takt", "Balken"] },
     intervalle: { treble: ["So bestimmst du ein Intervall", "Intervalle über c'"], bass: ["So bestimmst du ein Intervall", "Intervalle über c"] },
     tonleitern: { both: ["So baust du eine Dur-Tonleiter", "Bauplan Dur", "Dur-Tonleitern bis 4 Vorzeichen", "So findest du die Tonart", "Quintenzirkel", "So findest du die parallele Molltonart"] },
-    akkorde: { both: ["Dreiklangstypen", "Quintenzirkel"] },
+    dreiklang: { both: ["Dreiklangstypen", "Quintenzirkel"] },
   };
   for (const t of TABS) for (const clef of ["treble", "bass"]) {
     assert.deepEqual(titles(learnCardsHtml(PACKS, clef, undefined, t)), want[t][clef] || want[t].both, `${t} ${clef}`);
@@ -93,7 +93,7 @@ test("Reiter: Tafeln je Reiter und Schlüssel", () => {
 });
 
 test("Reiter: Schlüsselwahl nur, wo es Tafeln je Schlüssel gibt", () => {
-  for (const t of ["noten", "intervalle", "tonleitern", "akkorde"]) assert.equal(tabHasClef(PACKS, t), true, t);
+  for (const t of ["noten", "intervalle", "tonleitern", "dreiklang"]) assert.equal(tabHasClef(PACKS, t), true, t);
   for (const t of ["notenwerte", "takt"]) assert.equal(tabHasClef(PACKS, t), false, t);
 });
 

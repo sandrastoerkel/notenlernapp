@@ -114,9 +114,11 @@ test("Jede der acht Masken ergibt einen lesbaren Code", () => {
 const LINKS = [];
 for (let j = 5; j <= 13; j++) {
   LINKS.push(BASIS + "#klasse=" + j, BASIS + "#klasse=" + j + "&zweig=mug");
-  LINKS.push(BASIS + "#klasse=" + j + "&dran=intervalle:6,akkorde:1");
-  LINKS.push(BASIS + "#klasse=" + j + "&zweig=mug&dran=noten:8,notenwerte:10,intervalle:4,tonleitern:5,akkorde:6");
+  LINKS.push(BASIS + "#klasse=" + j + "&dran=intervalle:6,dreiklang:2");
+  LINKS.push(BASIS + "#klasse=" + j + "&zweig=mug&dran=noten:8,notenwerte:10,intervalle:4,tonleitern:5,dreiklang:10");
 }
+// ein Link von vor Welle 13 (altes Paket „akkorde“) bleibt lesbar; die Umrechnung prüft test/klasse.test.js
+LINKS.push(BASIS + "#klasse=7&dran=intervalle:6,akkorde:1");
 LINKS.push(BASIS + "#klasse=keine");
 
 test("Rücklesen: alle Links dieser Welle (Jahrgänge, zweig, dran, keine)", () => {

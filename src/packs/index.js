@@ -5,6 +5,6 @@ import noten from "./noten.js";
 import notenwerte from "./notenwerte.js";
 import intervalle from "./intervalle.js";
 import tonleitern from "./tonleitern.js";
-import akkorde from "./akkorde.js";
+import dreiklang from "./dreiklang.js";
 
-export const PACKS = [noten, notenwerte, intervalle, tonleitern, akkorde].filter(Boolean);
+export const PACKS = [noten, notenwerte, intervalle, tonleitern, dreiklang].filter(Boolean);

@@ -20,7 +20,7 @@ export const LEARN_TABS = [
   { id: "takt", label: "Takt" },
   { id: "intervalle", label: "Intervalle" },
   { id: "tonleitern", label: "Tonleitern" },
-  { id: "akkorde", label: "Dreiklänge" },
+  { id: "dreiklang", label: "Dreiklänge" },
 ];
 const TAB_IDS = LEARN_TABS.map((t) => t.id);
 

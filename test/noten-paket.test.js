@@ -13,7 +13,7 @@ import * as notenMod from "../src/packs/noten.js";
 import { N, gName, helm, staffPos, dia, fromDia } from "../src/music.js";
 import {
   fresh, load, isUnlocked, migrateAll, setKlasse, KEY_V2, KEY_V1, RENAMED_NOTEN, DRAN_NOTEN, BOX_NOTEN,
-  MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_NOTEN, MIGRATION_WIEDERHOLEN, addDays,
+  MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_NOTEN, MIGRATION_WIEDERHOLEN, MIGRATION_DREIKLANG, addDays,
 } from "../src/store.js";
 import { boxIds, inBox, needsOf } from "../src/repeat.js";
 import { dranFor } from "../src/klasse.js";
@@ -137,7 +137,8 @@ test("Kanten auf „Noten lesen“ aus den anderen Paketen: die ganze Tabelle (A
     "intervall-4": ["noten-12", "noten-14"], "intervall-8": ["noten-12"], "intervall-9": ["noten-12"],
     "tonleitern-1": ["noten-5", "noten-10"], "tonleitern-2": ["noten-12"], "tonleitern-3": ["noten-12", "noten-14"],
     "tonleitern-4": ["noten-12"], "tonleitern-5": ["noten-12", "noten-14"],
-    "akkorde-1": ["noten-15"], "akkorde-3": ["noten-15"],
+    // Welle 13 (PLAN Welle 13, Abschnitt 7)
+    "dreiklang-1": ["noten-15"], "dreiklang-2": ["noten-15"], "dreiklang-7": ["noten-15"], "dreiklang-8": ["noten-15"], "dreiklang-13": ["noten-15"],
   });
   assert.deepEqual(lv("tonleitern-4").stepNeeds, [["tonleitern-3"], ["noten-12"]]);
   // jedes Ziel ohne Hilfen
@@ -162,12 +163,12 @@ test("Korrektur nach der Prüfung (B1): Fehlermuster der Stufen 4 und 9 am erste
   }
 });
 
-test("Karteikasten 30 Stufen, App 54 Stufen (162 Sterne), Jahrgang 5 öffnet alle 15", () => {
-  assert.equal(boxIds(PACKS).length, 30);
+test("Karteikasten 32 Stufen, App 64 Stufen (192 Sterne; seit Welle 13), Jahrgang 5 öffnet alle 15", () => {
+  assert.equal(boxIds(PACKS).length, 32);
   assert.deepEqual(boxIds([noten]), ["noten-3", "noten-5", "noten-8", "noten-10", "noten-12", "noten-14", "noten-15"]);
   const all = PACKS.flatMap((p) => p.levels);
-  assert.equal(all.length, 54);
-  assert.equal(all.length * 3, 162);
+  assert.equal(all.length, 64);
+  assert.equal(all.length * 3, 192);
   for (const j of [5, 6, 7, 13]) {
     assert.equal(dranFor(j).noten, 15);
     const s = setKlasse(fresh(), { jahrgang: j, zweig: null, dran: dranFor(j) });
@@ -189,14 +190,16 @@ const OLD_PACK = { id: "noten", levels: Array.from({ length: 8 }, (_, i) => ({ i
 const VOR_W12 = [MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_WIEDERHOLEN];
 const HEUTE = "2026-11-26", NOW = new Date("2026-11-26T12:00:00");
 
-test("fresh() und migrateAll: Marker eingeschaltet, Reihenfolge Umbenennungen → noten-neu → wiederholen", () => {
-  assert.deepEqual(fresh().migrated, [MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_NOTEN, MIGRATION_WIEDERHOLEN]);
+test("fresh() und migrateAll: Marker eingeschaltet, Reihenfolge Umbenennungen → noten-neu → dreiklang-neu → wiederholen", () => {
+  assert.deepEqual(fresh().migrated, [MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_NOTEN, MIGRATION_DREIKLANG, MIGRATION_WIEDERHOLEN]);
   assert.equal(migrateAll(fresh(), BOX, HEUTE, 0), false);
   const s = { ...fresh(), migrated: [], rep: undefined, levels: { "noten-3": { stars: 2, best: 8, played: 1 } } };
   assert.equal(migrateAll(s, BOX, HEUTE, 0), true);
-  assert.deepEqual(s.migrated, [MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_NOTEN, MIGRATION_WIEDERHOLEN]);
+  assert.deepEqual(s.migrated, [MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_NOTEN, MIGRATION_DREIKLANG, MIGRATION_WIEDERHOLEN]);
   // migrateWiederholen lief nach migrateNoten: der Eintrag steht unter der neuen ID
-  assert.deepEqual(Object.keys(s.levels), ["noten-5"]);
+  // (seit Welle 13 läuft auch migrateDreiklang: alt 1 von „Dreiklänge“ war immer offen → Merker auf dreiklang-2)
+  assert.deepEqual(Object.keys(s.levels), ["noten-5", "dreiklang-2"]);
+  assert.deepEqual(s.levels["dreiklang-2"], { stars: 0, best: 0, played: 0, offen: true });
   assert.deepEqual(Object.keys(s.rep), ["noten-5"]);
 });
 
