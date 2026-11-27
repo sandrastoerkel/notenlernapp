@@ -81,7 +81,7 @@ const geschwaecht = {
   schluesselBleibt: (s) => { const k = clone(s.klasse); const r = migrateDreiklang(s); if (k && k.dran && "akkorde" in k.dran) s.klasse.dran.akkorde = k.dran.akkorde; return r; },
   // Zusage 5: ohne Marker (läuft beim nächsten Laden noch einmal)
   ohneMarker: (s) => { const r = migrateDreiklang(s); s.migrated = s.migrated.filter((m) => m !== MIGRATION_DREIKLANG); return r; },
-  // Zusage 5: current auf der entfallenen Stufe geht auf die erste Stufe (könnte zu sein … hier: bleibt unbekannt stehen)
+  // Zusage 5: current auf der entfallenen Stufe bleibt stehen (eine ID, die es nicht mehr gibt)
   currentBleibt: (s) => { const c = s.current; const r = migrateDreiklang(s); if (c === "akkorde-5") s.current = c; return r; },
 };
 
@@ -365,7 +365,7 @@ test("Zusage 5, Gegenprobe: ohne Marker oder mit stehengebliebenem current fäll
 
 function zusage5current(migrate) {
   const WANT = { "akkorde-1": "dreiklang-2", "akkorde-2": "dreiklang-4", "akkorde-3": "dreiklang-8", "akkorde-4": "dreiklang-6", "akkorde-5": "dreiklang-6", "akkorde-6": "dreiklang-10" };
-  for (const code of ALLE) for (const cur of OLD_IDS) for (const unlockAll of [false, true]) for (const marke of [0, 3, 6]) {
+  for (const code of ALLE) for (const cur of OLD_IDS) for (const unlockAll of [false, true]) for (let marke = 0; marke <= 6; marke++) {
     const s = oldState({ levels: levelsOf(code), current: cur, unlockAll, klasseOffen: { akkorde: marke } });
     const warOffen = isUnlocked(s, OLD, cur);
     migrate(s);
