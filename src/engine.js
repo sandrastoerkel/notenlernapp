@@ -1,6 +1,7 @@
 // Generischer Rundenablauf: zehn Aufgaben, Feedback, Sterne und XP.
 // Die Engine kennt kein Paket im Detail: sie ruft level.question(prev, ctx) und level.check(q, value),
-// zeigt q.svg (nach der Antwort q.revealSvg, falls gesetzt) und baut die Antwort-Elemente nach der Eingabeart.
+// zeigt q.svg (ab einem Schritt mit eigener Zeile q.steps[i].svg diese, nach der Antwort q.revealSvg, falls gesetzt)
+// und baut die Antwort-Elemente nach der Eingabeart.
 // Nach der Antwort färbt sie die ganze Zeile grün bzw. rot (Klasse ok/bad am <svg>); setzt die Aufgabe
 // q.keepRow = true, bleibt die Zeile schwarz und nur das Feedback darunter wird grün bzw. rot.
 // Zweischrittige Aufgaben (q.steps, seit „Intervalle neu“): erst ein Satz Knöpfe, dann ein zweiter; gezählt
@@ -457,8 +458,16 @@ export function answerDelay(q, muted = false) {
 // Abspielart: "together" (alle Töne gleichzeitig, bei q.playTogether und mehr als einem Ton), sonst "sequence"
 export const playMode = (q) => (q.playTogether && notesToPlay(q).length > 1 ? "together" : "sequence");
 
-// SVG nach der Antwort: q.revealSvg, falls vorhanden, sonst q.svg
-export const revealedSvg = (q) => q.revealSvg || q.svg;
+// Notenzeile je Denkschritt (Welle 13, Schritt 0): q.steps[i].svg (optional) ersetzt die Zeile ab Schritt i, z. B.
+// neben dem Akkord die Schichtung in Terzen. Gezeigt wird das SVG des letzten Schritts bis i, der eines mitbringt,
+// sonst q.svg (rein, getestet). Ohne svg in den Schritten (alle Stufen bis Welle 12) immer q.svg.
+export function stepSvg(q, i = 0) {
+  if (q && q.steps) for (let j = Math.min(i, q.steps.length - 1); j >= 0; j--) if (q.steps[j] && q.steps[j].svg) return q.steps[j].svg;
+  return q ? q.svg : undefined;
+}
+// SVG nach der Antwort: q.revealSvg, falls vorhanden, sonst die Zeile des letzten Schritts (stepSvg; ohne step
+// bzw. ohne svg in den Schritten q.svg wie bisher)
+export const revealedSvg = (q, step = 0) => q.revealSvg || stepSvg(q, step);
 // Klasse am <svg> nach der Antwort: "ok" bzw. "bad" färbt die ganze Zeile. Mit q.keepRow (optional)
 // bleibt die Zeile schwarz (""), weil das Paket selbst nur einzelne Noten färbt (z. B. „Tonleitern“,
 // Stufe 3 bis 5: nur die eingesetzte bzw. berichtigte Note grün, mit Namen darunter). Bei einem Teilerfolg
@@ -660,7 +669,7 @@ function showQuestion(r) {
     if (ui.origin && ui.origin.textContent !== o) ui.origin.textContent = o;
     if (had && ui.answers && !ui.answers.hidden) focusEl(ui.answers, { preventScroll: true });
   }
-  ui.staff.innerHTML = q.svg;
+  ui.staff.innerHTML = stepSvg(q, 0);
   ui.feedback.textContent = q.prompt || ""; ui.feedback.className = "feedback";
   if (ui.count) ui.count.textContent = `${r.idx + 1} / ${r.items.length}`;
   if (ui.dots) ui.dots.innerHTML = dotsHtml(r.marks, r.idx, r.items.length);
@@ -738,6 +747,8 @@ function answerStep(r, value, el) {
     r.advance = null; r.waiting = false;
     if (ui.next) ui.next.hidden = true;
     r.locked = false; r.step++;
+    // Bringt der Schritt eine eigene Notenzeile mit (q.steps[i].svg, Welle 13), ersetzt sie die bisherige
+    if (q.steps[r.step].svg) ui.staff.innerHTML = q.steps[r.step].svg;
     if (cur(r).input === "choices") showChoices(r);
     else nextNoteStep(r);
     ui.feedback.textContent = q.steps[r.step].prompt || ""; ui.feedback.className = "feedback";
@@ -798,9 +809,10 @@ function finishQuestion(r, ok, text, part = false) {
   // q.revealSvg (optional): SVG, das nach der Antwort statt q.svg erscheint, bei richtiger und falscher
   // Antwort, z. B. der vollständige Takt mit dem fehlenden Wert in der Lücke. Ohne revealSvg bleibt q.svg
   // stehen. Die Färbung (Klasse ok/bad am <svg>) gilt in beiden Fällen für das angezeigte SVG,
-  // außer bei q.keepRow (svgResultClass): dann bleibt die Zeile schwarz.
-  const shown = revealedSvg(q);
-  if (shown !== q.svg) ui.staff.innerHTML = shown;
+  // außer bei q.keepRow (svgResultClass): dann bleibt die Zeile schwarz. Hat ein Schritt eine eigene Zeile
+  // (q.steps[i].svg), bleibt diese ohne revealSvg stehen; revealSvg gewinnt (Welle 13, Schritt 0).
+  const shown = revealedSvg(q, r.step);
+  if (shown !== stepSvg(q, r.step)) ui.staff.innerHTML = shown;
   const svg = ui.staff.querySelector("svg"), rc = svgResultClass(q, ok, part);
   if (svg && rc) svg.classList.add(rc);
   setFeedback(ui.feedback, text, ok ? null : feedbackParts(q, text));

@@ -1,6 +1,6 @@
 // Startseite: Karte „Heute“ (Wiederholung über Tage, Weiter üben), Pakete mit ihren Stufen
 import { isUnlocked, unlockedBy, today, dayDiff, addDays } from "../store.js";
-import { findLevel, starsHtml, keepStufe, keepTogether } from "../engine.js";
+import { findLevel, starsHtml, keepStufe, keepTogether, textOf } from "../engine.js";
 import { due, nextDue, reviewPlan, dueText } from "../repeat.js";
 import { learnTabOf } from "./learn.js";
 import { countUnsure } from "../adapt.js";
@@ -49,14 +49,15 @@ export const againHtml = () => `<span class="again"><span aria-hidden="true">↻
 
 // Eine Stufenkarte; dueSet: IDs der fälligen Stufen (repeat.due); cur: hervorgehobene Stufe – die, zu der „Weiter
 // üben“ führt (mit Jahrgang continueId, sonst die aktuelle Stufe). Den Paketnamen trägt die Überschrift darüber
-// (auch in „Jetzt dran“, J-B5/L-B2), nicht die Unterzeile.
+// (auch in „Jetzt dran“, J-B5/L-B2), nicht die Unterzeile. level.subtitle darf wie hint eine Funktion (ctx) => Text
+// sein (Welle 13, Schritt 0: Stufen mit der Tonarten-Auswahl der Lehrkraft); ctx: { state, notes }.
 export function levelHtml(s, pack, l, dueSet = new Set(), cur = s.current) {
   const st = s.levels[l.id] || {}, open = isUnlocked(s, pack, l.id);
   const lock = open ? "" : lockText(pack, l);
   const again = dueSet.has(l.id) ? ` · ${againHtml()}` : "";
   return `<button class="level ${open ? "" : "locked"} ${l.id === cur ? "current" : ""}" data-id="${l.id}" ${open ? "" : "disabled"}>
         <span class="level-no ${st.stars >= 2 ? "done" : ""}">${open ? l.no : "🔒"}</span>
-        <span><span class="level-title">${keepTogether(l.title)}</span><br><span class="small muted">${keepTogether(l.subtitle || "")}${lock ? ` · ${keepStufe(lock)}` : ""}${st.played ? ` · beste Runde ${st.best}/10` : ""}${again}</span></span>
+        <span><span class="level-title">${keepTogether(l.title)}</span><br><span class="small muted">${keepTogether(textOf(l.subtitle, { state: s, notes: s.notes }) || "")}${lock ? ` · ${keepStufe(lock)}` : ""}${st.played ? ` · beste Runde ${st.best}/10` : ""}${again}</span></span>
         ${starsHtml(st.stars || 0)}
       </button>`;
 }
