@@ -5188,13 +5188,21 @@ Jahrgang 7 sind „Jetzt dran“ die Stufen 9 bis 14 (MuG bis 16). `mug(d, j)` s
 - **Angabe im Link:** `vz=n`, n von 2 bis 7, z. B. `#klasse=7&vz=3` oder `#klasse=7&zweig=mug&dran=dreiklang:14&vz=2`.
   Genannt wird sie nur, wenn sie von 4 abweicht (kurzer Link, kleiner QR-Code). `parseLink` bleibt streng: `vz`
   doppelt, leer, außerhalb 2 bis 7, mit führender Null oder zusammen mit `klasse=keine` → der ganze Link wird
-  verworfen. `parseLink` liefert immer `{ jahrgang, zweig, dran, vz }` (ohne Angabe `vz: 4`); `buildLink`,
-  `sameKlasse` (fehlendes `vz` zählt als 4) und `klasseText` kennen das Feld. Konstanten `VZ_MIN = 2`,
-  `VZ_MAX = 7`, `VZ_STANDARD = 4`, `VZ_WERTE`; reine Funktion `vzOf(state)`.
+  verworfen. **Kanonische Form (so gebaut in Schritt 1, in der Prüfung angenommen; ersetzt „`parseLink` liefert
+  immer `vz`“):** Das Feld `vz` steht in Link, Ergebnis von `parseLink` und Spielstand **nur, wenn es von 4
+  abweicht**; fehlt es, gilt 4. `parseLink` liefert also `{ jahrgang, zweig, dran }` und nur bei 2, 3, 5, 6, 7
+  zusätzlich `vz` (ein ausdrückliches `vz=4` wird angenommen und fällt weg). Grund: Es gibt für „bis 4
+  Vorzeichen“ genau eine Schreibweise – Stände und Links von vor Welle 13 sind ohne Umstellung gleich denen von
+  danach, und kein vorhandener Test musste angepasst werden. `buildLink`, `sameKlasse` (fehlendes `vz` zählt als
+  4) und `klasseText` kennen das Feld. Konstanten `VZ_MIN = 2`, `VZ_MAX = 7`, `VZ_STANDARD = 4`, `VZ_WERTE`;
+  reine Funktion `vzOf(state)`. **Für Schritt 2 und alle späteren: Die Auswahl nie als `klasse.vz` oder `k.vz`
+  direkt lesen, immer über `vzOf(state)`** (liefert 2 bis 7, bei fehlendem oder unbrauchbarem Feld 4) – ein
+  direktes Lesen ergibt bei der Voreinstellung `undefined`.
 - **Bestätigung auf dem Gerät des Kindes:** `klasseText` hängt bei einer Abweichung an: „Jahrgang 7, Tonarten bis
   3 Vorzeichen“ (Reihenfolge: Jahrgang, Musisches Gymnasium, eigene Auswahl, Tonarten). Ein Link, der nur `vz`
   ändert, fragt wieder (andere Einstellung).
-- **Spielstand:** `klasse.vz` (2 bis 7). `setKlasse` prüft und speichert es (fehlend → 4), `clearKlasse` entfernt
+- **Spielstand:** `klasse.vz` (2, 3, 5, 6 oder 7; bei 4 fehlt das Feld – kanonische Form oben). `setKlasse` prüft
+  es (ungültig → Fehler, Stand unverändert) und speichert es nur, wenn es nicht 4 ist, `clearKlasse` entfernt
   es mit dem Jahrgang (dann gilt 4). Alte Stände haben das Feld nicht: `vzOf` liest 4, **keine Umstellung, kein
   Speichern**. Eine Hochwassermarke braucht `vz` nicht: Eine andere Auswahl ändert nur, aus welchen Tonarten die
   Aufgaben kommen – sie schließt keine Stufe und fasst Sterne, Karteikasten und Statistik nicht an (Zusage 7).
@@ -5204,6 +5212,9 @@ Jahrgang 7 sind „Jetzt dran“ die Stufen 9 bis 14 (MuG bis 16). `mug(d, j)` s
   Zweigwechsel und „Voreinstellung für Jahrgang n“ setzen sie auf 4 zurück; `isPreset` rechnet sie mit. Die
   Auswahl steht auch dann da, wenn „Dreiklänge“ in dem Jahrgang noch nicht dran ist (sie gilt für jede offene
   Stufe).
+  Der Satz „Gilt für die Stufen 9 bis 16 von „Dreiklänge“.“ ist eine Zusage an Lehrkräfte: Schritt 2 hält ihn
+  mit einem Test am Paket fest (genau die Stufen, deren Vorrat von `vz` abhängt, sind 9 bis 16; der Satz wird aus
+  `index.html` gelesen) – in Schritt 1 gibt es das Paket noch nicht.
 - **Zusage der Seite anpassen:** Der Satz „Der Link enthält nur den Jahrgang und die Auswahl der Stufen …“
   (`index.html`, KONZEPT, README, ARCHITEKTUR) nennt künftig auch die Tonarten-Auswahl; der Test dazu prüft die
   Form jedes erzeugten Links (nur `klasse`, `zweig`, `dran`, `vz`).
@@ -5398,9 +5409,34 @@ zeigt oder sagt, steht in diesem Plan oder wird aus `music.js` gerechnet; Unklar
   `vz` wird verworfen; `sameKlasse`, `klasseText`; `setKlasse` hebt die Marke wie bisher und speichert `vz`;
   Zusagen 1 bis 5 und der Teil „Wechsel von `vz` schließt nichts“ aus Zusage 7 gegen einen Stummel des neuen
   Pakets (16 Stufen der Reihe nach, Hilfen in den ungeraden); der längste Link mit `vz` passt in den QR-Code.
+  (Gebaut: Die Tests zu `setKlasse` stehen in `test/klasse.test.js`, der längste Link in
+  `test/views/lehrkraft.test.js`; `test/store.test.js` und `test/qr.test.js` blieben unberührt.)
 - Akzeptanz: alle vorhandenen Tests grün; Browser: Seite „Für Lehrkräfte“ bei 320 und 420 px, hell und dunkel –
   Auswahl, Link, QR-Code, Rücksetzen auf die Voreinstellung; Link mit `vz=3` auf einem zweiten Profil
   übernehmen, Dialog nennt „Tonarten bis 3 Vorzeichen“.
+- **Umgesetzt (27.11.2026, Zweig `wt-13-1`, 927e28c und f164dfc):** wie oben, mit der kanonischen Form von `vz`
+  (Abschnitt 9). `migrateDreiklang` ist fertig, aber nicht in `migrateAll` und nicht in `fresh()`.
+- **Geprüft (Fable, 27.11.2026):** kein A-Befund, kein B-Befund am Code. Abweichung „`vz` nur bei ≠ 4“
+  angenommen und oben eingetragen. Tabellen (`RENAMED_AKKORDE`, `ENTFALLEN_AKKORDE`, `DRAN_AKKORDE`, Ausnahme alte
+  → neue Voreinstellung, Merker `offen`, `current` auf der entfallenen Stufe) mit Abschnitt 10 und mit dem alten
+  `src/packs/akkorde.js` abgeglichen (sechs Stufen der Reihe nach, kein `requires`, keine Hilfen). Gegenproben
+  am echten Quelltext: 24 einzelne Veränderungen in `store.js`, `klasse.js` und `lehrkraft.js` (falsches Ziel,
+  falsche Zahl in `DRAN_AKKORDE`, ohne Ausnahme, ohne Merker, alt 5 bleibt, `current` falsch, Kasten oder
+  `basics` nicht umbenannt, ohne Marker, `vz` nicht gespeichert, nicht geprüft, immer im Link, in `sameKlasse`,
+  `klasseText` oder `isPreset` vergessen …) – jede lässt mindestens einen Test scheitern. Browser (320 und
+  420 px, hell und dunkel): Auswahl mit Beschriftung und Beschreibung (`label`, `aria-describedby`), Fokus-Umriss
+  3 px, Link, Rücksetzen bei Jahrgang, Zweig und Voreinstellung, Dialog „…, Tonarten bis 7 Vorzeichen“, gleicher
+  Link fragt nicht noch einmal, Link nur mit anderem `vz` fragt wieder; kein Überlauf, keine Konsolenfehler.
+  CSS-Abschnitt nur mit `lk-vz-`. Nachgezogen: `current` in der Prüfung zu Zusage 5 über jede Marke 0 bis 6.
+  C-Hinweise für später: (1) Bis Schritt 2 nennt die Seite „Stufen 9 bis 16 von „Dreiklänge““, obwohl das Paket
+  noch sechs Stufen hat – der Zweig geht erst nach Schritt 8 hinaus; Test dazu in Schritt 2 (Abschnitt 9).
+  (2) Ist nur die Tonarten-Auswahl geändert, zeigt die Seite „Eigene Auswahl: Im Link stehen nur die
+  Abweichungen …“, während Dialog und QR-Beschriftung dann nicht „eigene Auswahl“ sagen (dort heißt es nur
+  „Tonarten bis n Vorzeichen“) – sachlich richtig, im Wortlaut uneinheitlich; in der Prüfung nach Schritt 8
+  ansehen. (3) Die Zeile zum Jahrgang auf der Startseite und in der Statistik wird mit „Tonarten bis n
+  Vorzeichen“ länger (bei 320 px mehrzeilig, kein Überlauf) – in Schritt 8 die Startseite mit Jahrgang
+  und `vz` ≠ 4 mitmessen. (4) KONZEPT, README und ARCHITEKTUR nennen die Tonarten im Satz „Der Link enthält nur
+  …“ erst ab Schritt 8.
 
 #### Schritt 2 – Paket-Gerüst und Umnummerierung (nach 0 und 1; allein)
 - Dateien: neu `src/chord.js` (Notensatz unverändert aus `akkorde.js`), `src/packs/dreiklang.js`,
