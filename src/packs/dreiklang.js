@@ -90,11 +90,15 @@ function schichtungTief(notes, clef) {
   return s.map((n) => N(n.letter, n.octave + shift, n.acc));
 }
 export const SCHICHTUNG_MARKE = "in Terzen";
+// Die Marke beginnt über dem linken Rand der Köpfe (nicht mittig): Ein ♭ vor dem obersten Ton auf der ersten
+// Hilfslinie (B7: as'' im Violinschlüssel) reicht bis in die Höhe der Schrift und steht links vom Kopf – mittig
+// gesetzt lief sein Strich durch das „i“ (Prüfung Schritte 3 bis 6, im Browser gemessen: jetzt mindestens 4 frei).
+export const MARKE_X = STACK_X - 9;
 export function schichtungSvg(notes, clef) {
   const st = schichtungTief(notes, clef);
   return staffSvg(clef, chordSvg(notes, clef, CHORD_X)
     + `<g class="note step1 dk-schritt-schichtung">${chordSvg(st, clef, STACK_X)}</g>`
-    + `<text class="dk-schritt-marke" x="${STACK_X}" y="12" text-anchor="middle">${SCHICHTUNG_MARKE}</text>`);
+    + `<text class="dk-schritt-marke" x="${MARKE_X}" y="12">${SCHICHTUNG_MARKE}</text>`);
 }
 // Terzen von unten in Worten: „unten eine große Terz (4 Halbtöne), oben eine kleine (3)“ (aus den Halbtönen gerechnet)
 const TERZ_ADJ = { gross: "große", klein: "kleine" }, TERZ_HT = { gross: 4, klein: 3 };

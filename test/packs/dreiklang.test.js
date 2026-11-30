@@ -923,3 +923,23 @@ test("Schritt 3: Fehlermuster ab drei Fehlern desselben Schritts zeigen auf die 
     assert.deepEqual(gapsOf(PACKS, L[no], log([false, true], 2)), []);
   }
 });
+
+/* ---------- Prüfung Schritte 3 bis 6: Marke „in Terzen“ über der Schichtung ---------- */
+
+test("Zeile ab Schritt 2 (Stufen 7, 15): die Marke „in Terzen“ beginnt rechts von jedem Vorzeichen der Schichtung", async () => {
+  const { schichtungSvg, MARKE_X, SCHICHTUNG_MARKE } = await import("../../src/packs/dreiklang.js");
+  let oben = 0;
+  for (const no of [7, 15]) for (const it of vorrat(no, 7)) {
+    const svg = schichtungSvg(it.notes, it.clef);
+    const m = svg.match(/<text class="dk-schritt-marke" x="([\d.]+)" y="12">([^<]+)<\/text>/);
+    assert.ok(m, `${it.key}: Marke linksbündig (ohne text-anchor)`);
+    assert.equal(+m[1], MARKE_X); assert.equal(m[2], SCHICHTUNG_MARKE);
+    // Vorzeichen der Schichtung (im violetten Teil): linke Kante x, Glyphe höchstens 12,1 breit → rechte Kante < Marke
+    const teil = svg.slice(svg.indexOf("dk-schritt-schichtung"));
+    for (const a of teil.matchAll(/<text class="acc" x="([\d.]+)" y="([\d.]+)">/g)) {
+      assert.ok(+a[1] + 12.1 + 3 <= MARKE_X, `${it.key}: Vorzeichen bei x ${a[1]} reicht unter die Marke (ab ${MARKE_X})`);
+      if (+a[2] <= 30) oben++;
+    }
+  }
+  assert.ok(oben > 0, "es gibt Schichtungen mit einem Vorzeichen in der Höhe der Marke (sonst prüft der Test nichts)");
+});
