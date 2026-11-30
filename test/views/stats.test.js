@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { weakList, levelRow, levelGroups, levelRowText, starsTotal, klasseNote, heatRows, heatCell, heatAccList, heatAccGroups, CLEF_NAME, heatX, HEAT_CLS, HEAT_LEGEND, boxHtml, lastText, BOX_NOTE, NOT_PLAYED, NO_OWN_ROUND } from "../../src/views/stats.js";
+import { init, render, weakList, levelRow, levelGroups, levelRowText, starsTotal, klasseNote, heatRows, heatCell, heatAccList, heatAccGroups, CLEF_NAME, heatX, HEAT_CLS, HEAT_LEGEND, boxHtml, lastText, BOX_NOTE, NOT_PLAYED, NO_OWN_ROUND } from "../../src/views/stats.js";
 import { HEAT_NOTES, statKey } from "../../src/packs/noten.js";
 import { fresh, migrateNoten, RENAMED_NOTEN, PAARE_NOTEN, MIGRATION_NOTEN } from "../../src/store.js";
 import { inBox } from "../../src/repeat.js";
@@ -331,4 +331,32 @@ test("Hinweis zum Jahrgang in der Statistik nennt die Tonarten-Auswahl (klasseTe
     else assert.equal(t, `Jahrgang 7, Tonarten bis ${vz} Vorzeichen (über den Link deiner Lehrkraft)`);
   }
   assert.equal(klasseNote(null), "");
+});
+
+// Prüfung Schritt 7 (Gegenproben am Quelltext: Kachel „192 / 192“, „192 / 5“, esc ohne Wirkung und Limit 3 blieben grün,
+// weil render nur am Quelltext geprüft war): die Ansicht mit einem kleinen Ersatz-DOM zeichnen und lesen, was dasteht.
+test("Ansicht: Kachel „Sterne“ zeigt Summe / möglich aus den Gruppen; Schwache Stellen höchstens sechs, Text maskiert", () => {
+  const els = {};
+  const el = (sel) => (els[sel] ||= { innerHTML: "", textContent: "", hidden: false, addEventListener() {}, querySelectorAll: () => [] });
+  const had = "document" in globalThis, vorher = globalThis.document;
+  globalThis.document = { querySelector: el };
+  try {
+    const state = freshState();
+    // zwei Stufen, die es gibt (3 + 2 Sterne), dazu eine entfallene und eine unbekannte: zählen nicht
+    state.levels = { "dreiklang-2": { stars: 3, best: 9, played: 1 }, [DK.levels.at(-1).id]: { stars: 2, best: 8, played: 1 },
+      "akkorde-5": { stars: 3, best: 10, played: 2 }, "gibtsnicht-1": { stars: 1, best: 5, played: 1 } };
+    // sieben schwache Einträge (statKeys von „Dreiklänge“ und ein erfundener mit Zeichen, die HTML bedeuten)
+    state.notes = { "G7": { ok: 1, bad: 9 }, "Quintsextakkord": { ok: 0, bad: 8 }, "Dur-Dreiklang (Violin)": { ok: 4, bad: 7 },
+      "Stufe V in Dur": { ok: 2, bad: 6 }, "Sextakkord (Bass)": { ok: 2, bad: 5 }, "A <b>&</b> O": { ok: 0, bad: 4 }, "D7": { ok: 0, bad: 1 } };
+    init({ state, packs: PACKS, save() {}, renderTop() {} });
+    render();
+    const tiles = [...els["#sTiles"].innerHTML.matchAll(/<p class="eyebrow">([^<]*)<\/p><p class="big num">([^<]*)<\/p>/g)].map((m) => [m[1], m[2]]);
+    assert.deepEqual(tiles.find(([k]) => k === "Sterne"), ["Sterne", `5 / ${PACKS.reduce((a, p) => a + p.levels.length, 0) * 3}`]);
+    assert.equal(tiles.find(([k]) => k === "Sterne")[1], "5 / 192");
+    const weak = [...els["#sWeak"].innerHTML.matchAll(/<div class="list-row"><b>(.*?)<\/b><div class="bar">.*?num">(\d+)× daneben<\/span>/g)].map((m) => [m[1], +m[2]]);
+    assert.deepEqual(weak, [["G7", 9], ["Quintsextakkord", 8], ["Dur-Dreiklang (Violin)", 7], ["Stufe V in Dur", 6], ["Sextakkord (Bass)", 5], ["A &lt;b>&amp;&lt;/b> O", 4]]);
+    // Gruppe „Dreiklänge“ in der Liste je Stufe: Überschrift, Zahl der gespielten Stufen und Sterne
+    assert.match(els["#sLevels"].innerHTML, /<p class="eyebrow">Dreiklänge<\/p><span class="small muted num">2 \/ 16 gespielt · 5 \/ 48 Sterne<\/span>/);
+    assert.equal((els["#sLevels"].innerHTML.match(/class="list-row level-stat/g) || []).length, 64);
+  } finally { if (had) globalThis.document = vorher; else delete globalThis.document; }
 });
