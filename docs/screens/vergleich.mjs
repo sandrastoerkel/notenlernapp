@@ -47,6 +47,12 @@ if (args[0] !== "--spur") {
     }
     console.log(`${runden} Runden verglichen (${base} gegen den Arbeitsbaum${fokus ? ", mit Fokus" : ""}): ${anders.length ? anders.length + " mit Unterschieden" : "kein Unterschied"}`);
     anders.slice(0, 30).forEach((x) => console.log("  - " + x));
+    // Ausgezählt je Paket (Welle 13, Schritt 8): belegt „außerhalb von … nichts geändert“ auch über die 30 Zeilen hinaus
+    if (anders.length) {
+      const jePaket = {};
+      for (const x of anders) { const p = x.split("|")[0].replace(/-\d+$/, ""); jePaket[p] = (jePaket[p] || 0) + 1; }
+      console.log("je Paket: " + Object.entries(jePaket).map(([p, n]) => `${p} ${n}`).join(", "));
+    }
     code = anders.length ? 1 : 0;
   } finally {
     execFileSync("git", ["worktree", "remove", "--force", alt], { cwd: ROOT, stdio: "ignore" });
