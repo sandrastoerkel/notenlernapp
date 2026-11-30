@@ -28,7 +28,7 @@ import { fileURLToPath } from "node:url";
 import { execSync } from "node:child_process";
 import { loadPlaywright, launch, BASE, KEY, SEED_STATE, SEED_RANDOM, HOLD_TIMERS, vis, CUR, answerQuestion, goOn, renamed, packById, openLevel as openLevelOn, VZ_PROBE } from "./spiel.mjs";
 import { fresh, addDays, starsFor, RENAMED_NOTEN, PAARE_NOTEN, RENAMED_AKKORDE, ENTFALLEN_AKKORDE, MIGRATION_DREIKLANG, ALTE_VOREINSTELLUNG_AKKORDE } from "../../src/store.js";
-import { inBox, needsOf } from "../../src/repeat.js";
+import { inBox, needsOf, due, reviewPlan, ABSTAENDE } from "../../src/repeat.js";
 import { usesNames, hasHelps } from "../../src/engine.js";
 import { dranFor, sections, buildLink, VZ_WERTE, VZ_STANDARD, NEUE_PAKET_ID, ALTE_PAKET_ID } from "../../src/klasse.js";
 import { STUFEN_MIT_VZ } from "../../src/packs/dreiklang-kern.js";
@@ -96,6 +96,9 @@ function someNotes() {
   return notes;
 }
 
+// Fälligkeit in n Tagen, höchstens im Abstand des Fachs (1 · 3 · 7 · 14 · 30 Tage, repeat.js) – ein Eintrag, der später
+// fällig wäre, als sein Fach erlaubt, gilt in der App als „Uhr war vorgestellt“ und ist sofort fällig
+const kommt = (fach, n) => d(Math.min(n, ABSTAENDE[fach - 1]));
 // Fortschritt nach etwa zwei Wochen: Noten lesen ganz, Notenwerte bis 5, Intervalle bis 3, Tonleitern 1;
 // im Karteikasten die geschafften Stufen ohne Hilfen, nichts fällig (nächste morgen)
 function fort() {
@@ -110,10 +113,13 @@ function fort() {
     "tonleitern-1": lv(8, 1, d(-2)),
   };
   // Kasten: die Stufen von „Noten lesen“ ohne Hilfen, Fach 5 … 2 (erfunden), die vorletzte mit zuletzt: null wie nach
-  // der Umstellung; nichts fällig
+  // der Umstellung; nichts fällig. Die Fälligkeit liegt nie weiter weg als der Abstand des Fachs (kommt): sonst hält
+  // die App die Uhr für vorgestellt und zeigt die Stufe heute als fällig (repeat.js, dueDay) – so standen seit Welle 12
+  // „Noten lesen“ 12 und 15 (Fach 2, fällig in 7 bzw. 6 Tagen) in jeder Runde „Wiederholen“ statt der gewollten Stufen
+  // (Prüfung Welle 13, Schritt 7). Unten wird geprüft, was in jedem Stand wirklich fällig ist (PLAN_ERWARTET).
   const nb = NOTEN.filter(inBox);
   s.rep = {
-    ...Object.fromEntries(nb.map((l, i) => [l.id, { fach: Math.max(2, 5 - i), faellig: d(2 + ((i * 3) % 7)), zuletzt: i === nb.length - 2 ? null : d(-1 - (i % 4)) }])),
+    ...Object.fromEntries(nb.map((l, i) => { const fach = Math.max(2, 5 - i); return [l.id, { fach, faellig: kommt(fach, 2 + ((i * 3) % 7)), zuletzt: i === nb.length - 2 ? null : d(-1 - (i % 4)) }]; })),
     "notenwerte-3": { fach: 3, faellig: d(3), zuletzt: d(-4) },
     "notenwerte-5": { fach: 2, faellig: d(2), zuletzt: d(-1) }, "intervall-2": { fach: 1, faellig: d(1), zuletzt: d(-3) },
   };
@@ -146,6 +152,23 @@ function weit() {
 // Startkarten mit „Dafür brauchst du“: alle Stufen offen (Demo), Grundlagen nie gespielt → Empfehlung „noch nicht geübt“
 const OFFEN = { ...base(), unlockAll: true };
 const NEEDY = ["intervall-3", "tonleitern-12", DK_CARD, "notenwerte-6"];
+// Was in den Ständen wirklich fällig ist, mit den Funktionen der App gerechnet (Regel in CLAUDE.md: das Skript prüft die
+// Eigenschaft, wegen der es einen Stand braucht, und bricht ab, wenn sie nicht stimmt): „nichts fällig“ ist leer; die
+// Runden „Wiederholen“ nehmen genau die Stufen, die die Beschreibungen der Bilder nennen.
+const PLAN_ERWARTET = {
+  faellig: [NOTEN_NAMES, "notenwerte-5", "intervall-4"],   // Runde 1; danach bleibt tonleitern-3 für „Noch eine Wiederholung“
+  weit: [NOTEN_LETTERS, "intervall-9", DK_BOX],            // Runden 3 und 4
+};
+{
+  const ids = (s) => reviewPlan(s, PACKS, HEUTE).map((e) => e.id);
+  const off = due(NICHTS, PACKS, HEUTE);
+  if (off.length) throw new Error(`pruefung.mjs: im Stand „nichts fällig“ ist fällig: ${off.join(", ")}`);
+  for (const [name, mk] of [["faellig", faellig], ["weit", weit]]) {
+    if (ids(mk()).join() !== PLAN_ERWARTET[name].join()) throw new Error(`pruefung.mjs: Stand „${name}“ – die Runde „Wiederholen“ nimmt ${ids(mk()).join(", ")} statt ${PLAN_ERWARTET[name].join(", ")} (fällig: ${due(mk(), PACKS, HEUTE).join(", ")})`);
+  }
+  const rest = due(faellig(), PACKS, HEUTE).filter((id) => !PLAN_ERWARTET.faellig.includes(id));
+  if (rest.join() !== "tonleitern-3") throw new Error(`pruefung.mjs: Stand „faellig“ – für die zweite Runde bleibt ${rest.join(", ") || "nichts"} statt tonleitern-3`);
+}
 // … Grundlagen geschafft (9 von 10, gestern, nicht fällig) → keine Empfehlung; mit GRUND_I3 fällig bzw. zuletzt 6 von 10.
 // Die Grundlagen kommen aus needsOf (seit Welle 12; vorher von Hand aufgezählt)
 function grundlagenOk(extra = {}) {
@@ -164,11 +187,13 @@ function grundlagenOk(extra = {}) {
 const names = new Map(); // Name → { no, desc }
 const errors = [];
 let shots = 0, tiles = 0;
+const TAKEN = {}; // Ordner → Namen der Bilder, die es schon gibt
 const TEIL = 1200;
 
 async function scene(browser, look, name, fn) {
   if (NUR && !NUR.test(name)) return;
   const contexts = [];
+  const taken = (TAKEN[look.dir] ||= new Set());
   // Neue Seite mit Spielstand (null = leerer Speicher) und Adresse (z. B. "#klasse=6")
   const page = async (state, hash = "") => {
     const ctx = await browser.newContext({
@@ -194,6 +219,9 @@ async function scene(browser, look, name, fn) {
   // (Bestätigung des Links, großer QR-Code) nur der Bildschirm, wie die Schülerin oder die Lehrkraft ihn sieht.
   const shot = async (pg, file, desc) => {
     const modal = await pg.evaluate(() => !!document.querySelector("dialog[open]"));
+    // jeder Name nur einmal je Ordner – ein zweites Bild gleichen Namens überschriebe das erste still
+    if (taken.has(file)) errors.push(`${look.dir} ${name}: Bild „${file}“ zweimal (das zweite überschreibt das erste)`);
+    taken.add(file);
     if (!names.has(file)) names.set(file, { no: names.size + 1, desc: modal ? `${desc} (nur der Bildschirm, 900 px hoch, Dialog offen)` : desc });
     const { no } = names.get(file);
     const stem = `${String(no).padStart(3, "0")}-${file}`;
@@ -359,6 +387,7 @@ const SCENES = [
       await answerShot(pg, shot, right, files);
       await goOn(pg);
     }
+    if ([...seen].sort().join() !== [...PLAN_ERWARTET.faellig].sort().join()) errors.push(`wiederholen, Runde 1: Aufgaben aus ${[...seen].join(", ")} statt ${PLAN_ERWARTET.faellig.join(", ")}`);
     if (await need(pg, "#pResult .review-line", "Urteilszeilen")) {
       await shot(pg, "wiederholen-ergebnis-sitzt-wacklig", `Ergebniskarte „Wiederholung beendet“ (je Stufe „… von …“): ${nameOf(NOTEN_NAMES)} „sitzt“, Notenwerte 5 „noch wacklig“ mit „Stufe 4 mit Hilfen üben“, Intervalle 4 „fast“ ohne Knopf, „Noch eine Wiederholung“`);
     }
@@ -383,6 +412,7 @@ const SCENES = [
       await answerShot(pg, shot, right, right ? {} : { last: ["wiederholen-daneben-intervall-9", "Runde „Wiederholen“, Intervalle 9 daneben (nur Namensraster)"] });
       await goOn(pg);
     }
+    if ([...seen].sort().join() !== [...PLAN_ERWARTET.weit].sort().join()) errors.push(`wiederholen, Runde 3: Aufgaben aus ${[...seen].join(", ")} statt ${PLAN_ERWARTET.weit.join(", ")}`);
     await shot(pg, "wiederholen-3-ergebnis", `Ergebniskarte der dritten Runde: ${nameOf(NOTEN_LETTERS)} und ${nameOf(DK_BOX)} „sitzt“, Intervalle 9 „fast“`);
     // Runde 4 mit der Eingabe „Klaviatur“ (Prüfung Schritt 13b): NOTEN_LETTERS auf der Klaviatur, Intervalle 9 bleibt
     // beim Namensraster, DK_BOX mit Auswahlknöpfen – je erste Aufgabe, dazu NOTEN_LETTERS nach „daneben“
@@ -397,6 +427,7 @@ const SCENES = [
       await answerShot(pg, shot, right, right ? {} : { last: [`wiederholen-klaviatur-daneben-${NOTEN_LETTERS}`, `Runde „Wiederholen“ mit Klaviatur, ${nameOf(NOTEN_LETTERS)} daneben`] });
       await goOn(pg);
     }
+    if ([...seen].sort().join() !== [...PLAN_ERWARTET.weit].sort().join()) errors.push(`wiederholen, Runde 4 (Klaviatur): Aufgaben aus ${[...seen].join(", ")} statt ${PLAN_ERWARTET.weit.join(", ")}`);
     await need(pg, "#pResult .review-line", "Urteilszeilen der Runde mit Klaviatur");
   }],
   ["grundlagen", async ({ page, shot, need }) => {
@@ -585,7 +616,7 @@ const SCENES = [
     const alt = [...Object.keys(RENAMED_AKKORDE), ...ENTFALLEN_AKKORDE].sort();
     const s = fort();
     s.migrated = s.migrated.filter((m) => m !== MIGRATION_DREIKLANG);
-    alt.forEach((id, i) => { s.levels[id] = lv(8 + (i % 3), 1 + (i % 2), d(-8 + i)); s.rep[id] = { fach: 1 + (i % 4), faellig: d(1 + i), zuletzt: d(-2) }; });
+    alt.forEach((id, i) => { s.levels[id] = lv(8 + (i % 3), 1 + (i % 2), d(-8 + i)); const fach = 1 + (i % 4); s.rep[id] = { fach, faellig: kommt(fach, 1 + i), zuletzt: d(-2) }; });
     const { [DK.id]: _, ...rest } = dranFor(7);
     s.klasse = { jahrgang: 7, zweig: null, dran: { ...rest, [ALTE_PAKET_ID]: ALTE_VOREINSTELLUNG_AKKORDE(7) } };
     s.current = alt[0];
