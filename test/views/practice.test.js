@@ -163,7 +163,8 @@ test("Startkarte: zweischrittige Stufen sagen „Beide Schritte müssen stimmen.
     else assert.equal(startHint(level), textOf(level.hint), level.id);
   }
   assert.deepEqual(two, ["noten-1", "noten-2", "noten-4", "noten-6", "noten-7", "noten-9", "noten-11", "noten-13", "notenwerte-1", "notenwerte-4", "notenwerte-6", "notenwerte-8",
-    "intervall-3", "intervall-4", "intervall-5", "intervall-6", "intervall-7", "tonleitern-4", "tonleitern-10", "tonleitern-12"]);
+    "intervall-3", "intervall-4", "intervall-5", "intervall-6", "intervall-7", "tonleitern-4", "tonleitern-10", "tonleitern-12",
+    "dreiklang-1", "dreiklang-3", "dreiklang-5", "dreiklang-7", "dreiklang-9", "dreiklang-11", "dreiklang-13", "dreiklang-15"]);
   // die Startkarte nutzt startHint
   const src = readFileSync(new URL("../../src/views/practice.js", import.meta.url), "utf8");
   assert.match(src, /\$\("#pHint"\)\.textContent = startHint\(level, \{ state: ctx\.state \}\)/);

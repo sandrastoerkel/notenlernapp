@@ -396,9 +396,6 @@ const STEP_NEEDS = {
   "dreiklang-9": [["tonleitern-9"], ["dreiklang-4"]], "dreiklang-11": [["tonleitern-9"], ["intervall-4"]],
   "dreiklang-13": [["noten-15"], ["tonleitern-9"]], "dreiklang-15": [["dreiklang-8"], ["dreiklang-6"]],
 };
-// Welle 13, Schritt 2: Die Stufen mit Hilfen von „Dreiklänge“ sind bis Schritt 3 noch einschrittig, tragen aber schon
-// ihre stepNeeds (Abschnitt 7). Schritt 3 entfernt diese Ausnahme wieder.
-const EINSCHRITTIG_BIS_SCHRITT_3 = ["dreiklang-1", "dreiklang-3", "dreiklang-5", "dreiklang-7", "dreiklang-9", "dreiklang-11", "dreiklang-13", "dreiklang-15"];
 const SKILLS = {
   "noten-3": "Linien und Zwischenräume im Violinschlüssel", "noten-5": "Noten im Violinschlüssel",
   "noten-8": "Linien und Zwischenräume im Bassschlüssel", "noten-10": "Noten im Bassschlüssel",
@@ -492,7 +489,7 @@ test("Voraussetzungen: stepNeeds hat so viele Einträge wie die Stufe Schritte",
   for (const { l } of ALL) {
     const qs = sample(l);
     const maxSteps = Math.max(...qs.map((q) => (Array.isArray(q.steps) ? q.steps.length : 1)));
-    if (l.stepNeeds && !EINSCHRITTIG_BIS_SCHRITT_3.includes(l.id)) {
+    if (l.stepNeeds) {
       assert.equal(l.stepNeeds.length, maxSteps, `${l.id}: ${l.stepNeeds.length} Einträge, ${maxSteps} Schritte`);
       assert.equal(maxSteps, 2, l.id);
       for (const e of l.stepNeeds) assert.ok(Array.isArray(e), l.id);
@@ -542,8 +539,6 @@ test("guess: genau die Stufen mit zwei Antwortknöpfen (Tonleitern 1–3, Dreikl
   const guess = ALL.filter(({ l }) => l.guess === true).map(({ l }) => l.id);
   assert.deepEqual(guess, ["tonleitern-1", "tonleitern-2", "tonleitern-3", "dreiklang-2"]);
   for (const { l } of ALL) {
-    // dreiklang-1 hat bis Schritt 3 nur den zweiten Schritt (Dur | Moll); danach zwei Schritte, also kein guess
-    if (l.id === "dreiklang-1") continue;
     const qs = sample(l, 100);
     const twoButtons = qs.every((q) => {
       const steps = Array.isArray(q.steps) ? q.steps : [q];

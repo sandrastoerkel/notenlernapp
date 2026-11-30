@@ -832,6 +832,9 @@ svg.ok .beam { fill: var(--ok); } svg.bad .beam { fill: var(--bad); }
 .lk-vz-note { margin-top: -6px; }
 
 /* ===== Dreiklänge: Schritte (Welle 13, Schritt 3; nur Klassen mit dem Vorsatz dk-schritt-) ===== */
+/* Zeile ab Schritt 2 der Stufen 7 und 15: neben dem Akkord die Schichtung in Terzen (Köpfe violett über note step1),
+   darüber die Marke „in Terzen“ in der Farbe von Schritt 1 */
+.dk-schritt-marke { font-family: var(--display); font-weight: 700; font-size: 12px; fill: var(--step1-ink); }
 
 /* ===== Dreiklänge: Hilfen (Welle 13, Schritt 4; nur Klassen mit dem Vorsatz dk-hilfe-) ===== */
 

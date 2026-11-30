@@ -435,7 +435,9 @@ test("waitsAfter: Hilfen, daneben, richtig mit kurzem oder langem Text", () => {
 test("Abschlussprüfung Welle 10: Weiterlaufen nach „richtig“ je Stufe, nicht je Text", async () => {
   const { PACKS } = await import("../src/packs/index.js");
   const { okWaits, okTextsMax, OK_SAMPLE } = await import("../src/engine.js");
-  const want = { "notenwerte-3": false, "notenwerte-10": false, "notenwerte-5": false, "tonleitern-3": false, "tonleitern-11": true, "dreiklang-8": true, "dreiklang-6": false, "dreiklang-10": true, "intervall-2": false };
+  const want = { "notenwerte-3": false, "notenwerte-10": false, "notenwerte-5": false, "tonleitern-3": false, "tonleitern-11": true, "dreiklang-8": true, "dreiklang-6": false, "dreiklang-10": true, "intervall-2": false,
+    // Welle 13, Schritt 3: alle Stufen ohne Hilfen von „Dreiklänge“ (12, 14, 16 fest über autoNext: false)
+    "dreiklang-2": false, "dreiklang-4": false, "dreiklang-12": true, "dreiklang-14": true, "dreiklang-16": true };
   for (const p of PACKS) for (const level of p.levels) {
     if (hasHelps(level)) continue;
     const w = okWaits(level);
@@ -1490,7 +1492,9 @@ test("levelNoteSteps: Noteneingaben der Schritte einer Stufe; bestehende Stufen 
   assert.deepEqual(levelNoteSteps(null), []);
   // Welle 12, Schritt 3: zweischrittige Stufen in „Noten lesen“; alle anderen Stufen ohne Noten-Schritte
   const NOTEN_SCHRITTE = { "noten-1": ["letters"], "noten-2": ["letters"], "noten-4": ["letters"], "noten-6": ["letters"],
-    "noten-7": ["letters"], "noten-9": ["letters"], "noten-11": ["letters", "names"], "noten-13": ["letters", "names"] };
+    "noten-7": ["letters"], "noten-9": ["letters"], "noten-11": ["letters", "names"], "noten-13": ["letters", "names"],
+    // Welle 13, Schritt 3: „Dominantseptakkord aufbauen“ mit dem Namensraster in beiden Schritten
+    "dreiklang-11": ["names"] };
   for (const p of PACKS) for (const l of p.levels) assert.deepEqual(levelNoteSteps(l), NOTEN_SCHRITTE[l.id] || [], l.id);
 });
 
