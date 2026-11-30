@@ -837,6 +837,41 @@ svg.ok .beam { fill: var(--ok); } svg.bad .beam { fill: var(--bad); }
 .dk-schritt-marke { font-family: var(--display); font-weight: 700; font-size: 12px; fill: var(--step1-ink); }
 
 /* ===== Dreiklänge: Hilfen (Welle 13, Schritt 4; nur Klassen mit dem Vorsatz dk-hilfe-) ===== */
+/* Text-Tabellen (src/packs/dreiklang-hilfen.js): feine Linien zwischen den Zeilen wie die Kästchentabelle, Wörter
+   ohne Kästchen; Zeilenkopf fett, Kopfzeile klein und grau. Breiten bei 320 px gemessen (Schritt 4). */
+.dk-hilfe-tab { border-collapse: collapse; font-size: .8rem; line-height: 1.3; margin: 0 auto; }
+.dk-hilfe-tab th, .dk-hilfe-tab td { padding: 3px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.dk-hilfe-tab tbody tr:last-child th, .dk-hilfe-tab tbody tr:last-child td { border-bottom: 0; }
+.dk-hilfe-tab thead th { font-size: .72rem; font-weight: 800; color: var(--muted); vertical-align: bottom; }
+.dk-hilfe-tab tbody th { font-weight: 800; white-space: nowrap; }
+.dk-hilfe-typen td { white-space: nowrap; }
+.dk-hilfe-typen td:last-child, .dk-hilfe-typen thead th:last-child { text-align: center; font-variant-numeric: tabular-nums; }
+.dk-hilfe-terz td { font-variant-numeric: tabular-nums; }
+.dk-hilfe-zusatz { display: block; font-size: .72rem; color: var(--muted); white-space: nowrap; }
+.dk-hilfe-stufen th:first-child, .dk-hilfe-stufen td:first-child { text-align: center; }
+.dk-hilfe-stufen tbody th { min-width: 2.6em; }
+.dk-hilfe-haupt th, .dk-hilfe-haupt td { background: var(--family); }
+.dk-hilfe-stufen-wrap, .dk-hilfe-reihe, .dk-hilfe-symbol { display: grid; gap: 4px; justify-items: center; }
+.dk-hilfe-cap, .dk-hilfe-zeile { margin: 0; font-size: .8rem; line-height: 1.35; text-align: center; overflow-wrap: anywhere; }
+.dk-hilfe-cap { color: var(--muted); font-weight: 700; }
+.dk-hilfe-zeile { font-weight: 700; margin-top: 6px; }
+.dk-hilfe-symbol .dk-hilfe-zeile { margin-top: 0; }
+/* Terzenreihe: Kästchenzeile aus grid.js ohne die leere Namensspalte */
+.dk-hilfe-reihe td:first-child { display: none; }
+.dk-hilfe-reihe td { padding: 1px 2px; }
+.dk-hilfe-ueber, .dk-hilfe-toene { white-space: nowrap; }
+/* Stellungen des Dominantseptakkords auf Handys (bis 599 px): drei Spalten wären bei 320 px zu breit. Links „…
+   unten“ über zwei Zeilen, rechts der Name und darunter klein „Sekunde über dem tiefsten Ton“ (wie die
+   Vorzeichen-Regel in „Noten lesen“); die Kopfzeile entfällt, ihr Text steht hinter den Intervallen. */
+@media (min-width: 600px) { .dk-hilfe-handy { display: none; } }
+@media (max-width: 599px) {
+  .dk-hilfe-d7 thead { display: none; }
+  .dk-hilfe-d7 tr { display: grid; grid-template-columns: 7.4em minmax(0, 1fr); column-gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--line); }
+  .dk-hilfe-d7 tbody tr:last-child { border-bottom: 0; }
+  .dk-hilfe-d7 th, .dk-hilfe-d7 td { padding: 0; border-bottom: 0; }
+  .dk-hilfe-d7 tbody th { grid-row: span 2; white-space: normal; }
+  .dk-hilfe-d7 .dk-hilfe-ueber { font-size: .72rem; color: var(--muted); white-space: normal; }
+}
 
 /* ===== Dreiklänge: Vorführung (Welle 13, Schritt 5; nur Klassen mit dem Vorsatz dk-demo-) ===== */
 /* Färbung über Tokens: dk-demo-s1/-s2 färbt einen ganzen Akkord (chordSvg zeichnet Köpfe, Vorzeichen und Hilfslinien

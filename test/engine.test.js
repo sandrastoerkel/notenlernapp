@@ -2216,3 +2216,106 @@ test("Auswahlknöpfe: Fokus bleibt beim Schrittwechsel und zur nächsten Aufgabe
     assert.ok(stufen >= 20, "Stufen mit Auswahlknöpfen in allen Paketen");
   } finally { stop(); mock.timers.reset(); }
 });
+
+/* ---------- Welle 13, Schritt 4: Oktaven und Ausschnitt der Hilfe-Klaviatur (q.helpOctaves, q.helpFit) ---------- */
+
+import { helpOctaves, helpFit, HELP_OCTAVES } from "../src/engine.js";
+import { pianoSvg } from "../src/staff.js";
+import { vorrat as dkVorrat, d7 as dkD7 } from "../src/packs/dreiklang-kern.js";
+import { VZ_WERTE } from "../src/klasse.js";
+
+// Tasten der Hilfe-Klaviatur: MIDI-Nummern aller sichtbaren Tasten, markierte Tasten, Zahl der weißen Tasten
+const tastenVon = (html) => {
+  const keys = html.slice(html.indexOf('<div class="help-keys">'), html.indexOf("</svg>"));
+  return {
+    alle: new Set([...keys.matchAll(/class="[wb]key[^"]*" data-midi="(\d+)"/g)].map((m) => +m[1])),
+    mark: [...keys.matchAll(/class="[wb]key mark" data-midi="(\d+)"/g)].map((m) => +m[1]),
+    weiss: (keys.match(/class="wkey/g) || []).length,
+  };
+};
+
+test("helpOctaves, helpFit: ohne die Felder wie bisher (zwei Oktaven, Ausschnitt ab zwei markierten Tönen)", () => {
+  assert.equal(HELP_OCTAVES, 2);
+  for (const v of [undefined, null, 0, 5, 2.5, "3", -1]) assert.equal(helpOctaves({ helpOctaves: v }), 2, String(v));
+  for (const v of [1, 2, 3, 4]) assert.equal(helpOctaves({ helpOctaves: v }), v);
+  assert.equal(helpFit({}, [60]), null);
+  assert.deepEqual(helpFit({}, [60, 64]), [60, 64]);
+  assert.deepEqual(helpFit({ helpFit: [] }, [60, 64]), [60, 64], "leere Liste zählt nicht");
+  assert.deepEqual(helpFit({ helpFit: [N("A", 3, -1), 75] }, [56]), [56, 75], "Töne oder MIDI-Nummern");
+  // ohne die Felder genau das HTML von vorher (Aufruf wie vor Schritt 4)
+  const level = { helps: ["klaviatur"] };
+  for (const q of [{ clef: "treble", helpMarks: [N("C", 4)] }, { clef: "bass", helpMarks: [N("E", 2), N("C", 3)] }, { clef: "treble", helpFrom: 48, helpMarks: [] }]) {
+    const marks = q.helpMarks.map(midi);
+    const alt = `<div class="help-grid"><div class="help-keys">${pianoSvg({ from: helpFrom(q), octaves: 2, marks, interactive: false, fit: marks.length > 1 ? marks : null })}</div></div>`;
+    assert.equal(helpsHtml(level, q), alt);
+  }
+});
+
+test("q.helpOctaves und q.helpFit: drei Oktaven ab C, sichtbar nur der Ausschnitt (je eine weiße Taste Rand)", () => {
+  const level = { helps: ["klaviatur"] };
+  // As-Dur im Violinschlüssel: Klaviatur ab c (48), Grundton as (56), Septime des'' (56 + 17 = 73) – über zwei Oktaven
+  const q = { clef: "treble", helpFrom: 48, helpMarks: [N("A", 3, -1)], helpOctaves: 3, helpFit: [56, 73] };
+  const t = tastenVon(helpsHtml(level, q));
+  assert.deepEqual(t.mark, [56]);
+  for (const m of [56, 63, 67, 70, 73]) assert.ok(t.alle.has(m), `${m} sichtbar`);
+  assert.ok(!t.alle.has(52) && !t.alle.has(77), "nur der Ausschnitt: f (53) bis e'' (76)");
+  assert.equal(t.weiss, 14);
+  // ohne helpOctaves reicht dieselbe Klaviatur nur bis c'' (72): die Septime fehlte
+  assert.ok(!tastenVon(helpsHtml(level, { ...q, helpOctaves: undefined })).alle.has(73));
+});
+
+// Die Zeile, die der Koordinator beim Zusammenführen in `bauen` von src/packs/dreiklang.js einsetzt (Bericht Schritt 4):
+// helpOctaves: 3, helpFit: [midi(ton), midi(ton) + 17] – V. Stufe 7 Halbtöne über dem Grundton der Tonart, darüber
+// 4 + 3 + 3, die Septime also 17 Halbtöne über ihm (PLAN Welle 13, Abschnitt 3). Solange die Zeile fehlt, setzt der Test
+// die Felder selbst; ist sie eingesetzt, muss sie genau diese Felder liefern.
+const ZEILE_11 = (ton) => ({ helpOctaves: 3, helpFit: [midi(ton), midi(ton) + 17] });
+const mitZeile11 = (q) => {
+  const z = ZEILE_11(q.helpMarks[0]);
+  if (q.helpFit !== undefined || q.helpOctaves !== undefined) {
+    assert.deepEqual({ helpOctaves: q.helpOctaves, helpFit: helpFit(q, []) }, z, "eingesetzte Zeile wie im Bericht");
+    return q;
+  }
+  return { ...q, ...z };
+};
+
+test("Hilfe-Klaviatur der Dreiklänge: jede Aufgabe der Stufen 1, 3, 11, 13 bei jedem vz zeigt alle Töne des Akkords, auch den gesuchten", () => {
+  const L = Object.fromEntries(dreiklang.levels.map((l) => [l.no, l]));
+  const zug = (vz, i, n) => { let c = 0; return { state: { ...fresh(), klasse: { jahrgang: 7, zweig: null, dran: { dreiklang: 14 }, ...(vz === 4 ? {} : { vz }) } }, rand: () => (c++ === 0 ? (i + 0.5) / n : 0.37) }; };
+  let n11 = 0, aussen = 0;
+  for (const no of [1, 3, 11, 13]) for (const vz of VZ_WERTE) {
+    const items = dkVorrat(no, vz);
+    items.forEach((it, i) => {
+      let q = L[no].question(null, zug(vz, i, items.length));
+      assert.equal(q.item.key, it.key, "der erste Zug wählt den Eintrag");
+      const name = `${L[no].id} vz ${vz} ${it.key} ${q.clef}`;
+      if (no !== 11) {
+        // 1, 3, 13: alle Töne stehen in der Zeile und sind markiert; die Klaviatur zeigt ihren Ausschnitt
+        const t = tastenVon(helpsHtml(L[no], q));
+        const ton = it.notes.map(midi);
+        for (const m of ton) assert.ok(t.alle.has(m), `${name}: ${m} sichtbar`);
+        assert.deepEqual([...new Set(t.mark)].sort((a, b) => a - b), [...new Set(ton)].sort((a, b) => a - b), `${name}: genau die Töne der Zeile markiert`);
+        return;
+      }
+      n11++;
+      const roh = tastenVon(helpsHtml(L[no], { ...q, helpOctaves: undefined, helpFit: undefined })), T = midi(q.helpMarks[0]);
+      if (![7, 11, 14, 17].every((d) => roh.alle.has(T + d))) aussen++;
+      q = mitZeile11(q);
+      const t = tastenVon(helpsHtml(L[no], q));
+      // markiert ist nur der Grundton der Tonart (vor der Antwort keine Markierung der Lösung)
+      assert.deepEqual(t.mark, [T], `${name}: nur der Grundton markiert`);
+      assert.equal(gName(q.helpMarks[0]), gName(it.k.tonic), name);
+      // der Dominantseptakkord, vom Grundton der Tonart aus gezählt: V. Stufe (+7), große Terz, kleine Terz, kleine Terz
+      const akk = [7, 11, 14, 17].map((d) => T + d);
+      for (const m of [T, ...akk]) assert.ok(t.alle.has(m), `${name}: ${m} sichtbar`);
+      // … und das sind die Töne von d7 (Tonklassen), die Septime ist die gesuchte Antwort
+      assert.deepEqual(akk.map((m) => m % 12), dkD7(it.k).map((n) => ((midi(n) % 12) + 12) % 12), name);
+      assert.equal(akk[3] % 12, ((midi(q.note) % 12) + 12) % 12, `${name}: die gesuchte Septime liegt auf der Klaviatur`);
+      // größere Tasten als vorher (15 weiße Tasten): Ausschnitt mit 12 bis 14 weißen Tasten (Grundton bis Septime sind
+      // immer elf Stammtöne, dazu je eine weiße Taste Rand, bei schwarzen Endtasten eine mehr)
+      assert.ok(t.weiss >= 12 && t.weiss <= 14, `${name}: ${t.weiss} weiße Tasten`);
+    });
+  }
+  assert.equal(n11, VZ_WERTE.reduce((s, vz) => s + dkVorrat(11, vz).length, 0));
+  // Gegenprobe: ohne die Zeile lag der Akkord in vielen Aufgaben teils außerhalb (As-, A-, B-, H-, Ces-Dur)
+  assert.ok(aussen > 0, "ohne die Zeile fehlten Töne");
+});
