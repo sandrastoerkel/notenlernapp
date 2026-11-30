@@ -25,6 +25,11 @@
 // ändern, entfernen) und der Hinweis bei einem Link, der nicht passt (Welle 11, Schritt 11), die Startseite mit
 // Jahrgang 5, 7 und 9, die Statistik mit Jahrgang und die Seite „Für Lehrkräfte“ samt „QR-Code groß zeigen“
 // (Schritt 12; dort auch: Esc schließt, Fokus zurück, der gespeicherte Stand bleibt unverändert).
+// Welle 13, Schritt 7: alle Stufen-IDs aus dem Code (PACKS, RENAMED_AKKORDE, VZ_WERTE, optionsFor; Regel in
+// CLAUDE.md); die Stufen von „Dreiklänge“, deren Vorrat von der Tonarten-Auswahl abhängt (STUFEN_MIT_VZ), zusätzlich
+// mit vz 2 und 7 (Startkarte, Untertitel, zwei Aufgaben, Tonart höchstens vz Vorzeichen); Dialoge mit „&vz=“ und
+// mit einem alten Link „dran=akkorde:1“; die Seite „Für Lehrkräfte“ mit jeder Tonarten-Auswahl; in Jahrgang 7 ohne
+// MuG stehen Dreiklänge 15 und 16 im zugeklappten Abschnitt „Darüber hinaus“ (geprüft, dann über openLevel geöffnet).
 // In jedem Zustand zählt außerdem ein zweiter sichtbarer Knopf „Nächste Aufgabe“ als Treffer (W2, Welle 11).
 // Dazu je Breite die Reihenfolge der Teile auf allen Startkarten und die Lage der Knöpfe auf acht Startkarten bei einem
 // 640 px hohen Fenster (startCards, J-B1; Welle 12: aus PACKS, dazu Noten lesen 4, 12, 13) und auf
@@ -35,11 +40,14 @@
 //   node docs/screens/ueberlauf.mjs              (oder: BASE=… BREITEN=320,360,420 RUNDEN=4 node …)
 //   node docs/screens/ueberlauf.mjs --selftest   (nur der Selbsttest der Überlappungs-Prüfung)
 // Ende mit Code 1, wenn es Treffer oder Konsolenfehler gibt. Läuft nicht in `npm test` (braucht einen Browser).
-import { loadPlaywright, launch, BASE, KEY, vis, answerQuestion, goOn } from "./spiel.mjs";
+import { loadPlaywright, launch, BASE, KEY, vis, answerQuestion, goOn, want, renamed, openLevel, packById, VZ_PROBE, SET_KLASSE } from "./spiel.mjs";
 import { PACKS } from "../../src/packs/index.js";
 import { inBox, needsOf } from "../../src/repeat.js";
-import { usesNames } from "../../src/engine.js";
-import { RENAMED_NOTEN } from "../../src/store.js";
+import { usesNames, hasHelps } from "../../src/engine.js";
+import { RENAMED_NOTEN, RENAMED_AKKORDE } from "../../src/store.js";
+import { VZ_WERTE, VZ_STANDARD, NEUE_PAKET_ID, dranFor, buildLink } from "../../src/klasse.js";
+import { STUFEN_MIT_VZ } from "../../src/packs/dreiklang-kern.js";
+import { optionsFor } from "../../src/views/lehrkraft.js";
 
 const playwright = loadPlaywright();
 const WIDTHS = (process.env.BREITEN || "320,420").split(",").map(Number);
@@ -234,7 +242,8 @@ const NOTEN_LETTERS = BOX(RENAMED_NOTEN["noten-3"], false);  // Buchstaben/Klavi
 const NOTEN_LATER = BOX(RENAMED_NOTEN["noten-8"]);           // im Kasten, erst in drei Tagen fällig (Alles gemischt)
 const MIXED = [
   { ids: [NOTEN_NAMES, "notenwerte-5", "intervall-4"] },
-  { ids: [NOTEN_LETTERS, "intervall-9", "akkorde-6"] },
+  // Dreiklänge: die Stufe gleichen Inhalts wie früher akkorde-6 „Stufenakkorde in Dur“ (lange Auswahltexte)
+  { ids: [NOTEN_LETTERS, "intervall-9", renamed("ueberlauf.mjs", RENAMED_AKKORDE, "akkorde-6", { box: true, input: "choices" }, "gemischte Runde")] },
   { ids: [NOTEN_LETTERS, "intervall-4", "intervall-9"], input: "keys" },
 ];
 MIXED.forEach((m) => m.ids.forEach((id) => BOX(id)));
@@ -345,10 +354,20 @@ async function selftest(browser) {
 // Welle 12 (PLAN Schritt 6): noten-12 statt noten-7 (gleicher Inhalt), dazu noten-4 und noten-13 (neu, mit Hilfen).
 // Reihenfolge und Lücken prüft startCards seitdem auf allen Startkarten (aus PACKS); die Lage steht nur für
 // START_CARDS in der Ausgabe.
-const START_CARDS = ["intervall-3", "tonleitern-10", "tonleitern-12", "noten-4", "noten-12", "noten-13", "notenwerte-6", "akkorde-1"];
+// Welle 13, Schritt 7: statt akkorde-1 die Stufe gleichen Inhalts (RENAMED_AKKORDE: ohne Hilfen, zwei Knöpfe, mit
+// Voraussetzungen, also mit Empfehlung) und alle Stufen mit Hilfen von „Dreiklänge“ aus dem Paket; im ersten
+// Bildschirm alle Startkarten von „Dreiklänge“ (PLAN Schritt 7; Stand Schritt 2: alle 16 erfüllen es)
+const DK = packById(NEUE_PAKET_ID);
+const DK_CARD = renamed("ueberlauf.mjs", RENAMED_AKKORDE, "akkorde-1", { box: true, guess: true, needs: true }, "Startkarte mit Empfehlung");
+const START_CARDS = ["intervall-3", "tonleitern-10", "tonleitern-12", "noten-4", "noten-12", "noten-13", "notenwerte-6", DK_CARD,
+  ...DK.levels.filter(hasHelps).map((l) => l.id)];
 const ALL_CARDS = Object.keys(LEVEL);
 [...START_CARDS].forEach((id) => { if (!LEVEL[id]) throw new Error(`ueberlauf.mjs: Startkarte ${id} gibt es nicht`); });
-const FIRST_SCREEN = ["notenwerte-6", "akkorde-1"];
+const FIRST_SCREEN = ["notenwerte-6", ...DK.levels.map((l) => l.id)];
+// Stufen von „Dreiklänge“ mit Tonarten-Auswahl (Untertitel als Funktion, PLAN Abschnitt 6) – Eigenschaft geprüft
+const VZ_LEVELS = DK.levels.filter((l) => STUFEN_MIT_VZ.includes(l.no));
+for (const l of VZ_LEVELS) if (typeof l.subtitle !== "function") throw new Error(`ueberlauf.mjs: ${l.id} hängt von vz ab, Untertitel ist aber keine Funktion`);
+if (!VZ_LEVELS.length) throw new Error("ueberlauf.mjs: keine Stufe mit Tonarten-Auswahl");
 // Welle 12, Schritt 7: dazu Noten lesen 12 (Hinweis leicht gekürzt wie bei Intervalle 3 und Tonleitern 12)
 const FIRST_SCREEN_320 = ["intervall-3", "tonleitern-12", "noten-12"];
 // läuft in der Seite: Teile der Startkarte in ihrer Reihenfolge, Lage im Dokument und Grenze des ersten Bildschirms
@@ -443,6 +462,8 @@ async function run(browser, width, scheme) {
   await chk("Start (gesperrt)");
   await openAll(pg); await chk("Start (offen)");
   const levels = await pg.evaluate("[...document.querySelectorAll('.level[data-id]')].map((e) => e.dataset.id)");
+  // jede Stufe aus PACKS steht auf der Startseite (sonst fehlte sie still in der Prüfung)
+  if (levels.join() !== Object.keys(LEVEL).join()) errs.push(`Startseite: Stufen ${levels.length} statt ${Object.keys(LEVEL).length} (fehlen: ${Object.keys(LEVEL).filter((id) => !levels.includes(id)).join(", ") || "keine"})`);
   for (const lid of levels) {
     await pg.click('.tab[data-view="home"]'); await pg.waitForTimeout(120);
     await pg.click(`.level[data-id="${lid}"]`); await pg.waitForTimeout(200); await chk(`${lid} Startkarte`);
@@ -509,8 +530,9 @@ async function run(browser, width, scheme) {
   if (!(await visible("#rRepeat"))) errs.push(`${gw} ganz richtig: kein Satz „Geschafft – kommt morgen …“`);
   await chk(`${gw} Ergebnis „Geschafft“`);
   // „Grundlagen wiederholen“ über die Startkarte (Welle 11, Schritt 7): Intervalle 3 (Ziffern, Namensraster) und
-  // Dreiklänge 1 (zwei Schritte, Namensraster), jede Aufgabe abwechselnd richtig und daneben, dann „Zurück zu Stufe …“
-  for (const lid of ["intervall-3", "akkorde-1"]) {
+  // die Stufe von „Dreiklänge“ wie früher akkorde-1 (DK_CARD; Grundlagen Intervalle 4 mit zwei Schritten, Noten lesen 15
+  // mit Namensraster), jede Aufgabe abwechselnd richtig und daneben, dann „Zurück zu Stufe …“
+  for (const lid of ["intervall-3", DK_CARD]) {
     await pg.click('.tab[data-view="home"]'); await pg.waitForTimeout(120);
     await pg.click(`.level[data-id="${lid}"]`); await pg.waitForTimeout(200);
     if (!(await visible("#pNeeds")) || !(await visible("#pBasics"))) errs.push(`${lid}: kein Angebot „Grundlagen wiederholen“`);
@@ -538,7 +560,7 @@ async function run(browser, width, scheme) {
   if (!(await visible("#pResult .gap-line"))) errs.push("Intervalle 4 ganz daneben: kein Fehlermuster auf der Ergebniskarte");
   await chk("Intervalle 4 Ergebnis mit Fehlermuster");
   // Startkarten mit „Dafür brauchst du“ ohne Empfehlung (Welle 11, Schritt 13): Grundlagen geschafft, nicht fällig
-  const NEEDY = ["intervall-3", "tonleitern-12", "akkorde-1", "notenwerte-6"];
+  const NEEDY = ["intervall-3", "tonleitern-12", DK_CARD, "notenwerte-6"];
   await pg.evaluate(SETBASICS, NEEDY); await pg.reload(); await pg.waitForTimeout(600);
   for (const lid of NEEDY) {
     await pg.click('.tab[data-view="home"]'); await pg.waitForTimeout(120);
@@ -573,7 +595,19 @@ async function run(browser, width, scheme) {
     await chk(where, "#klasseDialog"); await chk(`${where} (Seite)`);
   };
   await dlg("#klasse=6", "Dialog Jahrgang setzen"); await pg.click("#klasseYes"); await pg.waitForTimeout(300);
-  await dlg("#klasse=13&zweig=mug&dran=akkorde:1", "Dialog Jahrgang ändern"); await pg.keyboard.press("Escape");
+  // alter Link mit der Paket-ID „akkorde“ (bleibt als Probe der Umrechnung, PLAN Welle 13, Abschnitt 9)
+  await dlg("#klasse=13&zweig=mug&dran=akkorde:1", "Dialog Jahrgang ändern (alter Link akkorde:1)"); await pg.keyboard.press("Escape");
+  // Links mit Tonarten-Auswahl (jeder Wert ≠ 4 aus VZ_WERTE, Link über buildLink); der längste mit eigener Auswahl
+  for (const vz of VZ_WERTE.filter((v) => v !== VZ_STANDARD)) {
+    const hash = buildLink(BASE, { jahrgang: 7, zweig: null, dran: dranFor(7), vz }, PACKS).slice(BASE.length);
+    if (!hash.includes(`vz=${vz}`)) errs.push(`buildLink ohne vz=${vz}: ${hash}`);
+    await dlg(hash, `Dialog Jahrgang ändern ${hash}`); await pg.keyboard.press("Escape");
+  }
+  {
+    const vz = VZ_WERTE[VZ_WERTE.length - 1];
+    const hash = buildLink(BASE, { jahrgang: 13, zweig: "mug", dran: { ...dranFor(13, "mug"), [DK.id]: 1 }, vz }, PACKS).slice(BASE.length);
+    await dlg(hash, `Dialog Jahrgang ändern ${hash}`); await pg.keyboard.press("Escape");
+  }
   await dlg("#klasse=keine", "Dialog Jahrgang entfernen"); await pg.click("#klasseNo");
   await pg.goto(BASE + "#klasse=99"); await pg.waitForTimeout(400);
   if (!(await visible("#klasseBar"))) errs.push("Hinweis bei falschem Link fehlt");
@@ -585,6 +619,21 @@ async function run(browser, width, scheme) {
     if (await visible("#klasseDialog")) { await pg.click("#klasseYes"); await pg.waitForTimeout(300); }
     if (!(await visible('#levelList [data-sec="jetzt"]'))) errs.push(`Jahrgang ${j}: kein Abschnitt „Jetzt dran“`);
     await chk(`Startseite Jahrgang ${j}`);
+    // Stufen über „dran“ (Jahrgang 7 ohne MuG: Dreiklänge 15 und 16) stehen im zugeklappten Abschnitt „Darüber hinaus“
+    const bis = dranFor(j)[DK.id] || 0;
+    for (const l of DK.levels.filter((x) => x.no > bis)) {
+      const w = await pg.evaluate((id) => { const b = document.querySelector(`#levelList .level[data-id="${id}"]`); const d = b && b.closest("details");
+        return b ? { sec: d ? d.dataset.sec : "", open: d ? d.open : true } : null; }, l.id);
+      if (!w || w.sec !== "hinaus" || w.open) errs.push(`Jahrgang ${j}: ${l.id} nicht im zugeklappten Abschnitt „Darüber hinaus“ (${JSON.stringify(w)})`);
+    }
+    if (j === 7) {
+      const last = DK.levels.filter((x) => x.no > bis).at(-1);
+      if (!last) errs.push("Jahrgang 7: keine Stufe von „Dreiklänge“ unter „Darüber hinaus“");
+      else {
+        await openLevel(pg, last.id, "ueberlauf.mjs"); await chk(`Jahrgang 7: ${last.id} Startkarte (aus „Darüber hinaus“)`);
+        await pg.click('.tab[data-view="home"]'); await pg.waitForTimeout(150);
+      }
+    }
     if (await pg.locator('#levelList [data-sec="hinaus"] > summary').count()) {
       await pg.click('#levelList [data-sec="hinaus"] > summary'); await pg.waitForTimeout(150); await chk(`Startseite Jahrgang ${j} „Darüber hinaus“ offen`);
     }
@@ -601,8 +650,22 @@ async function run(browser, width, scheme) {
   if (!(await visible("#view-lehrkraft"))) errs.push("Für Lehrkräfte: Textlink öffnet die Seite nicht");
   await chk("Für Lehrkräfte Voreinstellung");
   await pg.selectOption("#tJahrgang", "13"); await pg.check("#tMug"); await pg.waitForTimeout(100); await chk("Für Lehrkräfte Jahrgang 13 MuG");
-  for (const [id, n] of [["noten", "3"], ["notenwerte", "4"], ["intervalle", "6"], ["tonleitern", "7"], ["akkorde", "1"]]) await pg.selectOption(`#tDran select[data-pack="${id}"]`, n);
+  // je Paket die Auswahl mit der längsten Beschriftung (aus optionsFor), die nicht die Voreinstellung ist
+  for (const p of PACKS) {
+    const pre = dranFor(13, "mug")[p.id] || 0;
+    const o = optionsFor(p).filter((x) => x.value !== pre).sort((a, b) => b.label.length - a.label.length)[0];
+    await pg.selectOption(`#tDran select[data-pack="${p.id}"]`, String(o.value));
+  }
   await pg.waitForTimeout(100); await chk("Für Lehrkräfte eigene Auswahl (langer Link)");
+  // jede Tonarten-Auswahl (VZ_WERTE), zuletzt die größte (längster Link)
+  const vzOpts = await pg.evaluate("[...document.querySelectorAll('#tVz option')].map((o) => +o.value)");
+  if (vzOpts.join() !== VZ_WERTE.join()) errs.push(`Für Lehrkräfte: Tonarten-Auswahl ${vzOpts.join()} statt ${VZ_WERTE.join()}`);
+  for (const vz of VZ_WERTE) {
+    await pg.selectOption("#tVz", String(vz)); await pg.waitForTimeout(80);
+    const link = await pg.evaluate("document.querySelector('#tLink') ? (document.querySelector('#tLink').value || document.querySelector('#tLink').textContent) : ''");
+    if (link && (vz === VZ_STANDARD) === link.includes("vz=")) errs.push(`Für Lehrkräfte: Link bei bis ${vz} Vorzeichen: ${link}`);
+    await chk(`Für Lehrkräfte Tonarten bis ${vz} Vorzeichen`);
+  }
   await pg.click("#tBig"); await pg.waitForTimeout(250);
   if (!(await visible("#qrBig"))) errs.push("Für Lehrkräfte: „QR-Code groß zeigen“ öffnet nichts");
   await chk("QR-Code groß", "#qrBig"); await chk("QR-Code groß (Seite)");
@@ -613,6 +676,31 @@ async function run(browser, width, scheme) {
   await pg.click("#tBack"); await pg.waitForTimeout(300);
   if (!(await visible("#view-home"))) errs.push("Für Lehrkräfte: „Zurück zur App“ führt nicht zur Startseite");
   if ((await stand()) !== vorher) errs.push("Für Lehrkräfte: gespeicherter Stand hat sich geändert");
+  // Tonarten-Auswahl in den Aufgaben (Welle 13): Stufen aus STUFEN_MIT_VZ mit dem kleinsten und dem größten vz (die
+  // Voreinstellung lief oben) – Jahrgang 13 MuG (alles dran), Untertitel auf der Startseite wie level.subtitle,
+  // Startkarte, zwei Aufgaben (richtig, daneben), jede in einer Tonart mit höchstens vz Vorzeichen
+  const norm = (t) => String(t || "").replace(/\u00ad/g, "").replace(/\s+/g, " ").trim();
+  for (const vz of VZ_PROBE.filter((v) => v !== VZ_STANDARD)) {
+    const k = await pg.evaluate(SET_KLASSE, { jahrgang: 13, zweig: "mug", dran: dranFor(13, "mug"), vz });
+    await pg.reload(); await pg.waitForTimeout(500);
+    if (!k || k.vz !== vz) errs.push(`vz ${vz}: Einstellung nicht gesetzt (${JSON.stringify(k)})`);
+    for (const l of VZ_LEVELS) {
+      const sub = norm(l.subtitle({ state: { klasse: k } }));
+      const shown = norm(await pg.evaluate((id) => (document.querySelector(`#levelList .level[data-id="${id}"]`) || {}).textContent, l.id));
+      if (!shown.includes(sub)) errs.push(`vz ${vz} ${l.id}: Untertitel „${sub}“ nicht auf der Startseite („${shown}“)`);
+      await openLevel(pg, l.id, "ueberlauf.mjs"); await chk(`vz ${vz} ${l.id} Startkarte`);
+      await pg.click("#pStart"); await pg.waitForTimeout(250);
+      for (let rnd = 0; rnd < 2 && !(await visible("#pResult")); rnd++) {
+        const w = `vz ${vz} ${l.id} Aufgabe ${rnd + 1}`;
+        if ((await visible("#pHelps")) && !(await pg.evaluate("document.querySelector('#pHelps').open"))) { await pg.click("#pHelps summary"); await pg.waitForTimeout(150); }
+        const sig = await pg.evaluate(async () => { const e = await import("./src/engine.js"); const q = e.currentQuestion(); return q && q.item && q.item.k ? q.item.k.sig : null; });
+        if (sig === null || Math.abs(sig) > vz) errs.push(`${w}: Tonart mit ${sig} Vorzeichen bei vz ${vz}`);
+        await chk(`${w} Frage`);
+        await answer(w, rnd === 0);
+        await goOn(pg);
+      }
+    }
+  }
   await ctx.close();
   return { hits: [...all.values()], errs };
 }

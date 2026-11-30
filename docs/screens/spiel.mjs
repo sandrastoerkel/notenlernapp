@@ -1,12 +1,18 @@
 // Gemeinsame Bausteine der Browser-Skripte (ueberlauf.mjs, pruefung.mjs, uhr40.mjs; Welle 11, Schritt 13):
 // Playwright laden, Spielstand und Zufall vorbereiten, Aufgaben gezielt richtig oder daneben beantworten,
-// zur nächsten Aufgabe weitergehen.
+// zur nächsten Aufgabe weitergehen. Seit Welle 13, Schritt 7 auch: Stufen aus den Listen im Code holen und ihre
+// Eigenschaften prüfen (want, renamed; Regel in CLAUDE.md), eine Stufe auf der Startseite öffnen, auch wenn sie im
+// zugeklappten Abschnitt „Darüber hinaus“ steht (openLevel), Tonarten-Auswahl vz (VZ_PROBE, SET_KLASSE).
 //
 // Playwright ist KEINE Abhängigkeit der App (package.json bleibt ohne dependencies); es muss nur für diese Skripte
 // da sein, z. B. global installiert (siehe screenshots.mjs). Ein eigener Browser geht über CHROME=/pfad/zum/browser.
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { execSync } from "node:child_process";
+import { PACKS } from "../../src/packs/index.js";
+import { inBox, needsOf } from "../../src/repeat.js";
+import { usesNames, hasHelps } from "../../src/engine.js";
+import { VZ_WERTE, VZ_STANDARD } from "../../src/klasse.js";
 
 export function loadPlaywright() {
   const require = createRequire(import.meta.url);
@@ -178,4 +184,81 @@ export async function playRound(pg, decide, { onQuestion = null, after = null, e
   const done = await vis(pg, "#pResult");
   if (!done) errs.push("playRound: keine Ergebniskarte");
   return done;
+}
+
+
+/* ---------- Stufen aus den Listen im Code (Welle 13, Schritt 7; Regel in CLAUDE.md) ---------- */
+
+// Alle Stufen nach ID und das Paket jeder Stufe (aus PACKS)
+export const LEVELS = Object.fromEntries(PACKS.flatMap((p) => p.levels.map((l) => [l.id, l])));
+export const PACK_OF = Object.fromEntries(PACKS.flatMap((p) => p.levels.map((l) => [l.id, p])));
+export const packById = (id) => {
+  const p = PACKS.find((x) => x.id === id);
+  if (!p) throw new Error(`Paket ${id} gibt es nicht (Pakete: ${PACKS.map((x) => x.id).join(", ")})`);
+  return p;
+};
+
+// Prüft die Eigenschaften, wegen der ein Skript eine Stufe braucht, und gibt die ID zurück; sonst Abbruch mit dem,
+// was die Stufe wirklich ist. props (alle optional): box (im Karteikasten = ohne Hilfen), helps (hat Hilfen), names
+// (Namensraster), guess (nur zwei Knöpfe), needs (hat Voraussetzungen), input ("choices" | "letters"), twoSteps.
+export function want(script, id, props = {}, why = "") {
+  const l = LEVELS[id];
+  const bad = [];
+  const is = l ? {
+    box: inBox(l), helps: hasHelps(l), names: usesNames(l), guess: !!l.guess, needs: needsOf(PACKS, id).length > 0,
+    input: l.input || "letters", twoSteps: !!l.twoSteps,
+  } : null;
+  if (!l) bad.push("gibt es nicht");
+  else for (const [k, v] of Object.entries(props)) if (is[k] !== v) bad.push(`${k} ist ${JSON.stringify(is[k])} statt ${JSON.stringify(v)}`);
+  if (bad.length) {
+    const what = l ? ` (${PACK_OF[id].title}, Stufe ${l.no} „${l.title.replace(/­/g, "")}“: ${JSON.stringify(is)})` : "";
+    throw new Error(`${script}: Stufe ${id}${why ? ` (${why})` : ""} passt nicht – ${bad.join(", ")}${what}`);
+  }
+  return id;
+}
+// Stufe „früherer Bedeutung“ über eine Umbenennungstabelle (RENAMED_*), mit Prüfung wie want
+export function renamed(script, table, oldId, props = {}, why = "") {
+  const id = table[oldId];
+  if (!id) throw new Error(`${script}: ${oldId} steht nicht in der Umbenennungstabelle (${Object.keys(table).join(", ")})`);
+  return want(script, id, props, `früher ${oldId}${why ? `, ${why}` : ""}`);
+}
+
+// Tonarten-Auswahl für die Läufe (PLAN Welle 13, Schritt 7: vz 2, 4 und 7): kleinster Wert, Voreinstellung, größter
+export const VZ_PROBE = [...new Set([VZ_WERTE[0], VZ_STANDARD, VZ_WERTE[VZ_WERTE.length - 1]])];
+
+// läuft in der Seite: Jahrgang mit Tonarten-Auswahl in den gespeicherten Stand setzen (über store.setKlasse, also nur
+// gültige Einstellungen; danach neu laden). k = { jahrgang, zweig, dran, vz } oder null (entfernen).
+export const SET_KLASSE = async (k) => {
+  const st = await import("./src/store.js");
+  const s = JSON.parse(localStorage.getItem(st.KEY_V2));
+  if (k) st.setKlasse(s, k); else st.clearKlasse(s);
+  localStorage.setItem(st.KEY_V2, JSON.stringify(s));
+  return s.klasse;
+};
+
+// läuft in der Seite: Wo steht die Stufe auf der Startseite? { found, disabled, closed (im zugeklappten Abschnitt) }
+const WHERE = (id) => {
+  const b = document.querySelector(`#levelList .level[data-id="${id}"]`);
+  if (!b) return { found: false };
+  const d = b.closest("details");
+  return { found: true, disabled: b.disabled, closed: !!(d && !d.open), sec: d ? d.dataset.sec || "" : "" };
+};
+// Stufe auf der Startseite öffnen (Startkarte): Steht sie im zugeklappten Abschnitt „Darüber hinaus“ (mit Jahrgang,
+// z. B. Dreiklänge 15 und 16 in Jahrgang 7 ohne MuG), wird der Abschnitt aufgeklappt – nicht blind: erst lesen, nur
+// bei „zu“ klicken, danach prüfen (LESSONS, Umschalter). Abbruch, wenn die Stufe fehlt, zu ist oder danach eine
+// andere Stufe offen ist (Ausgabe: welche).
+export async function openLevel(pg, id, script = "spiel.mjs") {
+  await pg.click('.tab[data-view="home"]'); await pg.waitForTimeout(150);
+  let w = await pg.evaluate(WHERE, id);
+  if (!w.found) throw new Error(`${script}: Stufe ${id} steht nicht auf der Startseite`);
+  if (w.closed) {
+    await pg.locator(`#levelList details:has(.level[data-id="${id}"]) > summary`).first().click(); await pg.waitForTimeout(150);
+    w = await pg.evaluate(WHERE, id);
+    if (w.closed) throw new Error(`${script}: Abschnitt „${w.sec}“ mit Stufe ${id} geht nicht auf`);
+  }
+  if (w.disabled) throw new Error(`${script}: Stufe ${id} ist zu`);
+  await pg.click(`#levelList .level[data-id="${id}"]`); await pg.waitForTimeout(250);
+  const cur = await pg.evaluate(() => { try { return JSON.parse(localStorage.getItem("notenheld.v2")).current; } catch { return null; } });
+  if (cur !== id) throw new Error(`${script}: Stufe ${id} angeklickt, offen ist ${cur}`);
+  return w;
 }

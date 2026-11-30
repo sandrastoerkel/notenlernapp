@@ -23,8 +23,9 @@
 //   python3 -m http.server 8080 &
 //   node docs/screens/uhr40.mjs              (oder: BASE=… ZONEN=Asia/Kuala_Lumpur node …)
 // Ende mit Code 1 bei jeder Abweichung oder einem Fehler der Seite. Der reine Lauf bleibt Teil von `npm test`.
-import { loadPlaywright, launch, BASE, KEY, SEED_STATE, SEED_RANDOM, vis, CUR, answerQuestion, goOn } from "./spiel.mjs";
-import { fresh, addDays, RENAMED_NOTEN } from "../../src/store.js";
+import { loadPlaywright, launch, BASE, KEY, SEED_STATE, SEED_RANDOM, vis, CUR, answerQuestion, goOn, renamed, want, packById } from "./spiel.mjs";
+import { fresh, addDays, RENAMED_NOTEN, RENAMED_NOTENWERTE } from "../../src/store.js";
+import { inBox } from "../../src/repeat.js";
 import { PACKS } from "../../src/packs/index.js";
 import { ABSTAENDE, FAECHER, dueText, dayText } from "../../src/repeat.js";
 
@@ -33,8 +34,13 @@ const ZONEN = (process.env.ZONEN || "Asia/Kuala_Lumpur,Europe/Berlin").split(","
 const START = new Date("2026-11-24T23:30:00Z");
 const DAY0 = "2026-11-25";
 const TAGE = 40, PAUSE = [12, 26], FEHLER_TAG = 4, FEHLER_ZAHL = 2;
-// Welle 12: A ist die Stufe gleichen Inhalts wie früher noten-3 (RENAMED_NOTEN: noten-5, wie test/repeat.sim.test.js)
-const A = RENAMED_NOTEN["noten-3"], C = "notenwerte-5", B = "intervall-2";
+// Welle 12: A ist die Stufe gleichen Inhalts wie früher noten-3 (RENAMED_NOTEN: noten-5, wie test/repeat.sim.test.js).
+// Welle 13, Schritt 7 (Regel in CLAUDE.md: keine IDs von Hand): C über RENAMED_NOTENWERTE (früher notenwerte-3, seit
+// Welle 9 notenwerte-5), B die erste Stufe von „Intervalle“ im Kasten (intervall-2) – dieselben drei Stufen wie in
+// test/repeat.sim.test.js; jede muss ohne Hilfen sein (im Kasten), sonst Abbruch.
+const A = renamed("uhr40.mjs", RENAMED_NOTEN, "noten-3", { box: true }, "A");
+const C = renamed("uhr40.mjs", RENAMED_NOTENWERTE, "notenwerte-3", { box: true }, "C");
+const B = want("uhr40.mjs", (packById("intervalle").levels.find(inBox) || {}).id, { box: true }, "B, erste Stufe von „Intervalle“ im Kasten");
 // Name wie in der App („Noten lesen 5“, „Notenwerte 5“): Kurzname des Pakets und Nummer der Stufe, aus PACKS
 const LV = Object.fromEntries(PACKS.flatMap((p) => p.levels.map((l, j) => [l.id, { p, l, prev: p.levels[j - 1] || null }])));
 for (const id of [A, B, C]) if (!LV[id] || (LV[id].l.helps || []).length) throw new Error(`uhr40.mjs: ${id} gibt es nicht oder hat Hilfen`);
