@@ -398,7 +398,12 @@ test("Lerntafel „Akkordsymbole“: Tabelle Tonart · Symbol · Töne folgt der
 
 test("Lerntafel „Umkehrungen des Dominantseptakkords“ mit Stellungs-Tabelle; Dreiklangstypen und Quintenzirkel wie bisher", () => {
   const um = dreiklang.learn.find((c) => c.title === "Umkehrungen des Dominantseptakkords").render();
-  for (const l of D7_LABELS) assert.ok(um.includes(l), l);
+  // Seit Schritt 4 steht der Zusatz „(n. Umkehrung)“ in einer eigenen Zeile: Name und Zusatz einzeln suchen.
+  for (const l of D7_LABELS) {
+    const [name, zusatz] = l.split(/ (?=\()/);
+    assert.ok(um.includes(name), name);
+    if (zusatz) assert.ok(um.includes(zusatz), zusatz);
+  }
   const t = dreiklang.learn.find((c) => c.title === "Dreiklangstypen" && c.clef === "treble").render();
   assert.ok(t.includes("4 + 3") && t.includes("3 + 4") && t.includes("3 + 3") && t.includes("4 + 4"));
   assert.ok(t.includes("c'-e'-gis'") && t.includes("c'-es'-ges'"));
