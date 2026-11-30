@@ -1,7 +1,7 @@
 // Vorführung (src/demo.js): reine Teile; der DOM-Teil wird im Browser geprüft
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { demoHtml, marksHtml, markState, sayHtml, resultHtml, countText, playLabel, FRAME_MS } from "../src/demo.js";
+import { demoHtml, marksHtml, markState, sayHtml, resultHtml, countText, playLabel, FRAME_MS, toneSteps, TONE_GAP } from "../src/demo.js";
 
 const demo = {
   steps: ["1 · Erst", "2 · Dann"],
@@ -42,4 +42,20 @@ test("Ergebniskarte: optionaler Satz (note) unter den Marken", () => {
   const r = { title: "T", chips: [{ step: 1, text: "a" }], note: "Die Lücke steht auf „3“." };
   assert.ok(resultHtml(r).endsWith('</p><p class="demo-result-note">Die Lücke steht auf „3“.</p></div>'));
   assert.ok(!resultHtml({ title: "T", chips: [] }).includes("demo-result-note"));
+});
+
+// Welle 13, Schritt 5: together am Bild – die Töne erklingen zusammen (playChord); ohne das Feld wie bisher nacheinander
+test("toneSteps: ohne together nacheinander im Abstand TONE_GAP (wie bisher), mit together ein Akkord", () => {
+  const a = { letter: "C", octave: 4, acc: 0 }, b = { letter: "E", octave: 4, acc: 0 }, c = { letter: "G", octave: 4, acc: 0 };
+  assert.deepEqual(toneSteps({ tones: [a, b, c] }), [{ at: 0, notes: [a], chord: false }, { at: TONE_GAP, notes: [b], chord: false }, { at: 2 * TONE_GAP, notes: [c], chord: false }]);
+  assert.deepEqual(toneSteps({ tones: [a, b, c], together: true }), [{ at: 0, notes: [a, b, c], chord: true }]);
+  assert.deepEqual(toneSteps({ tones: [a], together: true }), [{ at: 0, notes: [a], chord: true }]);
+  assert.deepEqual(toneSteps({}), []);
+  assert.deepEqual(toneSteps({ together: true }), []);
+  assert.deepEqual(toneSteps({ tones: [], together: true }), []);
+  // die Liste im Bild bleibt unverändert
+  const f = { tones: [a, b], together: true };
+  toneSteps(f)[0].notes.push(c);
+  assert.deepEqual(f.tones, [a, b]);
+  assert.equal(TONE_GAP, 260);
 });
