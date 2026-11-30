@@ -134,3 +134,13 @@ test("Liste deckt genau den Dateibaum der App ab (nichts fehlt, nichts zu viel)"
   // Welle 11: Module der Wiederholung und des Jahrgangs, Seite „Für Lehrkräfte“ (QR-Code auch offline)
   for (const f of ["./src/repeat.js", "./src/klasse.js", "./src/qr.js", "./src/views/lehrkraft.js"]) assert.ok(list.includes(f), f);
 });
+
+test("Cache-Version seit Welle 13 (Dreiklänge Schritt für Schritt) mindestens -16", () => {
+  // neues Paket „Dreiklänge“ in vier Dateien und neues Modul src/chord.js, src/packs/akkorde.js entfällt: installierte
+  // Geräte müssen neu laden
+  const n = +sw.match(/^const CACHE = "notenheld-v[\d.]+-(\d+)";$/m)[1];
+  assert.ok(n >= 16, String(n));
+  for (const f of ["./src/chord.js", "./src/packs/dreiklang.js", "./src/packs/dreiklang-kern.js", "./src/packs/dreiklang-hilfen.js",
+    "./src/packs/dreiklang-demo.js"]) assert.ok(list.includes(f), f);
+  assert.ok(!list.includes("./src/packs/akkorde.js"), "akkorde.js entfällt");
+});
