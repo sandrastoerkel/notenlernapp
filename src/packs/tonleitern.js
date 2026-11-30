@@ -1008,7 +1008,6 @@ const VORAUSSETZUNGEN = {
   5: { needs: ["tonleitern-3", "noten-12", "noten-14"], skill: "Dur-Tonleitern" },
   8: { needs: ["tonleitern-5"] },
   9: { needs: ["tonleitern-5"], skill: "Vorzeichen der Dur-Tonleitern" },
-  11: { skill: "Tonart aus den Vorzeichen" },
   12: { needs: ["intervall-2", "tonleitern-3"], stepNeeds: [["intervall-2"], ["tonleitern-3"]] },
   13: { needs: ["intervall-2", "tonleitern-3"] },
 };

@@ -21,7 +21,7 @@ import {
   N, LETTERS, gName, helm, midi, pc, dia, staffPos, triadTypeOf, inversionOf, triadRoot, MAJOR_KEYS, ROMAN, INVERSIONS,
   degreeTriad, majorScale, intervalNumber, parseNoteName,
 } from "../../src/music.js";
-import { keyAcc, chordSvg, placeLow } from "../../src/chord.js";
+import { keyAcc, chordSvg, placeLow, symbolSvg } from "../../src/chord.js";
 import { staffSvg } from "../../src/staff.js";
 
 const names = (ns) => ns.map(helm).join("-");
@@ -370,7 +370,7 @@ test("Stufen 13, 14: Tonarten-Knöpfe – vier Nachbarn im Quintenzirkel, nie zw
   const s = find(L[14], (x) => x.item.art === "symbol" && x.item.k.name === "A-Dur");
   assert.equal(s.prompt, "Welche Töne hat E7?");
   assert.equal(s.answer, "E – Gis – H – D");
-  assert.ok(!s.svg.includes("notehead"), "nur die leere Zeile");
+  assert.ok(!s.svg.includes("notehead"), "keine Noten, nur das Symbol");
   const n = find(L[14], (x) => x.item.art === "noten");
   assert.equal(n.prompt, "Zu welcher Dur-Tonart gehört dieser Dominantseptakkord?");
   assert.ok(n.choices.includes(n.answer) && n.choices.length === 4);
@@ -981,5 +981,30 @@ test("Stufe 11: der Teilerfolg nennt die V. Stufe, das Symbol und alle vier Tön
       assert.equal(t[0], g);
       assert.equal(q.partial, `Der vierte Ton stimmt, der Grundton nicht: Die V. Stufe von ${it.k.name} ist ${g} → ${g}7 (${t.join(" – ")}).`, `${vz} ${it.key}`);
     });
+  }
+});
+
+// Welle 13, Schritt 8: symbolSvg (Schritt 6) eingesetzt – Auflösung der Stufe 11, Frage und Auflösung der Stufe 14
+// in der Art „Symbol“; sonst steht nirgends ein Symbol über der Zeile (in Stufe 13 ist es die Antwort von Schritt 1)
+test("Akkordsymbol über der Zeile: Stufe 11 in der Auflösung, Stufe 14 (Symbol) in Frage und Auflösung, sonst nie", () => {
+  const sym = (svg) => [...(svg || "").matchAll(/<text class="dk-satz-symbol"[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]);
+  for (const vz of VZ_WERTE) for (let no = 1; no <= 16; no++) {
+    const items = vorrat(no, vz);
+    for (let i = 0; i < items.length; i++) {
+      const q = frageZu(L[no], vz, i, items.length), it = q.item, s = gName(it.notes[0]) + "7";
+      const mit = staffSvg(it.clef, chordSvg(it.notes, it.clef, 170) + symbolSvg(s, 170));
+      const zeilen = [q.svg, ...(q.steps || []).map((x) => x.svg)];
+      if (no === 11) {
+        assert.equal(q.revealSvg, mit, `${it.key}: Auflösung mit Symbol`);
+        assert.deepEqual(sym(q.revealSvg), [s]);
+      } else if (no === 14 && it.art === "symbol") {
+        assert.equal(q.svg, staffSvg(it.clef, symbolSvg(s, 170)), `${it.key}: Frage nur mit dem Symbol`);
+        assert.ok(!q.svg.includes("notehead"));
+        assert.ok(q.prompt.includes(s));
+        assert.equal(q.revealSvg, mit, `${it.key}: Auflösung mit Symbol`);
+        continue;
+      } else assert.deepEqual(sym(q.revealSvg), [], `${L[no].id}: kein Symbol in der Auflösung`);
+      for (const z of zeilen) assert.deepEqual(sym(z), [], `${L[no].id} ${it.key}: kein Symbol in der Frage`);
+    }
   }
 });

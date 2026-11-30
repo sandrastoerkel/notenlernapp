@@ -10,7 +10,7 @@
 // (vzOf, nie klasse.vz direkt); level.items ist der Vorrat für die Voreinstellung (bis 4 Vorzeichen).
 import { N, LETTERS, dia, midi, pc, gName, ROMAN, INVERSIONS, INTERVAL_NAMES, TRIAD_TYPES, triad, invert, triadName, spell } from "../music.js";
 import { staffSvg } from "../staff.js";
-import { chordSvg, placeLow } from "../chord.js";
+import { chordSvg, placeLow, symbolSvg } from "../chord.js";
 import { pickAmong } from "../adapt.js";
 import { vzOf } from "../klasse.js";
 import { COUNT_RULE } from "../demo.js";
@@ -52,6 +52,10 @@ export function pick(items, no, prev, ctx) {
 /* ---------- Bausteine der Aufgaben ---------- */
 
 const chordStaff = (notes, clef, sig = 0) => staffSvg(clef, chordSvg(notes, clef, CHORD_X, { keySig: sig }), sig ? { keySig: sig } : undefined);
+// Akkordsymbol über der Säule (symbolSvg aus chord.js, linksbündig mit dem Kopf; die Höhe der Zeile bleibt): in der
+// Auflösung der Stufe 11 und in Stufe 14, Art „Symbol“ (Frage: nur das Symbol, Auflösung: Akkord mit Symbol)
+const mitSymbol = (notes, clef) => staffSvg(clef, chordSvg(notes, clef, CHORD_X) + symbolSvg(symbol(notes[0]), CHORD_X));
+const nurSymbol = (root, clef) => staffSvg(clef, symbolSvg(symbol(root), CHORD_X));
 // Grundlage jeder Aufgabe; die Töne klingen nach der Antwort zusammen. q.item, q.clef, q.helpMarks und q.statKey
 // lesen die parallelen Schritte (Hilfen, Vorführungen); q.item ist der Eintrag des Vorrats, unverändert.
 const base = (no, it, sig = 0) => ({
@@ -221,7 +225,7 @@ const bauen = (no) => (it) => {
     ...base(no, it), svg: staffSvg(it.clef, ""),
     prompt: s1.prompt, steps: [s1, s2],
     answer: nameAnswer(t[3]), note: t[3], namesOnly: true,
-    revealSvg: chordStaff(t, it.clef),
+    revealSvg: mitSymbol(t, it.clef),
     helpMarks: [ton], helpFrom: 12 * Math.floor(midi(ton) / 12), helpOctaves: 3, helpFit: [midi(ton), midi(ton) + 17],
     display: `V. Stufe ${g} · ${terzenText(t)} → ${sym} (${namen(t)})`,
     reveal: `Richtig wäre: ${gName(t[3])}. ${d7Text(k)}`,
@@ -280,7 +284,7 @@ function d7Like(root, [a, b, c]) {
 const toene = (no, rand) => (it) => {
   const sym = symbol(it.root), t = it.notes;
   return {
-    ...base(no, it), svg: staffSvg(it.clef, ""), revealSvg: chordStaff(t, it.clef), helpMarks: [],
+    ...base(no, it), svg: nurSymbol(it.root, it.clef), revealSvg: mitSymbol(t, it.clef), helpMarks: [],
     prompt: `Welche Töne hat ${sym}?`, answer: namen(t), choices: toeneKnoepfe(it.root, rand), cols: 1,
     display: `${sym}: ${namen(t)} (V. Stufe von ${it.k.name})`,
     reveal: `Richtig wäre: ${namen(t)}. ${sym} ist der Dominantseptakkord auf ${gName(it.root)}: groß – klein – klein.`,

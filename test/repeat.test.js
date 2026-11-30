@@ -405,7 +405,7 @@ const SKILLS = {
   "intervall-2": "Notenstufen zählen (Prime bis Oktave)", "intervall-4": "Intervalle rein, klein, groß",
   "intervall-6": "Verminderte und übermäßige Intervalle", "intervall-7": "Intervalle abwärts", "intervall-9": "Intervalle bauen",
   "tonleitern-3": "Ganz- und Halbtonschritte", "tonleitern-5": "Dur-Tonleitern", "tonleitern-9": "Vorzeichen der Dur-Tonleitern",
-  "tonleitern-11": "Tonart aus den Vorzeichen", "dreiklang-2": "Dur- und Moll-Dreiklang", "dreiklang-4": "Dreiklangstypen",
+  "dreiklang-2": "Dur- und Moll-Dreiklang", "dreiklang-4": "Dreiklangstypen",
   "dreiklang-6": "Umkehrungen", "dreiklang-8": "Grundton eines Dreiklangs", "dreiklang-10": "Stufendreiklänge in Dur",
   "dreiklang-12": "Dominantseptakkord aufbauen",
 };
@@ -451,9 +451,7 @@ test("Voraussetzungen: Regeln – ID vorhanden, Ziel ohne Hilfen, früher im sel
   }
   // skill genau an den Stufen, auf die verwiesen wird
   const referenced = new Set(ALL.flatMap(({ l }) => [...needsOf(PACKS, l.id), ...(l.stepNeeds || []).flat()]));
-  // tonleitern-11 war nur Ziel der entfallenen Stufe „Quintenzirkel“ (akkorde-5); ihr skill bleibt bis zur Doku in
-  // Schritt 8 stehen (Welle 13, Schritt 2) – sonst gilt: skill genau an den Stufen, auf die verwiesen wird
-  assert.deepEqual([...referenced, "tonleitern-11"].sort(), Object.keys(SKILLS).sort());
+  assert.deepEqual([...referenced].sort(), Object.keys(SKILLS).sort());
   for (const { l } of ALL) assert.equal(l.skill, SKILLS[l.id], `${l.id}: skill`);
 });
 
