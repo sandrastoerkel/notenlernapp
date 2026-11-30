@@ -4,11 +4,18 @@
 // vorbereitete Spielstände über addInitScript. Nichts davon landet im Repo.
 //
 // Ergebnis: OUT/420-hell/NNN-name.png und OUT/320-dunkel/NNN-name.png (gleiche Nummern in beiden Ordnern) und
-// OUT/index.md mit Name und Inhalt jedes Bildes. OUT ist /tmp/notenheld-pruefung-w12/, wenn nicht anders gesetzt.
+// OUT/index.md mit Name und Inhalt jedes Bildes. OUT ist /tmp/notenheld-pruefung-w13/, wenn nicht anders gesetzt.
 // Welle 12: Die Stufen von „Noten lesen“ (15) kommen aus dem Paket (LESSONS: Abdeckung aus den Listen im Code) –
 // Spielstände, Runden „Wiederholen“, Grundlagen und die Szene „noten-lesen“ (jede Stufe mit Hilfen: Startkarte,
 // Frage mit Hilfen, jeder Schritt richtig und daneben, Vorführung Bild für Bild; jede Stufe ohne Hilfen: Startkarte
 // und Auflösung nach „daneben“).
+// Welle 13, Schritt 7: Paket „Dreiklänge“ (16 Stufen) aus dem Paket wie „Noten lesen“ (Szene „dreiklaenge“); die
+// Stufen mit Tonarten-Auswahl (STUFEN_MIT_VZ) je eine ganze Runde mit vz 2, 4 und 7 (Szene „dreiklaenge-vz“, jede
+// Aufgabe in einer Tonart mit höchstens vz Vorzeichen); Stufen früherer Bedeutung über RENAMED_AKKORDE; ein alter Stand
+// ohne den Marker „dreiklang-neu“ (Szene „umstellung-dreiklang“: Startseite mit Jahrgang 7, Statistik, Umstellung
+// im Speicher geprüft); Seite „Für Lehrkräfte“ mit jeder Tonarten-Auswahl (VZ_WERTE), Dialoge mit „&vz=“ und mit einem
+// alten Link „dran=akkorde:1“; Jahrgang 7 mit „Darüber hinaus“ (Dreiklänge 15 und 16 außerhalb des MuG). Neue Szenen
+// stehen am Ende, damit die Nummern davor gleich bleiben.
 //
 // Playwright ist KEINE Abhängigkeit der App (siehe spiel.mjs). Aufruf bei laufendem Server:
 //   python3 -m http.server 8080 &
@@ -19,16 +26,17 @@ import { mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { execSync } from "node:child_process";
-import { loadPlaywright, launch, BASE, KEY, SEED_STATE, SEED_RANDOM, HOLD_TIMERS, vis, CUR, answerQuestion, goOn } from "./spiel.mjs";
-import { fresh, addDays, starsFor, RENAMED_NOTEN, PAARE_NOTEN } from "../../src/store.js";
+import { loadPlaywright, launch, BASE, KEY, SEED_STATE, SEED_RANDOM, HOLD_TIMERS, vis, CUR, answerQuestion, goOn, renamed, packById, openLevel as openLevelOn, VZ_PROBE } from "./spiel.mjs";
+import { fresh, addDays, starsFor, RENAMED_NOTEN, PAARE_NOTEN, RENAMED_AKKORDE, ENTFALLEN_AKKORDE, MIGRATION_DREIKLANG, ALTE_VOREINSTELLUNG_AKKORDE } from "../../src/store.js";
 import { inBox, needsOf } from "../../src/repeat.js";
 import { usesNames, hasHelps } from "../../src/engine.js";
-import { dranFor } from "../../src/klasse.js";
+import { dranFor, sections, buildLink, VZ_WERTE, VZ_STANDARD, NEUE_PAKET_ID, ALTE_PAKET_ID } from "../../src/klasse.js";
+import { STUFEN_MIT_VZ } from "../../src/packs/dreiklang-kern.js";
 import { PACKS } from "../../src/packs/index.js";
 import { HEAT_NOTES, statKey } from "../../src/packs/noten.js";
 
 const playwright = loadPlaywright();
-const OUT = process.env.OUT || "/tmp/notenheld-pruefung-w12/";
+const OUT = process.env.OUT || "/tmp/notenheld-pruefung-w13/";
 const TZ = "Europe/Berlin";
 const HEUTE = "2026-11-26";
 const UHR = new Date("2026-11-26T10:00:00+01:00");
@@ -46,7 +54,8 @@ const d = (n) => addDays(HEUTE, n);
 const lv = (best, played = 1, day = d(-1)) => ({ stars: starsFor(best), best, played, last: best, day });
 const base = () => ({ ...fresh(), muted: true });
 const LEER = base();
-const withKlasse = (s, jahrgang, zweig = null) => ({ ...s, klasse: { jahrgang, zweig, dran: dranFor(jahrgang, zweig) } });
+// Jahrgang (Voreinstellung aus klasse.js); vz nur, wenn es von 4 abweicht (kanonische Form wie store.setKlasse)
+const withKlasse = (s, jahrgang, zweig = null, vz = VZ_STANDARD) => ({ ...s, klasse: { jahrgang, zweig, dran: dranFor(jahrgang, zweig), ...(vz !== VZ_STANDARD ? { vz } : {}) } });
 
 // Stufen von „Noten lesen“ aus dem Paket (Welle 12). Die Stufen, an denen frühere Bilder hingen, heißen nach
 // RENAMED_NOTEN (alt 7 „Noten mit Vorzeichen“ → 12, alt 3 → 5); geprüft wird, dass sie ohne Hilfen sind.
@@ -64,6 +73,13 @@ const NOTEN_FIRST_BOX = NOTEN.find((l) => inBox(l) && !usesNames(l));
 const NOTEN_BEFORE = NOTEN.slice(0, NOTEN.indexOf(NOTEN_FIRST_BOX)).map((l) => l.id);
 // Grundlage von Intervalle 3 aus „Noten lesen“ (fällig bzw. schwach in grundlagenOk)
 const GRUND_I3 = needsOf(PACKS, "intervall-3").find((id) => id.startsWith("noten-"));
+// Paket „Dreiklänge“ (Welle 13) und die Stufen gleichen Inhalts wie früher akkorde-6 (im Kasten, lange Auswahltexte)
+// und akkorde-1 (Startkarte mit Empfehlung: ohne Hilfen, mit Voraussetzungen)
+const DK = packById(NEUE_PAKET_ID);
+const DK_BOX = renamed("pruefung.mjs", RENAMED_AKKORDE, "akkorde-6", { box: true, names: false, input: "choices" }, "im Kasten");
+const DK_CARD = renamed("pruefung.mjs", RENAMED_AKKORDE, "akkorde-1", { box: true, needs: true }, "Startkarte mit Empfehlung");
+const DK_VZ = DK.levels.filter((l) => STUFEN_MIT_VZ.includes(l.no));
+for (const l of DK_VZ) if (typeof l.subtitle !== "function") throw new Error(`pruefung.mjs: ${l.id} hängt von vz ab, Untertitel ist aber keine Funktion`);
 const nameOf = (id) => { for (const p of PACKS) { const l = p.levels.find((x) => x.id === id); if (l) return `${p.short || p.title} ${l.no}`; } return id; };
 
 // Notenkarte: einige Antworten je Note, zuletzt meist richtig, ein paar Noten unsicher oder langsam
@@ -117,19 +133,19 @@ function faellig() {
   return s;
 }
 // weiter fortgeschritten: alle Pakete gespielt; fällig Buchstaben (NOTEN_LETTERS), nur Namensraster (Intervalle 9) und
-// lange Auswahltexte (Dreiklänge 6)
+// lange Auswahltexte (DK_BOX, Dreiklänge 10)
 function weit() {
   const s = fort();
   for (const p of PACKS) for (const l of p.levels) if (!s.levels[l.id]) s.levels[l.id] = lv(8, 1, d(-2));
   Object.assign(s.rep, {
     [NOTEN_LETTERS]: { fach: 3, faellig: d(-1), zuletzt: d(-8) }, "intervall-9": { fach: 2, faellig: d(0), zuletzt: d(-3) },
-    "akkorde-6": { fach: 1, faellig: d(0), zuletzt: d(-1) },
+    [DK_BOX]: { fach: 1, faellig: d(0), zuletzt: d(-1) },
   });
   return s;
 }
 // Startkarten mit „Dafür brauchst du“: alle Stufen offen (Demo), Grundlagen nie gespielt → Empfehlung „noch nicht geübt“
 const OFFEN = { ...base(), unlockAll: true };
-const NEEDY = ["intervall-3", "tonleitern-12", "akkorde-1", "notenwerte-6"];
+const NEEDY = ["intervall-3", "tonleitern-12", DK_CARD, "notenwerte-6"];
 // … Grundlagen geschafft (9 von 10, gestern, nicht fällig) → keine Empfehlung; mit GRUND_I3 fällig bzw. zuletzt 6 von 10.
 // Die Grundlagen kommen aus needsOf (seit Welle 12; vorher von Hand aufgezählt)
 function grundlagenOk(extra = {}) {
@@ -222,7 +238,9 @@ async function scene(browser, look, name, fn) {
 
 // kleine Bausteine
 const home = async (pg) => { await pg.click('.tab[data-view="home"]'); await pg.waitForTimeout(200); };
-const openLevel = async (pg, id) => { await home(pg); await pg.click(`.level[data-id="${id}"]`); await pg.waitForTimeout(250); };
+// Stufe öffnen (spiel.openLevel: klappt „Darüber hinaus“ auf, wenn die Stufe dort steht; bricht ab, wenn danach eine
+// andere Stufe offen ist)
+const openLevel = (pg, id) => openLevelOn(pg, id, "pruefung.mjs");
 const startRound = async (pg) => { await pg.click("#pStart"); await pg.waitForSelector("#pPlay:not([hidden])"); await pg.waitForTimeout(250); };
 const openHelps = async (pg) => {
   if ((await vis(pg, "#pHelps")) && !(await pg.evaluate("document.querySelector('#pHelps').open"))) { await pg.click("#pHelps summary"); await pg.waitForTimeout(250); }
@@ -258,7 +276,30 @@ async function demoFrames(pg, shot, prefix, desc) {
   }
   return k;
 }
-const title = (id) => { for (const p of PACKS) { const l = p.levels.find((x) => x.id === id); if (l) return `${p.title}, Stufe ${l.no} „${l.title}“`; } return id; };
+// Eine Stufe Szene für Szene (Welle 12 für „Noten lesen“, seit Welle 13 auch für „Dreiklänge“). Mit Hilfen: Startkarte,
+// Frage mit offenen Hilfen, ganz richtig (nach jedem Schritt), Schritt 1 daneben (Teilerfolg bzw. daneben),
+// Vorführung Bild für Bild. Ohne Hilfen: Startkarte, Auflösung nach „daneben“.
+async function levelScenes(pg, shot, l) {
+  const id = l.id, t = title(id);
+  await openLevel(pg, id);
+  await shot(pg, `${id}-startkarte`, `Startkarte ${t}`);
+  await startRound(pg); await openHelps(pg);
+  const info = await pg.evaluate(CUR);
+  const two = info.steps > 1, kinds = info.kinds.join(" → ");
+  await shot(pg, `${id}-frage`, `${t}: Frage${hasHelps(l) ? " mit offenen Hilfen" : ""} (Antwort: ${kinds})`);
+  if (!hasHelps(l)) {
+    await answerShot(pg, shot, false, { last: [`${id}-daneben`, `${t}: Auflösung nach „daneben“`] });
+    return;
+  }
+  await answerShot(pg, shot, true, { ...(two ? { 0: [`${id}-richtig-schritt-1`, `${t}: erster Schritt richtig`] } : {}), last: [`${id}-richtig`, `${t}: Rückmeldung „Richtig!“, wartet auf „Nächste Aufgabe“`] });
+  await goOn(pg); await openHelps(pg);
+  await answerShot(pg, shot, two ? [false, true] : false, { ...(two ? { 0: [`${id}-daneben-schritt-1`, `${t}: erster Schritt daneben, „Weiter zu Schritt 2“`] } : {}), last: [`${id}-${two ? "teilerfolg" : "daneben"}`, `${t}: ${two ? "nur der zweite Schritt richtig (Teilerfolg)" : "Rückmeldung nach „daneben“ mit Auflösung"}`] });
+  if (await vis(pg, "#pHelpsBody [data-demo-btn]")) await demoFrames(pg, shot, `${id}-vorfuehrung`, `${t}: Vorführung zur Aufgabe`);
+  await goOn(pg);
+}
+const norm = (t) => String(t || "").replace(/\u00ad/g, "").replace(/\s+/g, " ").trim();
+// Titel ohne weiches Trennzeichen (Dominant\u00adseptakkord, Welle 13) für Beschreibungen
+const title = (id) => { for (const p of PACKS) { const l = p.levels.find((x) => x.id === id); if (l) return `${p.title}, Stufe ${l.no} „${norm(l.title)}“`; } return id; };
 
 const SCENES = [
   ["startseite", async ({ page, shot, need }) => {
@@ -271,8 +312,9 @@ const SCENES = [
     await shot(pg, "start-nichts-faellig", "Startseite, nichts fällig: „Bereit für eine Runde?“, Serie (4 Tage, bis gestern), „Nächste Wiederholung: morgen“");
     pg = await page(withKlasse(LEER, 5));
     await shot(pg, "start-jahrgang-5", "Startseite mit Jahrgang 5 (neu, ohne Fortschritt): „Jetzt dran“ mit Paketnamen, „Darüber hinaus“ zugeklappt");
-    pg = await page(withKlasse(fort(), 7));
-    await shot(pg, "start-jahrgang-7", "Startseite mit Jahrgang 7 (Fortschritt nach zwei Wochen): „Jetzt dran“ (Dreiklänge 5 und 6), „Schon dran gewesen“ je Paket");
+    const s7 = withKlasse(fort(), 7);
+    pg = await page(s7);
+    await shot(pg, "start-jahrgang-7", `Startseite mit Jahrgang 7 (Fortschritt nach zwei Wochen): „Jetzt dran“ (${sections(s7, PACKS).jetzt.map(nameOf).join(", ")}), „Schon dran gewesen“ je Paket`);
     pg = await page(withKlasse(fort(), 9));
     await shot(pg, "start-jahrgang-9", "Startseite mit Jahrgang 9: „Jetzt dran“ leer – „In Jahrgang 9 kommt nichts Neues dazu …“");
     if (await need(pg, '#levelList [data-sec="hinaus"] > summary', "„Darüber hinaus“")) {
@@ -329,7 +371,7 @@ const SCENES = [
       await home(pg);
       await shot(pg, "start-nach-wiederholung", "Startseite nach beiden Runden: nichts mehr fällig, „Nächste Wiederholung: morgen“");
     }
-    // Runde 3: Buchstaben (NOTEN_LETTERS), nur Namensraster (Intervalle 9), lange Auswahltexte (Dreiklänge 6)
+    // Runde 3: Buchstaben (NOTEN_LETTERS), nur Namensraster (Intervalle 9), lange Auswahltexte (DK_BOX)
     pg = await page(weit());
     await pg.click("#homeReview"); await pg.waitForTimeout(300);
     seen.clear();
@@ -341,9 +383,9 @@ const SCENES = [
       await answerShot(pg, shot, right, right ? {} : { last: ["wiederholen-daneben-intervall-9", "Runde „Wiederholen“, Intervalle 9 daneben (nur Namensraster)"] });
       await goOn(pg);
     }
-    await shot(pg, "wiederholen-3-ergebnis", `Ergebniskarte der dritten Runde: ${nameOf(NOTEN_LETTERS)} und Dreiklänge 6 „sitzt“, Intervalle 9 „fast“`);
+    await shot(pg, "wiederholen-3-ergebnis", `Ergebniskarte der dritten Runde: ${nameOf(NOTEN_LETTERS)} und ${nameOf(DK_BOX)} „sitzt“, Intervalle 9 „fast“`);
     // Runde 4 mit der Eingabe „Klaviatur“ (Prüfung Schritt 13b): NOTEN_LETTERS auf der Klaviatur, Intervalle 9 bleibt
-    // beim Namensraster, Dreiklänge 6 mit Auswahlknöpfen – je erste Aufgabe, dazu NOTEN_LETTERS nach „daneben“
+    // beim Namensraster, DK_BOX mit Auswahlknöpfen – je erste Aufgabe, dazu NOTEN_LETTERS nach „daneben“
     pg = await page({ ...weit(), input: "keys" });
     await pg.click("#homeReview"); await pg.waitForTimeout(300);
     seen.clear();
@@ -444,10 +486,10 @@ const SCENES = [
     await pg.selectOption("#tJahrgang", "6"); await pg.check("#tMug"); await pg.waitForTimeout(150);
     await shot(pg, "lehrkraft-jahrgang-6-mug", "Seite „Für Lehrkräfte“: Jahrgang 6, Musisches Gymnasium");
     await pg.uncheck("#tMug"); await pg.selectOption("#tJahrgang", "7"); await pg.waitForTimeout(100);
-    await pg.selectOption('#tDran select[data-pack="intervalle"]', "6"); await pg.selectOption('#tDran select[data-pack="akkorde"]', "3");
+    await pg.selectOption('#tDran select[data-pack="intervalle"]', "6"); await pg.selectOption(`#tDran select[data-pack="${DK.id}"]`, "3");
     await pg.waitForTimeout(150);
     await need(pg, "#tCustom", "Hinweis „Eigene Auswahl“");
-    await shot(pg, "lehrkraft-eigene-auswahl", "Seite „Für Lehrkräfte“: Jahrgang 7 mit eigener Auswahl (Intervalle bis 6, Dreiklänge bis 3), Link nennt nur die Abweichungen");
+    await shot(pg, "lehrkraft-eigene-auswahl", `Seite „Für Lehrkräfte“: Jahrgang 7 mit eigener Auswahl (Intervalle bis 6, ${DK.title} bis 3), Link nennt nur die Abweichungen`);
     await pg.click("#tBig"); await pg.waitForTimeout(300);
     await need(pg, "#qrBig", "großer QR-Code");
     await shot(pg, "lehrkraft-qr-gross", "„QR-Code groß zeigen“: Dialog füllt die Breite (für Beamer und Tafel), „Schließen“");
@@ -499,24 +541,7 @@ const SCENES = [
   // daneben), Vorführung Bild für Bild. Ohne Hilfen: Startkarte, Auflösung nach „daneben“.
   ["noten-lesen", async ({ page, shot }) => {
     const pg = await page(OFFEN);
-    for (const l of NOTEN) {
-      const id = l.id, t = title(id);
-      await openLevel(pg, id);
-      await shot(pg, `${id}-startkarte`, `Startkarte ${t}`);
-      await startRound(pg); await openHelps(pg);
-      const info = await pg.evaluate(CUR);
-      const two = info.steps > 1, kinds = info.kinds.join(" → ");
-      await shot(pg, `${id}-frage`, `${t}: Frage${hasHelps(l) ? " mit offenen Hilfen" : ""} (Antwort: ${kinds})`);
-      if (!hasHelps(l)) {
-        await answerShot(pg, shot, false, { last: [`${id}-daneben`, `${t}: Auflösung nach „daneben“`] });
-        continue;
-      }
-      await answerShot(pg, shot, true, { ...(two ? { 0: [`${id}-richtig-schritt-1`, `${t}: erster Schritt richtig`] } : {}), last: [`${id}-richtig`, `${t}: Rückmeldung „Richtig!“, wartet auf „Nächste Aufgabe“`] });
-      await goOn(pg); await openHelps(pg);
-      await answerShot(pg, shot, two ? [false, true] : false, { ...(two ? { 0: [`${id}-daneben-schritt-1`, `${t}: erster Schritt daneben, „Weiter zu Schritt 2“`] } : {}), last: [`${id}-${two ? "teilerfolg" : "daneben"}`, `${t}: ${two ? "nur der zweite Schritt richtig (Teilerfolg)" : "Rückmeldung nach „daneben“ mit Auflösung"}`] });
-      if (await vis(pg, "#pHelpsBody [data-demo-btn]")) await demoFrames(pg, shot, `${id}-vorfuehrung`, `${t}: Vorführung zur Aufgabe`);
-      await goOn(pg);
-    }
+    for (const l of NOTEN) await levelScenes(pg, shot, l);
   }],
   // Statistik nach der Umstellung (Welle 12, Entscheidung 6 a): Stufe 3 und 8 im Kasten (Eintrag aus dem Paar
   // Linien + Zwischenräume), aber ohne eigene Runde → „noch keine eigene Runde“ neben Kästchen und Datum
@@ -527,6 +552,102 @@ const SCENES = [
     await pg.click('.tab[data-view="stats"]'); await pg.waitForTimeout(400);
     await need(pg, "#sLevels .box", "Kästchen");
     await shot(pg, "statistik-nach-umstellung", "Statistik: Noten lesen 3 und 8 im Kasten ohne eigene Runde („noch keine eigene Runde“), Notenkarte mit „Vorzeichen im Violinschlüssel“ und „Vorzeichen im Bassschlüssel“");
+  }],
+  // Welle 13: jede Stufe von „Dreiklänge“ aus dem Paket wie „noten-lesen“ (bei der Voreinstellung vz 4)
+  ["dreiklaenge", async ({ page, shot }) => {
+    const pg = await page(OFFEN);
+    for (const l of DK.levels) await levelScenes(pg, shot, l);
+  }],
+  // Welle 13: Stufen mit Tonarten-Auswahl je eine ganze Runde bei vz 2, 4 und 7 (Jahrgang 13 MuG, alles dran):
+  // Startkarte (Untertitel mit der Auswahl), erste Aufgabe, Ergebniskarte; jede Aufgabe abwechselnd richtig und daneben
+  ["dreiklaenge-vz", async ({ page, shot, need }) => {
+    for (const vz of VZ_PROBE) {
+      const pg = await page({ ...withKlasse(OFFEN, 13, "mug", vz), unlockAll: true });
+      for (const l of DK_VZ) {
+        const id = l.id, t = title(id);
+        await openLevel(pg, id);
+        await shot(pg, `vz-${vz}-${id}-startkarte`, `Startkarte ${t} mit Tonarten bis ${vz} Vorzeichen („${l.subtitle({ state: { klasse: { vz } } })}“)`);
+        await startRound(pg);
+        for (let k = 0; k < 12 && !(await vis(pg, "#pResult")); k++) {
+          const sig = await pg.evaluate(async () => { const e = await import("./src/engine.js"); const q = e.currentQuestion(); return q && q.item && q.item.k ? q.item.k.sig : null; });
+          if (sig === null || Math.abs(sig) > vz) errors.push(`vz ${vz} ${id} Aufgabe ${k + 1}: Tonart mit ${sig} Vorzeichen`);
+          if (k === 0) await shot(pg, `vz-${vz}-${id}-frage`, `${t}, vz ${vz}: erste Aufgabe (Tonart mit ${Math.abs(sig)} Vorzeichen)`);
+          await answerQuestion(pg, k % 2 === 0, null, errors); await goOn(pg);
+        }
+        if (await need(pg, "#pResult", "Ergebniskarte")) await shot(pg, `vz-${vz}-${id}-ergebnis`, `${t}, vz ${vz}: Ergebniskarte nach einer Runde (abwechselnd richtig und daneben)`);
+      }
+    }
+  }],
+  // Welle 13: alter Stand mit dem Paket „akkorde“ (ohne den Marker „dreiklang-neu“): alle sechs alten Stufen gespielt
+  // (erfundene Zahlen), Karteikasten mit allen alten Stufen, Jahrgang 7 mit der alten Voreinstellung. Nach dem Laden
+  // im Speicher geprüft (Tabellen aus store.js), dann Startseite und Statistik
+  ["umstellung-dreiklang", async ({ page, shot, need }) => {
+    const alt = [...Object.keys(RENAMED_AKKORDE), ...ENTFALLEN_AKKORDE].sort();
+    const s = fort();
+    s.migrated = s.migrated.filter((m) => m !== MIGRATION_DREIKLANG);
+    alt.forEach((id, i) => { s.levels[id] = lv(8 + (i % 3), 1 + (i % 2), d(-8 + i)); s.rep[id] = { fach: 1 + (i % 4), faellig: d(1 + i), zuletzt: d(-2) }; });
+    const { [DK.id]: _, ...rest } = dranFor(7);
+    s.klasse = { jahrgang: 7, zweig: null, dran: { ...rest, [ALTE_PAKET_ID]: ALTE_VOREINSTELLUNG_AKKORDE(7) } };
+    s.current = alt[0];
+    const pg = await page(s);
+    const st = await pg.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEY);
+    const bad = [];
+    if (!st.migrated.includes(MIGRATION_DREIKLANG)) bad.push("Marker fehlt");
+    for (const id of alt) if (st.levels[id] || st.rep[id]) bad.push(`${id} steht noch im Stand`);
+    for (const [a, n] of Object.entries(RENAMED_AKKORDE)) {
+      if (JSON.stringify(st.levels[n]) !== JSON.stringify(s.levels[a])) bad.push(`levels ${a} → ${n}`);
+      if (JSON.stringify(st.rep[n]) !== JSON.stringify(s.rep[a])) bad.push(`rep ${a} → ${n}`);
+    }
+    if (st.current !== RENAMED_AKKORDE[alt[0]]) bad.push(`current ${st.current}`);
+    if (st.klasse.dran[ALTE_PAKET_ID] !== undefined || st.klasse.dran[DK.id] !== dranFor(7)[DK.id]) bad.push(`dran ${JSON.stringify(st.klasse.dran)}`);
+    bad.forEach((b) => errors.push(`umstellung-dreiklang: ${b}`));
+    const ns = sections(st, PACKS);
+    await shot(pg, "umstellung-start-jahrgang-7", `Alter Stand (Paket „akkorde“, alle sechs Stufen gespielt, Jahrgang 7 mit alter Voreinstellung) nach der Umstellung: „Jetzt dran“ ${ns.jetzt.filter((id) => id.startsWith(DK.id + "-")).map(nameOf).join(", ") || "–"}; „Quintenzirkel“ entfällt`);
+    if (await need(pg, '#levelList [data-sec="hinaus"] > summary', "„Darüber hinaus“")) {
+      await pg.click('#levelList [data-sec="hinaus"] > summary'); await pg.waitForTimeout(200);
+      await shot(pg, "umstellung-start-darueber-hinaus", `Alter Stand nach der Umstellung, „Darüber hinaus“ aufgeklappt (${ns.hinaus.map(nameOf).join(", ")})`);
+    }
+    await pg.click('.tab[data-view="stats"]'); await pg.waitForTimeout(400);
+    await need(pg, "#sLevels .box", "Kästchen");
+    await shot(pg, "umstellung-statistik", `Statistik nach der Umstellung: ${DK.title} ${Object.values(RENAMED_AKKORDE).map((id) => LEVEL[id].no).join(", ")} mit den alten Runden und Kästchen, ohne „Quintenzirkel“; Hinweis „Jahrgang 7“`);
+  }],
+  // Welle 13: Startseite mit Jahrgang 7 ohne MuG – Dreiklänge über „dran“ (15, 16) im zugeklappten „Darüber hinaus“
+  ["jahrgang-7-hinaus", async ({ page, shot, need }) => {
+    const s = withKlasse(fort(), 7);
+    const pg = await page(s);
+    const hinaus = sections(s, PACKS).hinaus.filter((id) => id.startsWith(DK.id + "-"));
+    if (!hinaus.length) errors.push("jahrgang-7-hinaus: keine Stufe von „Dreiklänge“ unter „Darüber hinaus“");
+    if (await need(pg, '#levelList [data-sec="hinaus"] > summary', "„Darüber hinaus“")) {
+      await pg.click('#levelList [data-sec="hinaus"] > summary'); await pg.waitForTimeout(200);
+      await shot(pg, "start-jahrgang-7-darueber-hinaus", `Startseite mit Jahrgang 7, „Darüber hinaus“ aufgeklappt (${hinaus.map(nameOf).join(", ")})`);
+    }
+    // Startkarte aus dem zugeklappten Abschnitt: dieselbe Einstellung mit „Alle Stufen offen“ (im Fortschritt oben sind
+    // 15 und 16 noch zu – frei ab 8 von 10 in der Stufe davor)
+    if (hinaus.length) {
+      const id = hinaus[hinaus.length - 1];
+      const po = await page({ ...s, unlockAll: true });
+      await openLevel(po, id);
+      await shot(po, `start-jahrgang-7-${id}`, `Startkarte ${title(id)}, aus dem zugeklappten „Darüber hinaus“ geöffnet (Jahrgang 7 ohne MuG, „Alle Stufen offen“)`);
+    }
+  }],
+  // Welle 13: Seite „Für Lehrkräfte“ mit jeder Tonarten-Auswahl, Dialoge mit „&vz=“ und mit einem alten Link
+  ["lehrkraft-vz", async ({ page, shot, need }) => {
+    let pg = await page(fort(), "#lehrkraft");
+    await pg.selectOption("#tJahrgang", "7"); await pg.waitForTimeout(100);
+    for (const vz of VZ_WERTE) {
+      await pg.selectOption("#tVz", String(vz)); await pg.waitForTimeout(120);
+      const link = norm(await pg.locator("#tLink").textContent());
+      if ((vz === VZ_STANDARD) === link.includes("vz=")) errors.push(`lehrkraft-vz: Link bei bis ${vz} Vorzeichen: ${link}`);
+      await shot(pg, `lehrkraft-tonarten-bis-${vz}`, `Seite „Für Lehrkräfte“, Jahrgang 7, Tonarten bis ${vz} Vorzeichen${vz === VZ_STANDARD ? " (Voreinstellung)" : ""}: Link ${link}`);
+    }
+    for (const vz of VZ_PROBE.filter((v) => v !== VZ_STANDARD)) {
+      const hash = buildLink(BASE, { jahrgang: 7, zweig: null, dran: dranFor(7), vz }, PACKS).slice(BASE.length);
+      pg = await page(withKlasse(fort(), 7), hash);
+      if (await need(pg, "#klasseDialog", "Dialog")) await shot(pg, `dialog-tonarten-${vz}`, `Link ${hash} bei gesetztem Jahrgang 7: Bestätigung mit „Tonarten bis ${vz} Vorzeichen“`);
+    }
+    const alt = `#klasse=7&dran=${ALTE_PAKET_ID}:1`;
+    pg = await page(LEER, alt);
+    if (await need(pg, "#klasseDialog", "Dialog")) await shot(pg, "dialog-alter-link-akkorde", `Alter Link ${alt} (Paket-ID von vor Welle 13) auf einem neuen Gerät: wird angenommen und umgerechnet`);
   }],
 ];
 
@@ -549,7 +670,7 @@ try {
 } catch { /* ohne git */ }
 const rows = [...names.entries()].map(([file, { no, desc }]) => `| ${String(no).padStart(3, "0")} | ${file} | ${desc} |`);
 writeFileSync(join(OUT, "index.md"), [
-  "# Notenheld – Bildschirmfotos für die Prüfung (Welle 12)",
+  "# Notenheld – Bildschirmfotos für die Prüfung (Welle 13)",
   "",
   `Stand: Commit ${commit}, erzeugt mit docs/screens/pruefung.mjs am ${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC.`,
   `Uhr der App: ${HEUTE}, 10:00 Uhr (${TZ}), fest. Zufall fest (SEED ${SEED}): beide Ordner zeigen dieselben Aufgaben.`,
