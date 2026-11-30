@@ -485,3 +485,23 @@ test("Ringe der übrigen Vorführungen sitzen auf einem Kopf ihrer Säule bzw. R
     }
   }
 });
+
+test("Vorführung 7: der zweite Ring umrahmt in der Schichtung denselben Ton wie im Akkord (nicht immer den untersten)", () => {
+  const plaetze = new Set();
+  for (const it of alle(15)) {
+    const d = demos.d7StellungDemo(it), low = up(it.notes)[0], stack = d.frames[1].tones;
+    const platz = stack.findIndex((n) => n.letter === low.letter && n.acc === low.acc);
+    plaetze.add(platz);
+    const [, r2] = ringe(d.frames[2].body, 2);
+    assert.deepEqual(r2, [demos.SCHICHT_X, 82 - staffPos(stack[platz], it.clef) * 6], `${it.key}: Ring auf ${gName(stack[platz])} der Schichtung`);
+  }
+  assert.deepEqual([...plaetze].sort(), [0, 1, 2, 3]);
+});
+
+test("Vorführung 2: die innere Klammer reicht vom tiefsten zum mittleren, die äußere vom tiefsten zum höchsten Ton", () => {
+  for (const it of alle(5)) {
+    const d = demos.stellungDemo(it), [lo, mid, hi] = up(it.notes), y = (n) => 82 - staffPos(n, it.clef) * 6;
+    const ks = [...d.frames[2].body.matchAll(/class="dk-demo-klammer dk-demo-t1" d="M[\d.]+ ([\d.]+)H[\d.]+V([\d.]+)H/g)].map((m) => [+m[1], +m[2]]);
+    assert.deepEqual(ks, [[y(lo) - 2, y(mid) + 2], [y(lo) - 2, y(hi) + 2]], it.key);
+  }
+});

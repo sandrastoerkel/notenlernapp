@@ -943,3 +943,43 @@ test("Zeile ab Schritt 2 (Stufen 7, 15): die Marke „in Terzen“ beginnt recht
   }
   assert.ok(oben > 0, "es gibt Schichtungen mit einem Vorzeichen in der Höhe der Marke (sonst prüft der Test nichts)");
 });
+
+/* ---------- Prüfung Schritte 3 bis 6: Testlücken aus den Gegenproben am Quelltext ---------- */
+
+test("Stufen 1 bis 4: der Satz zu den Terzen nennt unten und oben richtig (aus den Halbtönen neu gerechnet), Teilerfolg nennt den Weg", () => {
+  const wort = { 4: "große", 3: "kleine" }, kurz = { 4: "groß", 3: "klein" };
+  const ht = (a, b) => (((midi(b) - midi(a)) % 12) + 12) % 12;
+  for (const no of [1, 2, 3, 4]) {
+    const items = vorrat(no);
+    items.forEach((it, i) => {
+      const q = frageZu(L[no], 4, i, items.length), [a, b, c] = it.notes, u = ht(a, b), o = ht(b, c);
+      const satz = `unten eine ${wort[u]} Terz (${u} Halbtöne), oben eine ${wort[o]} (${o})`;
+      assert.ok(q.reveal.includes(satz), `${L[no].id} ${it.key}: ${q.reveal}`);
+      if (!q.steps) return;
+      assert.equal(q.steps[0].ok, `Richtig: ${satz}.`, it.key);
+      assert.equal(q.steps[0].bad, `Nicht ganz: ${satz}.`, it.key);
+      assert.equal(q.partial, `Der Name stimmt, die Terzen nicht: ${kurz[u]} – ${kurz[o]} → ${q.answer}.`, it.key);
+    });
+  }
+});
+
+test("Stufe 5: der Satz nach Schritt 1 nennt zu jedem Intervall den richtigen Ton (mittlerer, dann höchster)", () => {
+  const items = vorrat(5);
+  items.forEach((it, i) => {
+    const q = frageZu(L[5], 4, i, items.length), [lo, mid, hi] = it.notes.slice().sort((x, y) => dia(x) - dia(y));
+    const iv = (x) => ["Prime", "Sekunde", "Terz", "Quarte", "Quinte", "Sexte", "Septime"][dia(x) - dia(lo)];
+    assert.equal(q.steps[0].ok, `Richtig: Über ${gName(lo)} liegen eine ${iv(mid)} (${gName(mid)}) und eine ${iv(hi)} (${gName(hi)}).`, it.key);
+  });
+});
+
+test("Stufe 11: der Teilerfolg nennt die V. Stufe, das Symbol und alle vier Töne", () => {
+  for (const vz of VZ_WERTE) {
+    const items = vorrat(11, vz);
+    items.forEach((it, i) => {
+      const q = frageZu(L[11], vz, i, items.length), sc = majorScale(it.k.tonic), g = gName(sc[4]);
+      const t = [4, 6, 8, 10].map((d) => gName(sc[d % 7]));
+      assert.equal(t[0], g);
+      assert.equal(q.partial, `Der vierte Ton stimmt, der Grundton nicht: Die V. Stufe von ${it.k.name} ist ${g} → ${g}7 (${t.join(" – ")}).`, `${vz} ${it.key}`);
+    });
+  }
+});

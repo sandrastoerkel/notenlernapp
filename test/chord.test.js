@@ -425,3 +425,15 @@ test("symbolSvg: Akkordsymbol über der Zeile, linksbündig mit dem Kopf, frei �
   const acc = parse(svg).accs.find((a) => a.line === BOTTOM - 60);
   assert.ok(acc.r < 159.72);
 });
+
+// Prüfung Schritte 3 bis 6 (Gegenprobe am Quelltext): Hilfslinie vor einem links versetzten Kopf
+test("♭ vor einem links versetzten Kopf auf der Hilfslinie hält denselben Abstand zur Hilfslinie wie in der Spalte an x", () => {
+  const accX = (svg) => [...svg.matchAll(/<text class="acc" x="([\d.]+)"/g)].map((m) => +m[1]);
+  // as'' allein in der Säule (as''–c'''): das ♭ berührt die Hilfslinie von a'' und rückt 1,9 weiter nach links
+  const [gerade] = accX(chordSvg([N("A", 5, -1), N("C", 6)], "treble", 170));
+  // g''–as''–h'': Hals unten, as'' steht links neben der Säule; Hilfslinie und ♭ rücken um SECOND_SHIFT mit
+  const notes = [N("G", 5), N("A", 5, -1), N("H", 5)];
+  assert.deepEqual(headSides(notes.map((n) => staffPos(n, "treble"))), [0, -1, 0]);
+  const [versetzt] = accX(chordSvg(notes, "treble", 170));
+  assert.equal(Math.round((gerade - versetzt) * 100) / 100, SECOND_SHIFT);
+});

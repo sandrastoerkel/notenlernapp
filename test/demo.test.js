@@ -59,3 +59,33 @@ test("toneSteps: ohne together nacheinander im Abstand TONE_GAP (wie bisher), mi
   assert.deepEqual(f.tones, [a, b]);
   assert.equal(TONE_GAP, 260);
 });
+
+// Prüfung Welle 13, Schritte 3 bis 6 (Gegenprobe am Quelltext): mountDemo spielt ein Bild mit together wirklich als
+// Akkord – alle Töne beginnen zur selben Zeit (Ersatz für AudioContext und DOM)
+test("mountDemo: Bild mit together lässt alle Töne gleichzeitig beginnen, ohne together nur den ersten sofort", async () => {
+  const { mountDemo } = await import("../src/demo.js");
+  const { setMuted } = await import("../src/audio.js");
+  const starts = [];
+  class FakeCtx {
+    constructor() { this.state = "running"; this.currentTime = 0; this.destination = {}; }
+    createOscillator() { return { frequency: {}, connect: (x) => x, start: (t) => starts.push(t), stop() {} }; }
+    createGain() { return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect: (x) => x }; }
+  }
+  const had = "window" in globalThis, old = globalThis.window;
+  globalThis.window = { AudioContext: FakeCtx };
+  try {
+    setMuted(false);
+    const el = () => ({ innerHTML: "", textContent: "", disabled: false, dataset: {}, classList: { add() {} } });
+    const parts = {};
+    const root = { ...el(), isConnected: true, contains: () => true, querySelector: (s) => (parts[s] = parts[s] || el()) };
+    const a = { letter: "C", octave: 4, acc: 0 }, b = { letter: "E", octave: 4, acc: 0 }, c = { letter: "G", octave: 4, acc: 0 };
+    const demo = { steps: ["1 · a", "2 · b"], frames: [{ step: 0, text: "", body: "", tones: [a, b, c], together: true }, { step: 1, text: "", body: "", tones: [a, b, c] }] };
+    const h = mountDemo(root, demo);
+    h.show(0);
+    assert.equal(starts.length, 3, "drei Töne sofort");
+    starts.length = 0;
+    h.show(1);
+    assert.equal(starts.length, 1, "ohne together sofort nur der erste Ton");
+    h.stop();
+  } finally { if (had) globalThis.window = old; else delete globalThis.window; }
+});
