@@ -6,11 +6,11 @@
 // „Dreiklänge: Vorführung“ in css/style.css, nur Klassen mit dk-demo-). Alle Bilder einer Vorführung haben dieselbe
 // Notenzeile (Breite W, Höhe DEMO_H), damit beim Blättern nichts springt.
 // Die Lerntafeln „Dreiklangstypen“ und „Quintenzirkel“ unverändert aus dem früheren src/packs/akkorde.js.
-// Notensatz: Akkorde mit vier Tönen setzt chordSvg aus src/chord.js, wie es ist (Köpfe im Sekundabstand und vier
-// Vorzeichen baut Schritt 6; die Umkehrungen des Dominantseptakkords nach dem Zusammenführen noch einmal ansehen).
+// Notensatz: Akkorde setzt chordSvg aus src/chord.js (seit Schritt 6 mit Köpfen im Sekundabstand nebeneinander);
+// Markierungen an einem Kopf des Dominantseptakkords in einer Umkehrung nehmen sein x über kopfX.
 import { N, dia, midi, pc, gName, helm, staffPos, TRIAD_TYPES, triad, triadName, relativeMinorOf, ROMAN, INVERSIONS, INTERVAL_NAMES, majorScale, degreeTriad } from "../music.js";
 import { staffSvg, noteSvg, pianoSvg, BOTTOM, S } from "../staff.js";
-import { chordSvg, placeLow } from "../chord.js";
+import { chordSvg, placeLow, headSides, SECOND_SHIFT } from "../chord.js";
 import { showHtml } from "../sprueche.js";
 import { demoHtml, mountDemo } from "../demo.js";
 import { vzOf } from "../klasse.js";
@@ -186,12 +186,18 @@ export function grundtonDemo(item) {
 // 7. „So erkennst du die Umkehrung“ (Stufe 15): wie 3 mit vier Tönen; grün der tiefste Ton im Akkord und derselbe Ton in
 // der Schichtung, dazu sein Platz in der Schichtung (Grundton, Terz, Quinte, Septime)
 const PLATZ = ["der Grundton", "die Terz", "die Quinte", "die Septime"];
+// x des Kopfs von Ton n in der Säule an x: Köpfe im Sekundabstand stehen neben der Säule (chord.js, headSides) – der
+// Ring um den tiefsten Ton muss mitrücken, sonst umrahmt er im Sekundakkord den Ton darüber (Prüfung Schritte 3 bis 6)
+export function kopfX(notes, clef, n, x) {
+  const sides = headSides(notes.map((t) => staffPos(t, clef)));
+  return r2(x + sides[notes.indexOf(n)] * SECOND_SHIFT);
+}
 export function d7StellungDemo(item) {
   const clef = item.clef, stack = geschichtet(item), s = namen(stack), st = stellung(item.notes);
   const low = item.notes.slice().sort((x, y) => dia(x) - dia(y))[0], sym = symbol(item.root);
   const chord = akkord(item.notes, clef, AKKORD_X);
   const zwei = chord + akkord(stack, clef, SCHICHT_X, 0, 1) + unterschrift("Akkord", AKKORD_X) + unterschrift("in Terzen", SCHICHT_X, 1);
-  const marks = ring(low, clef, AKKORD_X, 2) + ring(stack[st], clef, SCHICHT_X, 2);
+  const marks = ring(low, clef, kopfX(item.notes, clef, low, AKKORD_X), 2) + ring(stack[st], clef, SCHICHT_X, 2);
   const frames = [
     { step: 0, text: "Wie stehen die Töne in Terzen übereinander?", tones: item.notes, together: true, body: zeile(clef, chord) },
     { step: 1, text: schichtSatz(item.notes, stack), tones: stack, body: zeile(clef, zwei) },

@@ -447,3 +447,41 @@ test("mountBoard: Vorführung der Tafel und Wahl des Beispiels (Ersatz-DOM)", ()
   // ohne passende Tafel: nichts
   assert.doesNotThrow(() => demos.mountBoard("stufen", "bass")(container));
 });
+
+/* ---------- Prüfung Schritte 3 bis 6: Markierungen folgen dem neuen Notensatz (Köpfe im Sekundabstand) ---------- */
+
+// Mitten der Köpfe aus dem SVG eines Akkords: „M<rechts> <y>A10.28 …“ → [x, y]
+const kopfMitten = (svg) => [...svg.matchAll(/class="notehead open" d="M([\d.]+) ([\d.]+)A10\.28/g)].map((m) => [Math.round((+m[1] - 10.28) * 100) / 100, +m[2]]);
+const ringe = (body, step) => [...body.matchAll(new RegExp(`class="dk-demo-ring dk-demo-t${step}" cx="([\\d.]+)" cy="([\\d.]+)"`, "g"))].map((m) => [+m[1], +m[2]]);
+
+test("Vorführung 7: der Ring um den tiefsten Ton sitzt auf seinem Kopf, auch wenn der im Sekundakkord neben der Säule steht", async () => {
+  const { chordSvg } = await import("../../src/chord.js");
+  let versetzt = 0;
+  for (const it of alle(15)) {
+    const d = demos.d7StellungDemo(it), low = up(it.notes)[0], yLow = 82 - staffPos(low, it.clef) * 6;
+    const koepfe = kopfMitten(chordSvg(it.notes, it.clef, demos.AKKORD_X));
+    assert.equal(koepfe.length, 4, it.key);
+    // der Kopf des tiefsten Tons: der unterste (größtes y)
+    const kopf = koepfe.slice().sort((a, b) => b[1] - a[1])[0];
+    if (kopf[0] !== demos.AKKORD_X) versetzt++;
+    for (const f of [d.frames[2], d.frames[3]]) {
+      const rs = ringe(f.body, 2);
+      assert.equal(rs.length, 2, `${it.key}: zwei Ringe (Akkord, Schichtung)`);
+      assert.deepEqual(rs[0], [kopf[0], kopf[1]], `${it.key}: Ring im Akkord auf dem Kopf von ${gName(low)}`);
+      assert.equal(rs[0][1], koepfe.reduce((a, b) => Math.max(a, b[1]), 0), it.key);
+      // in der Schichtung stehen nur Terzen: alle Köpfe an SCHICHT_X, der Ring auch
+      assert.equal(rs[1][0], demos.SCHICHT_X, it.key);
+    }
+    assert.equal(kopf[1], yLow, `${it.key}: Höhe des tiefsten Kopfs`);
+  }
+  assert.ok(versetzt > 0, "es gibt Sekundakkorde mit versetztem tiefstem Kopf (sonst prüft der Test nichts)");
+});
+
+test("Ringe der übrigen Vorführungen sitzen auf einem Kopf ihrer Säule bzw. Reihe (keine Sekunde im Akkord)", () => {
+  for (const no of [7, 13]) for (const it of alle(no)) {
+    const d = demoOf(no, it);
+    for (const f of d.frames) for (const step of [1, 2]) for (const [cx, cy] of ringe(f.body, step)) {
+      assert.ok(kopfMitten(f.body).some(([x, y]) => Math.abs(x - cx) < 0.02 && Math.abs(y - cy) < 0.02), `${L[no].id} ${it.key}: Ring ${cx}/${cy} ohne Kopf`);
+    }
+  }
+});
