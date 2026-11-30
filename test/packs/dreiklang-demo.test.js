@@ -139,6 +139,8 @@ test("2. So erkennst du die Stellung: Intervalle über dem tiefsten Ton (Stufen 
     // Ton unten: Grundton, Terz oder Quinte des Dreiklangs (Abstand in Stammtönen zum Grundton)
     const platz = ((dia(lo) - dia(it.root)) % 7 + 7) % 7;
     assert.equal({ 0: 0, 2: 1, 4: 2 }[platz], inv, msg);
+    // der Satz im Ergebnis nennt den Platz des tiefsten Tons im Dreiklang (Gegenprobe am Quelltext: vertauschte Namen)
+    assert.equal(f4.result.note, `Unten liegt ${gName(lo)}, ${["der Grundton", "die Terz", "die Quinte"][{ 0: 0, 2: 1, 4: 2 }[platz]]} des ${triadLabel(it.root, it.type)}s.`, msg);
   }
 });
 
@@ -193,6 +195,9 @@ test("4. So bestimmst du die Stufe: Tonleiter bis zum Grundton (I bis …), dann
     const p = staffPos(f1.tones[0], it.clef);
     assert.ok(p >= -2 && p <= 4, msg);
     for (let i = 0; i < it.deg; i++) assert.ok(f1.body.includes(`>${ROMAN[i]}</text>`), msg);
+    // nur der Grundton des Dreiklangs in der Reihe violett, mit Ring
+    assert.equal((f1.body.match(/class="note step1"/g) || []).length, 1, msg);
+    assert.equal((f1.body.match(/dk-demo-ring dk-demo-t1/g) || []).length, 1, msg);
     // Vorzeichnung der Tonart in jedem Bild
     for (const f of d.frames) assert.equal((f.body.match(/class="keysig"/g) || []).length, Math.abs(it.k.sig), msg);
     const [a, b, c] = it.notes, h = `${semi(a, b)},${semi(b, c)}`;
@@ -223,6 +228,8 @@ test("5. So baust du einen Dominantseptakkord: 6 Bilder, V. Stufe, dann Terz fü
     assert.equal(f0.text, `Dominantseptakkord von ${k.name}`);
     assert.deepEqual(f1.tones.map(gName), [gName(sc[4])]);
     assert.equal(f1.text, `Die V. Stufe von ${k.name} ist ${gName(sc[4])}.`);
+    assert.equal((f1.body.match(/class="note step1"/g) || []).length, 1, msg);
+    assert.equal((f1.body.match(/class="notehead/g) || []).length, 5, msg);
     assert.deepEqual([f2, f3, f4].map((f) => keys(f.tones)), [keys([t[1]]), keys([t[2]]), keys([t[3]])], msg);
     assert.ok(f2.text.startsWith(`${gName(t[0])} – ${gName(t[1])}: 4 Halbtöne, eine große Terz`), msg);
     assert.ok(f3.text.includes(`: 3 Halbtöne, eine kleine Terz – der Dur-Dreiklang ${nm(t.slice(0, 3))}`), msg);
