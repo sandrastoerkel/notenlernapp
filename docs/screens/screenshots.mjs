@@ -8,51 +8,53 @@
 //   python3 -m http.server 8080 &
 //   node docs/screens/screenshots.mjs            (oder: BASE=http://localhost:8080/ node …)
 //
-// Ergebnis: docs/screens/<bereich>-hell.png und <bereich>-dunkel.png
+// Ergebnis: docs/screens/<bereich>-hell.png und <bereich>-dunkel.png (OUT=/anderer/ordner für eine Probe, ohne die
+// Bilder im Repo zu ersetzen)
 // Seit Welle 11 (Schritt 13): feste Uhr (page.clock.setFixedTime, 26.11.2026 in Europe/Berlin) und fester Zufall,
 // Stand mit Jahrgang 6 (über den Link der Lehrkraft) und zwei fälligen Stufen (Karte „Heute“: „Wiederholen“).
 // Seit Welle 12 (Schritt 6): „Noten lesen“ mit 15 Stufen – Stufe 1 und 2 haben Hilfen und kommen nicht in den
 // Kasten; fällig sind deshalb Noten lesen 3 und Notenwerte 3 (Stufen ohne Hilfen, geprüft gegen PACKS).
+// Seit Welle 13, Schritt 7 (Regel in CLAUDE.md): die Stufen kommen aus PACKS (die ersten vier von „Noten lesen“, die
+// ersten drei von „Notenwerte“), fällig ist je Paket die erste davon ohne Hilfen – keine IDs von Hand.
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadPlaywright, launch, BASE, KEY, SEED_STATE, SEED_RANDOM } from "./spiel.mjs";
-import { fresh, addDays } from "../../src/store.js";
+import { loadPlaywright, launch, BASE, KEY, SEED_STATE, SEED_RANDOM, packById } from "./spiel.mjs";
+import { fresh, addDays, starsFor } from "../../src/store.js";
 import { dranFor } from "../../src/klasse.js";
 import { PACKS } from "../../src/packs/index.js";
 import { inBox } from "../../src/repeat.js";
 
 const playwright = loadPlaywright();
-const OUT = dirname(fileURLToPath(import.meta.url));
+const OUT = process.env.OUT || dirname(fileURLToPath(import.meta.url));
 const HEUTE = "2026-11-26";
 const UHR = new Date("2026-11-26T16:00:00+01:00");
 const d = (n) => addDays(HEUTE, n);
 
 // Plausibler Fortschritt nach ein paar Tagen Üben (Form wie fresh() in src/store.js, mit allen Markern der
 // Umstellungen). Sterne folgen starsFor: 9 richtig = 3 Sterne, 8 = 2, 6 = 1.
+// Erfundene Runden je Stufe: [beste Runde, Runden, vor wie vielen Tagen]; Sterne nach starsFor
+const lv = ([best, played, ago]) => ({ stars: starsFor(best), best, played, last: best, day: d(-ago) });
+const NOTEN = packById("noten").levels.slice(0, 4), NW = packById("notenwerte").levels.slice(0, 3);
+const RUNDEN_NOTEN = [[9, 3, 5], [8, 2, 4], [9, 1, 1], [6, 1, 1]], RUNDEN_NW = [[8, 1, 4], [8, 1, 4], [9, 1, 1]];
+// je Paket die erste gespielte Stufe ohne Hilfen (Fach 1, gestern geschafft, heute fällig)
+const FAELLIG = [NOTEN, NW].map((ls) => {
+  const l = ls.find(inBox);
+  if (!l) throw new Error("screenshots.mjs: keine gespielte Stufe ohne Hilfen in " + ls.map((x) => x.id).join(", "));
+  return l.id;
+});
 const STATE = {
   ...fresh(),
   xp: 640, dayStreak: 3, lastDay: d(-1),
-  levels: {
-    "noten-1": { stars: 3, best: 9, played: 3, last: 9, day: d(-5) },
-    "noten-2": { stars: 2, best: 8, played: 2, last: 8, day: d(-4) },
-    "noten-3": { stars: 3, best: 9, played: 1, last: 9, day: d(-1) },
-    "noten-4": { stars: 1, best: 6, played: 1, last: 6, day: d(-1) },
-    "notenwerte-1": { stars: 2, best: 8, played: 1, last: 8, day: d(-4) },
-    "notenwerte-2": { stars: 2, best: 8, played: 1, last: 8, day: d(-4) },
-    "notenwerte-3": { stars: 3, best: 9, played: 1, last: 9, day: d(-1) },
-  },
+  levels: Object.fromEntries([...NOTEN.map((l, i) => [l.id, lv(RUNDEN_NOTEN[i])]), ...NW.map((l, i) => [l.id, lv(RUNDEN_NW[i])])]),
   notes: {
     "F (f'', Violin)": { ok: 5, bad: 3 },
     "C (c'', Violin)": { ok: 6, bad: 2 },
     "H (h', Violin)": { ok: 7, bad: 1 },
   },
   answered: 70, correct: 56, bestCombo: 9, blitzRecord: 18,
-  unlockAll: false, muted: true, input: "letters", current: "noten-1",
-  // Karteikasten: Noten lesen 3 und Notenwerte 3, gestern geschafft (Fach 1), sind heute wieder dran
-  rep: {
-    "noten-3": { fach: 1, faellig: HEUTE, zuletzt: d(-1) },
-    "notenwerte-3": { fach: 1, faellig: HEUTE, zuletzt: d(-1) },
-  },
+  unlockAll: false, muted: true, input: "letters", current: NOTEN[0].id,
+  // Karteikasten: Noten lesen 3 und Notenwerte 3 (FAELLIG), gestern geschafft (Fach 1), sind heute wieder dran
+  rep: Object.fromEntries(FAELLIG.map((id) => [id, { fach: 1, faellig: HEUTE, zuletzt: d(-1) }])),
   klasse: { jahrgang: 6, zweig: null, dran: dranFor(6) },
 };
 
