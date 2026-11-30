@@ -73,6 +73,14 @@ export function levelGroups(packs, levels, rep, heute = null) {
   });
 }
 
+// Sterne gesamt und möglich aus den Gruppen (Welle 13, PLAN Abschnitt 11: „Sterne-Summe folgt aus dem Paket“): nur
+// Stufen, die es in den Paketen gibt – ein Eintrag in state.levels ohne passende Stufe (alte oder unbekannte ID)
+// zählt nicht mit, wie in der Liste je Stufe. Nach den Umstellungen gibt es solche Einträge nicht; die Kachel und die
+// Summen der Gruppen können damit aber nie auseinanderlaufen (z. B. 3 Sterne der entfallenen Stufe „Quintenzirkel“).
+export function starsTotal(groups) {
+  return { stars: groups.reduce((a, g) => a + g.stars, 0), max: groups.reduce((a, g) => a + g.maxStars, 0) };
+}
+
 // Kurztext für eine Stufe: „8/10 · 3× gespielt“ bzw. „noch nicht gespielt“. Eine Stufe im Karteikasten ohne eigene
 // Runde (Welle 12: der Eintrag für Stufe 3 bzw. 8 entsteht bei der Umstellung aus dem Paar Linien + Zwischenräume,
 // Entscheidung 6 a; danach kann sie in „Wiederholen“ vorkommen, ohne je als Runde gespielt zu sein) heißt „noch
@@ -153,6 +161,8 @@ export function init(c) {
   });
 }
 
+// Text für HTML (Einträge der „Schwachen Stellen“ sind statKeys der Pakete, z. B. „Dur-Dreiklang (Violin)“, „G7“)
+const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;");
 const attr = (t) => String(t).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 const pctText = (c) => (c.pct === null ? "–" : c.pct + " %");
 
@@ -179,17 +189,17 @@ function heatHtml(notes) {
 export function render() {
   const s = ctx.state;
   const acc = accuracy(s);
-  const starsTotal = Object.values(s.levels).reduce((a, st) => a + (st.stars || 0), 0);
-  const allLevels = ctx.packs.flatMap((p) => p.levels);
+  // Je Stufe: nach Paketen gruppiert (auch Grundlage der Sterne-Kachel)
+  const groups = levelGroups(ctx.packs, s.levels, s.rep, today());
+  const sum = starsTotal(groups);
   $("#sTiles").innerHTML = [
-    ["Aufgaben beantwortet", s.answered], ["Trefferquote", acc === null ? "–" : acc + " %"], ["Sterne", `${starsTotal} / ${allLevels.length * 3}`],
+    ["Aufgaben beantwortet", s.answered], ["Trefferquote", acc === null ? "–" : acc + " %"], ["Sterne", `${sum.stars} / ${sum.max}`],
     ["Tage in Folge", s.dayStreak], ["Blitz-Rekord", s.blitzRecord], ["Längste Serie", s.bestCombo],
   ].map(([k, v]) => `<div class="tile"><p class="eyebrow">${k}</p><p class="big num">${v}</p></div>`).join("");
   $("#sHeat").innerHTML = heatHtml(s.notes);
   const weak = weakList(s.notes, 6);
-  $("#sWeak").innerHTML = weak.length ? weak.map((w) => `<div class="list-row"><b>${w.key}</b><div class="bar"><i style="width:${w.pct}%"></i></div><span class="small muted num">${w.bad}× daneben</span></div>`).join("") : `<p class="muted">Noch nichts daneben. Das ist entweder sehr gut, oder du hast noch nicht geübt.</p>`;
-  // Je Stufe: nach Paketen gruppiert; nie gespielte Stufen erscheinen gedämpft
-  const groups = levelGroups(ctx.packs, s.levels, s.rep, today());
+  $("#sWeak").innerHTML = weak.length ? weak.map((w) => `<div class="list-row"><b>${esc(w.key)}</b><div class="bar"><i style="width:${w.pct}%"></i></div><span class="small muted num">${w.bad}× daneben</span></div>`).join("") : `<p class="muted">Noch nichts daneben. Das ist entweder sehr gut, oder du hast noch nicht geübt.</p>`;
+  // nie gespielte Stufen erscheinen gedämpft
   const anyBox = groups.some((g) => g.rows.some((r) => r.fach));
   $("#sLevels").innerHTML = (anyBox ? `<p class="small muted">${BOX_NOTE}</p>` : "") + groups.map((g) => `<div class="stack level-group"><div class="row between"><p class="eyebrow">${g.title}</p><span class="small muted num">${g.played} / ${g.rows.length} gespielt · ${g.stars} / ${g.maxStars} Sterne</span></div>`
     + g.rows.map((r) => `<div class="list-row level-stat${r.played ? "" : " muted"}"><span class="level-stat-name"><span class="small">Stufe ${r.no} · ${keepTogether(r.title)}</span>${r.fach ? `<span class="small muted box-line">${boxHtml(r.fach)}${r.zuletzt ? `<span>${lastText(r.zuletzt)}</span>` : ""}</span>` : ""}</span><div class="bar ok"><i style="width:${r.pct}%"></i></div><span class="row level-stat-end"><span class="small muted num">${levelRowText(r)}</span>${starsHtml(r.stars)}</span></div>`).join("")

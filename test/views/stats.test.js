@@ -1,12 +1,17 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { weakList, levelRow, levelGroups, levelRowText, heatRows, heatCell, heatAccList, heatAccGroups, CLEF_NAME, heatX, HEAT_CLS, HEAT_LEGEND, boxHtml, lastText, BOX_NOTE, NOT_PLAYED, NO_OWN_ROUND } from "../../src/views/stats.js";
+import { weakList, levelRow, levelGroups, levelRowText, starsTotal, klasseNote, heatRows, heatCell, heatAccList, heatAccGroups, CLEF_NAME, heatX, HEAT_CLS, HEAT_LEGEND, boxHtml, lastText, BOX_NOTE, NOT_PLAYED, NO_OWN_ROUND } from "../../src/views/stats.js";
 import { HEAT_NOTES, statKey } from "../../src/packs/noten.js";
 import { fresh, migrateNoten, RENAMED_NOTEN, PAARE_NOTEN, MIGRATION_NOTEN } from "../../src/store.js";
 import { inBox } from "../../src/repeat.js";
 import { N } from "../../src/music.js";
 import { PACKS } from "../../src/packs/index.js";
+import { fresh as freshState, migrateAll, MIGRATION_DREIKLANG, RENAMED_AKKORDE, ENTFALLEN_AKKORDE, recordRound } from "../../src/store.js";
+import { makeRound, countAnswer } from "../../src/engine.js";
+import { boxIds } from "../../src/repeat.js";
+import { statOf, vorrat } from "../../src/packs/dreiklang-kern.js";
+import { klasseText, dranFor, VZ_WERTE, VZ_STANDARD } from "../../src/klasse.js";
 
 test("weakList: nur Einträge mit bad > 0, absteigend, begrenzt, Balken relativ", () => {
   const notes = {
@@ -225,4 +230,105 @@ test("Umstellung: Stufe 3 bzw. 8 aus dem Paar zeigt Kästchen, Datum und „noch
   assert.equal(rows.find((x) => x.id === "noten-8").zuletzt, null);
   // die alten Stufen wandern mit ihren Runden (1→1, 2→2, 4→6, 5→7), dort „× gespielt“
   for (const id of ["noten-1", "noten-2", "noten-4", "noten-5"]) assert.match(levelRowText(rows.find((x) => x.id === RENAMED_NOTEN[id])), /× gespielt$/);
+});
+
+/* ---------- Welle 13, Schritt 7: Statistik mit dem Paket „Dreiklänge“ (PLAN Abschnitt 11) ---------- */
+
+const DK = PACKS.find((p) => p.id === "dreiklang");
+
+test("Statistik je Stufe: Gruppe „Dreiklänge“ mit allen Stufen des Pakets, Sterne-Summe aus den Paketen (64 Stufen, 192 Sterne)", () => {
+  const g = levelGroups(PACKS, {});
+  const dk = g.find((x) => x.id === "dreiklang");
+  assert.equal(dk.title, "Dreiklänge");
+  assert.deepEqual(dk.rows.map((r) => r.id), DK.levels.map((l) => l.id));
+  assert.equal(dk.rows.length, 16);
+  assert.equal(dk.maxStars, 48);
+  // Reihenfolge der Gruppen = Reihenfolge der Pakete, „Dreiklänge“ zuletzt
+  assert.equal(g.at(-1).id, "dreiklang");
+  const sum = starsTotal(g);
+  assert.equal(sum.max, PACKS.reduce((a, p) => a + p.levels.length, 0) * 3);
+  assert.equal(sum.max, 192);
+  assert.equal(sum.stars, 0);
+});
+
+test("Sterne-Kachel: Einträge ohne passende Stufe zählen nicht (wie die Liste je Stufe), Summe = Summe der Gruppen", () => {
+  const levels = { "dreiklang-2": { stars: 3, best: 9, played: 1 }, "dreiklang-14": { stars: 2, best: 8, played: 1 },
+    "akkorde-5": { stars: 3, best: 10, played: 2 }, "gibtsnicht-1": { stars: 1, best: 5, played: 1 } };
+  const g = levelGroups(PACKS, levels);
+  assert.deepEqual(starsTotal(g), { stars: 5, max: 192 });
+  assert.equal(g.find((x) => x.id === "dreiklang").stars, 5);
+  // Die Ansicht rechnet die Kachel aus den Gruppen (nicht aus allen Einträgen von state.levels)
+  const src = readFileSync(new URL("../../src/views/stats.js", import.meta.url), "utf8");
+  assert.match(src, /starsTotal\(groups\)/);
+  assert.doesNotMatch(src, /Object\.values\(s\.levels\)/);
+});
+
+test("Alter Spielstand (Paket „akkorde“): nach der Umstellung zeigt die Statistik die Sterne unter den neuen Stufen, ohne „Quintenzirkel“", () => {
+  const s = freshState();
+  s.migrated = s.migrated.filter((m) => m !== MIGRATION_DREIKLANG);
+  const alt = [...Object.keys(RENAMED_AKKORDE), ...ENTFALLEN_AKKORDE];
+  s.levels = Object.fromEntries(alt.map((id, i) => [id, { stars: 1 + (i % 3), best: 6 + (i % 4), played: 1 + i, day: "2026-11-20" }]));
+  const vorher = Object.values(s.levels).reduce((a, e) => a + e.stars, 0);
+  const entfallen = ENTFALLEN_AKKORDE.reduce((a, id) => a + s.levels[id].stars, 0);
+  migrateAll(s, boxIds(PACKS), "2026-11-26", 0);
+  const g = levelGroups(PACKS, s.levels, s.rep, "2026-11-26");
+  const dk = g.find((x) => x.id === "dreiklang");
+  assert.equal(starsTotal(g).stars, vorher - entfallen);
+  assert.equal(dk.stars, vorher - entfallen);
+  for (const [a, n] of Object.entries(RENAMED_AKKORDE)) {
+    const r = dk.rows.find((x) => x.id === n);
+    assert.equal(r.played, alt.indexOf(a) + 1, `${a} → ${n}`);
+    assert.match(levelRowText(r), /× gespielt$/);
+  }
+  assert.equal(dk.played, Object.keys(RENAMED_AKKORDE).length);
+});
+
+test("Schwache Stellen: jede Aufgabe von „Dreiklänge“ trägt einen statKey, er steht unverändert in der Liste (alle Stufen, vz 2, 4, 7)", () => {
+  for (const vz of [VZ_WERTE[0], VZ_STANDARD, VZ_WERTE.at(-1)]) {
+    const state = freshState();
+    if (vz !== VZ_STANDARD) state.klasse = { jahrgang: 13, zweig: "mug", dran: dranFor(13, "mug"), vz };
+    const keys = new Set();
+    for (const l of DK.levels) {
+      const want = new Set(vorrat(l.no, vz).map((it) => statOf(l.no, it)));
+      for (const q of makeRound(l, 30, { state, notes: state.notes, rand: Math.random })) {
+        assert.ok(q.statKey && want.has(q.statKey), `${l.id} vz ${vz}: statKey „${q.statKey}“`);
+        countAnswer(state, q, false);
+        keys.add(q.statKey);
+      }
+    }
+    const weak = weakList(state.notes, Infinity);
+    assert.deepEqual(new Set(weak.map((w) => w.key)), keys);
+    for (const w of weak) assert.ok(w.bad > 0 && w.ok === 0 && w.pct > 0 && w.pct <= 100, w.key);
+  }
+});
+
+test("Schwache Stellen: Einträge von „Dreiklänge“ neben denen anderer Pakete, nach bad sortiert, Text wird im HTML maskiert", () => {
+  const notes = { "Fis (fis', Violin)": { ok: 3, bad: 2 }, "G7": { ok: 1, bad: 5 }, "Quintsextakkord": { ok: 0, bad: 3 },
+    "Dur-Dreiklang (Violin)": { ok: 4, bad: 2 }, "Stufe V in Dur": { ok: 2, bad: 0 } };
+  assert.deepEqual(weakList(notes).map((w) => w.key), ["G7", "Quintsextakkord", "Dur-Dreiklang (Violin)", "Fis (fis', Violin)"]);
+  const src = readFileSync(new URL("../../src/views/stats.js", import.meta.url), "utf8");
+  assert.match(src, /<b>\$\{esc\(w\.key\)\}<\/b>/);
+});
+
+test("Statistik nach einer Runde in „Dreiklänge“: Zeile der Stufe zeigt Runde und Sterne, Karteikasten nur ohne Hilfen", () => {
+  for (const l of DK.levels) {
+    const s = freshState();
+    recordRound(s, l.id, 9, new Date("2026-11-26T10:00:00Z"));
+    const r = levelGroups(PACKS, s.levels, { [l.id]: { fach: 2, faellig: "2026-11-29", zuletzt: "2026-11-26" } }, "2026-11-26")
+      .find((x) => x.id === "dreiklang").rows.find((x) => x.id === l.id);
+    assert.equal(r.played, 1); assert.equal(r.best, 9); assert.equal(r.stars, 3);
+    assert.equal(levelRowText(r), "9/10 · 1× gespielt");
+    assert.equal(r.fach, l.helps && l.helps.length ? null : 2, l.id);
+  }
+});
+
+test("Hinweis zum Jahrgang in der Statistik nennt die Tonarten-Auswahl (klasseText), bei 4 nicht", () => {
+  for (const vz of VZ_WERTE) {
+    const k = { jahrgang: 7, zweig: null, dran: dranFor(7), ...(vz !== VZ_STANDARD ? { vz } : {}) };
+    const t = klasseNote(k);
+    assert.equal(t, `${klasseText(k)} (über den Link deiner Lehrkraft)`);
+    if (vz === VZ_STANDARD) assert.equal(t, "Jahrgang 7 (über den Link deiner Lehrkraft)");
+    else assert.equal(t, `Jahrgang 7, Tonarten bis ${vz} Vorzeichen (über den Link deiner Lehrkraft)`);
+  }
+  assert.equal(klasseNote(null), "");
 });
