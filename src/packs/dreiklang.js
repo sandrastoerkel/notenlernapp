@@ -218,7 +218,7 @@ const bauen = (no) => (it) => {
     prompt: s1.prompt, steps: [s1, s2],
     answer: nameAnswer(t[3]), note: t[3], namesOnly: true,
     revealSvg: chordStaff(t, it.clef),
-    helpMarks: [ton], helpFrom: 12 * Math.floor(midi(ton) / 12),
+    helpMarks: [ton], helpFrom: 12 * Math.floor(midi(ton) / 12), helpOctaves: 3, helpFit: [midi(ton), midi(ton) + 17],
     display: `V. Stufe ${g} · ${terzenText(t)} → ${sym} (${namen(t)})`,
     reveal: `Richtig wäre: ${gName(t[3])}. ${d7Text(k)}`,
     partial: `Der vierte Ton stimmt, der Grundton nicht: Die V. Stufe von ${k.name} ist ${g} → ${sym} (${namen(t)}).`,
