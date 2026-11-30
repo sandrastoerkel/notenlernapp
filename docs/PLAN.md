@@ -5836,6 +5836,78 @@ zeigt oder sagt, steht in diesem Plan oder wird aus `music.js` gerechnet; Unklar
     (Schritt 8).
 - Akzeptanz: `npm test` grün; `node docs/screens/ueberlauf.mjs --selftest` in Ordnung (der volle Lauf folgt in
   Schritt 8).
+- **Umgesetzt (30.11.2026, d68dfc5, 29a9041, 876b73c, fbbdb66, b597e3b, zusammengeführt mit f5c22a0; eingetragen von
+  der Prüfung).** Wie geplant: Die Kachel „Sterne“ rechnet aus den Gruppen (`starsTotal(groups)`: 64 Stufen, 192
+  Sterne), der Text der „Schwachen Stellen“ wird für HTML maskiert (`esc`), Tests zu Gruppe, Umstellung, `statKey`s
+  (alle 16 Stufen bei vz 2, 4, 7) und zum Hinweis mit der Tonarten-Auswahl. `spiel.mjs` mit `LEVELS`, `PACK_OF`,
+  `packById`, `want` (prüft box, helps, names, guess, needs, input, twoSteps und bricht mit dem ab, was die Stufe
+  wirklich ist), `renamed` (Stufe früherer Bedeutung über `RENAMED_*`), `VZ_PROBE` (2, 4, 7 aus `VZ_WERTE`),
+  `SET_KLASSE`, `openLevel` (klappt „Darüber hinaus“ auf – erst lesen, dann klicken, danach prüfen). `ueberlauf.mjs`:
+  `START_CARDS` und `FIRST_SCREEN` aus dem Paket, Stufen 9 bis 16 zusätzlich mit vz 2 und 7, Dialoge mit `&vz=` und
+  mit dem alten Link `dran=akkorde:1`, Seite „Für Lehrkräfte“ mit jeder Tonarten-Auswahl und der Auswahl je Paket aus
+  `optionsFor`. `pruefung.mjs` nach `/tmp/notenheld-pruefung-w13/` mit den Szenen „dreiklaenge“, „dreiklaenge-vz“,
+  „umstellung-dreiklang“, „jahrgang-7-hinaus“, „lehrkraft-vz“. `uhr40.mjs` und `screenshots.mjs` ohne IDs von Hand.
+  Neu: `test/screens.test.js` (Bausteine ohne Browser, Regel „keine ID von „Dreiklänge“ von Hand“).
+  **Verhalten geändert (gewollt):** Die Kachel zählt nur noch Sterne von Stufen, die es gibt; vorher zählte jeder
+  Eintrag in `state.levels`, geteilt durch die Zahl der vorhandenen Stufen.
+- **Geprüft (30.11.2026, Fable; am zusammengeführten Stand f5c22a0): bestanden nach Korrektur – kein A-Befund, drei
+  B-Befunde behoben (b33b5e4, 13fecc7, a4d8397), 759 Tests grün** (757 + 2; jede Datei einzeln mit `timeout` und
+  `npm test`).
+  - **B1 (behoben, a4d8397) – Bilder der Runden „Wiederholen“ zeigten nicht, was die Beschreibungen nannten.** Im
+    Probe-Stand von `pruefung.mjs` standen seit Welle 12 „Noten lesen“ 12 und 15 mit Fach 2 und Fälligkeit in 7 bzw. 6
+    Tagen. Die App hält so einen Eintrag für eine vorgestellte Uhr (`dueDay`: weiter weg als der Abstand des Fachs) und
+    zeigt ihn heute als fällig. Folge im ersten Lauf: Runde 1 mit „Noten lesen“ 15 statt Intervalle 4 (kein Bild vom
+    Teilerfolg), die Runden 3 und 4 ohne Intervalle 9 und **ohne Dreiklänge 10**, „nichts fällig“ mit Fälligem, zwei
+    Bilder je Ordner still überschrieben (gemeldet 1016 Bilder, im Ordner 1012 – daran fiel es auf). Das betraf auch die
+    Bilder der Prüfung aus drei Perspektiven von Welle 12. Jetzt: Fälligkeit erfundener Einträge höchstens im Abstand
+    des Fachs (`kommt`), vor dem Lauf mit `due`/`reviewPlan` der App geprüft (Abbruch mit dem, was wirklich fällig ist;
+    Gegenprobe mit den alten Zahlen bricht ab: „im Stand „nichts fällig“ ist fällig: noten-12, noten-15“), nach jeder
+    Runde die gesehenen Stufen gegen den Plan, doppelter Bildname ist ein Fehler.
+  - **B2 (behoben, b33b5e4) – Testlücken an den Bausteinen und an der Regel.** 83 Veränderungen an `spiel.mjs` und
+    den Skripten in einer Kopie des Repos, 29 blieben grün: in `want` die Eigenschaften names, needs, input, twoSteps
+    und der Teil der Meldung „was die Stufe wirklich ist“; die Regel fing nur ausgeschriebene IDs, nicht
+    `` `dreiklang-${no}` ``, `"dreiklang-" + n`, `levels[14]`, `l.no === 15`; `FIRST_SCREEN`/`START_CARDS` ohne das
+    Paket. Neuer Test über jede Eigenschaft an jeder der 64 Stufen (richtiger Wert geht durch, falscher bricht ab und
+    nennt genau diese Eigenschaft; jede Eigenschaft kommt in beiden Werten vor), Regel erweitert, Startkarten-Listen am
+    Quelltext festgehalten. Danach bleibt eine Veränderung grün, die nichts ändert (jede Stufe trägt `input`).
+  - **B3 (behoben, 13fecc7) – die Ansicht der Statistik war nur am Quelltext geprüft.** 18 Veränderungen an
+    `stats.js`, 6 blieben grün (Kachel „192 / 192“ und vertauscht, `esc` ohne Wirkung, höchstens 3 statt 6 Einträge).
+    Neuer Test zeichnet `render` mit einem kleinen Ersatz-DOM: Kachel „5 / 192“ bei zwei vorhandenen, einer entfallenen
+    und einer unbekannten Stufe, sechs Schwache Stellen in der Reihenfolge, Text maskiert, Zeile der Gruppe „2 / 16
+    gespielt · 5 / 48 Sterne“, 64 Zeilen. Danach scheitern alle 18.
+  - **`starsTotal` beurteilt: richtig so.** Kachel und Summen der Gruppen kommen aus derselben Rechnung und können
+    nicht mehr auseinanderlaufen; der Nenner war schon immer „vorhandene Stufen × 3“, nur der Zähler nahm fremde
+    Einträge mit. Nach den Umstellungen gibt es keine solchen Einträge (die Sterne von „Quintenzirkel“ entfallen mit
+    der Stufe, Entscheidung des Feinplans); es gibt keine zweite Stelle in der App, die Sterne summiert.
+  - **Statistik mit echten zweischrittigen Runden** (eigenes Skript im Browser, 320 px dunkel mit vz 2, 4, 7 und 420 px
+    hell mit vz 4; je alle 16 Stufen eine Runde mit dem Muster beide richtig / erster daneben / zweiter daneben / beide
+    daneben, 640 Aufgaben): 0 Fehler. Je Aufgabe ändert sich genau ein Eintrag (`statKey` der Aufgabe), „richtig“ nur,
+    wenn beide Schritte stimmen (Stufen mit Hilfen 4 von 10, ohne 6 von 10), zweischrittige Aufgaben tragen keine Zeit
+    ein, „Aufgaben beantwortet“ zählt je Aufgabe (160), Stufen mit Hilfen kommen nicht in den Kasten. 34 / 40 / 45
+    verschiedene `statKey`s bei vz 2 / 4 / 7; die Liste im Bild gleicht `weakList`, Kachel „8 / 192“, Gruppe „16 / 16
+    gespielt · 8 / 48 Sterne“, Hinweis „Jahrgang 13, Musisches Gymnasium, Tonarten bis 2 Vorzeichen (über den Link
+    deiner Lehrkraft)“.
+  - **Startkarten mit „Beide Schritte müssen stimmen.“** (eigenes Skript, alle 16 Stufen, 320 × 640 und 420 × 640, vz
+    2, 4, 7, mit und ohne Empfehlung; Grenze 580): die Zeile steht genau auf den acht zweischrittigen Karten; unterer
+    Rand des ersten Knopfs höchstens 566 (Stufe 11 mit Empfehlung, 320 px; Stufe 8: 564, Stufe 6: 562), bei 420 px
+    höchstens 538; ohne Empfehlung „Runde starten“ höchstens 499 bzw. 491. Die Karten hängen nicht von vz ab.
+  - **`openLevel` im Browser** (Jahrgang 7 ohne MuG, 15 und 16 im zugeklappten „Darüber hinaus“): mit „Alle Stufen
+    offen“ geöffnet, auch dreimal nacheinander (der Abschnitt ist nach jedem Zeichnen der Startseite wieder zu und wird
+    nie zugeklickt); ohne: Abbruch „Stufe … ist zu“; unbekannte Stufe: Abbruch „steht nicht auf der Startseite“.
+  - **Läufe am zusammengeführten Stand** (Server 127.0.0.1:8311): `ueberlauf.mjs --selftest` in Ordnung;
+    `ueberlauf.mjs` 320 px (dunkel) **0 Treffer, 0 Konsolenfehler**, 420 px (hell) **0 Treffer, 0 Konsolenfehler**
+    (beide Breiten gleichzeitig als zwei Läufe, je unter 15 Minuten), `FIRST_SCREEN` mit allen 16 Startkarten ohne
+    Meldung; `uhr40.mjs` Kuala Lumpur und Berlin „wie erwartet“, je 119 Prüfungen (112 s, 111 s); `pruefung.mjs` nach
+    der Korrektur B1: **1022 Bilder (511 Ansichten × 2) und 395 Teilbilder**, keine Fehler beim Erzeugen, 1360 s (der erste Lauf vor der Korrektur: 1016 gemeldet, 506 Ansichten); die Bilder liegen in `/tmp/notenheld-pruefung-w13/` für die Prüfung aus drei Perspektiven; `screenshots.mjs` als Probe nach
+    `/tmp` (zehn Bilder, Statistik „16 / 192“; die Bilder im Repo ersetzt Schritt 8).
+  - **C (kein Fehler; vorgemerkt):** (1) „Schwache Stellen“ bei 320 px: lange Einträge von „Dreiklänge“ brechen in
+    drei Zeilen um („Dur- / Dreiklang / (Violin)“, „Grundton im Quartsextakkord (Bass)“), der Balken ist dann 60 px
+    breit – lesbar, kein Überlauf; für die Prüfung aus drei Perspektiven (Name in eigener Zeile über dem Balken wäre
+    ruhiger). Bei 420 px höchstens zwei Zeilen. (2) In `ueberlauf.mjs` und `pruefung.mjs` stehen weiter IDs anderer
+    Pakete von Hand (`intervall-3`, `notenwerte-5`, `tonleitern-12`, `noten-4` …; 10 bzw. 15 verschiedene); der Test
+    hält die Regel nur für „Dreiklänge“ fest – beim nächsten Umbau eines dieser Pakete ableiten. (3)
+    `docs/screens/qr-gegenprobe.py` nennt Probe-Links mit `akkorde:` (als alte Links weiter gültig). (4) „Längste
+    Serie“ in der Statistik kommt nur aus dem Blitz (vorhanden, nicht Teil dieser Welle).
 
 #### Schritt 8 – Zusammenführen, Doku, Cache, Bildschirmfotos (zuletzt, allein)
 - Zusammenführen der Arbeitsbäume 3 bis 7 (Konflikte nur in den vereinbarten Abschnitten zu erwarten), `npm
@@ -5857,6 +5929,17 @@ zeigt oder sagt, steht in diesem Plan oder wird aus `music.js` gerechnet; Unklar
   - Nach dem Zusammenführen von Schritt 7: `ueberlauf.mjs` aus dem Repo bei 320 und 420 px (der Lauf der Prüfung war
     eine Kopie mit dem Zwischenstand der Skripte), `FIRST_SCREEN` mit allen 16 Startkarten; die Statistik mit den
     `statKey`s der zweischrittigen Stufen ansehen.
+- Aus der Prüfung von Schritt 7 (30.11.2026), offen für diesen Schritt:
+  - Die drei Punkte darüber sind am Stand f5c22a0 erledigt (Läufe und Zahlen unter Schritt 7). Nach jeder weiteren
+    Änderung an Aussehen oder Texten in diesem Schritt (`symbolSvg`, Doku-Texte in der App) laufen `ueberlauf.mjs` und
+    `pruefung.mjs` noch einmal; die Bilder für die Prüfung aus drei Perspektiven entstehen aus dem letzten Stand.
+  - `pruefung.mjs` bricht jetzt ab, wenn ein Probe-Stand etwas anderes fällig zeigt als gewollt, und meldet einen
+    doppelten Bildnamen als Fehler – neue Szenen bauen ihre Kasten-Einträge mit `kommt(fach, n)`.
+  - CLAUDE.md: bei den Browser-Skripten `/tmp/notenheld-pruefung-w13/`, `vergleich.mjs`, die Bausteine `want`,
+    `renamed`, `openLevel`, `VZ_PROBE` und `test/screens.test.js` nennen; Laufzeit von `ueberlauf.mjs` (beide Breiten
+    getrennt als zwei Läufe: `BREITEN=320` und `BREITEN=420`).
+  - Für die Prüfung aus drei Perspektiven vormerken: „Schwache Stellen“ bei 320 px mit langen Einträgen (drei
+    Zeilen, Balken 60 px).
   - Für die Prüfung aus drei Perspektiven vormerken: Klaviatur der Stufe 11 endet kurz hinter der Septime; unterster
     Antwortknopf der ersten Aufgabe in Stufe 15/16 bei 320 × 640 (586/592 bei Grenze 580); Umbruch „groß – klein – /
     klein“ in der Rückmeldung der Stufe 11; Stufen-Tabelle der Stufe 9 nennt die Antwort von Schritt 2 (so geplant:
