@@ -45,14 +45,17 @@ test("Lerntafeln mit mount werden nach dem Einsetzen verdrahtet (nur die sichtba
   // bei „Tonleitern“ (Welle 8), in der Reihenfolge der Pakete (seit Welle 11 Intervalle vor Tonleitern)
   // Welle 12: davor die drei Vorführungen von „Noten lesen“ je Schlüssel
   const nl = ["So liest du eine Note", "So zählst du vom Bezugston", "So liest du eine Note mit Vorzeichen"];
+  // Welle 13, Schritt 5: die sieben Tafeln mit Vorführung von „Dreiklänge“ je Schlüssel
+  const dk = ["So erkennst du den Dreiklang", "So erkennst du die Stellung", "So findest du den Grundton", "Stufendreiklänge in Dur", "So baust du einen Dominantseptakkord", "Akkordsymbole", "Umkehrungen des Dominantseptakkords"];
   assert.deepEqual(PACKS.flatMap((p) => p.learn || []).filter((c) => c.mount).map((c) => c.title),
-    [...nl, ...nl, "So erkennst du einen Notenwert", "So bestimmst du die Dauer", "So zählst du einen Takt", "So bestimmst du ein Intervall", "So baust du eine Dur-Tonleiter", "So findest du die Tonart", "So findest du die parallele Molltonart"]);
+    [...nl, ...nl, "So erkennst du einen Notenwert", "So bestimmst du die Dauer", "So zählst du einen Takt", "So bestimmst du ein Intervall", "So baust du eine Dur-Tonleiter", "So findest du die Tonart", "So findest du die parallele Molltonart", ...dk, ...dk]);
   // die Tonleiter-Tafeln tragen ein eigenes Attribut: die Intervall-Tafel (data-demo-board) findet nur sich selbst
   const html = PACKS.flatMap((p) => p.learn || []).map((c) => c.render()).join("");
   assert.equal((html.match(/data-demo-board/g) || []).length, 1);
   assert.equal((html.match(/data-tl-board="/g) || []).length, 3);
   assert.equal((html.match(/data-nw-board="/g) || []).length, 3);
   assert.equal((html.match(/data-nl-board="/g) || []).length, 6);
+  assert.equal((html.match(/data-dk-board="/g) || []).length, 14);
 });
 
 /* ---------- Reiter (Welle 11, Schritt 2, W3) ---------- */
@@ -83,7 +86,7 @@ test("Reiter: Tafeln je Reiter und Schlüssel", () => {
     takt: { both: ["So zählst du einen Takt", "Balken"] },
     intervalle: { treble: ["So bestimmst du ein Intervall", "Intervalle über c'"], bass: ["So bestimmst du ein Intervall", "Intervalle über c"] },
     tonleitern: { both: ["So baust du eine Dur-Tonleiter", "Bauplan Dur", "Dur-Tonleitern bis 4 Vorzeichen", "So findest du die Tonart", "Quintenzirkel", "So findest du die parallele Molltonart"] },
-    dreiklang: { both: ["Dreiklangstypen", "Quintenzirkel"] },
+    dreiklang: { both: ["So erkennst du den Dreiklang", "Dreiklangstypen", "So erkennst du die Stellung", "So findest du den Grundton", "Stufendreiklänge in Dur", "So baust du einen Dominantseptakkord", "Akkordsymbole", "Umkehrungen des Dominantseptakkords", "Quintenzirkel"] },
   };
   for (const t of TABS) for (const clef of ["treble", "bass"]) {
     assert.deepEqual(titles(learnCardsHtml(PACKS, clef, undefined, t)), want[t][clef] || want[t].both, `${t} ${clef}`);

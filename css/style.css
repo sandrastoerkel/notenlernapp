@@ -839,6 +839,39 @@ svg.ok .beam { fill: var(--ok); } svg.bad .beam { fill: var(--bad); }
 /* ===== Dreiklänge: Hilfen (Welle 13, Schritt 4; nur Klassen mit dem Vorsatz dk-hilfe-) ===== */
 
 /* ===== Dreiklänge: Vorführung (Welle 13, Schritt 5; nur Klassen mit dem Vorsatz dk-demo-) ===== */
+/* Färbung über Tokens: dk-demo-s1/-s2 färbt einen ganzen Akkord (chordSvg zeichnet Köpfe, Vorzeichen und Hilfslinien
+   in --ink), dk-demo-k1 die gezählten Tasten der Klaviatur in der Farbe von Schritt 1 (pianoSvg nutzt --key-step2…).
+   Ringe, Klammern, Zahlen und Beschriftungen tragen die Klasse ihres Schritts (dk-demo-t1 violett, dk-demo-t2 grün),
+   hervorgehoben dk-demo-an. Die Bühne enthält nur .demo-staff und .demo-keys (beide mit order, unter 600 px ist sie
+   display: contents; LESSONS) – alle Markierungen liegen im SVG der Notenzeile. */
+.dk-demo-s1 { --ink: var(--step1); }
+.dk-demo-s2 { --ink: var(--step2); }
+.dk-demo-k1 { --key-step2: var(--step1); --key-step2-soft: var(--step1-soft); --key-step2-ink: var(--step1-ink); --key-step2-on: var(--step1-soft); }
+.dk-demo-ring { fill: none; stroke-width: 2.2; }
+.dk-demo-ring.dk-demo-t1, .dk-demo-klammer.dk-demo-t1 { stroke: var(--step1); }
+.dk-demo-ring.dk-demo-t2, .dk-demo-klammer.dk-demo-t2 { stroke: var(--step2); }
+.dk-demo-klammer { fill: none; stroke-width: 1.8; }
+.dk-demo-label, .dk-demo-nr, .dk-demo-cap, .dk-demo-stufe { font-family: var(--display); font-weight: 800; }
+.dk-demo-label { font-size: 14px; }
+/* Rand in der Farbe der Karte: Notenlinien laufen nicht durch Beschriftungen und Zahlen */
+.dk-demo-label, .dk-demo-symbol { paint-order: stroke; stroke: var(--surface); stroke-width: 3.5px; stroke-linejoin: round; }
+.dk-demo-nr { font-size: 14px; }
+.dk-demo-nr.dk-demo-an { font-size: 16px; }
+.dk-demo-cap { font-size: 12px; font-weight: 700; fill: var(--muted); }
+.dk-demo-label.dk-demo-t1, .dk-demo-nr.dk-demo-t1, .dk-demo-cap.dk-demo-t1, .dk-demo-symbol.dk-demo-t1 { fill: var(--step1-ink); }
+.dk-demo-label.dk-demo-t2, .dk-demo-nr.dk-demo-t2, .dk-demo-cap.dk-demo-t2 { fill: var(--step2-ink); }
+.dk-demo-symbol { font-family: var(--display); font-weight: 800; font-size: 20px; }
+.dk-demo-stufe { font-size: 14px; fill: var(--muted); }
+.dk-demo-stufe.dk-demo-an { fill: var(--fg); }
+/* Tafeln: Reihe der Stufendreiklänge, Tabellen (Stufen, Akkordsymbole, Stellungen) zentriert, bei 320 px ohne Überlauf;
+   sie stehen in der Tafel über der Vorführung, nicht in ihrer Bühne */
+.dk-demo-reihe svg { width: 100%; height: auto; display: block; }
+.dk-demo-tab { display: grid; justify-items: center; min-width: 0; overflow-wrap: anywhere; }
+.dk-demo-tafel { border-collapse: collapse; font-size: .85rem; max-width: 100%; }
+.dk-demo-tafel th, .dk-demo-tafel td { padding: 3px 6px; border-bottom: 1px solid var(--line); text-align: left; }
+.dk-demo-tafel th { font-size: .78rem; color: var(--muted); }
+.dk-demo-tafel tr:last-child td { border-bottom: 0; }
+.dk-demo-sym { font-weight: 800; white-space: nowrap; }
 
 /* ===== Dreiklänge: Notensatz (Welle 13, Schritt 6; nur Klassen mit dem Vorsatz dk-satz-, dazu chord, ledger, acc, note) ===== */
 /* Akkordsymbol über der Zeile (src/chord.js symbolSvg, SYMBOL_Y): Schrift der Beschriftungen */

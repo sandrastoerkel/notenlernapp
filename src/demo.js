@@ -8,7 +8,9 @@
 //   body: HTML der Bühne (Notenzeile, Klaviatur, Tabelle …)
 //   text: kurzer Satz zum Bild (in der Farbe des Schritts); result: { title, chips: [{ step, text }] }
 //   tones: Noten, die beim Zeigen des Bilds nacheinander erklingen (audio.js, beachtet „Ton aus“)
-import { play } from "./audio.js";
+//   together (optional, seit Welle 13): die Töne erklingen zusammen als Akkord (playChord), z. B. im Ergebnis
+//   „So baust du einen Dominantseptakkord“
+import { play, playChord } from "./audio.js";
 
 // Fester Satz zum Zählen (Welle 10, B6): in den Hilfen der Intervalle ab Stufe 3 und der parallelen
 // Molltonart sowie in deren Vorführungen beim Wechsel zu Schritt 2. Die Starttaste trägt dort „Start“.
@@ -36,6 +38,14 @@ export const resultHtml = (r) => `<div class="demo-result"><p class="demo-result
 
 // Satz bzw. Ergebniskarte zum Bild
 export const sayHtml = (frame) => (frame.result ? resultHtml(frame.result) : `<p class="demo-text s${frame.step}">${frame.text || ""}</p>`);
+
+// Wann welche Töne eines Bilds erklingen (rein): [{ at: ms, notes, chord }] – nacheinander im Abstand TONE_GAP, mit
+// together alle zusammen als ein Akkord
+export function toneSteps(frame) {
+  const list = frame.tones || [];
+  if (frame.together) return list.length ? [{ at: 0, notes: list.slice(), chord: true }] : [];
+  return list.map((n, k) => ({ at: k * TONE_GAP, notes: [n], chord: false }));
+}
 
 export const countText = (demo, i) => `${i + 1} / ${demo.frames.length}`;
 // „Weiter ›“ (kurz, passt bei 320 px in eine Zeile); für Screenreader heißt der Knopf „Nächster Schritt“
@@ -84,7 +94,10 @@ export function mountDemo(root, demo) {
   function silence() { tones.forEach(clearTimeout); tones = []; }
   function sound() {
     silence();
-    (demo.frames[i].tones || []).forEach((n, k) => { if (k === 0) play(n); else tones.push(setTimeout(() => play(n), k * TONE_GAP)); });
+    toneSteps(demo.frames[i]).forEach((t) => {
+      const go = () => (t.chord ? playChord(t.notes) : play(t.notes[0]));
+      if (t.at === 0) go(); else tones.push(setTimeout(go, t.at));
+    });
   }
   function pause() { if (timer) clearTimeout(timer); timer = null; }
   function show(k) { i = Math.max(0, Math.min(last, k)); update(); sound(); }
