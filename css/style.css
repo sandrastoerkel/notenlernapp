@@ -849,9 +849,11 @@ svg.ok .beam { fill: var(--ok); } svg.bad .beam { fill: var(--bad); }
 .dk-demo-ring.dk-demo-t2, .dk-demo-klammer.dk-demo-t2 { stroke: var(--step2); }
 .dk-demo-klammer { fill: none; stroke-width: 1.8; }
 .dk-demo-label, .dk-demo-nr, .dk-demo-cap, .dk-demo-stufe { font-family: var(--display); font-weight: 800; }
-.dk-demo-label { font-size: 13px; }
-.dk-demo-nr { font-size: 13px; }
-.dk-demo-nr.dk-demo-an { font-size: 15px; }
+.dk-demo-label { font-size: 14px; }
+/* Rand in der Farbe der Karte: Notenlinien laufen nicht durch Beschriftungen und Zahlen */
+.dk-demo-label, .dk-demo-symbol { paint-order: stroke; stroke: var(--surface); stroke-width: 3.5px; stroke-linejoin: round; }
+.dk-demo-nr { font-size: 14px; }
+.dk-demo-nr.dk-demo-an { font-size: 16px; }
 .dk-demo-cap { font-size: 12px; font-weight: 700; fill: var(--muted); }
 .dk-demo-label.dk-demo-t1, .dk-demo-nr.dk-demo-t1, .dk-demo-cap.dk-demo-t1, .dk-demo-symbol.dk-demo-t1 { fill: var(--step1-ink); }
 .dk-demo-label.dk-demo-t2, .dk-demo-nr.dk-demo-t2, .dk-demo-cap.dk-demo-t2 { fill: var(--step2-ink); }
