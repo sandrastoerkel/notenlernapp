@@ -5647,6 +5647,20 @@ zeigt oder sagt, steht in diesem Plan oder wird aus `music.js` gerechnet; Unklar
   mit Schritt 1 daneben (Teilerfolg), eine mit Schritt 2 daneben; Tastatur (Ziffern, Namen + Enter);
   Startkarten gemessen; keine Konsolenfehler.
 
+- **Umgesetzt (30.11.2026, 09cca7e; eingetragen von der Prüfung).** Wie geplant: die acht Stufen mit Hilfen fragen in
+  zwei Denkschritten (`q.steps`, `twoSteps`, Untertitel „· zwei Schritte · mit Hilfen“) – 1/3 Terzen → Name, 5
+  Intervalle → Stellung, 7 Terzen schichten → Grundton, 9 Stufe → Dreiklang, 11 V. Stufe → dritte Terz (Namensraster in
+  beiden Schritten, Schritt 1 mit leerer Zeile, ab Schritt 2 der Dur-Dreiklang; Startkarte mit dem Dreiklang), 13
+  Akkordsymbol → Tonart, 15 Terzen schichten → Stellung. Ab Schritt 2 der Stufen 7 und 15 steht neben dem Akkord die
+  Schichtung in Violett mit der Marke „in Terzen“ (`schichtungSvg`, Klassen `dk-schritt-`). Texte nach Schritt 1 ohne
+  die Antwort von Schritt 2, die Frage von Schritt 2 nennt das Ergebnis von Schritt 1, `partial`, `display`, `reveal`
+  mit dem Weg; auch die Auflösung der Stufen ohne Hilfen nennt den Weg; Tonika, Subdominante, Dominante nur in der
+  Auflösung der Stufen I, IV, V (Abschnitt 13, 5 a). Abweichungen vom Wortlaut des Plans, in der Prüfung angenommen:
+  (1) die Frage von Schritt 2 der Stufen 7 und 15 beginnt mit „Rechts daneben in Terzen: …“ (sie sagt, was neu zu sehen
+  ist – Vorgabe aus der Prüfung von Schritt 0); (2) der Satz nach Schritt 1 der Stufe 5 nennt die Töne („Über E liegen
+  eine Terz (G) und eine Sexte (C).“); (3) nach Schritt 1 daneben in Stufe 7/15 „Nicht ganz: In Terzen stehen …“.
+- **Geprüft:** zusammen mit den Schritten 4 bis 6, siehe unter Schritt 6.
+
 #### Schritt 4 – Hilfen (parallel zu 3, 5, 6, 7)
 - Dateien: `src/packs/dreiklang-hilfen.js`, `test/packs/dreiklang-hilfen.test.js` (seit der Prüfung von Schritt 2
   vorhanden, ergänzen), `css/style.css` nur Abschnitt „Dreiklänge: Hilfen“ (`dk-hilfe-`); dazu `src/engine.js` und
@@ -5665,6 +5679,16 @@ zeigt oder sagt, steht in diesem Plan oder wird aus `music.js` gerechnet; Unklar
   von der Aufgabe ab oder hebt etwas hervor; Klassen nur mit `dk-hilfe-`.
 - Akzeptanz: Browser 320 und 420 px, hell und dunkel: Hilfen aller acht Stufen auf und zu, kein Überlauf;
   Klaviatur mit drei bzw. vier Tönen lesbar (Ausschnitt `fit`); Farben nur aus Tokens (`css.test.js`).
+
+- **Umgesetzt (30.11.2026, 7504ded, 0a6f7ac, Zeile des Koordinators 5f4638b; eingetragen von der Prüfung).** Wie
+  geplant: alle Tabellen in `dreiklang-hilfen.js` mit eigenen Klassen (`dk-hilfe-`), Text-Zellen ohne Kästchen;
+  Stufen-Tabelle gedreht mit hinterlegten Hauptstufen, Kopf „Hauptstufen: I, IV, V (hinterlegt)“ und „Nebenstufen: II,
+  III, VI“; Zusatz „(n. Umkehrung)“ klein in eigener Zeile; Stellungs-Tabelle des Dominantseptakkords ab 600 px mit drei
+  Spalten, auf Handys zwei (Name, darunter „… über dem tiefsten Ton“). Engine: `q.helpOctaves` (1 bis 4, sonst
+  `HELP_OCTAVES`) und `q.helpFit` (Töne oder MIDI-Nummern), ohne die Felder wie bisher. Stufe 11: drei Oktaven ab dem C
+  auf oder unter dem Grundton der Tonart, sichtbar vom Grundton der Tonart bis zur Septime (17 Halbtöne darüber), je
+  eine weiße Taste Rand – 12 bis 14 weiße Tasten, markiert nur der Grundton der Tonart.
+- **Geprüft:** zusammen mit den Schritten 3, 5 und 6, siehe unter Schritt 6.
 
 #### Schritt 5 – Vorführungen und Lerntafeln (parallel zu 3, 4, 6, 7)
 - Dateien: `src/packs/dreiklang-demo.js`, `test/packs/dreiklang-demo.test.js` (seit der Prüfung von Schritt 2
@@ -5686,6 +5710,15 @@ zeigt oder sagt, steht in diesem Plan oder wird aus `music.js` gerechnet; Unklar
   einer Aufgabe der acht Stufen; bei 320 px Reihenfolge der Bühne von oben nach unten im Bild angesehen (jedes
   Teil mit `order`); der Akkord klingt im Ergebnis zusammen; Reiterwechsel hält die Vorführung an.
 
+- **Umgesetzt (30.11.2026, 800a517, d330553, 7512592, 99de864; eingetragen von der Prüfung).** Wie geplant: sieben
+  Vorführungen mit ganzen Bilderfolgen, Markierungen (Klammern, Ringe, Zahlen, gefärbte Akkorde, gezählte Tasten) in
+  der Farbe ihres Schritts (`dk-demo-`), alle Markierungen im SVG der Notenzeile (die Bühne hat nur `.demo-staff` und
+  `.demo-keys`, beide mit `order`); `together` am Bild über die reine Funktion `toneSteps` (`demo.js`); Reiter
+  „Dreiklänge“ mit acht Tafeln je Schlüssel und dem Quintenzirkel, `data-dk-board`, „Akkordsymbole“ folgt `vz`.
+  Abweichung, angenommen: „So erkennst du den Dreiklang“ und „So erkennst du die Stellung“ haben 5 statt 4 Bilder (ein
+  grünes Bild für den zweiten Schritt, sonst stünde dessen Marke nie auf „an“; höchstens 5 bleibt eingehalten).
+- **Geprüft:** zusammen mit den Schritten 3, 4 und 6, siehe unter Schritt 6.
+
 #### Schritt 6 – Notensatz Vierklang (parallel zu 3, 4, 5, 7)
 - Dateien: `src/chord.js`, `test/chord.test.js`, `css/style.css` nur Abschnitt „Dreiklänge: Notensatz“
   (`dk-satz-`). Die Signatur von `chordSvg(notes, clef, x, opts)` bleibt.
@@ -5704,6 +5737,76 @@ zeigt oder sagt, steht in diesem Plan oder wird aus `music.js` gerechnet; Unklar
 - Akzeptanz: Bilder aller 15 Dominantseptakkorde in vier Stellungen und beiden Schlüsseln bei 320 und 420 px
   angesehen. Ohne Messwerte (**[OFFEN Messung]**) baut der Schritt nichts Geschätztes: Dann meldet er es, und
   der Koordinator entscheidet (Ausweg: Stufen 15/16 erst mit der Korrekturrunde freigeben).
+
+- **Umgesetzt (30.11.2026, f997be9; eingetragen von der Prüfung).** Köpfe im Sekundabstand nebeneinander (gedachter
+  Hals wie Verovio: Hals oben → der obere Ton der Sekunde rechts, Hals unten → der untere links; `stemUp`, `headSides`,
+  Versatz `SECOND_SHIFT` 19,29), Hilfslinien über alle Köpfe, die sie brauchen, Vorzeichen halten Abstand zu Köpfen
+  weiter links (`placeAccidentals` mit drittem Argument), `accClash` unverändert; `symbolSvg(text, x)` mit
+  `.dk-satz-symbol`, Grundlinie 13,5, `viewBox` unverändert – gebaut und getestet, noch nicht eingesetzt (Schritt 8).
+  Beide **[OFFEN Messung]** erledigt: gemessen mit Verovio 6.4.1/Bravura an allen 240 Säulen der Stufen 11 bis 16 bei
+  vz 7 und 29 Zusatzsäulen (Maße und Quelle im Kommentar von `chord.js`, Referenztabelle in `test/chord.test.js`).
+  Dreiklänge und alle Säulen der Stufen 1 bis 14 sehen aus wie vorher.
+- **Geprüft (30.11.2026, Fable; Schritte 3 bis 6 zusammen am zusammengeführten Stand 8702e44): bestanden nach
+  Korrektur – kein A-Befund, drei B-Befunde behoben (3af9ce3, 4d2f6a2, 178182e), 745 Tests grün** (735 + 10; jede Datei
+  einzeln mit `timeout` und `npm test`).
+  - **Musiktheorie unabhängig nachgerechnet** (eigenes Skript mit von Hand geschriebenen Tabellen der 15 Dur-Tonarten,
+    ihrer Tonleitern, der 15 Dominantseptakkorde, der Tonklassen und der deutschen Namen): alle 16 Stufen × vz 2 bis 7,
+    jeder Eintrag jedes Vorrats über `question`, je drei Zufallsfolgen; 670 620 Einzelprüfungen, kein Fehler. Geprüft:
+    Antwort, Knöpfe und beide Texte jedes Schritts (Terzen aus den Halbtönen, Intervalle über dem tiefsten Ton, genau
+    eine Reihenfolge ist eine Terzschichtung, Stufe und Stufentyp, V. Stufe und Septime, Symbol, Tonart, Stellung und
+    ihre Namen Sext-, Quartsext-, Quintsext-, Terzquart-, Sekundakkord), `display`, `reveal`, `partial`; Namen und
+    Symbole in der Reihenfolge der Stammtöne; die richtige Antwort steht über den Vorrat auf jedem Platz; kein Text nach
+    Schritt 1 nennt die Antwort von Schritt 2; `viewBox` von `steps[i].svg` und `revealSvg` wie `q.svg`; Zahl der Köpfe je
+    Zeile. Hilfe-Klaviatur der Stufe 11 in jeder Tonart und beiden Schlüsseln: markiert nur der Grundton der Tonart,
+    alle vier Töne des Akkords liegen auf den Tasten. Jede Vorführung für jede Aufgabe: Bilderzahl, Schrittfolge, Sätze
+    (Halbtöne, Stufen, wandernde Töne, Tonleiter aufwärts bzw. fünf Töne abwärts), Töne je Bild, Ergebnis zusammen.
+    Notensatz: Seiten der Köpfe aller 465 Säulen der Stufen 11 bis 16 (vz 7) nach der Regel neu gerechnet, keine
+    Sekunde übereinander; alle 120 Vierklänge mit Symbol im Bild angesehen. Hilfen-Tabellen am Text gelesen.
+  - **B1 (Zusammenspiel Schritt 5 + 6, 3af9ce3):** In der Vorführung „So erkennst du die Umkehrung“ saß der Ring um
+    den tiefsten Ton an der Säule; seit dem neuen Notensatz steht der tiefste Kopf im Sekundakkord oft links daneben –
+    der Ring umrahmte dann den Ton eine Sekunde höher (12 von 120 Akkorden bei vz 7, 8 von 72 bei vz 4), während der
+    Satz den richtigen Ton nannte. `kopfX` rechnet das x über `headSides`; Tests über jede Aufgabe der Stufe 15.
+  - **B2 (Zusammenspiel Schritt 3 + 6, 4d2f6a2):** Die Marke „in Terzen“ über der Schichtung (Stufen 7, 15 ab
+    Schritt 2) stand mittig über der Säule; das ♭ vor einem obersten Ton auf der ersten Hilfslinie lief durch das „i“
+    (B7 im Violinschlüssel, schon bei vz 4). Die Marke beginnt jetzt über dem linken Rand der Köpfe (`MARKE_X`); an
+    allen 258 Zeilen im Browser gemessen (Tinte, 4-fach): mindestens 4,25 frei. Test dazu.
+  - **B3 (Testlücken, 178182e):** 85 einzelne Veränderungen am echten Quelltext in einer Kopie des Repos
+    (`dreiklang.js`, `dreiklang-hilfen.js`, `dreiklang-demo.js`, `demo.js`, `chord.js`, `engine.js`); acht blieben grün –
+    darunter „unten/oben“ im Satz zu den Terzen vertauscht (Stufen 1 bis 4) und die Töne im Satz nach Schritt 1 der
+    Stufe 5 vertauscht. Tests ergänzt (auch: Teilerfolg der Stufen 1, 3, 11, zweiter Ring und Klammern der
+    Vorführungen, `mountDemo` spielt `together` als Akkord, ♭ vor links versetztem Kopf auf der Hilfslinie); danach
+    scheitert jede der 85 Veränderungen.
+  - **Browser (Chrome, 320 und 420 px, hell und dunkel, Server 127.0.0.1:8310):** in jeder der acht Stufen mit Hilfen
+    vier Aufgaben (ganz richtig, Schritt 1 daneben → Teilerfolg, Schritt 2 daneben, beide daneben) mit offenen Hilfen;
+    „Vorführen“ vor bis zum Ende, zurück bis zum Anfang, wieder vor, „Nächste Aufgabe“ genau einmal; alle Tafeln des
+    Reiters „Dreiklänge“ in beiden Schlüsseln Bild für Bild (Reihenfolge der Bühne: Marken, Knöpfe, Notenzeile,
+    Klaviatur, Satz); kein Überlauf, keine Konsolenfehler. Tastatur (Tab, Enter, Namen tippen + Enter) in den Stufen 1,
+    5, 7, 9, 11, 13, 15: Fokusring sichtbar, nach jedem Schrittwechsel und jeder neuen Aufgabe liegt der Fokus im
+    Antwortbereich. Berührung (Finger, 320 × 640) in Stufe 11 und 15 samt Vorführung. `ueberlauf.mjs` als Kopie
+    außerhalb des Repos mit dem Stand der Skripte aus Schritt 7 (noch nicht zusammengeführt): 320 px (dunkel) und
+    420 px (hell) je 0 Treffer, 0 Überlappungen, 0 Konsolenfehler, Selbsttest in Ordnung.
+  - **Startkarten bei 320 × 640** (alle 16, mit und ohne Empfehlung): erster Knopf überall ganz im ersten Bildschirm
+    (unterer Rand höchstens 566, Grenze 580). Unterster Antwortknopf der ersten Aufgabe: überall im Bild bis auf
+    Stufe 15 (586) und 16 (592) – **entschieden: bleibt** (C). Die Aufschrift des vierten Knopfs ist ganz zu lesen, es
+    fehlen 6 bzw. 12 px seines unteren Rands; wie „Noten lesen“ 12 (600). Zwei Spalten wären für „Quintsextakkord
+    (1. Umkehrung)“ zu schmal, und die vier Reihenfolgen der Stufe 15 stehen mit Absicht untereinander (vergleichbar).
+  - **Andere Pakete unverändert:** `node docs/screens/vergleich.mjs aec415e` – 512 Runden, Unterschiede nur in den 16
+    Stufen von „Dreiklänge“ (128 Runden; je Paket ausgezählt).
+  - **C (kein Fehler; Entscheidungen der Prüfung):** (1) Die Hilfe-Klaviatur der Stufe 11 endet immer eine weiße Taste
+    nach der gesuchten Septime: **bleibt**. Der Abstand vom markierten Grundton zur Septime ist in jeder Aufgabe
+    derselbe (das ist der Inhalt der Stufe, der `helpText` nennt den Weg), die Schreibweise zählt (die Tasten tragen nur
+    Stammtöne), und es ist eine Stufe mit Hilfen; in der Prüfung aus drei Perspektiven noch einmal ansehen. (2) B7 als
+    letzter Knopf in Stufe 13: richtig so – B steht in der Reihenfolge der Stammtöne auf dem Platz von H (wie im
+    Namensraster); der Platz der richtigen Antwort wechselt über den Vorrat (alle vier Plätze kommen vor). (3) „groß –
+    klein – klein“ bricht bei 320 px in der Rückmeldung der Stufe 11 nach dem zweiten Strich um („… groß – klein – /
+    klein → G7 …“): unschön, lesbar; für die Korrekturrunde (geschützte Leerzeichen in `terzenText` beträfen viele
+    Tests). In den Hilfen und in der Marke der Vorführung steht es in einer Zeile. (4) Akkordsymbol über der Säule
+    (`symbolSvg`, noch nicht eingesetzt): bei einem Vorzeichen vor einem Ton in Lage 9/10 steht das Zeichen dicht links
+    neben dem Symbol (B7 und As7 im Violinschlüssel, C7 und Des7 im Bassschlüssel) – frei, aber eng; Schritt 8 sieht es
+    nach dem Einsetzen bei 320 px an. (5) Gis7 als Terzquartakkord im Violinschlüssel (nur vz 7): zwischen dem rechts
+    versetzten Kopf des Akkords und den vier ♯ der Schichtung bleiben 3,5 – eng, frei. (6) Beim Start einer Runde über
+    die Tastatur liegt der Fokus bis zur ersten Antwort auf `<body>` (in allen Paketen so, vorhanden). (7) Knöpfe der
+    Vorführung („Zurück“, „Weiter ›“) sind 35 px hoch (in allen Paketen so, vorhanden).
 
 #### Schritt 7 – Statistik und Browser-Skripte (parallel zu 3, 4, 5, 6)
 - Dateien: `src/views/stats.js`, `test/views/stats.test.js`, `docs/screens/ueberlauf.mjs`, `pruefung.mjs`,
@@ -5744,6 +5847,22 @@ zeigt oder sagt, steht in diesem Plan oder wird aus `music.js` gerechnet; Unklar
   die Klaviatur-Ergänzung der Engine); Stufen 15/16 mit dem neuen Notensatz im Bild ansehen; den Wortlaut „eigene
   Auswahl“ bei nur geänderter Tonarten-Auswahl und die Startseite mit Jahrgang und vz ≠ 4 messen (Schritt 1,
   C-Hinweise 2 und 3).
+- Aus der Prüfung der Schritte 3 bis 6 (30.11.2026), offen für diesen Schritt:
+  - `symbolSvg` einsetzen (wie oben) und danach die Zeilen mit Symbol bei 320 px ansehen: B7 und As7 im
+    Violinschlüssel, C7 und Des7 im Bassschlüssel (Vorzeichen in Lage 9/10 dicht links neben dem Symbol). Ist es zu
+    eng, das Symbol erst über der Kopfmitte beginnen lassen (messen, Test anpassen).
+  - Die Zeile der Klaviatur von Stufe 11 ist schon eingesetzt (5f4638b) – der Punkt oben ist erledigt.
+  - Markierungen an Köpfen immer über die Lage des Kopfs im Satz (`kopfX` in `dreiklang-demo.js`, `headSides`), nie
+    über das x der Säule; nach jedem Eingriff in `chord.js` die Tests „Ring … sitzt auf seinem Kopf“ laufen lassen.
+  - Nach dem Zusammenführen von Schritt 7: `ueberlauf.mjs` aus dem Repo bei 320 und 420 px (der Lauf der Prüfung war
+    eine Kopie mit dem Zwischenstand der Skripte), `FIRST_SCREEN` mit allen 16 Startkarten; die Statistik mit den
+    `statKey`s der zweischrittigen Stufen ansehen.
+  - Für die Prüfung aus drei Perspektiven vormerken: Klaviatur der Stufe 11 endet kurz hinter der Septime; unterster
+    Antwortknopf der ersten Aufgabe in Stufe 15/16 bei 320 × 640 (586/592 bei Grenze 580); Umbruch „groß – klein – /
+    klein“ in der Rückmeldung der Stufe 11; Stufen-Tabelle der Stufe 9 nennt die Antwort von Schritt 2 (so geplant:
+    die Regel ist die Hilfe).
+  - CLAUDE.md und ARCHITEKTUR.md: `q.helpOctaves`, `q.helpFit`, `toneSteps`/`together`, `schichtungSvg`, `kopfX`,
+    `stemUp`/`headSides`/`SECOND_SHIFT`/`symbolSvg` nennen.
 - Doku: `docs/ARCHITEKTUR.md` (Paket „Dreiklänge“ mit 16 Stufen, `src/chord.js`, die drei neuen Paket-Dateien,
   `steps[i].svg`, Untertitel als Funktion, `together`, Baukasten-Abschnitt „Dreiklänge (Welle 13)“, Jahrgang mit
   `vz`, `migrateDreiklang`, alte Links, 64 Stufen), `docs/KONZEPT.md` (Link der Lehrkraft mit der
