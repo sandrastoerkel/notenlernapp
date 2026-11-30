@@ -24,7 +24,7 @@ Warum so: Verteiltes Üben über Tage behält man besser als dieselbe Menge am S
 
 ## Jahrgang (Sandra, 24.11.2026; gebaut in Welle 11)
 
-An den Stufen steht kein Jahrgang. Was in welchem Jahrgang „dran“ ist, lehnt sich an den LehrplanPLUS an (Gymnasium Bayern, Musik, Jahrgänge 5 bis 13; Voreinstellung für das Musische Gymnasium; einiges steht dort nicht wörtlich) und kommt **nur über einen Link der Lehrkraft** auf das Gerät, nicht über einen Schalter in der App. Die Lehrkraft erzeugt Link und QR-Code auf der Seite „Für Lehrkräfte“ (Adresse `…/notenlernapp/#lehrkraft`) und kann je Paket nachstellen, bis zu welcher Stufe es geht. Die Schülerinnen und Schüler bestätigen einmal. Der Link enthält nur den Jahrgang und die Auswahl der Stufen, keine Namen und keine Ergebnisse; nichts verlässt das Gerät.
+An den Stufen steht kein Jahrgang. Was in welchem Jahrgang „dran“ ist, lehnt sich an den LehrplanPLUS an (Gymnasium Bayern, Musik, Jahrgänge 5 bis 13; Voreinstellung für das Musische Gymnasium; einiges steht dort nicht wörtlich) und kommt **nur über einen Link der Lehrkraft** auf das Gerät, nicht über einen Schalter in der App. Die Lehrkraft erzeugt Link und QR-Code auf der Seite „Für Lehrkräfte“ (Adresse `…/notenlernapp/#lehrkraft`) und kann je Paket nachstellen, bis zu welcher Stufe es geht. Seit Welle 13 wählt sie außerdem, aus welchen Tonarten die Stufendreiklänge und Dominantseptakkorde kommen („Tonarten bis n Vorzeichen“, 2 bis 7; ohne Wahl bis 4 Vorzeichen; Entscheidung Sandra 27.11.2026). Die Tonarten-Auswahl ändert nur die Aufgaben und öffnet oder schließt keine Stufe. Die Schülerinnen und Schüler bestätigen einmal. Der Link enthält nur den Jahrgang, die Auswahl der Stufen und die Auswahl der Tonarten, keine Namen und keine Ergebnisse; nichts verlässt das Gerät.
 
 Mit Jahrgang ordnet die Startseite in „Jetzt dran“, „Schon dran gewesen“ und „Darüber hinaus“. Alles bis „dran“ ist sofort offen, auch was auf diesem Gerät nie gespielt wurde: Eine Schülerin der 7. Klasse muss sich nicht durch „Noten lesen 1“ spielen, kann es aber jederzeit wiederholen. Der Jahrgang ordnet und öffnet, er sperrt nie etwas; Fortschritt, Sterne und Karteikasten bleiben, egal wie er gesetzt, geändert oder entfernt wird.
 
@@ -42,7 +42,7 @@ Die Grundmechanik (Aufgabe zeigen, antworten, Feedback, Sterne) bleibt gleich. D
 - Notenwerte und Pausen, Rhythmus nachtippen
 - Intervalle bestimmen (Sekunde bis Oktave)
 - Tonleitern und Vorzeichen der Tonarten, Quintenzirkel
-- Dreiklänge (Dur, Moll) erkennen
+- Dreiklänge (Dur, Moll) erkennen (seit Welle 13 „Dreiklänge“ Schritt für Schritt bis zum Dominantseptakkord: ein Akkord ist ein Stapel aus Terzen; Dreiklangstypen, Umkehrungen, Grundton, Stufendreiklänge in Dur, Dominantseptakkord mit Akkordsymbol und Umkehrungen)
 - Altschlüssel für Bratsche
 - Gehörbildung: Note hören und auf der Zeile setzen
 
