@@ -14,12 +14,14 @@ import * as hilfen from "../../src/packs/dreiklang-hilfen.js";
 import { PACKS } from "../../src/packs/index.js";
 import { VZ_MIN, VZ_MAX, VZ_STANDARD, VZ_WERTE } from "../../src/klasse.js";
 import { fresh } from "../../src/store.js";
-import { makeRound, makeMixed, hasHelps, usesNames, helpsHtml, helpFrom, HELP_OCTAVES } from "../../src/engine.js";
+import { makeRound, makeMixed, hasHelps, usesNames, helpsHtml, helpFrom, HELP_OCTAVES, stepInput, checkStep, levelNoteSteps, stepsFeedback, stepsResult, waitsAfter, feedbackText } from "../../src/engine.js";
+import { gapsOf } from "../../src/repeat.js";
+import { startHint, TWO_STEPS_NOTE } from "../../src/views/practice.js";
 import {
   N, LETTERS, gName, helm, midi, pc, dia, staffPos, triadTypeOf, inversionOf, triadRoot, MAJOR_KEYS, ROMAN, INVERSIONS,
   degreeTriad, majorScale, intervalNumber, parseNoteName,
 } from "../../src/music.js";
-import { keyAcc, chordSvg } from "../../src/chord.js";
+import { keyAcc, chordSvg, placeLow } from "../../src/chord.js";
 import { staffSvg } from "../../src/staff.js";
 
 const names = (ns) => ns.map(helm).join("-");
@@ -56,8 +58,8 @@ test("Paket in der Registry, 16 Stufen dreiklang-1 … -16, Hilfen in den ungera
     assert.equal(hasHelps(l), l.no % 2 === 1, `${l.id}: Hilfen`);
     assert.equal(!!l.demo, l.no % 2 === 1, `${l.id}: Vorführung`);
     assert.ok(!("requires" in l), `${l.id}: kein requires`);
-    // bis Schritt 3 einschrittig
-    assert.ok(!l.twoSteps, l.id);
+    // seit Schritt 3: die Stufen mit Hilfen zweischrittig, die ohne einschrittig
+    assert.equal(!!l.twoSteps, l.no % 2 === 1, `${l.id}: twoSteps`);
   }
   assert.deepEqual(dreiklang.levels.filter(usesNames).map((l) => l.no), [8, 11, 12]);
   assert.deepEqual(dreiklang.levels.filter((l) => l.namesOnly).map((l) => l.no), [11, 12]);
@@ -300,9 +302,15 @@ test("Stufe 11: Dur-Dreiklang der V. Stufe in der Zeile, gesucht die Septime; di
   }
   const q = find(L[11], (x) => x.item.k.name === "A-Dur" && x.clef === "treble");
   assert.deepEqual(q.answer, { letter: "D", acc: 0 });
-  assert.equal(q.reveal, "Richtig wäre: D. Der Dominantseptakkord von A-Dur ist E7: E – Gis – H – D.");
-  assert.equal((q.svg.match(/class="notehead/g) || []).length, 3);
+  assert.equal(q.reveal, "Richtig wäre: D. Der Dominantseptakkord von A-Dur ist E7: E – Gis – H – D (V. Stufe, groß – klein – klein).");
+  // Schritt 1 mit leerer Zeile, ab Schritt 2 der Dur-Dreiklang (Schritt 3)
+  assert.equal((q.svg.match(/class="notehead/g) || []).length, 0);
+  assert.equal(q.svg, staffSvg(q.clef, ""));
+  assert.equal((q.steps[1].svg.match(/class="notehead/g) || []).length, 3);
+  assert.equal(q.steps[1].svg, staffSvg(q.clef, chordSvg(q.item.notes.slice(0, 3), q.clef, 170, { keySig: 0 })));
   assert.equal((q.revealSvg.match(/class="notehead/g) || []).length, 4);
+  // Startkarte: der Dur-Dreiklang (die Zeile des zweiten Schritts)
+  assert.equal((L[11].example.match(/class="notehead/g) || []).length, 3);
   assert.equal(q.helpMarks.length, 1);
   assert.equal(gName(q.helpMarks[0]), "A");
   assert.ok(!q.helpMarks.some((n) => pc(midi(n)) === pc(midi(q.note))));
@@ -483,7 +491,7 @@ function makeFromItem(no, it) {
 }
 
 test("Untertitel: Stufen 1 bis 8 fest, 9 bis 16 mit der Tonarten-Auswahl und der Zahl der Aufgaben (Zusage 7)", () => {
-  assert.equal(L[1].subtitle, "Beide Schlüssel · 46 Dreiklänge · mit Hilfen");
+  assert.equal(L[1].subtitle, "Beide Schlüssel · 46 Dreiklänge · zwei Schritte · mit Hilfen");
   assert.equal(L[2].subtitle, "Beide Schlüssel · 46 Dreiklänge");
   assert.equal(L[8].subtitle, "Beide Schlüssel · 138 Akkorde");
   assert.equal(L[10].subtitle({}), "Dur bis 4 Vorzeichen · beide Schlüssel · 126 Akkorde");
@@ -491,7 +499,7 @@ test("Untertitel: Stufen 1 bis 8 fest, 9 bis 16 mit der Tonarten-Auswahl und der
     const t = L[no].subtitle({ state: stateVz(vz) });
     assert.ok(t.startsWith(`Dur bis ${vz} Vorzeichen · beide Schlüssel · ${vorrat(no, vz).length} `), t);
     assert.equal(t, subtitleOf(no, { state: stateVz(vz) }));
-    assert.equal(t.endsWith(" · mit Hilfen"), no % 2 === 1);
+    assert.equal(t.endsWith(" · zwei Schritte · mit Hilfen"), no % 2 === 1);
   }
   for (const no of NOS.filter((n) => !STUFEN_MIT_VZ.includes(n))) assert.equal(typeof L[no].subtitle, "string");
 });
@@ -517,11 +525,11 @@ test("Texte: keine verbotenen Wörter, kein „Lage“ für Stellungen, reveal o
     assert.ok(!/Das war ein (\d|keine|[A-H][a-z]*-Dur[,.]|[A-H][a-z]*-Dur$)/.test(q.reveal), q.reveal);
   }
   const s6 = find(L[6], (q) => q.display === "Sextakkord von C-Dur");
-  assert.equal(s6.reveal, "Richtig wäre: Sextakkord (1. Umkehrung). Unten liegt E, die Terz des C-Dur-Dreiklangs.");
+  assert.equal(s6.reveal, "Richtig wäre: Sextakkord (1. Umkehrung). Über dem tiefsten Ton liegen Terz und Sexte. Unten liegt E, die Terz des C-Dur-Dreiklangs.");
   const h = find(L[4], (q) => q.display === "verminderter Dreiklang auf h");
-  assert.equal(h.reveal, "Richtig wäre: vermindert. Das war ein verminderter Dreiklang auf h.");
+  assert.equal(h.reveal, "Richtig wäre: vermindert. Das war ein verminderter Dreiklang auf h: unten eine kleine Terz (3 Halbtöne), oben eine kleine (3).");
   const g = find(L[8], (q) => q.item.inv === 1 && gName(q.item.root) === "C" && q.item.type === "dur");
-  assert.equal(g.reveal, "Der Grundton ist C. Das war ein Sextakkord von C-Dur.");
+  assert.equal(g.reveal, "Der Grundton ist C. In Terzen: C – E – G, der unterste Ton der Schichtung ist der Grundton. Das war ein Sextakkord von C-Dur.");
   assert.ok(L[8].check(g, 0) && L[8].check(g, 12) && !L[8].check(g, 4), "Stufe 8: Klaviatur nach Tonklasse (wie alt 3)");
 });
 
@@ -625,6 +633,8 @@ test("Notenzeile jeder Aufgabe mit derselben Höhe (viewBox) wie die Startkarte;
       const q = l.question(null, { state: stateVz(7) });
       assert.equal(vb(q.svg), h, l.id);
       if (q.revealSvg) assert.equal(vb(q.revealSvg), h, `${l.id}: revealSvg`);
+      // Schritt 3: auch die Zeile eines Schritts (q.steps[i].svg) – sonst springen die Antwortknöpfe beim Wechsel
+      for (const st of q.steps || []) if (st.svg) assert.equal(vb(st.svg), h, `${l.id}: steps[i].svg`);
     }
   }
 });
@@ -633,6 +643,8 @@ test("Notenzeile jeder Aufgabe mit derselben Höhe (viewBox) wie die Startkarte;
 
 test("Auflösung nennt Stufe, Ton unten und V. Stufe richtig – jeder Eintrag der Stufen 9, 10, 13 bis 16 bei vz 7 (aus music.js nachgerechnet)", () => {
   const ROLLE = { 0: "der Grundton", 2: "die Terz", 4: "die Quinte", 6: "die Septime" };
+  // Entscheidung 5 a: Tonika, Subdominante, Dominante nur in der Auflösung der Stufen I, IV, V
+  const FN = { 1: "Tonika", 4: "Subdominante", 5: "Dominante" };
   const abstand = (a, b) => (LETTERS.indexOf(b.letter) - LETTERS.indexOf(a.letter) + 7) % 7;
   for (const no of [9, 10, 13, 14, 15, 16]) {
     const items = vorrat(no, 7);
@@ -644,34 +656,270 @@ test("Auflösung nennt Stufe, Ton unten und V. Stufe richtig – jeder Eintrag d
         // Stufe = Platz des Grundtons in der Tonleiter der Tonart
         const deg = sc.findIndex((n) => n.letter === it.root.letter && n.acc === it.root.acc) + 1;
         assert.ok(deg >= 1 && deg === it.deg, it.key);
+        const R = ROMAN[deg - 1], fn = FN[deg];
         if (no === 9) {
-          assert.ok(q.prompt.includes(`auf der ${ROMAN[deg - 1]}. Stufe von ${it.k.name}`), q.prompt);
-          assert.ok(q.display.startsWith(`${ROMAN[deg - 1]}. Stufe · ${q.answer} → `), q.display);
-          assert.ok(q.reveal.includes(`Auf der ${ROMAN[deg - 1]}. Stufe von ${it.k.name} steht ein `), q.reveal);
+          assert.equal(q.steps[0].prompt, `Auf welcher Stufe von ${it.k.name} steht der Dreiklang?`);
+          assert.equal(q.steps[0].answer, R);
+          assert.equal(q.steps[0].ok, `Richtig: ${gName(it.root)} ist die ${R}. Stufe von ${it.k.name}.`);
+          assert.equal(q.steps[1].prompt, `${R}. Stufe – welcher Dreiklang steht dort?`);
+          assert.ok(q.display.startsWith(`${R}. Stufe · ${q.answer} → `), q.display);
+          assert.ok(q.reveal.startsWith(`Richtig wäre: ${q.answer}. Der Grundton ${gName(it.root)} ist die ${R}. Stufe von ${it.k.name}, dort steht ein `), q.reveal);
+          assert.equal(q.reveal.endsWith(fn ? `-Dreiklang (${fn}).` : "."), true, q.reveal);
+          if (!fn) assert.ok(!/Tonika|Subdominante|Dominante/.test(q.reveal), q.reveal);
         } else {
-          assert.equal(q.answer, ROMAN[deg - 1]);
-          assert.ok(q.display.endsWith(`, Stufe ${ROMAN[deg - 1]}`), q.display);
-          assert.ok(q.reveal.startsWith(`Richtig wäre: ${ROMAN[deg - 1]}. Der Grundton ${gName(it.root)} ist die ${ROMAN[deg - 1]}. Stufe von ${it.k.name}`), q.reveal);
+          assert.equal(q.answer, R);
+          assert.ok(q.display.endsWith(`, Stufe ${R}`), q.display);
+          assert.ok(q.reveal.startsWith(`Richtig wäre: ${R}. Der Grundton ${gName(it.root)} ist die ${R}. Stufe von ${it.k.name}`), q.reveal);
+          assert.equal(q.reveal.endsWith(fn ? `, ${fn}).` : ")."), true, q.reveal);
         }
         return;
       }
-      // Dominantseptakkord: Der Grundton ist der fünfte Ton der Tonleiter
+      // Dominantseptakkord: Der Grundton ist der fünfte Ton der Tonleiter, darüber 7., 2. und 4. Ton
       assert.equal(gName(it.root), gName(sc[4]), it.key);
+      const g = gName(sc[4]), t = [sc[4], sc[6], sc[1], sc[3]].map(gName).join(" – ");
       if (no === 13 || (no === 14 && it.art === "noten")) {
         assert.equal(q.answer, it.k.name);
-        assert.equal(q.reveal, `Richtig wäre: ${it.k.name}. ${gName(sc[4])} ist die V. Stufe von ${it.k.name}.`);
-        assert.equal(q.display, `${gName(sc[4])}7 · ${gName(sc[4])} ist die V. Stufe → ${it.k.name}`);
+        assert.equal(q.reveal, `Richtig wäre: ${it.k.name}. ${g}7 = ${t} (groß – klein – klein); der Grundton ${g} ist die V. Stufe von ${it.k.name}.`);
+        assert.equal(q.display, `${g}7 · ${g} ist die V. Stufe → ${it.k.name}`);
+        if (no === 13) {
+          assert.equal(q.steps[0].answer, `${g}7`);
+          assert.equal(q.steps[0].ok, `Richtig: Der Grundton ist ${g}, also ${g}7.`);
+          assert.equal(q.steps[1].prompt, `${g}7: ${g} ist die V. Stufe – von welcher Dur-Tonart?`);
+          assert.equal(q.partial, `Die Tonart stimmt, das Symbol nicht: Grundton ${g} → ${g}7 → ${it.k.name}.`);
+        }
       } else if (no === 14) {
-        const t = [sc[4], sc[6], sc[1], sc[3]].map(gName).join(" – ");
         assert.equal(q.answer, t);
-        assert.equal(q.reveal, `Richtig wäre: ${t}. ${gName(sc[4])}7 ist der Dominantseptakkord auf ${gName(sc[4])}: groß – klein – klein.`);
-        assert.equal(q.display, `${gName(sc[4])}7: ${t} (V. Stufe von ${it.k.name})`);
+        assert.equal(q.reveal, `Richtig wäre: ${t}. ${g}7 ist der Dominantseptakkord auf ${g}: groß – klein – klein.`);
+        assert.equal(q.display, `${g}7: ${t} (V. Stufe von ${it.k.name})`);
       } else {
         const low = it.notes.slice().sort((a, b) => dia(a) - dia(b))[0], d = abstand(it.root, low);
+        const stellung = ["Grundstellung", "Quintsextakkord", "Terzquartakkord", "Sekundakkord"][[0, 2, 4, 6].indexOf(d)];
         assert.equal(q.answer, D7_LABELS[[0, 2, 4, 6].indexOf(d)], it.key);
-        assert.equal(q.reveal, `Richtig wäre: ${q.answer}. Unten liegt ${gName(low)}, ${ROLLE[d]} von ${gName(sc[4])}7.`);
-        assert.equal(q.display, `${q.answer} von ${gName(sc[4])}7 (unten ${gName(low)})`);
+        assert.equal(q.reveal, `Richtig wäre: ${q.answer}. In Terzen: ${t}. Unten liegt ${gName(low)}, ${ROLLE[d]} von ${g}7.`);
+        if (no === 16) assert.equal(q.display, `${q.answer} von ${g}7 (unten ${gName(low)})`);
+        else {
+          assert.equal(q.steps[0].answer, t);
+          assert.equal(q.steps[1].prompt, `Rechts daneben in Terzen: ${t}. Welche Stellung hat der Akkord?`);
+          assert.equal(q.display, `Terzen ${t} · unten ${gName(low)}, ${ROLLE[d]} → ${d === 0 ? `${g}7 in Grundstellung` : `${stellung} von ${g}7`}`);
+          assert.equal(q.partial, `Die Stellung stimmt, die Schichtung nicht: In Terzen ${t}, unten ${gName(low)} → ${stellung}.`);
+        }
       }
     });
+  }
+});
+
+/* ---------- Schritt 3: zwei Denkschritte (Abschnitt 1 und 6), über jede Aufgabe jeder Stufe und jedes vz ---------- */
+
+const ZWEI = [1, 3, 5, 7, 9, 11, 13, 15];
+// Jede Aufgabe einer Stufe für ein vz (Stufen 1 bis 8 haben nur einen Vorrat); r = Zufall für die übrigen Züge
+function alle(no, f, rs = [0.37]) {
+  for (const vz of STUFEN_MIT_VZ.includes(no) ? VZ_WERTE : [4]) {
+    const items = vorrat(no, vz);
+    for (const r of rs) items.forEach((it, i) => {
+      let c = 0;
+      const q = L[no].question(null, { state: stateVz(vz), rand: () => (c++ === 0 ? (i + 0.5) / items.length : r) });
+      assert.equal(q.item, it);
+      f(q, it, vz);
+    });
+  }
+}
+const wort = (t, w) => new RegExp(`(^|[^\\p{L}\\-])${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^\\p{L}\\-])`, "u").test(t);
+const antwortText = (set) => (typeof set.answer === "string" ? set.answer : gName(N(set.answer.letter, 4, set.answer.acc)));
+
+test("Schritt 3: genau die acht Stufen mit Hilfen sind zweischrittig, mit „Beide Schritte müssen stimmen.“ und „· zwei Schritte“", () => {
+  assert.deepEqual(dreiklang.levels.filter((l) => l.twoSteps).map((l) => l.no), ZWEI);
+  for (const l of dreiklang.levels) {
+    assert.equal(startHint(l).endsWith(TWO_STEPS_NOTE), ZWEI.includes(l.no), l.id);
+    const sub = typeof l.subtitle === "function" ? l.subtitle({}) : l.subtitle;
+    assert.equal(sub.includes(" · zwei Schritte · mit Hilfen"), ZWEI.includes(l.no), sub);
+    const q = l.question(null);
+    assert.equal(Array.isArray(q.steps), ZWEI.includes(l.no), l.id);
+    // Stufen mit Hilfen warten nach jeder Antwort auf „Nächste Aufgabe“
+    if (ZWEI.includes(l.no)) assert.equal(waitsAfter(l, true, feedbackText(q, true)), true);
+  }
+  // Noten-Schritte nur in Stufe 11 (Namensraster in beiden Schritten)
+  assert.deepEqual(dreiklang.levels.filter((l) => levelNoteSteps(l).length).map((l) => [l.no, levelNoteSteps(l)]), [[11, ["names"]]]);
+});
+
+test("Schritt 3: jeder Schritt eindeutig – genau ein richtiger Knopf, keiner doppelt, nie weniger als zwei; check nimmt nur ihn", () => {
+  for (const no of ZWEI) {
+    const arten = new Set();
+    alle(no, (q, it) => {
+      assert.equal(q.steps.length, 2, `${L[no].id} ${it.key}`);
+      arten.add(q.steps.map((_, i) => stepInput(q, i, L[no])).join());
+      assert.equal(q.prompt, q.steps[0].prompt);
+      assert.deepEqual(q.answer, q.steps[1].answer, "Antwort der Aufgabe = Antwort von Schritt 2");
+      assert.ok(L[no].check(q, q.answer));
+      for (const st of q.steps) {
+        assert.ok(st.prompt, `${L[no].id}: Frage je Schritt`);
+        assert.ok(checkStep(st, st.answer), `${L[no].id} ${it.key}`);
+        if (st.note) {
+          assert.equal(st.note, "names");
+          // nur dieser eine der 21 Namen ist richtig (die Schreibweise zählt)
+          const ok = LETTERS.flatMap((l) => [0, 1, -1].map((acc) => ({ letter: l, acc }))).filter((v) => checkStep(st, v));
+          assert.deepEqual(ok, [{ letter: st.answer.letter, acc: st.answer.acc }]);
+          continue;
+        }
+        assert.ok(st.choices.length >= 2, `${L[no].id}: ${st.choices}`);
+        assert.equal(new Set(st.choices).size, st.choices.length, `${L[no].id}: ${st.choices}`);
+        assert.equal(st.choices.filter((c) => c === st.answer).length, 1, `${L[no].id} ${it.key}: ${st.answer} in ${st.choices}`);
+        assert.equal(st.choices.filter((c) => checkStep(st, c)).length, 1);
+      }
+      // Rückmeldung: beide richtig → display, nur Schritt 1 daneben → partial, sonst reveal
+      assert.ok(q.display && q.reveal.endsWith(".") && q.partial.endsWith("."), L[no].id);
+      assert.equal(stepsFeedback(q, [true, true]), `Richtig! ${q.display}`);
+      assert.equal(stepsFeedback(q, [false, true]), q.partial);
+      assert.equal(stepsResult(q, [false, true]), "part");
+      assert.equal(stepsFeedback(q, [true, false]), q.reveal);
+      assert.equal(stepsFeedback(q, [false, false]), q.reveal);
+    });
+    // alle Aufgaben einer Stufe mit derselben Folge von Schrittarten
+    assert.equal(arten.size, 1, `${L[no].id}: ${[...arten]}`);
+    assert.deepEqual([...arten][0].split(","), no === 11 ? ["names", "names"] : ["choices", "choices"]);
+  }
+});
+
+test("Schritt 3: Wer Schritt 1 richtig hat, liest „Richtig: …“, sonst „Nicht ganz: …“ – ohne die Antwort von Schritt 2", () => {
+  for (const no of ZWEI) alle(no, (q, it) => {
+    const [s1, s2] = q.steps, a2 = antwortText(s2);
+    assert.ok(s1.ok.startsWith("Richtig: ") && s1.bad.startsWith("Nicht ganz: "), `${L[no].id}: ${s1.ok}`);
+    // derselbe Satz – außer in 7 und 15 (richtig: „C – E – G, nur Terzen.“, daneben: „In Terzen stehen C – E – G.“)
+    if (no === 7 || no === 15) assert.deepEqual([s1.ok, s1.bad], [`Richtig: ${s1.answer}, nur Terzen.`, `Nicht ganz: In Terzen stehen ${s1.answer}.`]);
+    else assert.equal(s1.ok.slice("Richtig: ".length), s1.bad.slice("Nicht ganz: ".length), "derselbe Satz");
+    for (const t of [s1.ok, s1.bad, s2.prompt]) {
+      // (Stufe 7: Die Schichtung nennt alle drei Töne – dort ist das Wort „Grundton“ die Antwort, unten geprüft)
+      if (no !== 7) assert.ok(!wort(t, a2), `${L[no].id} ${it.key}: „${t}“ nennt „${a2}“`);
+      // auch nicht der Typ, die Stellung oder der Dreiklang in anderer Form
+      if (no <= 3 || no === 9) assert.ok(!/-Dreiklang|vermindert|übermäßig|\bMoll\b/.test(t), t);
+      if (no === 5) for (const x of INVERSIONS) assert.ok(!t.includes(x), t);
+      if (no === 7 && t !== s2.prompt) assert.ok(!t.includes("Grundton"), t);
+      if (no === 13) assert.ok(!t.includes(it.k.name) && !/-Dur\b/.test(t.replace(/von welcher Dur-Tonart/, "")), t);
+      if (no === 15) for (const x of D7_STELLUNGEN) assert.ok(!t.includes(x), t);
+    }
+    // die Frage von Schritt 2 nennt das Ergebnis von Schritt 1
+    const a1 = antwortText(s1);
+    assert.ok(s2.prompt.toLowerCase().includes(a1.toLowerCase()), `${L[no].id}: „${s2.prompt}“ ohne „${a1}“`);
+    // die Frage von Schritt 2 sagt, was in der neuen Zeile zu sehen ist (Bildschirmleser, Schritt 0 C-Hinweis 2)
+    if (s2.svg) assert.ok(/Rechts daneben in Terzen|steht der Dur-Dreiklang/.test(s2.prompt), s2.prompt);
+  });
+});
+
+test("Schritt 3: Inhalt der Schritte aus music.js nachgerechnet (Terzen, Intervalle, Schichtung, Stufe, V. Stufe, Symbol)", () => {
+  const halbtoene = (a, b) => pc(midi(b) - midi(a));
+  const istSchichtung = (names) => names.map((x) => parseNoteName(x)).every((n, i, a) => i === 0 || (LETTERS.indexOf(n.letter) - LETTERS.indexOf(a[i - 1].letter) + 7) % 7 === 2);
+  for (const no of ZWEI) alle(no, (q, it) => {
+    const [s1, s2] = q.steps, ns = it.notes;
+    if (no === 1 || no === 3) {
+      // Terzen von unten aus den Halbtönen (Grundstellung)
+      const want = [halbtoene(ns[0], ns[1]), halbtoene(ns[1], ns[2])].map((h) => ({ 4: "groß", 3: "klein" })[h]).join(" – ");
+      assert.equal(s1.answer, want, it.key);
+      assert.equal(s2.answer, { dur: "Dur", moll: "Moll", vermindert: "vermindert", uebermaessig: "übermäßig" }[triadTypeOf(ns)]);
+      assert.deepEqual(s1.choices, no === 1 ? ["groß – klein", "klein – groß"] : ["groß – klein", "klein – groß", "klein – klein", "groß – groß"]);
+      assert.equal(s1.cols, no === 3 ? 2 : undefined);
+    }
+    if (no === 5) {
+      const iv = ns.slice(1).map((n) => ["Prime", "Sekunde", "Terz", "Quarte", "Quinte", "Sexte"][intervalNumber(ns[0], n) - 1]).join(" und ");
+      assert.equal(s1.answer, iv, it.key);
+      assert.equal(s2.answer, INVERSION_LABELS[inversionOf(ns)]);
+      assert.deepEqual(s1.choices, ["Terz und Quinte", "Terz und Sexte", "Quarte und Sexte"]);
+    }
+    if (no === 7 || no === 15) {
+      // genau eine Reihenfolge ist eine Terzschichtung, und sie besteht aus den Tönen des Akkords
+      const st = s1.choices.map((c) => c.split(" – "));
+      assert.equal(st.filter(istSchichtung).length, 1, s1.choices.join(" | "));
+      assert.equal(s1.answer, st.find(istSchichtung).join(" – "));
+      for (const x of st) assert.deepEqual(x.slice().sort(), ns.map(gName).sort());
+      // Knöpfe nach dem Stammton des ersten Tons
+      const first = st.map((x) => LETTERS.indexOf(parseNoteName(x[0]).letter));
+      assert.deepEqual(first, first.slice().sort((a, b) => a - b), s1.choices.join(" | "));
+      const root = no === 7 ? triadRoot(ns) : d7(it.k)[0];
+      assert.equal(s1.answer.split(" – ")[0], gName(root));
+      if (no === 7) {
+        assert.equal(s2.answer, gName(triadRoot(ns)));
+        const stamm = s2.choices.map((c) => LETTERS.indexOf(parseNoteName(c).letter));
+        assert.deepEqual(stamm, stamm.slice().sort((a, b) => a - b));
+      } else assert.equal(s2.answer, D7_LABELS[it.inv]);
+      // Zeile ab Schritt 2: der Akkord wie in Schritt 1 und daneben (violett) die Schichtung, tiefster Ton in der Lage
+      // −2 bis 4 (gerechnet: Grundton nach placeLow, darüber je eine Terz nach Buchstaben)
+      const sch = [];
+      for (const x of s1.answer.split(" – ").map(parseNoteName)) {
+        if (!sch.length) { sch.push(placeLow(x.letter, x.acc, it.clef)); continue; }
+        const prev = sch[sch.length - 1];
+        let o = prev.octave;
+        while (dia(N(x.letter, o)) <= dia(prev)) o++;
+        sch.push(N(x.letter, o, x.acc));
+      }
+      assert.ok(sch.every((n) => staffPos(n, it.clef) >= -2 && staffPos(n, it.clef) <= 10), it.key);
+      assert.ok(s2.svg.includes(chordSvg(ns, it.clef, 170)), "der Akkord bleibt stehen");
+      assert.ok(s2.svg.includes(`<g class="note step1 dk-schritt-schichtung">${chordSvg(sch, it.clef, 252)}</g>`), it.key);
+      assert.ok(s2.svg.includes(">in Terzen</text>"));
+      assert.ok(!s1.svg, "Schritt 1 ohne eigene Zeile");
+    }
+    if (no === 9) {
+      const sc = majorScale(it.k.tonic), deg = sc.findIndex((n) => gName(n) === gName(ns[0])) + 1;
+      assert.equal(s1.answer, ROMAN[deg - 1]);
+      assert.deepEqual(s1.choices, ROMAN);
+      assert.equal(s2.answer, { dur: "Dur", moll: "Moll", vermindert: "vermindert" }[triadTypeOf(ns)]);
+      assert.deepEqual(s2.choices, ["Dur", "Moll", "vermindert"]);
+    }
+    if (no === 11) {
+      const sc = majorScale(it.k.tonic);
+      assert.equal(gName(N(s1.answer.letter, 4, s1.answer.acc)), gName(sc[4]), "V. Stufe");
+      assert.equal(gName(N(s2.answer.letter, 4, s2.answer.acc)), gName(sc[3]), "Septime = IV. Stufe der Tonleiter");
+      assert.equal(halbtoene(ns[0], ns[3]), 10);
+      assert.equal(q.svg, staffSvg(it.clef, ""), "Schritt 1: leere Zeile");
+      assert.equal((s2.svg.match(/class="notehead/g) || []).length, 3);
+      assert.ok(s2.prompt.includes(`Dur-Dreiklang ${ns.slice(0, 3).map(gName).join(" – ")}`));
+      assert.equal(q.namesOnly, true);
+    }
+    if (no === 13) {
+      assert.equal(s1.answer, gName(ns[0]) + "7");
+      // vier Symbole aus den vier Tönen, in der Reihenfolge der Stammtöne
+      assert.deepEqual(s1.choices.slice().sort(), ns.map((n) => gName(n) + "7").sort());
+      const stamm = s1.choices.map((c) => LETTERS.indexOf(parseNoteName(c.slice(0, -1)).letter));
+      assert.deepEqual(stamm, stamm.slice().sort((a, b) => a - b));
+      assert.equal(s2.answer, it.k.name);
+      assert.equal(gName(majorScale(it.k.tonic)[4]), gName(ns[0]));
+      assert.equal(s2.choices.length, 4);
+    }
+  });
+});
+
+test("Schritt 3: der richtige Knopf steht über den Vorrat verteilt auf jedem Platz (jeder Schritt mit Knöpfen)", () => {
+  for (const no of ZWEI.filter((n) => n !== 11)) {
+    const plaetze = [new Map(), new Map()];
+    alle(no, (q) => q.steps.forEach((st, i) => {
+      const m = plaetze[i], n = st.choices.length;
+      if (!m.has(n)) m.set(n, new Set());
+      m.get(n).add(st.choices.indexOf(st.answer));
+    }), [0.05, 0.37, 0.7, 0.95]);
+    for (const [i, m] of plaetze.entries()) for (const [n, set] of m) {
+      assert.equal(set.size, n, `${L[no].id}, Schritt ${i + 1}: Plätze ${[...set]} von ${n}`);
+    }
+  }
+});
+
+test("Schritt 3: Stufen ohne Hilfen bleiben einschrittig, ihre Auflösung nennt den Weg", () => {
+  for (const no of [2, 4, 6, 8, 10, 12, 14, 16]) alle(no, (q, it) => {
+    assert.ok(!q.steps, L[no].id);
+    const weg = {
+      2: () => q.reveal.includes(": unten eine "), 4: () => q.reveal.includes(": unten eine "),
+      6: () => q.reveal.includes("Über dem tiefsten Ton liegen "), 8: () => q.reveal.includes("In Terzen: "),
+      10: () => q.reveal.includes(". Stufe von "), 12: () => q.reveal.includes("(V. Stufe, groß – klein – klein)"),
+      14: () => q.reveal.includes("groß – klein – klein"), 16: () => q.reveal.includes("In Terzen: "),
+    }[no];
+    assert.ok(weg(), `${L[no].id}: ${q.reveal}`);
+  });
+});
+
+test("Schritt 3: Fehlermuster ab drei Fehlern desselben Schritts zeigen auf die Voraussetzung des Schritts (Abschnitt 8)", () => {
+  const WANT = { 1: ["intervall-4", null], 3: ["intervall-4", "dreiklang-2"], 5: ["intervall-2", null], 7: ["noten-15", null],
+    9: ["tonleitern-9", "dreiklang-4"], 11: ["tonleitern-9", "intervall-4"], 13: ["noten-15", "tonleitern-9"], 15: ["dreiklang-8", "dreiklang-6"] };
+  for (const [no, [a, b]] of Object.entries(WANT)) {
+    const id = `dreiklang-${no}`, log = (oks, n = 3) => Array.from({ length: n }, () => ({ id, ok: false, oks }));
+    assert.deepEqual(gapsOf(PACKS, L[no], log([false, true])).map((g) => [g.need, g.step]), [[a, 0]], `${id}, Schritt 1`);
+    assert.deepEqual(gapsOf(PACKS, L[no], log([true, false])).map((g) => [g.need, g.step]), b ? [[b, 1]] : [], `${id}, Schritt 2`);
+    // zwei Fehler sind noch kein Muster
+    assert.deepEqual(gapsOf(PACKS, L[no], log([false, true], 2)), []);
   }
 });
