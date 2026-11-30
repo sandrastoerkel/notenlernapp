@@ -310,6 +310,16 @@ export const HELP_OCTAVES = 2;
 // Unterstes C der Hilfe-Klaviatur (MIDI): q.helpFrom (optional, seit Welle 8 „Tonleitern“: B-Dur im
 // Violinschlüssel beginnt auf b, D-Dur im Bassschlüssel reicht bis d'), sonst HELP_FROM[q.clef]
 export const helpFrom = (q) => (typeof q.helpFrom === "number" ? q.helpFrom : HELP_FROM[q.clef] ?? HELP_FROM.treble);
+// Zahl der Oktaven ab helpFrom: q.helpOctaves (optional, ganze Zahl 1 bis 4), sonst HELP_OCTAVES. Sichtbarer
+// Ausschnitt: q.helpFit (optional, Töne oder MIDI-Nummern; gezeigt wird von der tiefsten bis zur höchsten, je eine
+// weiße Taste Rand), sonst ab zwei markierten Tönen deren Bereich, sonst alle Oktaven. Seit Welle 13, Schritt 4:
+// Die Klaviatur der Stufe 11 von „Dreiklänge“ markiert nur den Grundton der Tonart, der Dominantseptakkord reicht
+// bis 17 Halbtöne darüber (V. Stufe + 7, Septime + 17) – bei As-, A-, B-, H- und Ces-Dur über zwei Oktaven ab C hinaus.
+export const helpOctaves = (q) => (Number.isInteger(q.helpOctaves) && q.helpOctaves >= 1 && q.helpOctaves <= 4 ? q.helpOctaves : HELP_OCTAVES);
+export function helpFit(q, marks) {
+  if (Array.isArray(q.helpFit) && q.helpFit.length) return q.helpFit.map((n) => (typeof n === "number" ? n : midi(n)));
+  return marks.length > 1 ? marks : null;
+}
 export const hasHelps = (level) => !!(level && level.helps && level.helps.length);
 // Überschrift des Bereichs (ui.helpsTitle, das <summary>): nennt nur, was die Stufe wirklich zeigt (eine Tabelle als
 // Funktion zählt als vorhanden; geprüft wird nur das Feld). Mit Klaviatur
@@ -379,7 +389,8 @@ export function helpsHtml(level, q, ctx) {
     // Tasten, lesbar bei 320 px. Mit einem Ton (Bauen, parallele Molltonart) bleiben beide Oktaven: Der gesuchte
     // Ton liegt dann außerhalb der Markierung, und ein Ausschnitt verriete die Richtung bzw. Lage.
     const marks = (q.helpMarks || []).map(midi);
-    grid += `<div class="help-keys">${pianoSvg({ from: helpFrom(q), octaves: HELP_OCTAVES, marks, interactive: false, fit: marks.length > 1 ? marks : null })}</div>`;
+    // Oktaven und Ausschnitt kann ein Paket selbst setzen (q.helpOctaves, q.helpFit; siehe oben).
+    grid += `<div class="help-keys">${pianoSvg({ from: helpFrom(q), octaves: helpOctaves(q), marks, interactive: false, fit: helpFit(q, marks) })}</div>`;
   }
   // level.helpTable darf wie helpText eine Funktion (ctx) => HTML sein (Welle 12: Merkleiste mit dem gewählten Spruch)
   const table = level.helps.includes("tabelle") ? textOf(level.helpTable, ctx) : "";
