@@ -841,3 +841,5 @@ svg.ok .beam { fill: var(--ok); } svg.bad .beam { fill: var(--bad); }
 /* ===== Dreiklänge: Vorführung (Welle 13, Schritt 5; nur Klassen mit dem Vorsatz dk-demo-) ===== */
 
 /* ===== Dreiklänge: Notensatz (Welle 13, Schritt 6; nur Klassen mit dem Vorsatz dk-satz-, dazu chord, ledger, acc, note) ===== */
+/* Akkordsymbol über der Zeile (src/chord.js symbolSvg, SYMBOL_Y): Schrift der Beschriftungen */
+.dk-satz-symbol { font-family: var(--display); font-weight: 700; font-size: 16px; fill: var(--ink); }

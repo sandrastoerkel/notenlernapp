@@ -1,7 +1,7 @@
 // Notensatz eines Akkords als Säule ganzer Noten (Welle 13, Schritt 2: unverändert aus dem früheren
 // src/packs/akkorde.js hierher gezogen, damit „Dreiklänge“ und spätere Pakete ihn teilen). Rein, ohne DOM.
-// Schritt 6 ergänzt hier den Vierklang (Sekunde im Akkord, vier Vorzeichen, Akkordsymbol); die Signatur von
-// chordSvg(notes, clef, x, opts) bleibt.
+// Schritt 6: Vierklang (Sekunde im Akkord, bis zu vier Vorzeichen in einer Säule) und Akkordsymbol über der Zeile
+// (symbolSvg). Die Signatur von chordSvg(notes, clef, x, opts) bleibt; Akkorde ohne Sekunde sehen aus wie vorher.
 import { N, dia, helm, staffPos } from "./music.js";
 import { noteSvg, BOTTOM, S, ACC_DY } from "./staff.js";
 
@@ -36,6 +36,95 @@ const WIDTH_RATIO = 0.82;
 const ACC_LEDGER_SHIFT = 1.9;
 export const accTouchesLedger = (kind, p, q) => (kind === "sharp" ? Math.abs(q - p) <= 2 : q - p >= 0 && q - p <= 2);
 
+/* ---------- Vierklang: Sekunde im Akkord, Vorzeichen vor versetzten Köpfen (Welle 13, Schritt 6) ----------
+   Gemessen am 30.11.2026 mit Verovio 6.4.1 und Bravura (Python-Paket verovio 6.4.1, 180 Einheiten pro LA) an allen
+   240 Säulen der Stufen 11 bis 16 bei vz 7 in beiden Schlüsseln (120 Vierklänge, 120 Dreitonsäulen der Stufe 12)
+   und 29 zusätzlichen Säulen (Gleichstand, Hilfslinien an versetzten Köpfen, ♯/♭ in jedem Abstand zu einem
+   versetzten Kopf). Glyphen-Maße aus Verovios Bravura.xml (Aussparungen cutOutNE/NW/SE/SW), die Tinte von Noto Music
+   mit fontTools in Streifen von 20/1000 em ausgelesen (je Streifen die äußerste Kante).
+   - Richtung: Ganze Noten haben keinen Hals, gesetzt wird wie mit einem gedachten Hals (so setzt es Verovio). Er
+     zeigt nach unten, wenn der höchste Ton weiter über der Mittellinie liegt als der tiefste darunter,
+     sonst nach oben (Gleichstand: oben, gemessen an g'–a'–c''–d''). Alle 240 Säulen stimmen mit dieser Regel.
+   - Hals oben: von unten nach oben rückt der obere Ton einer Sekunde nach rechts, Hals unten: von oben nach unten der
+     untere nach links – jeweils nur, wenn sein Nachbar nicht schon versetzt ist (c'–d'–f'–g': d' und g' rechts).
+     Die übrigen Köpfe bleiben in ihrer Spalte an x.
+   - Versatz 284 Einheiten = 1,578 LA bei 303 breitem Kopf: die Köpfe überlappen 19 Einheiten (0,106 LA). Unser Kopf
+     ist 20,56 breit; bei gleicher Überlappung (0,106 · 12 = 1,27) ist der Versatz 19,29.
+   - Hilfslinien reichen über alle Köpfe, die sie brauchen, auf beiden Seiten 0,27 LA hinaus (h–c'–e': −48 bis 634,
+     g''–a''–h'' mit a'' links: ebenso); eine Hilfslinie nur für die Spalte an x bleibt, wie sie war.
+   - Vorzeichen: jedes steht zuerst 0,25 LA vor seinem eigenen Kopf (auch vor einem versetzten), muss dann Abstand
+     halten zu jedem Kopf, der weiter links steht als sein eigener, und zu den schon gesetzten Vorzeichen (accClash,
+     unverändert). Abstand zu einem Kopf: waagrecht 0,25 LA (45 Einheiten), gerechnet wie bei Verovio mit Rechtecken
+     und Aussparungen (Kopf: cutOutNW; ♯: die Querbalken ragen rechts über den Strich; ♭: oben nur der Strich, unten
+     der schmale Bauch). Senkrecht zählt ein Kopf schon, wenn er dem Vorzeichen näher als VM kommt: Verovio rückte
+     bei 0,10–0,11 LA Lücke (♯ eine Quarte neben dem Kopf) und rückte nicht bei 0,24 LA (♭ eine Quinte unter dem Kopf),
+     0,30 LA und 0,61 LA; mit unseren Glyphen sind dieselben Fälle 0,09–0,13 bzw. 0,20–0,34 LA → VM 0,16 LA.
+     So bleibt ein Vorzeichen neben seinem Kopf, wenn der versetzte Kopf weit genug darunter oder darüber liegt
+     (a'–h'–d''–fis'' mit a' links: das ♯ vor fis'' steht über a', wie bei Verovio).
+     Ergebnis: alle 240 Säulen haben dieselben Seiten der Köpfe, dieselbe Spaltenfolge der Vorzeichen und dieselben
+     eingerückten Vorzeichen wie bei Verovio; die rechten Kanten liegen bis 0,5 LA weiter rechts, weil ♯ und ♭ von
+     Noto Music je 0,17 LA schmaler sind als in Bravura (Tabelle der Referenz in test/chord.test.js).
+   - Hilfslinien vor versetzten Köpfen: dieselbe Regel wie in der Spalte an x (accTouchesLedger, 1,9 weiter links),
+     gerechnet ab dem linken Ende der Hilfslinie; liegt die Linie weiter links als die Spalte an x, hält auch der
+     Strich des ♭ und jeder Teil des ♯ Abstand von ihr. Das kommt in den Vorräten nicht vor (kein versetzter Kopf auf
+     oder jenseits einer Hilfslinie); einzige Abweichung von Verovio unter den 29 Zusatzsäulen: fes'' unter dem links
+     versetzten h'' (f''♭–a''–h''–c''') – Verovio rückt das ♭ halb unter den Kopf, wir setzen es links daneben.
+   - Gegenprobe im Browser: alle 240 Säulen bei 320 und 420 px, jedes Vorzeichen, jeder Kopf, jede Hilfslinie mit
+     der echten Schrift einzeln gezeichnet (8-fach): keine Überdeckung, nichts ragt aus der Zeile. */
+export const SECOND_SHIFT = r2(2 * HEAD_HALF - 0.106 * S);
+const VM = 0.16 * S;
+// Rechte Kante der Tinte in Streifen (y ab der Linie bzw. dem Zwischenraum, nach unten positiv), als Abstand zur
+// rechten Kante r des Vorzeichens; Noto Music bei 44px, Grundlinie ACC_DY unter der Linie (staff.js).
+const ACC_RECTS = {
+  // Strich bis 226/1000 em (u −247…509), die beiden Querbalken bis 275 (u −40…100 und 220…340)
+  sharp: [{ y1: -16.4, y2: 16.87, off: -2.16 }, { y1: -8.96, y2: -3.68, off: 0 }, { y1: 1.6, y2: 7.76, off: 0 }],
+  // Strich bis 81 (u 280…615), Bauch bis 249 (u 40…280), unten schmal bis 150 (u −55…40)
+  flat: [{ y1: -21.56, y2: -6.82, off: -7.44 }, { y1: -6.82, y2: 3.74, off: -0.04 }, { y1: 3.74, y2: 7.92, off: -4.4 }],
+};
+// Ganzer Kopf (halbe Höhe 6,06) als Rechtecke wie Bravura noteheadWhole: oben links (cutOutNW 0,17/1,688 der
+// Breite, ab 0,33/0,5 der halben Höhe) ausgespart. Liefert [{ y1, y2, left }] relativ zur Kopfmitte.
+const HEAD_RY = 6.06;
+const HEAD_RECTS = [
+  { y1: -HEAD_RY, y2: -r2((0.33 / 0.5) * HEAD_RY), left: -HEAD_HALF + r2((0.17 / 1.688) * 2 * HEAD_HALF) },
+  { y1: -r2((0.33 / 0.5) * HEAD_RY), y2: HEAD_RY, left: -HEAD_HALF },
+];
+const LEDGER_W = 1.6; // css/style.css .ledger
+// Hilfslinien-Abstand wie in der Spalte an x: rechte Kante 1,74 vor dem linken Ende (−10,28 − 3 − 1,9 = −13,44 − 1,74)
+const LEDGER_CLEAR = r2(HEAD_HALF + ACC_GAP + ACC_LEDGER_SHIFT - LEDGER_HALF);
+
+// Gedachter Hals: true = nach oben (siehe oben). ps: Lagen der Köpfe (Mittellinie = 4).
+export const stemUp = (ps) => Math.max(...ps) - 4 <= 4 - Math.min(...ps);
+// Seite jedes Kopfs (in der Reihenfolge von ps): 0 = Spalte an x, 1 = rechts daneben, −1 = links daneben.
+export function headSides(ps) {
+  const up = stemUp(ps);
+  const order = ps.map((p, i) => i).sort((a, b) => (up ? ps[a] - ps[b] : ps[b] - ps[a]));
+  const side = ps.map(() => 0);
+  for (let k = 1; k < order.length; k++) {
+    const i = order[k], j = order[k - 1];
+    if (Math.abs(ps[i] - ps[j]) === 1 && side[j] === 0) side[i] = up ? 1 : -1;
+  }
+  return side;
+}
+
+// Schranke für die rechte Kante r eines Vorzeichens (Linie bzw. Zwischenraum bei y) vor einem Kopf mit Mitte
+// (hx, hy): r ≤ Ergebnis, oder Infinity, wenn sich die beiden senkrecht nicht nahekommen.
+function headBound(kind, y, hx, hy) {
+  let b = Infinity;
+  for (const a of ACC_RECTS[kind]) for (const h of HEAD_RECTS) {
+    if (y + a.y2 + VM > hy + h.y1 && y + a.y1 - VM < hy + h.y2) b = Math.min(b, hx + h.left - ACC_GAP - a.off);
+  }
+  return b;
+}
+// Schranke vor einer Hilfslinie auf der Höhe ly, die links bei x1 beginnt: Teile des Vorzeichens, die die Linie
+// schneiden, bleiben LEDGER_CLEAR vor ihr (nur für Hilfslinien links der Spalte an x).
+function ledgerBound(kind, y, ly, x1) {
+  let b = Infinity;
+  for (const a of ACC_RECTS[kind]) {
+    if (y + a.y2 > ly - LEDGER_W / 2 && y + a.y1 < ly + LEDGER_W / 2) b = Math.min(b, x1 - LEDGER_CLEAR - a.off);
+  }
+  return b;
+}
+
 // Wie weit muss das Vorzeichen `low` (tiefer) gegenüber `up` (höher) ausweichen?
 // d = Abstand in halben Stufen. Ergebnis: { full: Lücke in LA } (ganz links daneben),
 // { part: Einrückung in LA } (rechte Kanten um so viel versetzt) oder null (gleiche Spalte).
@@ -48,10 +137,14 @@ export function accClash(up, low, d) {
   return d <= 2 ? { full: 0.16 } : d <= 5 ? { part: 0.41 } : null;
 }
 
-// Rechte Kanten der Vorzeichen relativ zur Kopfmitte. accs: [{ p, kind }] (beliebige Reihenfolge).
-// Liefert dieselben Objekte mit r (rechte Kante, negativ = links vom Kopf).
+// Rechte Kanten der Vorzeichen relativ zur Kopfmitte. accs: [{ p, kind, dx }] (beliebige Reihenfolge; dx = Versatz
+// des eigenen Kopfs, Standard 0). Liefert dieselben Objekte mit r (rechte Kante, negativ = links vom Kopf).
 // ledgers: Stufen der Hilfslinien des Akkords (z. B. [-2]); berührte Vorzeichen halten Abstand.
-export function placeAccidentals(accs, ledgers = []) {
+// opts (Vierklang, Schritt 6): heads [{ p, dx }] alle Köpfe der Säule, spans { [q]: x1 } linkes Ende jeder
+// Hilfslinie relativ zu x (Standard −LEDGER_HALF). Ohne versetzte Köpfe wie vorher.
+export function placeAccidentals(accs, ledgers = [], opts = {}) {
+  const heads = opts.heads || [], spans = opts.spans || {};
+  const yAt = (p) => -p * (S / 2);
   const sorted = accs.slice().sort((a, b) => b.p - a.p);
   // Reihenfolge: oberstes, unterstes, dann von außen nach innen
   const order = [];
@@ -59,7 +152,15 @@ export function placeAccidentals(accs, ledgers = []) {
   while (i <= j) { order.push(sorted[i++]); if (i <= j) order.push(sorted[j--]); }
   const placed = [];
   for (const a of order) {
-    let r = -HEAD_HALF - ACC_GAP - (ledgers.some((q) => accTouchesLedger(a.kind, a.p, q)) ? ACC_LEDGER_SHIFT : 0);
+    const dx = a.dx || 0;
+    let r = dx - HEAD_HALF - ACC_GAP;
+    for (const q of ledgers) {
+      const x1 = spans[q] === undefined ? -LEDGER_HALF : spans[q];
+      if (accTouchesLedger(a.kind, a.p, q)) r = Math.min(r, x1 + LEDGER_HALF - HEAD_HALF - ACC_GAP - ACC_LEDGER_SHIFT);
+      if (x1 < -LEDGER_HALF) r = Math.min(r, ledgerBound(a.kind, yAt(a.p), yAt(q), x1));
+    }
+    // Köpfe weiter links als der eigene (links versetzt, bzw. die Spalte an x vor einem rechts versetzten Kopf)
+    for (const h of heads) if (h.dx < dx) r = Math.min(r, headBound(a.kind, yAt(a.p), h.dx, yAt(h.p)));
     for (const b of placed) {
       const up = a.p > b.p ? a : b, low = a.p > b.p ? b : a;
       const c = accClash(up.kind, low.kind, Math.abs(a.p - b.p));
@@ -80,30 +181,52 @@ const SHARP_ORDER = ["F", "C", "G", "D", "A", "E", "H"];
 const FLAT_ORDER = ["H", "E", "A", "D", "G", "C", "F"];
 export const keyAcc = (letter, sig) => (sig > 0 ? (SHARP_ORDER.indexOf(letter) < sig ? 1 : 0) : sig < 0 ? (FLAT_ORDER.indexOf(letter) < -sig ? -1 : 0) : 0);
 
-// Akkord: ganze Noten übereinander an x, eine gemeinsame Hilfslinien-Reihe, Vorzeichen versetzt.
+// Akkord: ganze Noten übereinander an x, eine gemeinsame Hilfslinien-Reihe, Vorzeichen versetzt. Köpfe im
+// Sekundabstand stehen nebeneinander (headSides), die Spalte an x bleibt.
 // opts.keySig: Vorzeichnung; Töne, die ihr entsprechen, bekommen kein Vorzeichen.
 // Abweichungen von der Vorzeichnung (Auflösungszeichen) kommen in diesem Paket nicht vor.
 export function chordSvg(notes, clef, x, opts = {}) {
   const sig = opts.keySig || 0;
   const ps = notes.map((n) => staffPos(n, clef));
+  const dxs = headSides(ps).map((sd) => (sd ? sd * SECOND_SHIFT : 0));
   let s = `<g class="chord">`;
-  const lo = Math.min(...ps), hi = Math.max(...ps), ledgers = [];
+  const lo = Math.min(...ps), hi = Math.max(...ps), ledgers = [], spans = {};
   for (let q = -2; q >= lo; q -= 2) ledgers.push(q);
   for (let q = 10; q <= hi; q += 2) ledgers.push(q);
-  for (const q of ledgers) s += `<line class="ledger" x1="${r2(x - LEDGER_HALF)}" x2="${r2(x + LEDGER_HALF)}" y1="${yOf(q)}" y2="${yOf(q)}"/>`;
+  for (const q of ledgers) {
+    // über alle Köpfe, die die Linie brauchen (auf ihr oder jenseits von ihr)
+    const ds = dxs.filter((d, i) => (q < 0 ? ps[i] <= q : ps[i] >= q));
+    const d1 = Math.min(...ds), d2 = Math.max(...ds);
+    spans[q] = d1 - LEDGER_HALF;
+    s += `<line class="ledger" x1="${r2(x + d1 - LEDGER_HALF)}" x2="${r2(x + d2 + LEDGER_HALF)}" y1="${yOf(q)}" y2="${yOf(q)}"/>`;
+  }
   const accs = [];
   notes.forEach((n, i) => {
     if (n.acc !== keyAcc(n.letter, sig)) {
       if (n.acc === 0) throw new Error("Auflösungszeichen nicht vorgesehen: " + helm(n));
-      accs.push({ p: ps[i], kind: n.acc > 0 ? "sharp" : "flat" });
+      accs.push({ p: ps[i], kind: n.acc > 0 ? "sharp" : "flat", dx: dxs[i] });
     }
     // Kopf aus staff.js ohne eigene Hilfslinien und ohne Vorzeichen
-    s += noteSvg(N(n.letter, n.octave, 0), clef, x, "", { value: 1 }).replace(/<line class="ledger"[^>]*\/>/g, "");
+    s += noteSvg(N(n.letter, n.octave, 0), clef, x + dxs[i], "", { value: 1 }).replace(/<line class="ledger"[^>]*\/>/g, "");
   });
-  placeAccidentals(accs, ledgers).forEach((a) => {
+  placeAccidentals(accs, ledgers, { heads: ps.map((p, i) => ({ p, dx: dxs[i] })), spans }).forEach((a) => {
     s += `<text class="acc" x="${r2(x + a.r - ACC_RIGHT[a.kind])}" y="${yOf(a.p) + ACC_DY[a.kind]}">${a.kind === "sharp" ? "♯" : "♭"}</text>`;
   });
   return s + "</g>";
+}
+
+/* ---------- Akkordsymbol über der Zeile ---------- */
+
+// Akkordsymbol (H7, B7, Fis7 …) über der Zeile, linksbündig mit dem Kopf der Säule an x (wie Akkordsymbole über
+// Noten üblich stehen). Schrift der Beschriftungen (Outfit 700, css/style.css .dk-satz-symbol, 16px). Gemessen im
+// Chrome bei 320 und 420 px (30.11.2026, alle 15 Symbole über allen Säulen der Stufen 11 und 15 bei vz 7, Tinte
+// pixelgenau): y 2,0 bis 13,75, x ab x − 9,8 bis höchstens x + 26,5 (Ges7). Der Kopf eines Tons in Lage 10 (erste
+// Hilfslinie über der Zeile) beginnt bei y 15,94 – 2,1 frei; ein ♭/♯ vor ihm endet links vor dem Symbol (3,25
+// frei, Des7 im Bassschlüssel mit ces'). Die Zeile bleibt 122 hoch (viewBox unverändert), oben bleiben 2,0 frei.
+export const SYMBOL_Y = 13.5;
+const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+export function symbolSvg(text, x) {
+  return `<text class="dk-satz-symbol" x="${r2(x - HEAD_HALF)}" y="${SYMBOL_Y}">${esc(text)}</text>`;
 }
 
 // Tiefster Ton in die Lage −2 bis 4 der Zeile (Violin c' bis h', Bass E bis d): höchstens eine Hilfslinie unten
