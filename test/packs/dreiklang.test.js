@@ -921,7 +921,7 @@ test("Schritt 3: Stufen ohne Hilfen bleiben einschrittig, ihre Auflösung nennt 
 
 test("Schritt 3: Fehlermuster ab drei Fehlern desselben Schritts zeigen auf die Voraussetzung des Schritts (Abschnitt 8)", () => {
   const WANT = { 1: ["intervall-4", null], 3: ["intervall-4", "dreiklang-2"], 5: ["intervall-2", null], 7: ["noten-15", null],
-    9: ["tonleitern-9", "dreiklang-4"], 11: ["tonleitern-9", "intervall-4"], 13: ["noten-15", "tonleitern-9"], 15: ["dreiklang-8", "dreiklang-6"] };
+    9: ["tonleitern-9", "dreiklang-4"], 11: ["tonleitern-9", "intervall-4"], 13: ["noten-15", "tonleitern-9"], 15: ["dreiklang-8", null] };
   for (const [no, [a, b]] of Object.entries(WANT)) {
     const id = `dreiklang-${no}`, log = (oks, n = 3) => Array.from({ length: n }, () => ({ id, ok: false, oks }));
     assert.deepEqual(gapsOf(PACKS, L[no], log([false, true])).map((g) => [g.need, g.step]), [[a, 0]], `${id}, Schritt 1`);

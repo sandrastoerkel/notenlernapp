@@ -394,7 +394,7 @@ const STEP_NEEDS = {
   "dreiklang-1": [["intervall-4"], []], "dreiklang-3": [["intervall-4"], ["dreiklang-2"]],
   "dreiklang-5": [["intervall-2"], []], "dreiklang-7": [["noten-15"], []],
   "dreiklang-9": [["tonleitern-9"], ["dreiklang-4"]], "dreiklang-11": [["tonleitern-9"], ["intervall-4"]],
-  "dreiklang-13": [["noten-15"], ["tonleitern-9"]], "dreiklang-15": [["dreiklang-8"], ["dreiklang-6"]],
+  "dreiklang-13": [["noten-15"], ["tonleitern-9"]], "dreiklang-15": [["dreiklang-8"], []],
 };
 const SKILLS = {
   "noten-3": "Linien und Zwischenräume im Violinschlüssel", "noten-5": "Noten im Violinschlüssel",

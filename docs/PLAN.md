@@ -5169,7 +5169,7 @@ kein Kreis). `guess` nur Stufe 2 (zwei Knöpfe).
 | `dreiklang-12` | `dreiklang-10`, `intervall-4`, `tonleitern-9` | – | „Dominantseptakkord aufbauen“ |
 | `dreiklang-13` | `dreiklang-12`, `tonleitern-9` | `[["noten-15"], ["tonleitern-9"]]` | Titel |
 | `dreiklang-14` | `dreiklang-12`, `tonleitern-9` | – | – (kein Ziel) |
-| `dreiklang-15` | `dreiklang-12`, `dreiklang-8` | `[["dreiklang-8"], ["dreiklang-6"]]` | Titel |
+| `dreiklang-15` | `dreiklang-12`, `dreiklang-8` | `[["dreiklang-8"], []]` (bis zur Prüfung `["dreiklang-6"]`, Abschnitt 15, W-B2) | Titel |
 | `dreiklang-16` | `dreiklang-12`, `dreiklang-8` | – | – (kein Ziel) |
 
 Die Kanten zum Dominantseptakkord folgen der Vorgabe (`intervall-4`, Dreiklangstypen über `dreiklang-10`,
@@ -5189,8 +5189,9 @@ Tiefensuche auf Kreise bleibt. `skill` ohne Klammern (`shortSkill`).
 - **Fehlermuster** (ab drei Fehlern desselben Schritts, `gapText`): Stufe 1 und 3 erster Schritt → „Intervalle
   rein, klein, groß“ (Intervalle 4); Stufe 3 zweiter Schritt → Stufe 2; Stufe 5 erster Schritt → Intervalle 2;
   Stufe 7 erster Schritt → Noten lesen 15; Stufe 9 → Tonleitern 9 bzw. Stufe 4; Stufe 11 → Tonleitern 9 bzw.
-  Intervalle 4; Stufe 13 → Noten lesen 15 bzw. Tonleitern 9; Stufe 15 → Stufe 8 bzw. Stufe 6. Schritte mit `[]`
-  sind neu in der Stufe: kein Muster.
+  Intervalle 4; Stufe 13 → Noten lesen 15 bzw. Tonleitern 9; Stufe 15 erster Schritt → Stufe 8 (zweiter Schritt
+  ohne Muster: Stufe 6 übt die Namen der Dreiklang-Umkehrungen, nicht Quintsext-, Terzquart-, Sekundakkord;
+  Prüfung, Abschnitt 15, W-B2). Schritte mit `[]` sind neu in der Stufe: kein Muster.
 - `uhr40.mjs` und `test/repeat.sim.test.js` benutzen `akkorde-3` als Beispiel einer Stufe im Kasten: über
   `RENAMED_AKKORDE["akkorde-3"]` holen (`dreiklang-8`) und prüfen, dass sie ohne Hilfen ist.
 

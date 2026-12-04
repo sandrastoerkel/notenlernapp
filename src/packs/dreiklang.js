@@ -407,7 +407,9 @@ const VORAUSSETZUNGEN = {
   12: { needs: ["dreiklang-10", "intervall-4", "tonleitern-9"], skill: "Dominantseptakkord aufbauen" },
   13: { needs: ["dreiklang-12", "tonleitern-9"], stepNeeds: [["noten-15"], ["tonleitern-9"]] },
   14: { needs: ["dreiklang-12", "tonleitern-9"] },
-  15: { needs: ["dreiklang-12", "dreiklang-8"], stepNeeds: [["dreiklang-8"], ["dreiklang-6"]] },
+  // Schritt 2 (Name der Stellung des Vierklangs) ist neu in der Stufe: kein Muster (Stufe 6 übt andere Namen;
+  // Prüfung Welle 13, Wissenschaft B2)
+  15: { needs: ["dreiklang-12", "dreiklang-8"], stepNeeds: [["dreiklang-8"], []] },
   16: { needs: ["dreiklang-12", "dreiklang-8"] },
 };
 
