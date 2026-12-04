@@ -6142,6 +6142,23 @@ Mit Kindertest beobachten; Ausgleich z. B. über eine andere Reihenfolge der Kn�
 - Satz in der Lerntafel „In manchen Liederbüchern steht B für H“ (Lehrkraft zu Entscheidung 5).
 - Langfristig ein anderes Wort für die Übungsstufen („Level“/„Übung“, Lehrkraft C4).
 
+**Dazu (gefunden im Browser-Lauf nach den Korrekturen):** `ueberlauf.mjs` 320 px fand 15 Treffer in der Statistik –
+„Dominantseptakkord in Grundstellung“ (statKey, neu in Welle 13) ließ „Schwache Stellen“ 17,9 px überlaufen; vorher
+kam der Eintrag im Lauf zufällig nicht vor (Vor-Push C3). Anzeige jetzt mit weichem Trennzeichen, alle 46 statKeys
+einzeln bei 320 px gemessen: kein Überlauf (7ec5b9d).
+
+**Läufe nach der Korrektur** (04.12.2026, Stand 7ec5b9d, Chromium von Playwright, `python3 -m http.server` auf
+127.0.0.1): `npm test` **768 grün**; Prüfskripte der vier Berichte noch einmal: Musiktheorie aller Vorräte 0 Fehler
+(`check.mjs`, `chk1.mjs`), Runden mit direkter Wiederholung im anderen Schlüssel bei vz 2/4/7 in allen Stufen
+**0,0 %** (`chk3.mjs`, `chk2.mjs`), Fehlermuster Stufe 15 Schritt 2 „kein Muster“ (`chk4.mjs`), Kasten und gemischte
+Runde unverändert (`chk5.mjs`, 0 von 5000 außerhalb der Auswahl), Tonarten-Knöpfe 0 außerhalb der Auswahl bei vz 2
+bis 7; Tinte Symbol ↔ Säule für alle 30 Dominantseptakkorde mit Noto Music: engste Stelle 2,25 (Kopf), Vorzeichen
+≥ 3,25. Startkarten bei 320 × 640 (Messskript der Prüfung Jugendliche): Stufe 6 jetzt 454–516 / 524–566.
+`ueberlauf.mjs` `BREITEN=420` (hell) **0 Treffer, 0 Konsolenfehler**; `BREITEN=320` (dunkel) nach 7ec5b9d
+**0 Treffer, 0 Konsolenfehler**. `pruefung.mjs` nach `/tmp/notenheld-pruefung-w13-korr/`: **1024 Bilder (512
+Ansichten × 2) und 395 Teilbilder**, 1360 s, je Breite genau 512 Dateien (eine Ansicht mehr als vorher: die
+Vorführung „Akkordsymbol“ hat fünf Bilder).
+
 **Noch offen:** Nachprüfung der Korrekturen (Abschnitt 14) und Push mit Sandras Ja. Cache bleibt
 `notenheld-v0.2.0-16` (noch nicht live; erhöht wird einmal je Release).
 
