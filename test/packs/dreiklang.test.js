@@ -1075,3 +1075,15 @@ test("Stufe 6: Startkarte nennt die Intervalle über dem tiefsten Ton, passend z
     assert.ok(h.includes(`${NAME[a]} und ${NAME[b]}: ${INVERSIONS[it.inv]}.`), it.key);
   }
 });
+
+// Prüfung Welle 13, Jugendliche B2 / Wissenschaft C10: In den Stufen 1 und 3 wird nur in Halbtönen gezählt – der
+// Hilfetext ohne „Stufen: Beide Noten zählen mit“; der Satz zur Starttaste wie in COUNT_RULE (Intervalle unverändert)
+test("Stufen 1 und 3: Hilfetext nur mit den Halbtönen, Starttaste wie in COUNT_RULE", async () => {
+  const { COUNT_RULE } = await import("../../src/demo.js");
+  for (const no of [1, 3]) {
+    assert.equal(L[no].helpText, "Zähle die Halbtöne von Ton zu Ton: 4 = große Terz, 3 = kleine Terz. Die Starttaste („Start“, kurz „S“) zählt nicht.");
+    assert.ok(!/Stufen|Beide Noten/.test(L[no].helpText));
+  }
+  assert.ok(COUNT_RULE.includes("Die Starttaste („Start“, kurz „S“) zählt nicht"));
+  assert.ok(COUNT_RULE.startsWith("Stufen: Beide Noten zählen mit."));
+});

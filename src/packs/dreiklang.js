@@ -13,7 +13,6 @@ import { staffSvg } from "../staff.js";
 import { chordSvg, placeLow, symbolSvg } from "../chord.js";
 import { pickAmong } from "../adapt.js";
 import { vzOf } from "../klasse.js";
-import { COUNT_RULE } from "../demo.js";
 import {
   vorrat, statOf, TYPE_NAMES, TYPEN_DUR_MOLL, TYPEN_ALLE, INVERSION_LABELS, D7_LABELS, D7_STELLUNGEN, triadLabel, terzen, terzenText, d7,
   symbol, tonartKnoepfe, STUFEN_MIT_VZ, schichtung, reihenfolgen, ueberBass,
@@ -318,10 +317,13 @@ const d7StellungZweiSchritte = (no) => (it) => {
 /* ---------- Hilfen und Vorführungen ---------- */
 
 const helps = (kinds, helpsTitle, helpText, helpTable, demo) => ({ helps: kinds, helpsTitle, helpText, helpTable, demo });
+// Stufen 1 und 3 zählen nur Halbtöne: nur der Halbton-Teil von COUNT_RULE (demo.js), ohne „Stufen: Beide Noten zählen
+// mit“ (Prüfung Welle 13, Jugendliche B2 / Wissenschaft C10); der Satz zur Starttaste wie in COUNT_RULE
+export const TERZ_HALBTOENE = "Zähle die Halbtöne von Ton zu Ton: 4 = große Terz, 3 = kleine Terz. Die Starttaste („Start“, kurz „S“) zählt nicht.";
 const H = {
-  1: helps(["klaviatur", "tabelle"], "Hilfen: Klaviatur und Terzen", `Zähle die Halbtöne von Ton zu Ton: 4 = große Terz, 3 = kleine Terz. ${COUNT_RULE}`,
+  1: helps(["klaviatur", "tabelle"], "Hilfen: Klaviatur und Terzen", TERZ_HALBTOENE,
     () => terzTabelle() + typenTabelle(TYPEN_DUR_MOLL), (q) => terzenDemo(q.item)),
-  3: helps(["klaviatur", "tabelle"], "Hilfen: Klaviatur und Terzen", `Zähle die Halbtöne von Ton zu Ton: 4 = große Terz, 3 = kleine Terz. ${COUNT_RULE}`,
+  3: helps(["klaviatur", "tabelle"], "Hilfen: Klaviatur und Terzen", TERZ_HALBTOENE,
     () => terzTabelle() + typenTabelle(TYPEN_ALLE), (q) => terzenDemo(q.item)),
   5: helps(["tabelle"], "Hilfen: Stellungen", "Zähle die Stufen vom tiefsten Ton zu jedem der beiden anderen. Beide Noten zählen mit.",
     () => stellungTabelle(), (q) => stellungDemo(q.item)),
