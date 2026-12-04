@@ -1607,8 +1607,10 @@ in `npm test`; Aufruf bei laufendem Server, Adresse über `BASE=…`, eigener Br
   Code 1 bei Treffern oder Konsolenfehlern; seit Welle 13 mit 64 Stufen und den Stufen 9 bis 16 von „Dreiklänge“
   zusätzlich mit vz 2 und 7 je Breite etwa 15 Minuten – beide Breiten als zwei Läufe nebeneinander (`BREITEN=320`
   und `BREITEN=420`, im Hintergrund, Zeitlimit mindestens 30 Minuten). Seit Welle 13 auch: Dialoge mit `&vz=` und mit
-  dem alten Link `dran=akkorde:1`, die Seite „Für Lehrkräfte“ mit jeder Tonarten-Auswahl, `START_CARDS` und
-  `FIRST_SCREEN` aus dem Paket. Nicht geprüft: senkrechtes Abschneiden, Text über
+  dem alten Link `dran=akkorde:1`, die Seite „Für Lehrkräfte“ mit jeder Tonarten-Auswahl und der Auswahl je Paket
+  aus `optionsFor`, `START_CARDS` und `FIRST_SCREEN` aus dem Paket, Stufen früherer Bedeutung über
+  `RENAMED_AKKORDE` (gemischte Runde, Startkarte mit Empfehlung), Jahrgang 7 mit den Stufen im zugeklappten
+  „Darüber hinaus“ (Stufe 16 über `openLevel`). Nicht geprüft: senkrechtes Abschneiden, Text über
   einem SVG (die Beschriftungen der Notenkarte liegen gewollt auf dem Rand der Notenzeile), Flächen von Elementen
   mit Inhalt (Karten, Knöpfe), Pseudo-Elemente (`::before`, `::after`). Vor jedem Release laufen lassen. Anlässe:
   Die Zählleiste der Hilfen in Notenwerte 8 ragte bei 320 px 26 px über ihren Rahmen; seitdem hat `.nw-count`
@@ -1631,9 +1633,14 @@ in `npm test`; Aufruf bei laufendem Server, Adresse über `BASE=…`, eigener Br
   Geschichte wie in `test/repeat.sim.test.js`: drei Stufen mit 9 von 10, an jedem Tag die Karte „Heute“, fällige
   Runden über „Wiederholung starten“, ein Fehler an Tag 4, Ferien von Tag 12 bis 26; am Ende Fächer der Statistik
   und Fälligkeiten im Speicher wie erwartet, zu keinem Zeitpunkt geht eine offene Stufe zu (Leitsatz 3). Ende mit
-  Code 1 bei Abweichung; etwa 2 × 110 s.
+  Code 1 bei Abweichung; etwa 2 × 110 s. Seit Welle 13, Schritt 7 ohne IDs von Hand: die drei Stufen über
+  `RENAMED_NOTEN`, `RENAMED_NOTENWERTE` bzw. die erste Stufe von „Intervalle“ im Kasten, mit Prüfung „ohne Hilfen“
+  (dieselben Stufen wie `test/repeat.sim.test.js`).
 - `screenshots.mjs`: die Bilder im README (420 px, hell und dunkel); seit Welle 11 mit fester Uhr, festem Zufall
-  und einem Beispiel-Spielstand (Jahrgang 6, zwei Stufen fällig; Zahlen erfunden).
+  und einem Beispiel-Spielstand (Jahrgang 6, zwei Stufen fällig; Zahlen erfunden). Seit Welle 13, Schritt 7 kommen
+  die Stufen aus `PACKS` (die ersten vier von „Noten lesen“, die ersten drei von „Notenwerte“; fällig je Paket die
+  erste davon ohne Hilfen, Sterne über `starsFor`); `OUT=…` schreibt eine Probe in einen anderen Ordner, ohne die
+  Bilder im Repo zu ersetzen.
 - `spiel.mjs` (seit Welle 11, Schritt 13): gemeinsame Bausteine – Playwright laden, Spielstand (`SEED_STATE`) und
   fester Zufall (`SEED_RANDOM`) per `addInitScript`, `HOLD_TIMERS` (hält das Weitergehen nach „Richtig!“ für ein
   Foto an), `answerQuestion` (aktuelle Aufgabe über `engine.currentQuestion`, je Schritt gezielt richtig oder
@@ -1647,7 +1654,8 @@ in `npm test`; Aufruf bei laufendem Server, Adresse über `BASE=…`, eigener Br
   <Basis-Commit> [--fokus]` legt den alten Stand als Arbeitsbaum daneben, spielt mit festem Zufall jede Stufe aus
   `PACKS` als ganze Runde im Ersatz-DOM (beide Eingabearten, zwei Zufallsfolgen, Antworten richtig und daneben) und
   vergleicht nach jeder Antwort Notenzeile, Rückmeldung, Knöpfe, Markierungen, Zähler, Hilfen und Ergebnis; Ende mit
-  Code 1 bei Unterschieden. Belegt „Verhalten unverändert“ nach Änderungen an Engine oder gemeinsamem Code.
+  Code 1 bei Unterschieden. Die Liste nennt höchstens 30 Runden; seit Welle 13, Schritt 8 zählt die Zeile „je Paket:
+  …“ alle Runden mit Unterschieden je Paket aus (belegt „außerhalb von … nichts geändert“). Belegt „Verhalten unverändert“ nach Änderungen an Engine oder gemeinsamem Code.
 - `qr-gegenprobe.py`: Gegenprobe des QR-Codes (oben).
 
 ## Stil

@@ -5957,6 +5957,41 @@ zeigt oder sagt, steht in diesem Plan oder wird aus `music.js` gerechnet; Unklar
   und 0 Konsolenfehler, Zeitlimit mindestens 30 Minuten, im Hintergrund (zehn Stufen mehr als in Welle 12);
   `uhr40.mjs` Kuala Lumpur und Berlin; `pruefung.mjs` nach `/tmp/notenheld-pruefung-w13/`; `screenshots.mjs` für
   die README-Bilder.
+- **Umgesetzt (30.11. bis 04.12.2026; Sitzung am 01.12. nach 1464f45 unterbrochen, die nicht committeten Einträge in
+  PLAN und LESSONS gingen verloren und sind am 04.12. neu geschrieben).** Zusammengeführt waren die Schritte 3 bis 7
+  schon vorher (9b639e4, 7f8c87c, 0fe405d, 81208d2, f5c22a0). Commits dieses Schritts:
+  - b63e2eb: `symbolSvg` in `dreiklang.js` eingesetzt (Auflösung der Stufe 11, Frage und Auflösung der Stufe 14, Art
+    „Symbol“; viewBox unverändert), Test über jede Aufgabe aller 16 Stufen bei vz 2 bis 7 (Symbol genau dort, sonst
+    nie); die vier engen Fälle (B7 und As7 im Violinschlüssel, C7 und Des7 im Bassschlüssel) bei 320 px hell und
+    dunkel im Bild angesehen – die ♭ stehen frei links neben dem Symbol, das Symbol bleibt linksbündig mit dem Kopf;
+    `skill` von „Tonleitern“ 11 und die Ausnahme in `test/repeat.test.js` entfernt.
+  - ae30150: `CACHE = "notenheld-v0.2.0-16"`; Test für Welle 13 (Version mindestens -16, die fünf neuen Dateien in
+    PRECACHE, `akkorde.js` nicht; scheitert mit -15).
+  - e5ac4e4: Doku – ARCHITEKTUR, KONZEPT, README, CLAUDE.md (Stand Welle 13, Entscheidungen vom 27.11.2026, Regeln
+    zu Skripten, Titeln und Notensatz).
+  - 066a36c: `vergleich.mjs` zählt die Unterschiede je Paket aus (Zeile „je Paket: …“). Lauf nach dem Einsetzen von
+    `symbolSvg` gegen b59bb08 und aec415e (auch mit `--fokus`): je 512 Runden, 128 mit Unterschieden, alle in
+    „Dreiklänge“.
+  - 1464f45: README-Bilder neu (`screenshots.mjs`); geändert nur die beiden Bilder der Statistik („16 / 192“ über 64
+    Stufen), die übrigen acht Byte für Byte gleich.
+  - Dieser Eintrag mit ARCHITEKTUR (Browser-Skripte: `uhr40.mjs` und `screenshots.mjs` ohne IDs von Hand, `OUT` in
+    `screenshots.mjs`, Zeile „je Paket“ in `vergleich.mjs`, in `ueberlauf.mjs` `optionsFor`, `RENAMED_AKKORDE` und
+    Jahrgang 7 mit `openLevel`) und LESSONS.
+  - **`npm test`: 761 Tests grün** (34 Testdateien; 759 nach der Prüfung von Schritt 7, + 1 Symbol, + 1 Cache).
+  - Browser-Läufe am Endstand: siehe unten (nachgetragen nach den Läufen).
+- **Commits der Welle 13 je Schritt** (`git log main..dreiklaenge-13`, von `main` adc79cf; 53 Commits bis 1464f45):
+  - Feinplan und Entscheidungen: 10884a2, bc6e5d4.
+  - Schritt 0: 3d17204, 7a250da; Prüfung f33f05b, b1ca0ea.
+  - Schritt 1: 927e28c, f164dfc; Prüfung 324f26d, dd99e58; zusammengeführt f093565.
+  - Schritt 2: 3a996ce, c7b88c8, 1a4edce, c4a17d7; Prüfung bf2aad0, a2c3beb, b59bb08, 34bf0c1, aec415e.
+  - Schritt 3: 09cca7e; zusammengeführt 9b639e4.
+  - Schritt 4: 7504ded, 0a6f7ac; zusammengeführt 7f8c87c; Zeile der Klaviatur Stufe 11 5f4638b.
+  - Schritt 5: 800a517, d330553, 7512592, 99de864; zusammengeführt 0fe405d.
+  - Schritt 6: f997be9; zusammengeführt 81208d2; Zusammenspiel 4 + 5 8702e44.
+  - Prüfung der Schritte 3 bis 6: 3af9ce3, 4d2f6a2, 178182e, 50478a2.
+  - Schritt 7: d68dfc5, 29a9041, 876b73c, fbbdb66, b597e3b; zusammengeführt f5c22a0; Prüfung b33b5e4, 13fecc7,
+    a4d8397, 65eab5f.
+  - Schritt 8: b63e2eb, ae30150, e5ac4e4, 066a36c, 1464f45 und die Einträge vom 04.12.2026.
 
 **Akzeptanz der Welle.** `npm test` grün; alle 16 Stufen je eine Runde bei 420 und 320 px, hell und dunkel, die
 Stufen 9 bis 16 mit vz 2, 4 und 7; in den acht Stufen mit Hilfen Hilfen auf/zu, beide Schritte, „Vorführen“ bis
