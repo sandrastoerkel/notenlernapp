@@ -361,9 +361,11 @@ test("Stufen 13, 14: Tonarten-Knöpfe – vier Nachbarn im Quintenzirkel, nie zw
     for (let i = 1; i < 4; i++) assert.equal(sigs[i], sigs[i - 1] + 1, "Reihenfolge des Quintenzirkels");
     assert.equal(new Set(kn.map((n) => pc(midi(MAJOR_KEYS.find((m) => m.name === n).tonic)))).size, 4, kn.join());
   }
-  // jede Lage des Fensters kommt vor (z. B. C-Dur: F…A, … C…E … bis C-Dur ganz vorn)
+  // die Lage der Antwort wechselt (C-Dur: F…A, B…E bzw. C…E); G-Dur (zu G7) steht immer daneben, deshalb ist die
+  // Antwort nur am rechten Rand der Auswahl ganz rechts (Prüfung Welle 13, Lehrkraft B3)
   const lagen = new Set(Array.from({ length: 40 }, (_, i) => tonartKnoepfe(keyBySig(0), () => i / 40).indexOf("C-Dur")));
-  assert.deepEqual([...lagen].sort(), [0, 1, 2, 3]);
+  assert.deepEqual([...lagen].sort(), [0, 1, 2]);
+  assert.deepEqual(new Set(Array.from({ length: 40 }, (_, i) => tonartKnoepfe(keyBySig(7), () => i / 40).indexOf("Cis-Dur"))), new Set([3]));
   const arten = vorrat(14).map((it) => it.art);
   assert.equal(arten.filter((a) => a === "noten").length, 18);
   assert.equal(arten.filter((a) => a === "symbol").length, 9);
@@ -1026,4 +1028,32 @@ test("Stufe 13: Hilfetext mit der reinen Quinte, die Regel stimmt für alle 15 T
   for (const [sym, ton] of [["F7", "B-Dur"], ["B7", "Es-Dur"], ["Cis7", "Fis-Dur"], ["Ges7", "Ces-Dur"], ["Gis7", "Cis-Dur"], ["G7", "C-Dur"]]) {
     assert.equal(vorrat(13, 7).find((it) => gName(it.root) + "7" === sym).k.name, ton);
   }
+});
+
+// Prüfung Welle 13, Lehrkraft B3: Die Tonarten-Knöpfe der Stufen 13 und 14 liegen in der Tonarten-Auswahl der
+// Lehrkraft (vz), und die Dur-Tonart auf dem Grundton des Akkords (F-Dur zu F7) ist immer dabei, wenn sie in der
+// Auswahl liegt. Über jeden Eintrag des Vorrats und jede Lage des Fensters, bei vz 2 bis 7.
+test("Stufen 13, 14: jeder Tonarten-Knopf liegt in der Tonarten-Auswahl, die Tonart des Grundtons ist dabei", () => {
+  const sigOf = (name) => MAJOR_KEYS.find((m) => m.name === name).sig;
+  for (const vz of [2, 3, 4, 5, 6, 7]) for (const no of [13, 14]) {
+    const items = vorrat(no, vz);
+    for (let i = 0; i < items.length; i++) for (const r of [0, 0.2, 0.4, 0.6, 0.8, 0.99]) {
+      let c = 0;
+      const q = L[no].question(null, { state: stateVz(vz), rand: () => (c++ === 0 ? (i + 0.5) / items.length : r) });
+      if (q.item.art === "symbol") continue;
+      const msg = `vz ${vz} ${L[no].id} ${q.item.key} r ${r}`;
+      assert.equal(q.choices.length, 4, msg);
+      const sigs = q.choices.map(sigOf);
+      for (const x of sigs) assert.ok(Math.abs(x) <= vz, `${msg}: ${q.choices.join()}`);
+      for (let j = 1; j < 4; j++) assert.equal(sigs[j], sigs[j - 1] + 1, msg);
+      assert.ok(q.choices.includes(q.answer), msg);
+      const grundtonDur = MAJOR_KEYS.find((m) => m.tonic.letter === q.item.root.letter && m.tonic.acc === q.item.root.acc);
+      if (grundtonDur && Math.abs(grundtonDur.sig) <= vz) assert.ok(q.choices.includes(grundtonDur.name), `${msg}: ${grundtonDur.name}`);
+      if (no === 13) assert.deepEqual(q.steps[1].choices, q.choices, msg);
+    }
+  }
+  // bei vz 2 nur Fenster in F, B … D (A-Dur und Es-Dur liegen außerhalb); D7 → G-Dur mit D-Dur daneben
+  assert.deepEqual(tonartKnoepfe(keyBySig(1), () => 0.99, 2), ["F-Dur", "C-Dur", "G-Dur", "D-Dur"]);
+  assert.deepEqual(tonartKnoepfe(keyBySig(2), () => 0, 2), ["F-Dur", "C-Dur", "G-Dur", "D-Dur"]);
+  assert.deepEqual(tonartKnoepfe(keyBySig(-2), () => 0, 2), ["B-Dur", "F-Dur", "C-Dur", "G-Dur"]);
 });

@@ -247,13 +247,13 @@ const fehlt = (no) => (it) => {
 // Stufe 13: Akkordsymbol → Tonart; Stufe 14 (Akkord in Noten): Tonart zum Akkord. Die Auflösung nennt Symbol, Töne,
 // Terzen und die V. Stufe.
 const tonartAuflösung = (it) => `Richtig wäre: ${it.k.name}. ${symbol(it.root)} = ${namen(it.notes)} (${terzenText(it.notes)}); der Grundton ${gName(it.root)} ist die V. Stufe von ${it.k.name}.`;
-const tonart = (no, rand, prompt) => (it) => ({
-  ...base(no, it), prompt: prompt(it), answer: it.k.name, choices: tonartKnoepfe(it.k, rand),
+const tonart = (no, rand, prompt, vz) => (it) => ({
+  ...base(no, it), prompt: prompt(it), answer: it.k.name, choices: tonartKnoepfe(it.k, rand, vz),
   display: `${symbol(it.root)} · ${gName(it.root)} ist die V. Stufe → ${it.k.name}`,
   reveal: tonartAuflösung(it),
 });
-const symbolZweiSchritte = (no, rand) => (it) => {
-  const sym = symbol(it.root), g = gName(it.root), choices = tonartKnoepfe(it.k, rand);
+const symbolZweiSchritte = (no, rand, vz) => (it) => {
+  const sym = symbol(it.root), g = gName(it.root), choices = tonartKnoepfe(it.k, rand, vz);
   const s1 = { prompt: "Welches Akkordsymbol hat dieser Dominantseptakkord?", choices: stammOrdnung(it.notes).map(symbol), answer: sym,
     ...nachSchritt1(`Der Grundton ist ${g}, also ${sym}.`) };
   return {
@@ -342,7 +342,8 @@ const H = {
 const D7 = "Dominant\u00adseptakkord";
 const D7_SATZ = "Der Dominantseptakkord steht auf der V. Stufe: ein Dur-Dreiklang und darüber noch eine kleine Terz. Vier Töne, drei Terzen: groß – klein – klein.";
 const STUFEN_SATZ = "Zähle vom Grundton der Tonart bis zum Grundton des Dreiklangs. In Dur sind I, IV und V Dur-Dreiklänge, II, III und VI Moll, VII ist vermindert.";
-// make(rand) → Aufgabe aus einem Eintrag; rand für Knöpfe mit Zufall (Tonarten, Tonfolgen)
+// make(rand, vz) → Aufgabe aus einem Eintrag; rand für Knöpfe mit Zufall (Tonarten, Tonfolgen), vz: Tonarten-Auswahl
+// (nur die Tonarten-Knöpfe der Stufen 13, 14 brauchen sie; die Startkarte ruft ohne vz)
 const RAW = [
   { title: "Dur oder Moll", input: "choices", wort: "Dreiklänge", make: () => typZweiSchritte(1, TYPEN_DUR_MOLL),
     hint: "Ein Dreiklang besteht aus zwei Terzen übereinander. Dur: unten die große Terz (4 Halbtöne), oben die kleine (3). Moll: umgekehrt." },
@@ -368,10 +369,10 @@ const RAW = [
   { title: `${D7}: Welcher Ton fehlt?`, input: "letters", acc: true, namesOnly: true, wort: "Aufgaben", make: () => fehlt(12),
     hint: "Drei Töne des Dominantseptakkords stehen da. Welcher fehlt? Tippe den ganzen Namen an oder schreib ihn." },
   { title: "Akkordsymbol und Tonart", input: "choices", wort: "Akkorde",
-    make: (rand) => symbolZweiSchritte(13, rand),
+    make: (rand, vz) => symbolZweiSchritte(13, rand, vz),
     hint: "Das Akkordsymbol nennt den Grundton und die Septime: G7 ist der Dominantseptakkord auf G. Sein Grundton ist die V. Stufe der Tonart." },
   { title: "Akkordsymbol und Tonart ohne Hilfen", input: "choices", wort: "Aufgaben",
-    make: (rand) => { const n = tonart(14, rand, () => "Zu welcher Dur-Tonart gehört dieser Dominantseptakkord?"), s = toene(14, rand); return (it) => (it.art === "symbol" ? s(it) : n(it)); },
+    make: (rand, vz) => { const n = tonart(14, rand, () => "Zu welcher Dur-Tonart gehört dieser Dominantseptakkord?", vz), s = toene(14, rand); return (it) => (it.art === "symbol" ? s(it) : n(it)); },
     hint: "Mal steht der Akkord in Noten da, mal nur sein Symbol." },
   { title: `Umkehrungen des ${D7}s`, input: "choices", wort: "Akkorde", make: () => d7StellungZweiSchritte(15),
     hint: "Auch der Dominantseptakkord lässt sich umkehren. Schichte die vier Töne in Terzen und sieh nach, welcher davon unten liegt." },
@@ -433,8 +434,8 @@ const levels = RAW.map((r, i) => {
     // Startkarte: die Zeile der Aufgabe; Stufe 11 zeigt die Zeile ihres zweiten Schritts (der erste ist leer)
     example: r.exampleStep ? ex.steps[r.exampleStep].svg : ex.svg,
     question(prev, ctx) {
-      const pool = mitVz ? vorrat(no, vzOf(ctx && ctx.state)) : items;
-      return r.make((ctx && ctx.rand) || Math.random)(pick(pool, no, prev, ctx));
+      const vz = vzOf(ctx && ctx.state), pool = mitVz ? vorrat(no, vz) : items;
+      return r.make((ctx && ctx.rand) || Math.random, vz)(pick(pool, no, prev, ctx));
     },
     check: r.input === "choices" ? checkChoice : checkName,
     ...VORAUSSETZUNGEN[no],

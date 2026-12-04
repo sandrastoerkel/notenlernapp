@@ -111,11 +111,19 @@ export function tonartVon(root) {
 }
 // Vier Dur-Tonarten, die im Quintenzirkel nebeneinanderliegen und k enthalten (ein zufälliges Fenster), in der
 // Reihenfolge des Quintenzirkels (♭-Seite zuerst: … F, C, G, D …). Vier aufeinanderfolgende Vorzeichenzahlen
-// enthalten nie zwei gleich klingende Tonarten (die liegen 12 auseinander). Fenster innerhalb von 7 ♭ bis 7 ♯.
-export function tonartKnoepfe(k, rand = Math.random) {
-  const lo = Math.max(-7, k.sig - 3), hi = Math.min(k.sig, 7 - 3);
+// enthalten nie zwei gleich klingende Tonarten (die liegen 12 auseinander).
+// Seit der Prüfung Welle 13 (Lehrkraft B3): Das Fenster liegt in der Tonarten-Auswahl der Lehrkraft (−vz … vz), sonst
+// könnte man Knöpfe ausschließen, die nie richtig sind, und die Antwort ohne Rechnen finden. Es enthält immer die
+// Dur-Tonart auf dem Grundton des Akkords (k.sig + 1, z. B. F-Dur zu F7 in B-Dur), wenn sie in der Auswahl liegt –
+// der häufigste Fehler. Folge: Die Antwort steht dann nie ganz rechts (nur bei k.sig = vz). Weil vz mindestens 2 ist
+// (VZ_BEREICH), hat die Auswahl immer mindestens fünf Tonarten, vier Knöpfe passen immer; bei kleinerem vz wären es
+// so viele Knöpfe, wie Tonarten in der Auswahl liegen. Ohne vz: bis 7 Vorzeichen.
+export function tonartKnoepfe(k, rand = Math.random, vz = VZ_BEREICH[1]) {
+  const v = Math.max(Math.abs(k.sig), Number.isInteger(vz) ? vz : VZ_BEREICH[1]);
+  const n = Math.min(4, 2 * v + 1), need = k.sig + 1 <= v ? k.sig + 1 : k.sig;
+  const lo = Math.max(-v, need - (n - 1)), hi = Math.min(k.sig, v - (n - 1));
   const start = lo + Math.min(hi - lo, Math.floor(rand() * (hi - lo + 1)));
-  return [0, 1, 2, 3].map((i) => keyBySig(start + i).name);
+  return Array.from({ length: n }, (_, i) => keyBySig(start + i).name);
 }
 
 function d7Pool(vz, invs = [0]) {
