@@ -358,7 +358,9 @@ const RAW = [
   { title: "Umkehrungen", input: "choices", wort: "Akkorde", make: () => stellungZweiSchritte(5),
     hint: "Lies die Intervalle über dem tiefsten Ton. Grundstellung: Terz und Quinte. Sextakkord: Terz und Sexte. Quartsextakkord: Quarte und Sexte." },
   { title: "Umkehrungen ohne Hilfen", input: "choices", wort: "Akkorde", make: () => stellungAufgabe(6),
-    hint: "Welche Stellung hat der Akkord? Grundstellung: Grundton unten. Sextakkord (1. Umkehrung): Terz unten (vom Bass zum Grundton eine Sexte). Quartsextakkord (2. Umkehrung): Quinte unten (Quarte und Sexte über dem Bass)." },
+    // Startkarte wie der Weg der Stufe 5 (Intervalle über dem tiefsten Ton), ohne „Bass“ und „Grundton“ (der kommt
+    // erst in Stufe 7; Prüfung Welle 13, Jugendliche B1)
+    hint: "Welche Intervalle liegen über dem tiefsten Ton? Terz und Quinte: Grundstellung. Terz und Sexte: Sextakkord. Quarte und Sexte: Quartsextakkord." },
   { title: "Grundton bestimmen", input: "choices", wort: "Akkorde", make: () => grundtonZweiSchritte(7),
     hint: "Ordne die Töne so, dass nur Terzen übereinanderstehen. Der unterste Ton dieser Schichtung ist der Grundton." },
   { title: "Grundton bestimmen ohne Hilfen", input: "letters", acc: true, wort: "Akkorde", make: () => grundtonName(8),

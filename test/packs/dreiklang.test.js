@@ -1062,3 +1062,16 @@ test("Stufen 13, 14: jeder Tonarten-Knopf liegt in der Tonarten-Auswahl, die Ton
   assert.deepEqual(tonartKnoepfe(keyBySig(2), () => 0, 2), ["F-Dur", "C-Dur", "G-Dur", "D-Dur"]);
   assert.deepEqual(tonartKnoepfe(keyBySig(-2), () => 0, 2), ["B-Dur", "F-Dur", "C-Dur", "G-Dur"]);
 });
+
+// Prüfung Welle 13, Jugendliche B1: Startkarte der Stufe 6 erklärt wie Stufe 5 über die Intervalle über dem tiefsten
+// Ton (ohne „Bass“ und „Grundton“); die Zuordnung stimmt mit ueberBass für jede Stellung jedes Vorrats-Eintrags
+test("Stufe 6: Startkarte nennt die Intervalle über dem tiefsten Ton, passend zu jeder Stellung", () => {
+  const h = L[6].hint;
+  assert.equal(h, "Welche Intervalle liegen über dem tiefsten Ton? Terz und Quinte: Grundstellung. Terz und Sexte: Sextakkord. Quarte und Sexte: Quartsextakkord.");
+  assert.ok(!/Bass|Grundton/.test(h));
+  const NAME = { 3: "Terz", 4: "Quarte", 5: "Quinte", 6: "Sexte" };
+  for (const it of vorrat(6)) {
+    const [a, b] = ueberBass(it.notes);
+    assert.ok(h.includes(`${NAME[a]} und ${NAME[b]}: ${INVERSIONS[it.inv]}.`), it.key);
+  }
+});
