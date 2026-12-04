@@ -4965,7 +4965,7 @@ steht dort nur der Grundton der Tonart. Alle Stufen mit Hilfen warten auf „Nä
 | 7 | „Hilfen: Terzenreihe“ | Terzenreihe | „Ordne die Töne so, dass sie in der Terzenreihe nebeneinanderstehen. Vorzeichen ändern die Reihenfolge nicht.“ |
 | 9 | „Hilfen: Stufen in Dur“ | Stufen-Tabelle | „Zähle vom Grundton der Tonart. Der Grundton selbst ist die I. Stufe.“ |
 | 11 | „Hilfen: Klaviatur und Terzen“ | Klaviatur mit dem Grundton der Tonart; Terz-Tabelle; Zeile „Dominantseptakkord: groß – klein – klein“ | „V. Stufe: fünf Töne der Tonleiter, der Grundton zählt mit. Darüber große Terz, kleine Terz, kleine Terz.“ |
-| 13 | „Hilfen: Klaviatur und Akkordsymbol“ | Klaviatur mit den vier Tönen; Symbol-Zeile | „Der unterste Ton ist der Grundton, er gibt dem Symbol den Namen. Von ihm fünf Töne abwärts (er zählt mit) liegt der Grundton der Tonart.“ |
+| 13 | „Hilfen: Klaviatur und Akkordsymbol“ | Klaviatur mit den vier Tönen; Symbol-Zeile | „Der unterste Ton ist der Grundton, er gibt dem Symbol den Namen. Von ihm fünf Töne abwärts (er zählt mit) liegt der Grundton der Tonart.“ (seit der Prüfung mit der reinen Quinte, Abschnitt 15) |
 | 15 | „Hilfen: Terzenreihe und Stellungen“ | Terzenreihe; Stellungs-Tabelle des Dominantseptakkords | „Schichte erst in Terzen. Dann: Welcher Ton der Schichtung liegt im Akkord unten?“ |
 
 - **Terz-Tabelle** (`terzTabelle()`): zwei Zeilen – „große Terz | 4 Halbtöne“, „kleine Terz | 3 Halbtöne“.
@@ -5040,7 +5040,8 @@ die Bühne `display: contents`).
    optionale Feld `together: true` (kleine Ergänzung in `demo.js`, Schritt 5; `playChord` gibt es).
 6. **„So liest du ein Akkordsymbol“** – `symbolDemo(item)`, Marken „1 · Akkordsymbol“ / „2 · Tonart“; Stufe 13.
    Frage → violett: der unterste Ton umrahmt, darüber das Symbol („Grundton E, vier Töne: E7“) → grün: vom
-   Grundton fünf Töne abwärts („E ist die V. Stufe von A-Dur.“) → Ergebnis „E7 → A-Dur“. 4 Bilder.
+   Grundton fünf Töne abwärts („E ist die V. Stufe von A-Dur.“) → Ergebnis „E7 → A-Dur“. 4 Bilder. (Seit der Prüfung:
+   fünf Stufen, dann 7 Halbtöne, „dazu die Septime (7)“, 5 Bilder; Abschnitt 15.)
 7. **„So erkennst du die Umkehrung“** – `d7StellungDemo(item)`, Marken „1 · Terzen schichten“ / „2 · Stellung“;
    Stufe 15. Wie 3 mit vier Tönen; grün: „Im Akkord liegt H unten, die Terz: Quintsextakkord.“ 4 Bilder.
 
@@ -5331,7 +5332,7 @@ Anzupassen: jede Stelle mit der Liste der Marker (`fresh()`, Tests – jetzt sec
 - **`statKey`s (neu im Paket)** je Gruppe, damit „Schwache Stellen“ und die gewichtete Auswahl greifen
   (`adapt.pickAmong` wie bei den Intervallen: die Gruppe wird gewichtet, der Zug in der Gruppe bleibt
   gleichverteilt; `ctx.heute`): Stufen 1–4 je Typ und Schlüssel („Dur-Dreiklang (Violin)“), 5–6 je Stellung
-  („Sextakkord (Bass)“), 7–8 „Grundton im Sextakkord (Violin)“, 9–10 je Stufe („Stufe V in Dur“), 11–14 je Symbol
+  („Sextakkord (Bass)“), 7–8 „Grundton im Sextakkord (Violin)“, 9–10 je Stufe („Stufe V in Dur“, seit der Prüfung „V. Stufe in Dur“, Abschnitt 15), 11–14 je Symbol
   („G7“), 15–16 je Stellung („Quintsextakkord“). Stufe mit und ohne Hilfen teilen sich den Eintrag; eine
   zweischrittige Aufgabe zählt nur richtig, wenn beide Schritte stimmen, und trägt keine Zeit ein (W-B2). Ein
   Test gleicht `statKey` der Aufgabe und `statOf` des Vorrats für alle Aufgaben ab; kein Text gleicht einem
@@ -6079,6 +6080,70 @@ Nach Schritt 8, wie in Welle 10 bis 12:
 - **Nachprüfung** nach dem Zusammenführen: jeder A- und B-Befund am Code und im Browser; `npm test` auch mit
   vorgestellter Uhr (+1 und +35 Tage); `ueberlauf.mjs` noch einmal. Ergebnis und Entscheidungen hier eintragen.
 - Push und Deploy nur mit Sandras Ja.
+
+### 15. Prüfung aus drei Perspektiven + Vor-Push-Prüfung (Opus, 04.12.2026, Fable nicht verfügbar)
+
+Vier Berichte zum Stand 553507c (nur gelesen, außerhalb des Repos unter `/tmp/w13-pruefung/`,
+`2026-12-04_Welle13_Pruefung_{schritt8-vorpush,lehrkraft,jugendliche,wissenschaft}.md`): Vor-Push-Prüfung
+(Schritt 8, `git diff main..dreiklaenge-13`), Lehrkraft, Jugendliche, Wissenschaft. Alle von Opus, weil Fable nicht
+verfügbar war. Musiktheorie in allen vier unabhängig nachgerechnet: kein falscher Ton, keine falsche Stellung, Stufe
+oder Akkordsymbol.
+
+**Zählung: A 0 · B 9 · C (für später).** Korrigiert auf `dreiklaenge-13`, je Befund ein Commit, `npm test` danach
+768 grün (vorher 761):
+
+| Befund | Was | Commit |
+|---|---|---|
+| Vor-Push B1 | Akkordsymbol und ♯ des obersten Tons (H7, Gis7 im Violinschlüssel): `symbolSvg(text, x, chord)` rückt das Symbol nach rechts, wenn ein Vorzeichen in sein Band reicht (linke Kante = max(Kopf links, rechte Kante des Vorzeichens + 1,5)); Test über alle 30 Akkorde und alle Umkehrungen. Nachgemessen mit Noto Music (Chrome, Tinte): schon vorher ≥ 3,25 zu jedem Vorzeichen; die Berührung im Prüfbild kam von einer Ersatzschrift. Die Regel ist eine Sicherung. | c6cd40f |
+| Lehrkraft B1 | Stufe 13: Regel „fünf Töne abwärts“ verlor Vorzeichen (F7 → H statt B). Jetzt „Eine reine Quinte (7 Halbtöne) tiefer …: fünf Stufen abwärts, der Grundton des Akkords zählt mit“; Vorführung (auch Lerntafel „Akkordsymbole“) zählt erst fünf Stufen (Stammtöne), dann 7 Halbtöne auf der Klaviatur, nie die Tonleiter der gesuchten Tonart. | 290653a |
+| Lehrkraft B2 | Vorführung Stufe 13, Bild 2: „…, dazu die Septime (7): F7.“ statt „vier Töne: F7“. | 290653a |
+| Lehrkraft B3 | Tonarten-Knöpfe der Stufen 13/14 in −vz … vz, Dur-Tonart auf dem Grundton des Akkords (F-Dur zu F7) immer dabei, wenn in der Auswahl. | 14c058c |
+| Lehrkraft B4 | „V. Stufe in Dur“ (statKey), „e-Moll-Dreiklang auf der VI. Stufe“ / „verminderter Dreiklang auf fis, der VII. Stufe“ (Stufe 10). | abb9169 |
+| Jugendliche B1 | Startkarte Stufe 6 über die Intervalle über dem tiefsten Ton (ohne „Bass“, „Grundton“); bei 320 × 640 „Grundlagen wiederholen“ 454–516, „Runde starten“ 524–566 (vorher 500–562 / 570–612). | 9122293 |
+| Jugendliche B2 (= Wiss. C10) | Hilfetext Stufen 1 und 3 nur mit Halbtönen (`TERZ_HALBTOENE`), ohne „Stufen: Beide Noten zählen mit“. | e31587d |
+| Wissenschaft B1 | Keine direkte Wiederholung derselben Aufgabe im anderen Schlüssel: Feld `task` (key ohne Schlüssel) im Vorrat, `pick` schließt es aus. Nachgerechnet (Skript der Prüfung): Runden mit direkter Wiederholung bei vz 2/4/7 in allen Stufen 0,0 % (vorher Stufen 11 und 13 bis 87 %). | 2d1b0b2 |
+| Wissenschaft B2 | Stufe 15, Schritt 2 ohne Fehlermuster (`stepNeeds: [["dreiklang-8"], []]`, Abschnitte 7 und 8). | 8945780 |
+
+**Neue Folge einer Korrektur (C):** Mit der Tonart des Grundtons im Fenster (Lehrkraft B3) steht die richtige
+Tonart nur am rechten Rand der Auswahl ganz rechts – Platz 4 ist in 7 bis 20 % richtig (vz 7 bis 2) statt 25 %.
+Mit Kindertest beobachten; Ausgleich z. B. über eine andere Reihenfolge der Knöpfe (nicht nach dem Quintenzirkel).
+
+**C – offen für später** (Kurzform; Wortlaut und Orte in den Berichten):
+- Vor-Push: C1 `mitSymbol` mit `it.root` statt `notes[0]` (heute nur Grundstellung); C2 CLAUDE.md und README nach
+  dem Push nachtragen; C3 Startkarten 15/16 (erster Knopf jetzt 481–543 bzw. 486–548), „Schwache Stellen“ bei
+  320 px, Umbruch „groß – klein – / klein“; C4 nur Chromium (iOS/Android ungetestet); C6 Sterne der entfallenen Stufe
+  „Quintenzirkel“ in den Release-Hinweis.
+- Lehrkraft: C1 Ablenker-Symbole Fes7, Ces7, Eis7, His7 in Stufe 13; C2 „Welche Töne hat E7?“ mit 3 oder 4 Knöpfen;
+  C4 „Stufe“ in drei Bedeutungen (Übungsstufe, Tonleiterstufe, Notenstufe); C5 Groß/klein bei Einzeltönen; C6
+  Beschriftung der Klammern in den Vorführungen bei 320 px; C7 Lehrkraft-Seite „bis 2 ♯ bzw. 2 ♭“; C9 Umstellung
+  alt 3 → neu 8; C10 „(in Grundstellung)“ im Hilfetext 13; C11 „G7 ist der Dominantseptakkord auf G“ genauer; C12
+  Marke „in Terzen“ am ♭ (Stufe 15); C13 Startkarte 15 „Dominantseptakkord aufbauen (Dreiklänge 12)“; C14 Stufe 9
+  mit offener Hilfe als Nachschlagen. (C3 mit Jugendliche B2 erledigt.)
+- Jugendliche: C1 Stufe 7, Schritt 2 nennt die Antwort im Fragesatz; C2 Klaviatur der Hilfen 11/13 bei 320 px klein;
+  C3 einzelnes Komma bei „Dafür brauchst du“; C4 „(hinterlegt)“; C5 Grundton klein bei vermindert/übermäßig; C6
+  „Das übst du in Dreiklänge, Stufe 8.“; C7 zwei ♭ nebeneinander in Stufe 16; C8 Untertitel der Karten 9–16 zu lang;
+  C9 erste Aufgaben einer neuen Stufe in Tonarten mit wenigen Vorzeichen; C10 „als dritte Terz“ → „eine kleine Terz
+  darüber“; C11 Lerntafel „Dreiklänge“ sehr lang; C12 „in Terzen“ am ♭ (wie Lehrkraft C12); C13 „Runde starten“ mit
+  Empfehlung in 8 von 16 Karten unter dem Menü.
+- Wissenschaft: C1 Ausblenden in einem Sprung (Kindertest); C2 keine Stufe „Alles gemischt“; C3 Stufe 7, Schritt 2
+  (wie Jugendliche C1); C4 Stufe 3, Schritt 2 → Stufe 2 nur halb passend; C5 statKey 11–14 für Bauen und Lesen
+  gemeinsam; C6 Knopfplatz Stufe 7 und 13, Schritt 1 ungleich; C7 Stufe 9, Schritt 2 auch durch Lesen lösbar; C8
+  Tonart-Fenster am Rand des Quintenzirkels (Tonart des Grundtons jetzt mit B3 immer dabei); C9 Ablenker in „Welche
+  Töne hat …?“ (Mehrheitsregel); C11 Rückmeldung in 13/14 geht nicht auf die gewählte falsche Tonart ein; C12
+  „Erst anschauen“ springt nicht zur Tafel der Stufe.
+
+**[OFFEN] für Sandra:**
+- Zweite Regel zur Tonart in Stufe 13 (Lehrkraft B1, Alternative): „Die Terz des Dominantseptakkords ist der
+  Leitton – einen Halbton darüber liegt der Grundton der Tonart“ (F7: A → B; B7: D → Es). Nicht eingebaut; gebaut ist
+  nur die reine Quinte.
+- LehrplanPLUS Mu7 (Lehrkraft C8, Zusammenfassung des Abrufs, nicht der Wortlaut): „Einfache Kadenz“ (I–IV–V–I) und
+  Akkordsymbole für Dur- und Moll-Dreiklänge (Liedbegleitung) sind noch nicht in der App; Schreibweise der
+  Moll-Symbole (a oder Am) offen – eher Hörstufen oder eigene Welle.
+- Satz in der Lerntafel „In manchen Liederbüchern steht B für H“ (Lehrkraft zu Entscheidung 5).
+- Langfristig ein anderes Wort für die Übungsstufen („Level“/„Übung“, Lehrkraft C4).
+
+**Noch offen:** Nachprüfung der Korrekturen (Abschnitt 14) und Push mit Sandras Ja. Cache bleibt
+`notenheld-v0.2.0-16` (noch nicht live; erhöht wird einmal je Release).
 
 ## Später (nicht geplant, nur notiert)
 

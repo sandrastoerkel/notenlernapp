@@ -268,8 +268,9 @@ nebeneinander wie bei Verovio – ein gedachter Hals (`stemUp(ps)`: nach oben, w
 der Mittellinie entfernt ist als der tiefste) entscheidet, ob der obere Ton der Sekunde rechts (Hals oben) oder der
 untere links (Hals unten) steht (`headSides(ps)` → 0 / 1 / −1, Versatz `SECOND_SHIFT` = 19,29); Hilfslinien reichen
 über alle Köpfe, die sie brauchen; Vorzeichen halten auch Abstand zu Köpfen weiter links (`placeAccidentals(accs,
-ledgers, { heads, spans })`). Akkorde ohne Sekunde sehen aus wie vorher (Tests). `symbolSvg(text, x)`: Akkordsymbol
-(H7, B7, Fis7 …) über der Zeile, linksbündig mit dem Kopf an x (Klasse `.dk-satz-symbol`, Grundlinie `SYMBOL_Y` =
+ledgers, { heads, spans })`). Akkorde ohne Sekunde sehen aus wie vorher (Tests). `symbolSvg(text, x, chord)`: Akkordsymbol
+(H7, B7, Fis7 …) über der Zeile, linksbündig mit dem Kopf an x (mit `chord = { notes, clef }` mindestens 1,5 rechts
+von jedem Vorzeichen der Säule, das in sein Band reicht; `symbolXFor`) (Klasse `.dk-satz-symbol`, Grundlinie `SYMBOL_Y` =
 13,5); die Höhe der Zeile (`viewBox` 122) bleibt, auch über einem Kopf auf der ersten Hilfslinie über der Zeile (Maße
 und Quelle der Messung im Kommentar). `placeLow(letter, acc, clef)` legt den tiefsten Ton eines Akkords in die Lage
 −2 bis 4 (Violinschlüssel c' bis h', Bassschlüssel E bis d). Maße aller Säulen der Stufen 11 bis 16 bei vz 7 gegen
@@ -717,9 +718,10 @@ Stufe 11 beginnt mit leerer Zeile, ab Schritt 2 steht der Dur-Dreiklang da. Das 
 (`symbolSvg`) steht in der Auflösung der Stufe 11 und in Frage und Auflösung der Stufe 14, Art „Symbol“ – sonst nie
 (in Stufe 13 ist es die Antwort von Schritt 1). Rechenkern `dreiklang-kern.js` (rein, alles aus `music.js` gerechnet):
 `vorrat(no, vz)` (Vorräte bei vz 4: 46, 78, 138 Dreiklänge bzw. Akkorde in 1–8; 126 in 9/10, 18 in 11/13, 72 in 12,
-15, 16, 27 in 14; die Stufen 9 bis 16 = `STUFEN_MIT_VZ` aus den Dur-Tonarten bis vz Vorzeichen, `tonarten(vz)`),
+15, 16, 27 in 14; die Stufen 9 bis 16 = `STUFEN_MIT_VZ` aus den Dur-Tonarten bis vz Vorzeichen, `tonarten(vz)`;
+jeder Eintrag mit `key` und `task` = `key` ohne Schlüssel, `pick` nimmt nach einer Aufgabe nie denselben `task`),
 `terzen`, `terzenText` („groß – klein – klein“), `schichtung`, `reihenfolgen`, `ueberBass`, `stellung`, `d7(k)`,
-`symbol(root)` („G7“, deutsch: H7, B7), `tonartVon`, `tonartKnoepfe` (vier Nachbarn im Quintenzirkel), `statOf(no,
+`symbol(root)` („G7“, deutsch: H7, B7), `tonartVon`, `tonartKnoepfe(k, rand, vz)` (vier Nachbarn im Quintenzirkel innerhalb der Tonarten-Auswahl, mit der Dur-Tonart auf dem Grundton des Akkords), `statOf(no,
 item)`; Namen `INVERSION_LABELS`, `D7_LABELS`, `D7_STELLUNGEN`, `DEGREE_TYPES`, `triadLabel`. Hilfen
 (`dreiklang-hilfen.js`, für jede Aufgabe einer Stufe gleich, ohne Hervorhebung, Klassen `dk-hilfe-`): `terzTabelle`,
 `typenTabelle(types)`, `stellungTabelle`, `terzenreihe`, `stufenTabelle` (gedreht, Hauptstufen I, IV, V hinterlegt),
