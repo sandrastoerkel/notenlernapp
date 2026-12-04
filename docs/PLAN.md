@@ -26,7 +26,8 @@ anzufassen.
 | 11    | Wiederholen                               | zuerst Sandras Wünsche vom 25.11.2026 (ein Knopf „Nächste Aufgabe“, Wortlaut „Dauer in Schlägen“, „Lernen“ mit Reitern) und die neue Paketreihenfolge (Intervalle vor Tonleitern); dann Voraussetzungen je Stufe, „Grundlagen wiederholen“, Wiederholung über Tage, Jahrgang über den Lehrkraft-Link mit QR-Code (Feinplan vom 25.11.2026) |
 | 12    | Noten lesen gehirngerecht                 | viertes Paket nach KONZEPT-gehirngerecht: 15 Stufen (erst mit Hilfen, dann ohne), zwei Denkschritte, Hilfen, Vorführungen, Vorzeichen auch im Bassschlüssel; Umstellung der Spielstände samt Karteikasten (Feinplan vom 26.11.2026) |
 | 13    | Dreiklänge Schritt für Schritt (bis zum Dominantseptakkord) | fünftes Paket nach KONZEPT-gehirngerecht: Paket `dreiklang` mit 16 Stufen ersetzt „Dreiklänge und Quintenzirkel“ (erst mit Hilfen, dann ohne; Umkehrungen vor dem Grundton; Stufendreiklänge; Dominantseptakkord mit Akkordsymbol, seine Umkehrungen für das Musische Gymnasium), Tonarten-Auswahl der Lehrkraft „bis n Vorzeichen“, Umstellung der Spielstände (Feinplan vom 27.11.2026) |
-| danach | Hörstufen; dazu eine eigene Welle „Ganz- und Halbtonschritte vor Intervalle 3“ (Zeitpunkt offen) | Reihenfolge Sandra; Vorgaben im Abschnitt „Vorgaben für die nächsten Wellen“ (Sandra, 26.11.2026) |
+| 14 | Hören (Hörstufen, Paket `hoeren`, 10 Stufen) | Feinplan und Entscheidungen Sandra 04.12.2026, Abschnitt „Welle 14“ |
+| danach |  dazu eine eigene Welle „Ganz- und Halbtonschritte vor Intervalle 3“ (Zeitpunkt offen) | Reihenfolge Sandra; Vorgaben im Abschnitt „Vorgaben für die nächsten Wellen“ (Sandra, 26.11.2026) |
 
 Vor Welle 2 muss Welle 1 gemergt und `npm test` grün sein. Welle 2 kann mit
 vier Agenten gleichzeitig laufen (am besten je ein Git-Worktree oder je ein
@@ -6161,6 +6162,738 @@ Vorführung „Akkordsymbol“ hat fünf Bilder).
 
 **Noch offen:** Nachprüfung der Korrekturen (Abschnitt 14) und Push mit Sandras Ja. Cache bleibt
 `notenheld-v0.2.0-16` (noch nicht live; erhöht wird einmal je Release).
+
+## Welle 14: Hören (Hörstufen)
+
+**Entscheidungen Sandra (04.12.2026, Chat, per Knöpfe):** F1–F12 jeweils Option A (empfohlen): 10 Stufen; eigenes Paket „Hören“; zwei Denkschritte; Intervalle nacheinander aufwärts; ohne Ton Knopf „Ton einschalten und starten“; Karteikasten nur mit Ton; Jg. 5 bis Stufe 4, ab Jg. 6 alle; keine Liedanfänge in Welle 14; Vorzähler + leiser Grundschlag (auch Notenwerte 8–10 nach der Antwort); „Anhören“ vor der Antwort nur im Paket „Hören“; beliebig oft anhören ohne Abzug; Dur/Moll nur Terz-Regel. **Alle Texte und Alt-Texte dieses Plans freigegeben** (Wortlaut „nach Messung“ darf kürzer werden). Lauf freigegeben: Branch `hoerstufen-14` von `main` d0c2357, 7 Arbeitspakete mit Opus, Prüfungen durch unabhängigen Opus-Agenten (Fable diesmal nicht, Entscheidung Sandra), Weckruf alle 2 Stunden. Push/Deploy nur mit Sandras eigenem Ja. Hinweis: CLAUDE.md nennt Welle 13 noch „nicht auf main“ – veraltet, in AP 7 korrigieren.
+
+
+Stand: 04.12.2026 · Entwurf, Planer (Opus; Fable nicht verfügbar) · noch **nicht** in `docs/PLAN.md` · nichts gebaut,
+nichts committet. Gebaut wird erst nach Sandras Antworten auf die Fragen am Ende (Abschnitt „Fragen an Sandra“);
+bis dahin gilt bei jedem [OFFEN] die genannte Voreinstellung.
+
+Vorschlag Zweig: `hoerstufen-14` von `main` d0c2357 (Welle 13 live, Cache `notenheld-v0.2.0-16`, 768 Tests grün laut
+`UEBERGABE-nach-welle-13.md`). Cache-Erhöhung einmal zum Release: `notenheld-v0.2.0-17`.
+
+---
+
+## Ausgangslage (mit Quellen)
+
+**Was die App heute mit Ton macht** (Code am Stand d0c2357 gelesen):
+- `src/audio.js`: Web-Audio-Synthesizer mit Dreieckswelle, `play(n, vol, dur)`, `playChord(notes, vol)`,
+  `setMuted`/`isMuted`; der `AudioContext` entsteht beim ersten Ton. Keine Samples, kein Klick-Ton, keine Planung
+  über die Uhr des `AudioContext` (Rhythmen laufen über `setTimeout` je Ton, `engine.js` `playSchedule`, `BEAT_MS` 600
+  = 100 Viertel pro Minute).
+- `src/engine.js` (Z. 840 ff., `finishQuestion`): Töne erklingen **erst nach der Antwort** (`q.play`, bei
+  `q.playTogether` als Akkord). Vor der Antwort gibt es in der Übung keinen Ton und keinen Knopf „Anhören“.
+- „Anhören“ gibt es nur in „Lernen“, Reiter „Tonhöhen“ (`index.html` Z. 129, `#lPlay`, eine gewählte Note).
+- Ton aus/an: Knopf `#muteBtn` oben (🔊/🔇), gespeichert als `state.muted`.
+- Ein Paket „Hören“ gibt es nicht; kein Code und kein Test nennt `hoeren`.
+
+**Was zu den Hörstufen schon notiert oder entschieden ist** (gesammelt aus `docs/PLAN.md`, `CLAUDE.md`,
+`UEBERGABE-nach-welle-13.md` und den Prüfberichten):
+1. Prüfung Lehrkraft 20.11.2026, Befund 6 (c) (`pruefung-3-perspektiven/2026-11-20_Pruefung_Lehrkraft.md`, Z. 45):
+   „Kein Hören vor der Antwort (Jgst. 6: Intervalle bis zur Quinte und Dur/Moll-Dreiklänge nach dem Höreindruck)“;
+   Lösungsvorschlag dort: „Knopf „Anhören“ schon bei der Frage; Hörstufen wie geplant“. **Der Knopf ist nicht gebaut.**
+2. PLAN Welle 10, „Nicht in dieser Welle“ (Z. 1812): „Hörstufen: erst hören, dann antworten (B8c); dazu Grundschlag
+   beim Takt-Rhythmus.“
+3. PLAN Welle 5 (Z. 543) und Welle 6 (Z. 608–611): Liedanfänge gehören zu den Intervall-Hörstufen „und müssen vorher
+   Lied für Lied geprüft werden“; Hörstufen „in einem späteren Paket“.
+4. Sandra 27.11.2026 (Welle 13, Entscheidung 4; `CLAUDE.md` Z. 93): Auflösung des Dominantseptakkords in die Tonika
+   (Leitton aufwärts, Septime abwärts) und die verminderte Quinte zwischen Terz und Septime: „später, in den
+   Hörstufen“.
+5. Prüfung Lehrkraft Welle 13 (04.12.2026), Punkt 8, und PLAN Welle 13 Abschnitt 15 [OFFEN]: „Einfache Kadenz“
+   (I–IV–V–I) und Akkordsymbole für Dur- und Moll-Dreiklänge fehlen noch; „eher Hörstufen oder eigene Welle“;
+   Schreibweise der Moll-Symbole (a oder Am) [OFFEN Sandra].
+6. PLAN „Später“ (Z. 6168) und KONZEPT: „Gehörbildung: Note hören und auf der Zeile setzen.“
+7. Reihenfolge Sandra (KONZEPT-gehirngerecht): … → Dreiklänge Schritt für Schritt → **Hörstufen**. Eigene, spätere
+   Welle „Ganz- und Halbtonschritte vor Intervalle 3“ – **nicht** Teil dieser Welle.
+
+**LehrplanPLUS Gymnasium Bayern, Fachlehrplan Musik, Lernbereich 4 „Musik und ihre Grundlagen“** – mit WebFetch
+geprüft, **abgerufen am 04.12.2026**. „Wörtlich“ = Zitat (unter 15 Wörtern), „sinngemäß“ = Zusammenfassung des
+Abrufs. Der Abruf lief über ein Werkzeug, das die Seite zusammenfasst; die Zitate sind die vom Werkzeug als wörtlich
+gelieferten Stellen.
+
+| Jg. | Quelle | Was dort steht | Art |
+|---|---|---|---|
+| 5 | <https://www.lehrplanplus.bayern.de/fachlehrplan/gymnasium/5/musik> | „beschreiben einfache Melodie- und Rhythmusverläufe und vollziehen sie praktisch nach“ | wörtlich |
+| 5 | ebd. | (MuG) „erfassen kurze rhythmische Folgen hörend und notieren sie“ | wörtlich |
+| 5 | ebd. | Inhalte: „Ganz- und Halbtonschritt, diatonische Intervalle, Dur-Dreiklang (Grundform)“ – ohne Hinweis aufs Hören | wörtlich |
+| 6 | <https://www.lehrplanplus.bayern.de/fachlehrplan/gymnasium/6/musik> | „bestimmen Intervalle bis zur Quinte sowie Dreiklangsformen in Dur und Moll nach dem Höreindruck“ | wörtlich |
+| 6 | ebd. | „hören, benennen und notieren Tonleitern und Dreiklänge in Dur und Moll“ | wörtlich |
+| 6 | ebd. | (MuG) kurze Tonfolgen nach dem Höreindruck erfassen und notieren, bis zum Quintumfang, in verschiedenen Taktarten | sinngemäß |
+| 6 | ebd. | Inhalte zu Rhythmik/Metrik: Triole, Taktwechsel, zusammengesetzte Taktarten | sinngemäß |
+| 7 | <https://www.lehrplanplus.bayern.de/fachlehrplan/gymnasium/7/musik> | Inhalte: „Aspekte der Harmonik: Einfache Kadenz, Haupt- und Nebenstufen“ | wörtlich |
+| 7 | ebd. | „notieren gängige Akkordfolgen sowie Rhythmuspatterns“ (um Grundstrukturen von Songs zu erfassen) | wörtlich + sinngemäß |
+| 7 | ebd. | (MuG) kurze Tonfolgen in Dur und Moll nach dem Höreindruck erfassen und notieren, bis zum Oktavumfang | sinngemäß |
+| 8 | <https://www.lehrplanplus.bayern.de/fachlehrplan/gymnasium/8/musik> | Lernbereich 4 nennt weder Höreindruck noch Intervalle, Dreiklang, Kadenz oder Tonfolgen | sinngemäß |
+
+Daraus (Auslegung, nicht Wortlaut): Pflicht für alle ist das Hören von **Intervallen bis zur Quinte** und von **Dur-
+und Moll-Dreiklängen** in Jahrgang 6. „Grundschlag“ und „Metrum“ stehen in Lernbereich 4 der Jahrgänge 5 bis 7 nicht
+wörtlich (im Abruf nur „Rhythmik/Metrik“; Jg. 5, Lernbereich 3: „gebundenem Metrum“). Rhythmus hörend erfassen steht
+wörtlich nur für das MuG (Jg. 5). Moll-Tonleitern hören (Jg. 6) setzt Moll-Tonleitern voraus, die die App noch nicht hat.
+
+**Verbindliche Grundsätze für diesen Plan:** KONZEPT-gehirngerecht (neuer Inhalt erst mit Hilfen, die nächste Stufe
+festigt ohne Hilfen; violett = Schritt 1, grün = Schritt 2; Vorführungen; Hilfen zum Aufklappen), pädagogische
+Leitlinien (urteilsfrei, duzen, Fehlversuch neutral, keine Mythen – deshalb keine Lerntypen und kein „Dur ist
+fröhlich“ als Regel), `CLAUDE.md` (deutsche Notennamen, Helmholtz, Farben nur über Tokens, keine Abhängigkeiten,
+Zusagen nie stärker als der Code), LESSONS (Regelvorschläge freiwillig befolgt: genaue Feldformen, jede Datei genau
+einem parallelen Arbeitspaket, Maße aus dem Notensatz, PLAN- und LESSONS-Einträge sofort committen).
+
+---
+
+## Vorschlag Umfang Welle 14 / später
+
+**In Welle 14 (Voreinstellung, Frage F1):** ein neues, sechstes Paket **„Hören“** (`hoeren`, Frage F2) mit
+**10 Stufen** in fünf Paaren (mit Hilfen → ohne Hilfen), dazu der Hör-Baukasten in Engine und Audio und der
+**Grundschlag** beim Rhythmus (auch in „Notenwerte“, Stufen 8 bis 10, Frage F9):
+
+| Paar | Inhalt | Lehrplan-Bezug |
+|---|---|---|
+| 1/2 | Ganz- oder Halbtonschritt hören | Jg. 5 Inhalt (Hören dort nicht wörtlich; Grundlage für 5–8) |
+| 3/4 | Rhythmus hören (ein 4/4-Takt, mit Vorzähler und Grundschlag; drei Notenbilder zur Wahl) | Jg. 5 MuG wörtlich; sonst angelehnt |
+| 5/6 | Intervalle bis zur Quinte hören (Sekunde, Terz, Quarte, Quinte) | Jg. 6 wörtlich |
+| 7/8 | Groß, klein, rein hören (kleine/große Sekunde und Terz, reine Quarte und Quinte) | Jg. 6 wörtlich |
+| 9/10 | Dur oder Moll hören | Jg. 6 wörtlich |
+
+**Später (eigene Wellen, je eine Zeile; Reihenfolge Sandra):**
+- „Hörstufen 2“: Auflösung des Dominantseptakkords in die Tonika und die verminderte Quinte (Entscheidung 27.11.)
+  zusammen mit der einfachen Kadenz I–IV–V–I und Akkordsymbolen für Dur/Moll (Lehrkraft-Prüfung Welle 13, Punkt 8).
+  Grund für „später“: Was genau gefragt wird und welche Stimmführung gezeigt wird (z. B. wohin die Quinte geht),
+  muss Sandra vorgeben – sonst würde Musiktheorie erfunden.
+- Intervalle über die Quinte hinaus (Sexte, Septime, Oktave), abwärts und zusammenklingend (Frage F4).
+- Dur-/Moll-Tonleitern hören (nach einem Paket Moll-Tonleitern; Prüfung Lehrkraft B8b).
+- Gehörbildung: Note bzw. kurze Tonfolge hören und auf der Zeile setzen (MuG Jg. 6/7; braucht eine neue Eingabe).
+- Taktart hören (2er, 3er, 4er), Triole, Synkope.
+- Liedanfänge als Merkhilfe (Frage F8; nur nach Prüfung Lied für Lied durch Sandra).
+- „Anhören“ in den Lesestufen der anderen Pakete (Frage F10; Voreinstellung: nicht in Welle 14).
+- Eigene Welle „Ganz- und Halbtonschritte vor Intervalle 3“ (unverändert offen).
+
+Zahlen danach: App 74 Stufen (bisher 64), höchstens 222 Sterne (bisher 192), Karteikasten 37 Stufen (bisher 32; die
+fünf Stufen ohne Hilfen von „Hören“).
+
+---
+
+## Übersicht: Arbeitspaket → Inhalt
+
+Ein Agent je Arbeitspaket (AP), jedes endet mit einem getesteten Commit. Prüfung an Meilensteinen (M) durch einen
+**unabhängigen Opus-Agenten** (Fable nicht verfügbar; vor dem Lauf mit Sandra festhalten, about-me „Fable-Limit
+vorab klären“). Rückblick mit `step-retro` je Meilenstein.
+
+| AP | Inhalt | Dateien (Schwerpunkt) | parallel |
+|---|---|---|---|
+| 1 | Hör-Baukasten: Audio (Klick, Planung, Entsperren), Engine (`level.hear`, `q.hear`, „Nochmal anhören“, Hörsperre), Start mit Ton, Abspielknöpfe in Hilfen und Lerntafeln, `demo.js` mit Dauern | `audio.js`, `engine.js`, `demo.js`, `views/practice.js`, `views/learn.js`, `index.html` | mit 2 |
+| 2 | Jahrgang, Spielstand, Wiederholen: `hoeren` in der Jahrgangstabelle, Lesen eines fehlenden `dran.hoeren`, Kasten und „Wiederholen“ ohne Ton, Seite „Für Lehrkräfte“ | `klasse.js`, `store.js`, `repeat.js`, `views/home.js`, `views/lehrkraft.js` | mit 1 |
+| M1 | Prüfung AP 1 + 2 (unabhängiger Opus-Agent), Zusammenführen | – | – |
+| 3 | Paket-Gerüst „Hören“: 10 Stufen, Vorräte, Kanten, `statKey`s, Registrierung, Reiter, PRECACHE, alle Zähl-Tests | `packs/hoeren*.js`, `packs/index.js`, `views/learn.js` (nur `LEARN_TABS`), `sw.js`, Tests | allein |
+| M2 | Prüfung AP 3 | – | – |
+| 4 | Aufgaben in zwei Schritten, Rhythmus-Bilder A/B/C, Rückmeldungen | `packs/hoeren.js` | mit 5, 6 |
+| 5 | Hilfen, Vorführungen, Lerntafeln (Reiter „Hören“) | `packs/hoeren-hilfen.js`, `packs/hoeren-demo.js` | mit 4, 6 |
+| 6 | Grundschlag in „Notenwerte“ 8–10, Statistik, Browser-Skripte mit Hörprobe | `packs/notenwerte.js`, `views/stats.js`, `docs/screens/*.mjs` | mit 4, 5 |
+| M3 | Prüfung AP 4–6 nach dem Zusammenführen | – | – |
+| 7 | Zusammenführen, Doku, Cache -17, Browser-Läufe, Bildschirmfotos | Doku, `sw.js` | allein |
+| M4 | Prüfung aus drei Perspektiven (Lehrkraft, Jugendliche, Wissenschaft) + Vor-Push-Prüfung, Korrektur, Nachprüfung | – | – |
+
+Abhängigkeiten: {1, 2} → M1 → 3 → M2 → {4, 5, 6} → M3 → 7 → M4 → Push nur mit Sandras Ja.
+
+---
+
+### 1. Die zwei Denkschritte
+
+Farben wie im Baukasten (Schritt 1 violett, Schritt 2 grün). Leitgedanke des Pakets: **Erst hören, dann
+benennen – und danach sehen, was du gehört hast** (nach jeder Antwort erscheinen die Noten, die Töne klingen noch
+einmal; KONZEPT: „damit Auge und Ohr zusammen lernen“). Zwei Schritte nur dort, wo der erste Schritt eine echte
+Wahl hat (Regel seit Welle 10). Voreinstellung, Frage F3:
+
+- **Intervalle genau (Stufe 7): Abstand → groß oder klein.** Schritt 1 = **Abstand** (Sekunde, Terz, Quarte,
+  Quinte – die Grobbestimmung wie im Paket „Intervalle“). Schritt 2 = **Feinbestimmung** (kleine/große Sekunde bzw.
+  Terz). Bei Quarte und Quinte gibt es nur „rein“: Schritt 2 entfällt (wie Intervalle seit Welle 10, kein Schritt
+  mit einem Knopf); die Rückmeldung nennt „reine Quarte“ bzw. „reine Quinte“.
+- **Dur oder Moll (Stufe 9): untere Terz → Name.** Schritt 1 = **untere Terz**: Die App spielt nur Grundton und
+  Terz (nacheinander, dann zusammen); groß oder klein? Schritt 2 = **Name**: Der ganze Dreiklang klingt noch einmal;
+  Dur oder Moll? (wie „Dreiklänge“ Stufe 1: Terzen → Name; die Regel „große Terz unten → Dur“ ist die Hilfe, die
+  Denkarbeit ist das Hören der Terz.)
+- **Rhythmus (Stufe 3): Töne zählen → Rhythmus wählen.** Schritt 1 = **Töne zählen**: Wie viele Töne hörst du im
+  Takt? Schritt 2 = **Rhythmus**: Welches der drei Notenbilder A, B, C war es? Alle drei Bilder haben gleich viele
+  Töne (sonst verriete Schritt 1 die Antwort), unterscheiden sich aber in den Einsätzen.
+- **Einschrittig:** Stufe 1 (Ganz- oder Halbtonschritt; zwei Knöpfe), Stufe 5 (Abstand Sekunde bis Quinte; dieser
+  Schritt ist schon die Grobbestimmung, eine Teilung hätte keine echte Wahl) und alle Stufen ohne Hilfen
+  (2, 4, 6, 8, 10). Ihre Auflösung nennt den Weg (Abstand und Halbtöne, Terz und Name, Zahl der Töne).
+
+**Abweichung von KONZEPT-gehirngerecht:** Dort steht für die Hörstufen noch kein Schema. Die drei Schemata oben sind
+Vorschläge des Plans in Anlehnung an „Intervalle“ (Grob → Fein) und „Dreiklänge“ (Terzen → Name). Ob das Zerlegen
+beim Hören hilft (statt den Klang als Ganzes zu erkennen), ist eine didaktische Entscheidung → Frage F3.
+
+### 2. Stufen
+
+Paket-ID **`hoeren`**, Titel „Hören“, `short` „Hören“, Untertitel „Intervalle, Dur und Moll, Rhythmus – erst
+hören, dann antworten“. Stufen `hoeren-1` bis `hoeren-10`. Alle Stufen `input: "choices"`, `hear: true`,
+`autoNext: false` (alle warten nach der Antwort auf „Nächste Aufgabe“: Wer die Noten zum Gehörten ansehen und noch
+einmal hören will, soll Zeit haben; sonst klänge die nächste Aufgabe in die Auflösung). H = Hilfen, 2S = zwei Schritte.
+
+Vorräte mit `music.js` gerechnet (Stand d0c2357, Skript `/tmp/zaehl.mjs`; AP 3 zählt nach und hält die Zahlen im
+Test fest). Tiefster Ton jeder Intervall-Aufgabe c' bis h' in den 13 Schreibweisen der „Dreiklänge“ (C Cis Des D Es E
+F Fis G As A B H), oberer Ton mit `spell` richtig geschrieben; Aufgaben mit Eis, His, Ces, Fes oder Doppelvorzeichen
+entfallen.
+
+| Nr. | Titel (zur Freigabe) | Inhalt (Vorrat) | Knöpfe | H | 2S |
+|---|---|---|---|---|---|
+| 1 | Ganz- oder Halbtonschritt | 22: kleine Sekunde (9) und große Sekunde (13) aufwärts | Ganztonschritt · Halbtonschritt | ja | – |
+| 2 | Ganz- oder Halbtonschritt ohne Hilfen | 22 (wie 1) | wie 1 (`guess`) | – | – |
+| 3 | Rhythmus hören | 4/4-Takte aus Halbe, Viertel, zwei Achteln: 29 Takte gerechnet, davon 27 mit einer Tonzahl (3 bis 7 Töne), die mindestens drei Takte hat | Schritt 1: Zahlen · Schritt 2: A · B · C | ja | Töne → Rhythmus |
+| 4 | Rhythmus hören ohne Hilfen | dazu Viertelpause und punktierte Viertel mit Achtel: 139 Takte gerechnet, nach derselben Regel höchstens 137 (ohne den Takt ohne Ton); AP 3 zählt nach verschiedenen Einsätzen | A · B · C | – | – |
+| 5 | Intervalle bis zur Quinte | 71: kl./gr. Sekunde (9 + 13), kl./gr. Terz (11 + 12), reine Quarte (13), reine Quinte (13) | Sekunde · Terz · Quarte · Quinte | ja | – |
+| 6 | Intervalle bis zur Quinte ohne Hilfen | 71 (wie 5) | wie 5 | – | – |
+| 7 | Groß, klein, rein | 71 (wie 5) | Schritt 1 wie 5 · Schritt 2: kleine … · große … | ja | Abstand → Feinbestimmung |
+| 8 | Groß, klein, rein ohne Hilfen | 71 (wie 5) | kleine Sekunde · große Sekunde · kleine Terz · große Terz · reine Quarte · reine Quinte (`cols: 2`) | – | – |
+| 9 | Dur oder Moll | 23: die Dur- und Moll-Dreiklänge im Violinschlüssel aus dem Vorrat von `dreiklang-1` (12 Dur, 11 Moll) | Schritt 1: große Terz · kleine Terz · Schritt 2: Dur · Moll | ja | untere Terz → Name |
+| 10 | Dur oder Moll ohne Hilfen | 23 (wie 9) | Dur · Moll (`guess`) | – | – |
+
+- **Klang (Voreinstellung, Frage F4):** Intervalle und Schritte **nacheinander aufwärts** (tiefer Ton, dann hoher),
+  danach einmal zusammen nur in der Auflösung. Dreiklänge erst **zusammen**, dann **nacheinander aufwärts**
+  (`hearMode: "both"`). Nur Violinschlüssel-Lage: tiefster Ton c' bis h' (Handy-Lautsprecher geben tiefe Töne um
+  100 Hz kaum wieder; der Bassschlüssel-Vorrat der Dreiklänge entfällt deshalb).
+- **Rhythmus:** ein Takt auf einem Ton (a', 440 Hz), Tempo wie in „Notenwerte“ (`BEAT_MS` 600 = 100 Viertel pro
+  Minute), davor **Vorzähler** von vier Klicks (Schlag 1 betont), der **Grundschlag** läuft leise mit (Frage F9).
+- **Ablenker im Rhythmus:** zwei andere Takte aus demselben Vorrat mit **gleich vielen Tönen** und **anderen
+  Einsätzen** (verschieden in der Menge der Einsatzzeiten, nicht nur in der Dauer – „Halbe“ und „Viertel +
+  Viertelpause“ klingen mit dem Synthesizer fast gleich). Reihenfolge A, B, C zufällig. Test über jede Aufgabe.
+- **Vor der Antwort** zeigt die Notenzeile **keine Noten** (leere Zeile mit Violinschlüssel), damit nichts verraten
+  wird; in Stufe 3/4 stehen die drei Takte A, B, C untereinander (das ist die Aufgabe). **Nach der Antwort**: die
+  Noten der Aufgabe (`revealSvg`), die Töne klingen noch einmal (`q.play`).
+- Freischaltung der Reihe nach (ab 8 von 10 in der Stufe davor), kein `requires`.
+- Untertitel (zur Freigabe): 1 „Aufwärts · 22 Aufgaben · mit Hilfen“, 2 „Aufwärts · 22 Aufgaben“, 3 „4/4-Takt ·
+  zwei Schritte · mit Hilfen“, 4 „4/4-Takt mit Pausen und Punkten“, 5 „Sekunde bis Quinte · mit Hilfen“, 6 „Sekunde
+  bis Quinte“, 7 „Sekunde bis Quinte · zwei Schritte · mit Hilfen“, 8 „Sekunde bis Quinte · sechs Intervalle“,
+  9 „Dreiklänge · zwei Schritte · mit Hilfen“, 10 „Dreiklänge in Grundstellung“. (Zahl der Aufgaben in 3/4 trägt
+  AP 3 ein, nachgezählt.)
+- **Hinweise der Startkarte (zur Freigabe; AP 4 misst jede Karte bei 320 × 640 mit und ohne Empfehlung, LESSONS):**
+  - alle Stufen, erste Zeile: „Du hörst zuerst, dann antwortest du. Am besten mit Kopfhörern.“
+  - 1: „Zwei Töne nacheinander. Liegen sie einen Halbton auseinander (wie e–f) oder einen Ganzton (wie f–g)?“
+  - 2: „Ganz oder halb? Hör genau hin – „Nochmal anhören“ geht so oft du willst.“
+  - 3: „Erst zählt die App vor (vier Klicks), dann klingt ein Takt. Zähle die Töne, dann wähle das passende
+    Notenbild.“ · 4: „Jetzt auch mit Pausen und Punkten. Der leise Klick ist der Grundschlag.“
+  - 5: „Zwei Töne nacheinander, aufwärts. Wie weit liegen sie auseinander: Sekunde, Terz, Quarte oder Quinte?“
+    · 6: wie 5, ohne „aufwärts“-Satz gekürzt [Wortlaut nach Messung].
+  - 7: „Erst der Abstand, dann genauer: Sekunden und Terzen gibt es klein und groß, Quarte und Quinte sind rein.“
+    · 8: „Sechs Intervalle bis zur Quinte. Erst hören, dann wählen.“
+  - 9: „Ein Dreiklang klingt, erst zusammen, dann Ton für Ton. Hör auf die untere Terz: groß → Dur, klein → Moll.“
+    · 10: „Dur oder Moll? Die untere Terz entscheidet.“
+- **Muster-Herkunft:** Knopfbeschriftungen „Ganztonschritt“/„Halbtonschritt“ wie „Tonleitern“ 1–3; Intervallnamen wie
+  `music.js` (`intervalLabel`), Dreiklangsnamen wie „Dreiklänge“ (`triadLabel`).
+
+### 3. Hilfen (zum Aufklappen)
+
+`level.helps` mit neuer Art **„hoerbeispiele“** (Knöpfe mit `data-play`, abgespielt von der Engine, AP 1) und den
+vorhandenen Arten „tabelle“ (`level.helpTable`) und „klaviatur“. **Vor der Antwort verrät keine Hilfe die Lösung:**
+Hörbeispiele beginnen immer auf **c'** (fest) – liegt die Aufgabe selbst auf c', beginnen sie auf **g'** (so kann man
+nicht durch Vergleich gleicher Töne „abgleichen“); die Klaviatur markiert vor der Antwort nichts, nach der Antwort
+die Töne der Aufgabe (`q.helpMarks`, wie Intervalle).
+
+| Stufe | `helpsTitle` (zur Freigabe) | Inhalt | `helpText` (zur Freigabe) |
+|---|---|---|---|
+| 1 | „Hilfen: Hörbeispiele“ | ▶ Halbtonschritt c'–cis' · ▶ Ganztonschritt c'–d'; Klaviatur (nach der Antwort markiert) | „Halbtonschritt: zwei Tasten direkt nebeneinander. Ganztonschritt: eine Taste liegt dazwischen.“ |
+| 3 | „Hilfen: Grundschlag und Zählen“ | ▶ Vorzähler und Grundschlag allein; Zählleiste „1 + 2 + 3 + 4 +“ (vorhanden in „Notenwerte“, `nw-countbar`) | „Zähle beim Hören mit. Jeder Ton, der neu anfängt, zählt – auch zwei gleiche hintereinander.“ |
+| 5 | „Hilfen: Hörbeispiele“ | ▶ Sekunde, Terz, Quarte, Quinte (je die große bzw. reine Form) über c'; Tabelle „Intervall · Stufen · Halbtöne“ | „Vergleiche mit den Beispielen. Je weiter der zweite Ton springt, desto größer das Intervall.“ |
+| 7 | „Hilfen: Hörbeispiele“ | ▶ alle sechs Intervalle über c'; Tabelle mit Halbtönen (kl. Sekunde 1, gr. Sekunde 2, kl. Terz 3, gr. Terz 4, r. Quarte 5, r. Quinte 7) | „Erst der Abstand, dann klein oder groß. Die kleine Form ist einen Halbton enger.“ |
+| 9 | „Hilfen: Hörbeispiele“ | ▶ große Terz c'–e' · ▶ kleine Terz c'–es' · ▶ C-Dur-Dreiklang · ▶ c-Moll-Dreiklang; Typen-Tabelle Dur/Moll aus „Dreiklänge“ (`typenTabelle(["Dur","Moll"])`, nur gelesen) | „Dur: unten die große Terz (4 Halbtöne). Moll: unten die kleine Terz (3 Halbtöne).“ |
+
+- Tabellen-HTML rein in `src/packs/hoeren-hilfen.js` (AP 5), Klassen `hr-hilfe-…`.
+- Jeder Knopf „▶ …“ hat ein `aria-label` (z. B. „Hörbeispiel große Terz c' bis e' abspielen“); bei „Ton aus“ sagt
+  die Hilfe statt zu spielen: „Der Ton ist aus. Schalte ihn oben mit 🔊 ein.“
+- Wortlaut zu Dur und Moll: **nur die Terz-Regel**, keine Zuschreibung wie „hell/fröhlich“ (Leitlinie „keine
+  Mythen“; Frage F12).
+- Nach der Antwort: „Vorführen“ in den Stufen 3, 7 und 9 (Abschnitt 4); Stufe 1 und 5 ohne Vorführung (einschrittig;
+  die Lerntafel reicht).
+
+### 4. Vorführungen (`src/demo.js`, Bilder rein in `src/packs/hoeren-demo.js`)
+
+Höchstens 5 Bilder; Marken „1 · …“ violett / „2 · …“ grün; jedes Teil der Bühne mit eigenem `order` (LESSONS).
+Jedes Bild bringt seine Töne mit (`tones`, `together`; neu `beats` für Rhythmen, AP 1). Jede Vorführung ist Lerntafel
+(Reiter „Hören“) und „Vorführen“ der eben gelösten Aufgabe.
+
+1. **„So hörst du ein Intervall“** – `intervallDemo(item)`, Marken „1 · Abstand“ / „2 · Groß oder klein“ (Stufe 7).
+   Bild 1 Frage: leere Zeile, Text „Hör zu: zwei Töne nacheinander.“ (Töne) → Bild 2 violett: beide Noten in der
+   Zeile, Stufen gezählt („c' – d' – e': 3 Stufen, eine Terz“) → Bild 3 grün: Klaviatur mit den Halbtönen gezählt
+   („4 Halbtöne: große Terz“, Startregel `COUNT_RULE` wie Intervalle) → Bild 4 Ergebnis „große Terz (c'–e')“, Marken
+   „Terz“ / „groß“; Töne nacheinander, dann zusammen.
+2. **„So hörst du Dur und Moll“** – `durMollDemo(item)`, Marken „1 · Untere Terz“ / „2 · Dur oder Moll“ (Stufe 9).
+   Bild 1: Dreiklang klingt (zusammen, dann nacheinander) → Bild 2 violett: nur Grundton und Terz klingen, Klammer um
+   die untere Terz, „c'–e': große Terz“ → Bild 3 grün: „Große Terz unten: Dur“ → Bild 4 Ergebnis „C-Dur-Dreiklang“;
+   Lerntafel-Beispiele: C-Dur und c-Moll (je Bild 2 im Vergleich).
+3. **„So hörst du einen Rhythmus“** – `rhythmusDemo(item)`, Marken „1 · Töne zählen“ / „2 · Rhythmus wählen“
+   (Stufe 3). Bild 1: Vorzähler und Takt klingen → Bild 2 violett: unter dem Takt die Zählzeiten (wie „So zählst du
+   einen Takt“, Klammern für gehaltene Schläge, Entscheidung 24.11.2026), jeder Einsatz markiert, „4 Töne“ → Bild 3
+   grün: die drei Notenbilder, das richtige umrahmt, „Nur B setzt auf 1, 2, 2 + und 3 ein.“ → Bild 4 Ergebnis.
+   Töne mit Dauern (`beats`) und Grundschlag.
+
+Beispiele der Lerntafeln fest (der Test rechnet jede Zeile mit `music.js` bzw. den Schlägen nach): große Terz c'–e'
+(1); C-Dur und c-Moll (2); Takt „4 8 8 2“ mit Ablenkern wie „8 8 4 2“ und „2 4 8 8“ (je 4 Töne) – **[OFFEN AP 5]** Ablenker aus dem
+Kern rechnen, nicht hinschreiben (gleich viele Töne, andere Einsätze; die genannten sind nur Platzhalter).
+
+### 5. Lerntafeln, Reiter „Hören“
+
+Neuer Reiter `{ id: "hoeren", label: "Hören" }` als letzter in `LEARN_TABS` (Reihenfolge der Pakete). Ohne
+Schlüsselwahl (alle Tafeln ohne `clef`; `tabHasClef` liefert dann false). Tafeln (Titel zur Freigabe):
+1. „Ganz- und Halbtonschritt hören“ – zwei Knöpfe ▶ und die Klaviatur-Zeile c'–cis', c'–d'.
+2. „Intervalle bis zur Quinte“ – Tabelle „Intervall · Beispiel · Halbtöne · ▶“, sechs Zeilen über c'.
+3. „So hörst du ein Intervall“ (Vorführung 1).
+4. „Dur und Moll“ – ▶ C-Dur, ▶ c-Moll, je mit Noten (`chordSvg` aus `src/chord.js`, nur benutzt).
+5. „So hörst du Dur und Moll“ (Vorführung 2).
+6. „Grundschlag und Rhythmus“ – ▶ Vorzähler, ▶ Takt mit Grundschlag, Takt in Noten mit Zählzeiten.
+7. „So hörst du einen Rhythmus“ (Vorführung 3).
+
+„Erst anschauen“ führt für alle 10 Stufen in den Reiter „Hören“. Abspielknöpfe der Lerntafeln über dieselbe
+Delegation wie in den Hilfen (`data-play`, AP 1).
+
+### 6. Eingabe, Abspielen und Rückmeldung
+
+**Engine- und Audio-Erweiterungen (AP 1), ohne Wirkung auf vorhandene Stufen** (belegt mit
+`node docs/screens/vergleich.mjs d0c2357`; Unterschiede nur, wo ein AP sie begründet):
+
+*Neue Felder (genaue Form; fehlt ein Feld, gilt das Verhalten von heute):*
+- `level.hear` (Boolean, optional): Hörstufe. Nur dann gelten die Punkte unten.
+- `q.hear` (Array, Pflicht bei `level.hear`): was **vor** der Antwort erklingt; Einträge in der Form von `q.play`
+  (Note `{ letter, octave, acc }` oder `{ note, beats }` / `{ rest: true, beats }`).
+- `q.hearMode` (optional): `"sequence"` (Voreinstellung) | `"together"` | `"both"` (erst zusammen, nach
+  `HEAR_CHORD_MS` nacheinander).
+- `q.countIn` (Ganzzahl, optional, Voreinstellung 0): Klicks des Vorzählers vor `q.hear` (Rhythmus: 4).
+- `q.pulse` (Boolean, optional): Grundschlag läuft mit (je `BEAT_MS` ein leiser Klick, Schlag 1 betont), auch in
+  `q.play` nach der Antwort.
+- `q.steps[i].hear`, `q.steps[i].hearMode` (optional): eigener Klang ab Schritt i (Stufe 9, Schritt 1: nur
+  Grundton und Terz; Schritt 2: wieder `q.hear`). Fehlt es, gilt `q.hear`. Gelesen nur über `hearOf(q, step)`.
+- Abspielknöpfe in Hilfen und Lerntafeln: `data-play="60,64"` (MIDI-Nummern, Komma) und optional
+  `data-together`, `data-beats="1,0.5,0.5,2"`, `data-count-in="4"`, `data-pulse`. Reine Funktion
+  `parsePlayAttr(el.dataset)` mit Test.
+
+*Konstanten (Startwerte, nach Sandras Hörprobe nachstellen):* `HEAR_GAP = 900` (ms zwischen zwei Tönen), `HEAR_DUR =
+0.8` (s Tondauer), `HEAR_CHORD_MS = 1600` (Akkord, dann Pause bis zu den Einzeltönen), `HEAR_LEAD = 0.05` (s Vorlauf
+der Planung), `CLICK_VOL = 0.12`, `CLICK_ACCENT_VOL = 0.2`.
+
+*Audio (`src/audio.js`):*
+- `unlock()`: legt den `AudioContext` an bzw. setzt ihn fort – **nur aus einem Klick heraus** aufgerufen (Start der
+  Runde, „Nochmal anhören“, „Nächste Aufgabe“, Abspielknöpfe). Liefert `true`, wenn der Kontext läuft.
+- `available()`: gibt es Web Audio überhaupt (`AudioContext` oder `webkitAudioContext`)?
+- `schedule(events)`: plant Töne und Klicks auf der Uhr des `AudioContext` (genauer als `setTimeout`, wichtig für
+  Rhythmus) und liefert `{ stop(), endsAt }`; `stop()` beendet alle noch nicht verklungenen Oszillatoren (für „Nächste
+  Aufgabe“, Wechsel der Ansicht, Ton aus).
+- Klick: kurzer Sinuston (1000 Hz, betont 1600 Hz), 30 ms abklingend – synthetisch, keine Samples.
+- Reine Funktion `hearEvents(q, step, opts)` (in `engine.js`, getestet ohne Browser): Liste `{ at, note | click,
+  dur, accent }` in Sekunden aus `q.hear`/`q.steps[i].hear`, `hearMode`, `countIn`, `pulse`.
+- `setMuted(true)` stoppt laufende Planungen.
+- iOS: Web Audio folgt dort vermutlich dem Stummschalter – **[OFFEN Messung auf einem iPhone]**; der Plan setzt
+  `navigator.audioSession` **nicht** (der Stummschalter soll im Unterricht wirken), die Startkarte nennt den
+  Schalter (Text unten).
+
+*Ablauf einer Hörstufe:*
+1. **Start:** „Runde starten“ ruft `unlock()`. Ist der Ton aus (`state.muted`), startet die Runde nicht; die Startkarte
+   zeigt den Satz „Für diese Stufe brauchst du Ton.“ und den Knopf **„Ton einschalten und starten“** (schaltet
+   `state.muted` aus, speichert, startet). Gibt es kein Web Audio (`available()` false): Satz „Auf diesem Gerät
+   kann die App keinen Ton spielen.“, kein Startknopf (Frage F5; nichts wird gesperrt – die anderen Pakete hängen nicht
+   an „Hören“). Dasselbe gilt für „Grundlagen wiederholen“ einer Hörstufe und für die Runde „Wiederholen“, wenn sie
+   Hör-Aufgaben enthält (Abschnitt 8).
+2. **Aufgabe erscheint:** leere Zeile (bzw. die drei Takte), Frage, Knopf **„▶ Nochmal anhören“** (`#pHear`, über den
+   Antworten). Der Klang startet von selbst (der Kontext läuft seit dem Klick). Läuft er nicht (z. B. iOS nach dem
+   Wechsel ins Hintergrundbild), startet nichts von selbst; der Knopf heißt dann „▶ Anhören“.
+3. **Hörsperre:** Bis der erste Klang zu Ende ist (`endsAt`), zählt keine Antwort (Knöpfe sehen gleich aus,
+   `aria-disabled="true"`; derselbe Weg wie `r.guarded`, an jedem Eingang geprüft – Knöpfe, Ziffern, Klaviatur;
+   LESSONS „alle Wege“). „Nochmal anhören“ geht immer, **beliebig oft** (Frage F11), ohne Abzug.
+4. **Zwei Schritte:** Nach Schritt 1 (richtig oder „Weiter zu Schritt 2“) spielt die Engine von selbst, wenn der
+   Schritt ein eigenes `hear` hat (Stufe 9); sonst nicht (Stufe 3, 7: „Nochmal anhören“ steht da).
+5. **Antwort:** Auflösung mit `revealSvg` (Noten der Aufgabe), `q.play` klingt (Intervalle: nacheinander, dann
+   zusammen; Dreiklang: zusammen; Rhythmus: mit Grundschlag). Keine Zeit wird eingetragen (wie zweischrittige
+   Aufgaben, W-B2: die Dauer des Hörens verfälschte „langsam“). Warten auf „Nächste Aufgabe“.
+6. **Tastatur:** Ziffern wählen Knöpfe wie bisher; **Taste W** = „Nochmal anhören“ (nur in Hör-Aufgaben aktiv; W
+   ist kein Notenname). Hinweis der Startkarte: „Tastatur: 1 … 4 wählen · W nochmal anhören“.
+7. **Gemischte Runde:** `level.hear` wirkt je Aufgabe (`cur(r).hear`), damit „Wiederholen“ und „Grundlagen
+   wiederholen“ Hör-Aufgaben richtig zeigen.
+8. **Ton aus während der Runde:** stoppt den Klang; „Nochmal anhören“ zeigt dann in der Rückmeldezeile: „Der Ton ist
+   aus. Schalte ihn oben mit 🔊 ein.“ Antworten bleiben möglich (die Aufgabe wurde schon gehört).
+
+**Die Schritte und Texte je Stufe (zur Freigabe).** Texte nach Schritt 1 ohne die Antwort von Schritt 2; die Frage
+von Schritt 2 nennt das Ergebnis von Schritt 1 (Entscheidung 27.11.2026). Knöpfe in fester Reihenfolge (nie nach der
+Aufgabe).
+- **1/2:** Frage „Ganztonschritt oder Halbtonschritt?“ · `display` „Halbtonschritt (e'–f', 1 Halbton)“ · `reveal`
+  „Richtig wäre: Ganztonschritt (f'–g', 2 Halbtöne).“
+- **3:** Schritt 1 „Wie viele Töne hörst du?“ Knöpfe: vier aufeinanderfolgende Zahlen, die richtige an zufälliger
+  Stelle, nie unter 2 („3 · 4 · 5 · 6“). Danach „Richtig: 4 Töne.“ / „Nicht ganz: Es waren 4 Töne.“ Schritt 2
+  „4 Töne – welcher Rhythmus war es?“ A · B · C. `display` „4 Töne → Rhythmus B: Viertel, zwei Achtel, Halbe“;
+  `reveal` „Richtig wäre: B – Viertel, zwei Achtel, Halbe. Einsätze auf 1, 2, 2 + und 3.“; `partial` „Das Bild
+  stimmt, die Zahl nicht: Es waren 4 Töne.“
+- **4:** Frage „Welchen Rhythmus hörst du?“ A · B · C; Auflösung wie 3, ohne Schritt.
+- **5/6:** Frage „Welches Intervall hörst du?“ Sekunde · Terz · Quarte · Quinte; `display` „Terz (c'–e', große
+  Terz)“; `reveal` „Richtig wäre: Quarte (d'–g', reine Quarte, 5 Halbtöne).“
+- **7:** Schritt 1 wie 5; danach „Richtig: eine Terz.“ Schritt 2 „Terz – klein oder groß?“ kleine Terz · große Terz.
+  Quarte/Quinte: einschrittig mit `display` „Quarte → reine Quarte (d'–g', 5 Halbtöne)“. `display` „Terz → große
+  Terz (c'–e', 4 Halbtöne)“; `partial` „Klein oder groß stimmt, der Abstand nicht: Terz → große Terz.“
+- **8:** Frage „Welches Intervall hörst du?“ sechs Knöpfe (`cols: 2`); Auflösung mit Halbtönen.
+- **9:** Schritt 1 (klingt: Grundton und Terz) „Hör auf die untere Terz: klein oder groß?“ kleine Terz · große Terz.
+  Danach „Richtig: unten eine große Terz.“ Schritt 2 (klingt: der Dreiklang) „Große Terz unten – Dur oder Moll?“
+  Dur · Moll. `display` „große Terz unten → Dur (C-Dur-Dreiklang)“; `reveal` „Richtig wäre: Moll. Unten liegt eine
+  kleine Terz (c'–es', 3 Halbtöne): c-Moll-Dreiklang.“
+- **10:** Frage „Dur oder Moll?“; Auflösung wie 9.
+
+**Alt-Texte (zur Freigabe; `role="img"`, `aria-label`):**
+- Leere Zeile vor der Antwort: „Notenzeile ohne Noten – hör zu“.
+- Drei Takte (Stufe 3/4): Gruppe „Drei Rhythmen zur Wahl“, je Takt „Rhythmus A: Viertel, zwei Achtel, Halbe“ (aus
+  den Notenwerten gerechnet, `nameOf` aus „Notenwerte“).
+- Zeile nach der Antwort: „Notenzeile“ wie bisher (Ausnahme: Rhythmus „Notenzeile: der gehörte Rhythmus“).
+- Knopf `#pHear`: sichtbarer Text „▶ Nochmal anhören“, `aria-label` „Nochmal anhören (Taste W)“.
+- Vorführungen: wie die übrigen (`demo-say` mit `aria-live`); Klaviatur „Klaviatur“, Zählleiste „Zählleiste“.
+
+### 7. Voraussetzungen (`needs`, `stepNeeds`, `skill`, `guess`)
+
+Regeln wie Welle 11 (Ziele: Stufen ohne Hilfen, weiter vorn im selben Paket oder in einem früheren Paket; kein
+Kreis). **Keine Kante zeigt aus einem anderen Paket auf „Hören“** – wer nicht hören kann oder keinen Ton hat, wird in
+den anderen Paketen nie auf eine Hörstufe verwiesen.
+
+| Stufe | `needs` | `stepNeeds` | `skill` |
+|---|---|---|---|
+| `hoeren-1` | `tonleitern-3` | – | Titel |
+| `hoeren-2` | `tonleitern-3` | – | „Ganz- und Halbtonschritt hören“; `guess` |
+| `hoeren-3` | `notenwerte-5` | `[[], ["notenwerte-5"]]` | Titel |
+| `hoeren-4` | `notenwerte-5` | – | „Rhythmus hören“ |
+| `hoeren-5` | `hoeren-2`, `intervall-2` | – | Titel |
+| `hoeren-6` | `hoeren-2`, `intervall-2` | – | „Intervalle bis zur Quinte hören“ |
+| `hoeren-7` | `hoeren-6`, `intervall-4` | `[["hoeren-6"], ["intervall-4"]]` | Titel |
+| `hoeren-8` | `hoeren-6`, `intervall-4` | – | „Groß, klein und rein hören“ |
+| `hoeren-9` | `hoeren-8`, `dreiklang-2` | `[["hoeren-8"], ["dreiklang-2"]]` | Titel |
+| `hoeren-10` | `hoeren-8`, `dreiklang-2` | – | „Dur und Moll hören“; `guess` |
+
+`notenwerte-5` („Dauer in Schlägen ohne Hilfen“) statt `-9` („Takt füllen“), weil Jahrgang 5 beides hat und der
+Rhythmus nur das Lesen der Werte braucht [Entscheidung des Plans]. Fehlermuster (ab drei Fehlern desselben Schritts,
+`gapText`): Stufe 3 Schritt 2 → Notenwerte 5; Stufe 7 Schritt 1 → Hören 6, Schritt 2 → Intervalle 4; Stufe 9 Schritt 1
+→ Hören 8, Schritt 2 → Dreiklänge 2; Schritte mit `[]` ohne Muster. Die Tabelle der Voraussetzungen (74 Stufen) wird
+als Ganzes getestet.
+
+### 8. Wiederholen
+
+- **Karteikasten:** die fünf Stufen ohne Hilfen (2, 4, 6, 8, 10) wie überall (Voreinstellung, Frage F6).
+- **„Wiederholen“ ohne Ton:** `reviewPlan` lässt Hörstufen aus, solange `state.muted` an ist; sie bleiben fällig
+  und verlieren kein Fach (kein Nachteil). Sind nur Hörstufen fällig, zeigt die Karte „Heute“ die Zeile (zur Freigabe)
+  „Hörstufen warten, bis du den Ton einschaltest.“ Mit Ton nimmt die Runde sie wie jede andere Stufe.
+- **„Grundlagen wiederholen“** einer Hörstufe: enthält auch Hör-Aufgaben (z. B. `hoeren-6` vor Stufe 7) – Start nur
+  mit Ton (Abschnitt 6, Ablauf 1).
+- `guess` (zwei Knöpfe) für 2 und 10: dort braucht „Wiederholen“ mehr Aufgaben (`MIN_AUFGABEN_RATEN`, vorhanden).
+
+### 9. Jahrgang (`src/klasse.js`, Seite „Für Lehrkräfte“)
+
+**Tabelle „dran bis Stufe n“** – neu je Jahrgang der Schlüssel `hoeren` (Voreinstellung, Frage F7):
+
+| Jahrgang | `hoeren` | Begründung (LehrplanPLUS, abgerufen 04.12.2026) |
+|---|---|---|
+| 5 | 4 | Inhalt Mu5 „Ganz- und Halbtonschritt“ (1–2; Hören dort nicht wörtlich); MuG Mu5 rhythmische Folgen hörend erfassen, für alle angelehnt an „Melodie- und Rhythmusverläufe … praktisch nach[vollziehen]“ (3–4) |
+| 6 bis 13 | 10 | Mu6 „Intervalle bis zur Quinte sowie Dreiklangsformen in Dur und Moll nach dem Höreindruck“ (5–10); danach Wiederholung („Schon dran gewesen“) |
+| MuG | wie oben | keine Abweichung (die MuG-Inhalte zum Hören – Tonfolgen notieren – sind nicht in dieser Welle) |
+
+**Ältere Einstellungen ohne `hoeren` (genaue Form, technische Entscheidung des Plans):**
+- Ein Spielstand, dessen `klasse.dran` vor Welle 14 gespeichert wurde, hat keinen Schlüssel `hoeren`. **Kanonische
+  Form:** Fehlt `hoeren` in `dran`, gilt die Voreinstellung des Jahrgangs und Zweigs (`dranFor(j, zweig).hoeren`).
+  Es wird **nichts umgestellt und nichts gespeichert** (wie `vz`, Welle 13).
+- Gelesen wird `dran` künftig nur über **eine** Funktion `dranBis(k, packId)` in `klasse.js`: ganze Zahl ≥ 0 aus
+  `k.dran[packId]`; fehlt sie und steht `packId` in `NEU_SEIT_W14 = ["hoeren"]`, die Voreinstellung; sonst 0 (für die
+  fünf alten Pakete bleibt „fehlt = 0“ wie bisher). Benutzt von `dranOf`, `sameKlasse`, `eigen` (klasse.js) und
+  `klasseDran` (store.js). Grund: Ein Laden mit Umstellung hätte vorhandene Tests geändert, die `s.klasse` nach dem
+  Laden vergleichen (u. a. `test/dreiklang-umstellung.test.js` Z. 287/319, `test/noten-umstellung.test.js` Z. 234,
+  `test/store.test.js` Z. 542); so bleiben sie unverändert.
+- `parseLink` liefert wie bisher `dran` vollständig (jetzt mit `hoeren`); `buildLink` nennt `hoeren` nur bei
+  Abweichung. Ein alter Link ohne `hoeren` ergibt die neue Voreinstellung. Ein schon bestätigter alter Link fragt
+  beim erneuten Öffnen **nicht** noch einmal (`sameKlasse` über `dranBis`) – Test.
+- **Hochwassermarke** `klasseOffen.hoeren`: `klasseOffenBis` nimmt wie bisher das Maximum aus Marke und `klasseDran`
+  (das jetzt die Voreinstellung liefert) – eine Stufe von „Hören“, die über den Jahrgang offen ist, bleibt offen.
+- **Längster Link** (alle sechs Pakete abweichend, MuG, `vz`) muss weiter in den QR-Code passen (Test
+  `test/views/lehrkraft.test.js` Z. 195 läuft über `PACKS`) – **[OFFEN Messung AP 3]**; passt er nicht, wählt
+  `qr.js` die nächste Version (Test), kein Kürzen der Angaben.
+- **Seite „Für Lehrkräfte“:** Die Paket-Zeile „Hören“ entsteht aus `PACKS` von selbst; darunter klein (zur
+  Freigabe): „Hören braucht Ton – am besten mit Kopfhörern. Wer nicht hören kann, überspringt diese Stufen; nichts
+  anderes hängt davon ab.“ Die Zusage „nichts anderes hängt davon ab“ hält ein Test (keine Kante auf `hoeren-*`,
+  `isUnlocked` keiner fremden Stufe hängt an `hoeren`).
+
+### 10. Spielstände (`src/store.js`)
+
+- **Keine Umstellung, kein neuer Marker in `migrated`** (die Liste der Marker bleibt; Tests mit der Liste bleiben
+  unverändert). Neue Stufen-IDs `hoeren-1` … `-10` brauchen nichts: Ein fehlender Eintrag in `levels` heißt „nie
+  gespielt“, `hoeren-1` ist offen (erste Stufe ohne `requires`).
+- Neue Felder im Spielstand: **keine.** `state.muted` gibt es; Einträge in `levels`, `rep`, `notes` wie überall.
+- `statKey`s (Abschnitt 11) sind neue Schlüssel in `notes`; kein Text gleicht einem Schlüssel eines anderen Pakets
+  (Test).
+- **Zusagen und ihre Tests** (über alle Zustände, nicht Beispiele):
+  1. *Alter Stand bleibt gleich:* für jeden Stand aus `test/`-Vorräten (v1, vor Welle 7, 11, 12, 13, frisch) ist
+     `load` → `save` bis auf nichts gleich (kein neues Feld gespeichert).
+  2. *Fehlendes `dran.hoeren` = Voreinstellung:* für Jahrgang 5 … 13 × Zweig × {`hoeren` fehlt, 0 … 10}: `dranBis`,
+     `sections`, `isUnlocked` stimmen; ein Wechsel des Jahrgangs schließt keine Stufe von „Hören“ (Marke).
+  3. *Nichts anderes hängt an „Hören“:* für jede Stufe der fünf anderen Pakete ändert kein Ergebnis in `hoeren-*`
+     `isUnlocked`, `sections`, `needsOf`, `basicsPlan`.
+  4. *Ohne Ton kein Nachteil:* für jeden Kasten-Stand mit Hörstufen: `reviewPlan` mit `muted` enthält keine Hörstufe,
+     `rep` der Hörstufen bleibt unverändert nach einer Runde „Wiederholen“; ohne `muted` wie bisher.
+
+### 11. Statistik und gewichtete Auswahl
+
+- `statKey` je Gruppe mit dem Zusatz „(gehört)“: „Halbtonschritt (gehört)“, „Ganztonschritt (gehört)“, „große Terz
+  (gehört)“ … „reine Quinte (gehört)“, „Dur-Dreiklang (gehört)“, „Moll-Dreiklang (gehört)“, „Rhythmus mit 4 Tönen
+  (gehört)“. Stufe mit und ohne Hilfen teilen sich den Eintrag; zweischrittig zählt nur „beide richtig“; keine Zeit.
+- Gewichtete Auswahl über `adapt.pickAmong` wie Intervalle (Gruppe = `statKey`).
+- Statistik je Stufe und Sterne-Summe folgen aus dem Paket (74 Stufen, 222 Sterne); Überschrift „Hören“. Die
+  Wörter „(gehört)“ verlängern Einträge in „Schwache Stellen“: jeden neuen Eintrag einzeln bei 320 px messen (LESSONS).
+- Notenkarte und Blitz unverändert.
+
+### 12. Feinplan je Arbeitspaket
+
+**Vorab festgelegt (gilt für alle APs):**
+- Jeder AP auf eigenem `git worktree`-Ordner/Zweig (`wt-14-1` …), Server auf eigenem Port 8100–8199. Vor jedem
+  Commit `npm test` und jede Testdatei einzeln (`timeout 100 node --test <Datei>`); Commits klein und sofort;
+  Einträge „Umgesetzt“ in PLAN und LESSONS **sofort committen**, Zahlen späterer Läufe als eigener Commit.
+- Vor dem Bau: `grep -rn readFileSync test/` (Tests, die Quelltext lesen), `grep -rn "dreiklang\"\]\|64\|192\|32\b"
+  test/` (Zähl-Tests), `grep -rn "innerHTML" src/engine.js` (Fokus-Regeln: alle Stellen, an denen Knöpfe neu
+  entstehen).
+- **CSS:** Abschnitte am Ende von `css/style.css`, je AP ein Abschnitt und nur Klassen mit eigenem Vorsatz (Test aus
+  AP 3 liest die Abschnitte):
+  | Abschnitt | Vorsatz | AP |
+  |---|---|---|
+  | „Hören: Baukasten“ | `hr-bk-` | 1 |
+  | „Hören: Schritte“ | `hr-schritt-` | 4 |
+  | „Hören: Hilfen“ | `hr-hilfe-` | 5 |
+  | „Hören: Vorführung“ | `hr-demo-` | 5 |
+  AP 2 und AP 6 schreiben kein CSS (brauchen sie doch etwas, meldet der Agent es dem Koordinator).
+- **Rechenkern `src/packs/hoeren-kern.js`** (AP 3, danach von 4 und 5 nur benutzt):
+  - `vorrat(no)` → Liste; Einträge (genaue Form):
+    - Stufen 1/2: `{ art: "schritt", low, high, halb: true|false, key }`
+    - Stufen 3/4: `{ art: "rhythmus", bar: "4 8 8 2", toene: 4, einsaetze: [0, 1, 1.5, 2], key }` (`bar` in der
+      Schreibweise von `parseBar` aus „Notenwerte“; `einsaetze` in Schlägen)
+    - Stufen 5–8: `{ art: "intervall", low, high, iv: "k2"|"g2"|"k3"|"g3"|"r4"|"r5", key }`
+    - Stufen 9/10: `{ art: "dreiklang", notes, root, type: "Dur"|"Moll", key }` (aus `dreiklang-kern.vorrat(1)`, nur
+      `clef: "treble"`)
+  - `IV` = Tabelle der sechs Intervalle `{ key, name, grob, stufen, halbtoene }` (aus `music.js` gerechnet, Test).
+  - `ablenker(item, rand)` (Rhythmus): zwei Takte, gleiche `toene`, andere `einsaetze`; `tonZahlKnoepfe(n, rand)`.
+  - `hearOf(item)` → `{ hear, hearMode, countIn, pulse }`; `playOf(item)` → `{ play, playTogether }`.
+  - `leereZeile()` (SVG ohne Noten, Violinschlüssel), `revealOf(item)` (SVG mit den Noten der Aufgabe; Takt über
+    `barSvg` aus „Notenwerte“, nur benutzt), `taktWahlSvg([a, b, c])` (drei Takte untereinander, Beschriftung A/B/C).
+  - `SCHRITTE = { intervall: ["1 · Abstand", "2 · Groß oder klein"], dreiklang: ["1 · Untere Terz", "2 · Dur oder
+    Moll"], rhythmus: ["1 · Töne zählen", "2 · Rhythmus wählen"] }`, `statOf(no, item)`.
+- **Felder der Aufgabe, die parallele APs lesen** (AP 3 setzt sie schon): `q.item` (Eintrag des Vorrats,
+  unverändert), `q.clef` (`"treble"`), `q.helpMarks` (Töne der Aufgabe, nur nach der Antwort markiert), `q.statKey`,
+  `q.hear`, `q.hearMode`, `q.countIn`, `q.pulse`. Vorführungen lesen nur `q.item`.
+- **Maße, auf die sich andere verlassen:** Die drei Takte in `taktWahlSvg` (AP 3) setzen ihre Höhe aus `barSvg`; die
+  Vorführung „Rhythmus“ (AP 5) holt die x-Lage der Einsätze aus `layoutBar` (Notenwerte), nie aus festen Zahlen;
+  Markierungen (Rahmen um Takt B, Punkte an Einsätzen) werden in einem Test gegen die Köpfe im SVG geprüft (LESSONS
+  Regelvorschlag 30.11.).
+- **Vorhandene Tests, die Pakete, Stufen oder Zahlen festhalten** (`grep` am Stand d0c2357; jeder einem AP
+  zugeordnet; AP 3 sucht vor dem Bau noch einmal):
+  | Datei | Stelle | AP |
+  |---|---|---|
+  | `test/klasse.test.js` | Z. 53–59 `dranFor(5/6/7…)` und MuG als ganze Objekte (+ `hoeren`) | 2 |
+  | `test/store.test.js` | Z. 559 Liste der Paket-IDs (+ `hoeren`) | 3 |
+  | `test/noten-paket.test.js` | Z. 166–171 Kasten 32 → 37, App 64 → 74 Stufen, 192 → 222 Sterne | 3 |
+  | `test/repeat.test.js` | Z. 50–51 Kasten 32 → 37; Z. 352 ff. Tabelle der Voraussetzungen (64 → 74 Zeilen) | 3 |
+  | `test/views/learn.test.js` | Z. 67 Reiter-Beschriftungen (+ „Hören“) | 3 |
+  | `test/views/lehrkraft.test.js` | Z. 195 längster Link (läuft über `PACKS`; nur prüfen) | 3 |
+  | `test/views/home.test.js`, `test/klasse.test.js` | Listen aus `sections`/`nextUp` über alle Pakete (Jahrgang 5/6) – vor dem Bau suchen | 3 |
+  | `test/sw.test.js` | PRECACHE liest das Verzeichnis (`sw.js` ergänzen) | 3 |
+  | `test/views/practice.test.js` | Liste `two` der zweischrittigen Stufen (+ 3, 7, 9) | 4 |
+  | `test/packs/notenwerte.test.js` | Aufgaben der Stufen 8–10 mit `q.play` (nur anhängen: `q.pulse`) | 6 |
+  | `test/screens.test.js` | Ableitungen aus `PACKS` (nur anhängen) | 6 |
+  Regel: Erwartungen nur ändern, wo das neue Paket es begründet; jede Testdatei einzeln laufen lassen.
+
+#### AP 1 – Hör-Baukasten (parallel zu AP 2)
+- **Dateien:** `src/audio.js`, `src/engine.js`, `src/demo.js` (nur `frame.beats`, `frame.countIn`, `frame.pulse` in
+  `toneSteps`), `src/views/practice.js` (Startkarte: Satz und Knopf „Ton einschalten und starten“, „Grundlagen
+  wiederholen“ und „Wiederholen“ mit Hör-Aufgaben; Hinweis Kopfhörer), `src/views/learn.js` (nur Delegation
+  `data-play` in den Lerntafeln), `src/app.js` (nur: Ton aus stoppt Planungen), `index.html` (nur `#pHear` in
+  `#pPlay`), `css/style.css` Abschnitt „Hören: Baukasten“ (selbst anlegen); Tests: neu `test/audio.test.js`
+  (Ersatz-`AudioContext`), `test/engine.test.js`, `test/demo.test.js`, `test/views/practice.test.js`,
+  `test/views/learn.test.js` (alle nur anhängen). Nicht: Pakete, `store.js`, `klasse.js`, `repeat.js`.
+- **Inhalt:** Abschnitt 6 „Engine- und Audio-Erweiterungen“ ganz; Probe-Stufe im Test (Stummel mit `hear: true`).
+- **Tests:** `hearEvents` für jede Form (`sequence`, `together`, `both`, `countIn`, `pulse`, Pausen, `steps[i].hear`);
+  Hörsperre an jedem Eingang (Knopf, Ziffer, Taste W, Klaviatur) mit Test je Weg; „Nochmal anhören“ beliebig oft;
+  Start bei `muted` startet nicht, Knopf schaltet ein; `stop()` bei „Nächste Aufgabe“, Ansichtswechsel, Ton aus;
+  keine Zeit bei `hear`; gemischte Runde mit Hör-Aufgabe; Fokus: `#pHear` bleibt beim Schrittwechsel fokussierbar
+  (im echten Browser prüfen, LESSONS).
+- **Akzeptanz:** alle 768 Tests unverändert grün; `node docs/screens/vergleich.mjs d0c2357` – Unterschiede je Paket
+  0 (die Probe-Stufe ist nicht in `PACKS`); Browser 420/320 px hell/dunkel mit Probe-Stufe und Ersatz-Audio
+  (Protokoll der geplanten Töne) – Abspielen, Sperre, Knopf, Ton aus.
+
+#### AP 2 – Jahrgang, Spielstand, Wiederholen (parallel zu AP 1)
+- **Dateien:** `src/klasse.js` (`hoeren` in D5/D6/D7 und `mug`, `NEU_SEIT_W14`, `dranBis`, Kommentar mit Quelle
+  und Abrufdatum), `src/store.js` (`klasseDran` über `dranBis`), `src/repeat.js` (`reviewPlan` ohne Hörstufen bei
+  `muted`; erkennt Hörstufen nur über `level.hear`), `src/views/home.js` (Zeile „Hörstufen warten …“),
+  `src/views/lehrkraft.js` (Satz unter den Paketen); Tests: `test/klasse.test.js` (Z. 53–59 ändern, sonst
+  anhängen), `test/repeat.test.js`, `test/views/home.test.js`, `test/views/lehrkraft.test.js` (nur anhängen), neu
+  `test/hoeren-jahrgang.test.js` (Zusagen 2 bis 4 gegen einen Stummel des Pakets: 10 Stufen der Reihe nach,
+  `hear: true`, Hilfen in den ungeraden).
+- **Akzeptanz:** alle vorhandenen Tests grün (bis auf die genannten Zeilen); Gegenproben am echten Quelltext in einer
+  Kopie des Repos (`dranBis` ohne Voreinstellung, `sameKlasse` ohne `dranBis`, `reviewPlan` ohne Filter …), jede
+  lässt einen Test scheitern.
+
+#### M1 – Prüfung AP 1 + 2 (unabhängiger Opus-Agent)
+- Prüft Diff und Testergebnisse, nicht das ganze Repo; Vergleich alt gegen neu (`vergleich.mjs d0c2357`); Gegenproben
+  am Quelltext in einer Kopie; Browser mit Ersatz-Audio; Feldformen gegen Abschnitt 6 und 9. Danach Zusammenführen,
+  `step-retro`.
+
+#### AP 3 – Paket-Gerüst „Hören“ (allein)
+- **Dateien:** neu `src/packs/hoeren.js`, `hoeren-kern.js` (in diesem AP fertig), `hoeren-hilfen.js` und
+  `hoeren-demo.js` (Gerüste mit den endgültigen Exportnamen, schlichte gültige Ausgaben), `src/packs/index.js`,
+  `src/views/learn.js` (nur `LEARN_TABS`), `sw.js` (nur PRECACHE), `css/style.css` (die drei leeren Abschnitte
+  „Hören: Schritte/Hilfen/Vorführung“), Tests der Tabelle oben (AP 3), neu `test/packs/hoeren.test.js`; Gerüst-Tests
+  der Hilfen und Vorführungen **von Anfang an** in `test/packs/hoeren-hilfen.test.js` bzw. `hoeren-demo.test.js`
+  (Besitzer AP 5; LESSONS).
+- **Inhalt:** die 10 Stufen aus Abschnitt 2 (Titel, Untertitel, Hinweise, `hear`, `autoNext: false`, `helps` mit
+  Gerüst), Vorräte, `VORAUSSETZUNGEN` (Abschnitt 7), `statKey`s und gewichtete Auswahl (Abschnitt 11). Alle Stufen
+  noch **einschrittig** (die mit Hilfen fragen bis AP 4 nur ihren letzten Schritt).
+- **Tests:** Zahl jedes Vorrats (Abschnitt 2), jedes Intervall Ton für Ton aus `music.js` (Halbtöne, Schreibweise, kein
+  Eis/His/Ces/Fes), jeder Dreiklang aus `dreiklang-kern`, jeder Takt hat 4 Schläge; je Rhythmus-Aufgabe zwei
+  Ablenker mit gleicher Tonzahl und anderen Einsätzen; nie dieselbe Aufgabe direkt hintereinander (Vergleich dessen,
+  was man hört, LESSONS 04.12.); CSS-Vorsätze; PRECACHE; Wortliste (`texte.test.js`).
+- **Akzeptanz:** `npm test` grün; Browser: jede Stufe startet und läuft eine Runde mit Ersatz-Audio; „Heute“,
+  Statistik, Lehrkraft-Seite zeigen „Hören“; QR-Code mit längstem Link gemessen.
+
+#### M2 – Prüfung AP 3 (unabhängiger Opus-Agent)
+- Musikalische Richtigkeit jedes Vorrats per Skript, Zähl-Tests, Kanten, Jahrgang; Startkarten bei 320 × 640.
+
+#### AP 4 – Aufgaben in zwei Schritten (parallel zu 5 und 6)
+- **Dateien:** `src/packs/hoeren.js` (nur Aufgaben und Texte), `test/packs/hoeren.test.js`,
+  `test/views/practice.test.js` (Liste `two`), CSS „Hören: Schritte“.
+- **Inhalt:** Abschnitt 1 und 6 „Die Schritte und Texte je Stufe“, Rhythmus-Bilder A/B/C, Alt-Texte.
+- **Tests:** jeder ganze Satz der Rückmeldung aus `music.js`/Notenwerten neu gebaut (nicht `includes`, LESSONS);
+  Stufe 9 Schritt 1 klingt nur Grundton und Terz; Knöpfe in fester Reihenfolge; jede Startkarte gemessen.
+
+#### AP 5 – Hilfen, Vorführungen, Lerntafeln (parallel zu 4 und 6)
+- **Dateien:** `src/packs/hoeren-hilfen.js`, `src/packs/hoeren-demo.js`, ihre Testdateien, CSS „Hören: Hilfen“ und
+  „Hören: Vorführung“.
+- **Tests:** kein Hörbeispiel beginnt auf dem tiefsten Ton der Aufgabe; jede Lerntafel-Zeile nachgerechnet; jede
+  Markierung gegen die Köpfe im SVG; `order` je Bühnenteil; bei 320 px im Bild angesehen.
+
+#### AP 6 – Grundschlag in „Notenwerte“, Statistik, Browser-Skripte (parallel zu 4 und 5)
+- **Dateien:** `src/packs/notenwerte.js` (nur `pulse: true` an den Aufgaben der Stufen 8, 9 und 10 mit Rhythmus),
+  `test/packs/notenwerte.test.js` (anhängen), `src/views/stats.js` (nur falls „(gehört)“ eine Anpassung braucht),
+  `docs/screens/spiel.mjs` (Ersatz-`AudioContext` per `addInitScript`, der jede geplante Note und jeden Klick
+  protokolliert: „Hörprobe“), `ueberlauf.mjs`, `pruefung.mjs`, `screenshots.mjs`, `test/screens.test.js` (anhängen).
+- **Inhalt:** Grundschlag nach der Antwort in „Takt füllen“ (nur Klang; Wartezeit `answerDelay` unverändert, weil der
+  Grundschlag nicht über das Ende des Takts hinausläuft – Test). Skripte leiten die Hörstufen aus `PACKS` ab und
+  prüfen im Lauf, dass vor jeder Antwort genau `hearEvents(q)` geplant wurde.
+
+#### M3 – Prüfung AP 4–6 nach dem Zusammenführen (unabhängiger Opus-Agent)
+- Browser über alle Hilfen, Vorführungen, Lerntafeln (beide Breiten, hell/dunkel); Hörprobe-Protokoll gegen die
+  Aufgaben; Gegenproben am Quelltext; `vergleich.mjs d0c2357`: Unterschiede nur in „Hören“ und (Klang) „Notenwerte“
+  8–10.
+
+#### AP 7 – Zusammenführen, Doku, Cache, Läufe (allein)
+- Doku: `docs/ARCHITEKTUR.md` (Paket „Hören“, neue Felder `level.hear`, `q.hear`, `hearMode`, `countIn`, `pulse`,
+  `steps[i].hear`, `data-play`, `audio.unlock/schedule/available`, `dranBis`, 74 Stufen), `docs/KONZEPT.md`
+  (Hörstufen, Ton nötig, nichts hängt daran), `README.md`, `CLAUDE.md` (Stand Welle 14, Entscheidungen), PLAN
+  („Umgesetzt“), LESSONS über `step-retro`. Jede Zusage mit dem Code abgleichen.
+- `sw.js`: `CACHE = "notenheld-v0.2.0-17"` (Test: mindestens -17, neue Dateien in PRECACHE).
+- Läufe: `ueberlauf.mjs` `BREITEN=320` und `BREITEN=420` als zwei Läufe im Hintergrund (Zeitlimit ≥ 30 Min);
+  `uhr40.mjs` Kuala Lumpur und Berlin; `pruefung.mjs` nach `/tmp/notenheld-pruefung-w14/`; `screenshots.mjs`.
+- **Hörprobe durch Menschen:** Die Skripte prüfen nur, *was* geplant wird. Wie es klingt (Lautstärke, Klick,
+  Tempo, Handy-Lautsprecher, iPhone-Stummschalter) prüft Sandra am Gerät – **[OFFEN Sandra]**, Liste im Bericht.
+
+#### M4 – Abschlussprüfung
+- Drei Perspektiven (Lehrkraft, Jugendliche, Wissenschaft: Musiktheorie und Hörpsychologie/Lernpsychologie) je
+  Abschnitt: richtig, übersichtlich, anschaulich, ansprechend; dazu Vor-Push-Prüfung (heikel: Push geht sofort live).
+  Danach Korrektur (Opus), Nachprüfung (unabhängiger Opus-Agent), Push nur mit Sandras Ja.
+
+**Akzeptanz der Welle.** `npm test` grün; alle 10 Stufen je eine Runde bei 420 und 320 px, hell und dunkel, mit
+Hörprobe-Protokoll; Start ohne Ton zeigt den Einschalt-Knopf; „Wiederholen“ ohne Ton nimmt keine Hörstufe und
+straft nicht; alter Spielstand mit Jahrgang sieht „Hören“ unter „Jetzt dran“ (Jg. 6) ohne Rückfrage; alter Link fragt
+nicht noch einmal; andere Pakete unverändert (bis auf den Grundschlag in Notenwerte 8–10); kein Überlauf, keine
+Konsolenfehler; Farben nur über Tokens.
+
+**Entscheidungen des Plans (ohne Rückfrage, jeweils begründet oben).**
+- Eigene Paket-ID `hoeren`; keine Umnummerierung, keine Umstellung, kein neuer Marker.
+- `dran.hoeren` fehlt in alten Ständen → Voreinstellung, gelesen nur über `dranBis` (kanonische Form wie `vz`).
+- Synthetisch bleiben (Dreieckswelle; Klick als kurzer Sinuston); Planung auf der Uhr des `AudioContext`.
+- Nur Violinschlüssel-Lage (Handy-Lautsprecher).
+- Hörsperre bis zum Ende des ersten Klangs; Taste W; keine Zeitmessung; alle Hörstufen warten auf „Nächste Aufgabe“.
+- `navigator.audioSession` nicht setzen (Stummschalter bleibt wirksam).
+- Kein Anhören in den Lesestufen anderer Pakete in dieser Welle (außer Frage F10 sagt anders).
+
+### 13. Offen für Sandra (Welle 14)
+
+Gebaut wird jeweils die **Voreinstellung (empfohlen)**, solange Sandra nichts anderes entscheidet. Dazu ohne
+eigene Frage, im Bericht nach dem Bau vorzulegen:
+- alle Texte und Alt-Texte dieses Entwurfs (Abschnitte 2, 3, 5, 6, 8, 9) – Freigabe vor dem Bau (about-me);
+- Hörprobe am Gerät (Lautstärke, Tempo 100, Klick, Handy, iPhone-Stummschalter) [OFFEN Sandra];
+- Kandidaten für Liedanfänge (nur falls F8 = B oder C; **ungeprüft, aus Erinnerung, nicht als Tatsache
+  verwenden**): „Alle meine Entchen“ (große Sekunde?), „Kuckuck, Kuckuck, ruft's aus dem Wald“ (kleine Terz
+  abwärts?), „Alle Vögel sind schon da“ (große Terz?), „O Tannenbaum“ (Quarte?), „Morgen kommt der Weihnachtsmann“
+  (Quinte?) – Intervall, Richtung und Gemeinfreiheit von Melodie und Text **[OFFEN Sandra prüft Lied für Lied]**; die
+  Noten liefert Sandra, nichts wird aus dem Gedächtnis notiert.
+
+---
+
+## Fragen an Sandra
+
+### F1 Umfang
+Frage: Welchen Umfang soll Welle 14 haben?
+- A (empfohlen): 10 Stufen – Ganz/Halb, Rhythmus, Intervalle bis Quinte, groß/klein/rein, Dur/Moll; Dominantseptakkord-Auflösung und Kadenz in einer späteren Welle.
+- B: 8 Stufen ohne Rhythmus – Rhythmus und Grundschlag kommen später.
+- C: 12 Stufen mit Auflösung – zusätzlich Dominantseptakkord und Auflösung hören (Vorgaben zur Stimmführung von dir nötig).
+
+### F2 Paket
+Frage: Sollen die Hörstufen ein eigenes Paket sein?
+- A (empfohlen): Eigenes Paket „Hören“ – sechstes Paket am Ende, keine Umnummerierung, keine Umstellung alter Stände.
+- B: In bestehenden Paketen – z. B. Intervalle und Dreiklänge bekommen Hörstufen; Umnummerierung und Umstellung nötig.
+
+### F3 Denkschritte
+Frage: Sollen die Hörstufen mit Hilfen in zwei Schritten fragen?
+- A (empfohlen): Zwei Schritte wie vorgeschlagen – Intervall erst Abstand dann groß/klein, Dur/Moll erst untere Terz, Rhythmus erst Töne zählen.
+- B: Alle einschrittig – Hilfen nur Hörbeispiele, der Klang wird als Ganzes erkannt.
+- C: Nur Intervalle zweischrittig – Dur/Moll und Rhythmus einschrittig.
+
+### F4 Klangart
+Frage: Wie sollen Intervalle in Welle 14 erklingen?
+- A (empfohlen): Nacheinander aufwärts – abwärts und zusammenklingend in einer späteren Welle.
+- B: Auf- und abwärts gemischt – schon in Welle 14.
+- C: Auch zusammenklingend – eigenes Stufenpaar für harmonische Intervalle.
+
+### F5 Ohne Ton
+Frage: Was passiert, wenn der Ton aus ist und jemand eine Hörstufe startet?
+- A (empfohlen): Knopf schaltet Ton ein – „Ton einschalten und starten“; Sterne wie überall.
+- B: Spielbar ohne Sterne – Runde läuft, zählt aber nicht.
+- C: Nur ein Hinweis – Start bleibt möglich, keine Prüfung.
+
+### F6 Wiederholen
+Frage: Wie kommen Hörstufen in den Karteikasten und in „Wiederholen“?
+- A (empfohlen): Kasten, nur mit Ton – „Wiederholen“ nimmt sie nur bei Ton an, sonst warten sie ohne Nachteil.
+- B: Nicht im Karteikasten – Hörstufen nur als normale Runden.
+- C: Wie alle Stufen – „Wiederholen“ verlangt dann Ton.
+
+### F7 Jahrgang
+Frage: Bis zu welcher Hörstufe ist welcher Jahrgang „dran“?
+- A (empfohlen): Jg. 5 bis Stufe 4 – Ganz/Halb und Rhythmus in 5, ab Jg. 6 alle zehn Stufen.
+- B: Jg. 5 bis Stufe 2 – Rhythmus erst ab Jg. 6 (wörtlich nur MuG in 5), ab 6 alle.
+- C: Hören erst ab Jg. 6 – Jahrgang 5 nichts, ab 6 alle zehn Stufen.
+
+### F8 Lieder
+Frage: Sollen Liedanfänge als Merkhilfe für Intervalle vorkommen?
+- A (empfohlen): Nicht in Welle 14 – du lieferst später eine geprüfte Liste mit Noten.
+- B: Nur Liedtitel in Hilfen – du prüfst jedes Lied vor dem Bau.
+- C: Liedanfänge abspielen – Noten von dir, Lied für Lied geprüft.
+
+### F9 Grundschlag
+Frage: Wie soll der Grundschlag beim Rhythmus klingen?
+- A (empfohlen): Vorzähler und leiser Grundschlag – in „Hören“ und nach der Antwort in Notenwerte 8–10.
+- B: Nur in „Hören“ – Notenwerte bleibt, wie es ist.
+- C: Nur Vorzähler – kein mitlaufender Grundschlag.
+
+### F10 Lesestufen
+Frage: Soll es in den anderen Paketen ein „Anhören“ vor der Antwort geben (Prüfung B8c)?
+- A (empfohlen): Nur im Paket „Hören“ – Lesestufen bleiben Lesen, Ton erst nach der Antwort.
+- B: In den Hilfen der Lesestufen – „Anhören“ als Hilfe vor der Antwort.
+- C: Bei jeder Frage – Knopf „Anhören“ in allen Paketen.
+
+### F11 Wiederhören
+Frage: Wie oft darf man eine Aufgabe vor der Antwort anhören?
+- A (empfohlen): Beliebig oft – ohne Abzug, zählt nicht für die Sterne.
+- B: Höchstens dreimal – danach nur noch antworten.
+- C: Beliebig, aber weniger Sterne – ab dem dritten Mal zählt die Aufgabe nicht.
+
+### F12 Dur und Moll
+Frage: Wie sollen Hilfen und Rückmeldungen Dur und Moll beschreiben?
+- A (empfohlen): Nur die Terz-Regel – „große Terz unten → Dur, kleine → Moll“.
+- B: Dazu „hell“ und „dunkel“ – als Höreindruck, ausdrücklich nicht als Regel.
+- C: Dazu „fröhlich“ und „traurig“ – wie in vielen Schulbüchern.
+
 
 ## Später (nicht geplant, nur notiert)
 
