@@ -355,6 +355,10 @@ test("Ansicht: Kachel „Sterne“ zeigt Summe / möglich aus den Gruppen; Schwa
     assert.equal(tiles.find(([k]) => k === "Sterne")[1], "5 / 192");
     const weak = [...els["#sWeak"].innerHTML.matchAll(/<div class="list-row"><b>(.*?)<\/b><div class="bar">.*?num">(\d+)× daneben<\/span>/g)].map((m) => [m[1], +m[2]]);
     assert.deepEqual(weak, [["G7", 9], ["Quintsextakkord", 8], ["Dur-Dreiklang (Violin)", 7], ["V. Stufe in Dur", 6], ["Sextakkord (Bass)", 5], ["A &lt;b>&amp;&lt;/b> O", 4]]);
+    // „Dominantseptakkord in Grundstellung“ mit weichem Trennzeichen (lief bei 320 px über, ueberlauf.mjs 04.12.2026)
+    state.notes = { "Dominantseptakkord in Grundstellung": { ok: 0, bad: 6 } };
+    render();
+    assert.match(els["#sWeak"].innerHTML, /<b>Dominant\u00adseptakkord in Grundstellung<\/b>/);
     // Gruppe „Dreiklänge“ in der Liste je Stufe: Überschrift, Zahl der gespielten Stufen und Sterne
     assert.match(els["#sLevels"].innerHTML, /<p class="eyebrow">Dreiklänge<\/p><span class="small muted num">2 \/ 16 gespielt · 5 \/ 48 Sterne<\/span>/);
     assert.equal((els["#sLevels"].innerHTML.match(/class="list-row level-stat/g) || []).length, 64);

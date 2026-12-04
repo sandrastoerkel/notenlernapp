@@ -163,6 +163,7 @@ export function init(c) {
 
 // Text für HTML (Einträge der „Schwachen Stellen“ sind statKeys der Pakete, z. B. „Dur-Dreiklang (Violin)“, „G7“)
 const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+const trennbar = (t) => t.replace(/Dominantseptakkord/g, "Dominant\u00adseptakkord");
 const attr = (t) => String(t).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 const pctText = (c) => (c.pct === null ? "–" : c.pct + " %");
 
@@ -198,7 +199,9 @@ export function render() {
   ].map(([k, v]) => `<div class="tile"><p class="eyebrow">${k}</p><p class="big num">${v}</p></div>`).join("");
   $("#sHeat").innerHTML = heatHtml(s.notes);
   const weak = weakList(s.notes, 6);
-  $("#sWeak").innerHTML = weak.length ? weak.map((w) => `<div class="list-row"><b>${esc(w.key)}</b><div class="bar"><i style="width:${w.pct}%"></i></div><span class="small muted num">${w.bad}× daneben</span></div>`).join("") : `<p class="muted">Noch nichts daneben. Das ist entweder sehr gut, oder du hast noch nicht geübt.</p>`;
+  // Lange Wörter mit weichem Trennzeichen (wie die Titel, CLAUDE.md): „Dominantseptakkord in Grundstellung“ lief bei
+  // 320 px in der Liste über (Spalte „auto“ wird nie schmaler als das längste Wort; ueberlauf.mjs, 04.12.2026)
+  $("#sWeak").innerHTML = weak.length ? trennbar(weak.map((w) => `<div class="list-row"><b>${esc(w.key)}</b><div class="bar"><i style="width:${w.pct}%"></i></div><span class="small muted num">${w.bad}× daneben</span></div>`).join("")) : `<p class="muted">Noch nichts daneben. Das ist entweder sehr gut, oder du hast noch nicht geübt.</p>`;
   // nie gespielte Stufen erscheinen gedämpft
   const anyBox = groups.some((g) => g.rows.some((r) => r.fach));
   $("#sLevels").innerHTML = (anyBox ? `<p class="small muted">${BOX_NOTE}</p>` : "") + groups.map((g) => `<div class="stack level-group"><div class="row between"><p class="eyebrow">${g.title}</p><span class="small muted num">${g.played} / ${g.rows.length} gespielt · ${g.stars} / ${g.maxStars} Sterne</span></div>`
