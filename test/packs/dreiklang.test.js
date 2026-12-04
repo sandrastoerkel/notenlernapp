@@ -1008,3 +1008,22 @@ test("Akkordsymbol über der Zeile: Stufe 11 in der Auflösung, Stufe 14 (Symbol
     }
   }
 });
+
+// Prüfung Welle 13, Lehrkraft B1: Die Regel zum Grundton der Tonart nennt die reine Quinte (7 Halbtöne) – „fünf
+// Töne abwärts“ allein verlor die Vorzeichen (F7 → H statt B). Die Regel stimmt für alle 15 Dominantseptakkorde.
+test("Stufe 13: Hilfetext mit der reinen Quinte, die Regel stimmt für alle 15 Tonarten", () => {
+  assert.equal(L[13].helpText, "Der unterste Ton ist der Grundton, er gibt dem Symbol den Namen. Eine reine Quinte (7 Halbtöne) tiefer liegt der Grundton der Tonart: fünf Stufen abwärts, der Grundton des Akkords zählt mit.");
+  assert.ok(!/fünf Töne/.test(L[13].helpText));
+  const seen = new Set();
+  for (const it of vorrat(13, 7)) {
+    const tonic = it.k.tonic, root = it.root;
+    // fünf Stufen abwärts (beide zählen) = 4 Stammtöne Abstand, 7 Halbtöne; als Tonklasse und Buchstabe
+    assert.equal((((midi(root) - midi(tonic)) % 12) + 12) % 12, 7, it.key);
+    assert.equal((("CDEFGAH".indexOf(root.letter) - "CDEFGAH".indexOf(tonic.letter)) + 7) % 7, 4, it.key);
+    seen.add(it.k.name);
+  }
+  assert.equal(seen.size, 15);
+  for (const [sym, ton] of [["F7", "B-Dur"], ["B7", "Es-Dur"], ["Cis7", "Fis-Dur"], ["Ges7", "Ces-Dur"], ["Gis7", "Cis-Dur"], ["G7", "C-Dur"]]) {
+    assert.equal(vorrat(13, 7).find((it) => gName(it.root) + "7" === sym).k.name, ton);
+  }
+});

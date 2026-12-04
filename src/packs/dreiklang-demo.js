@@ -8,7 +8,7 @@
 // Die Lerntafeln „Dreiklangstypen“ und „Quintenzirkel“ unverändert aus dem früheren src/packs/akkorde.js.
 // Notensatz: Akkorde setzt chordSvg aus src/chord.js (seit Schritt 6 mit Köpfen im Sekundabstand nebeneinander);
 // Markierungen an einem Kopf des Dominantseptakkords in einer Umkehrung nehmen sein x über kopfX.
-import { N, dia, midi, pc, gName, helm, staffPos, TRIAD_TYPES, triad, triadName, relativeMinorOf, ROMAN, INVERSIONS, INTERVAL_NAMES, majorScale, degreeTriad } from "../music.js";
+import { N, dia, midi, pc, gName, helm, staffPos, TRIAD_TYPES, triad, triadName, relativeMinorOf, ROMAN, INVERSIONS, INTERVAL_NAMES, majorScale, degreeTriad, fromDia, fifthDown } from "../music.js";
 import { staffSvg, noteSvg, pianoSvg, BOTTOM, S } from "../staff.js";
 import { chordSvg, placeLow, headSides, SECOND_SHIFT } from "../chord.js";
 import { showHtml } from "../sprueche.js";
@@ -274,28 +274,41 @@ export function d7Demo(k, clef) {
 
 /* ---------- 6. „So liest du ein Akkordsymbol“: Akkordsymbol → Tonart (Stufe 13) ---------- */
 
-// Bilder: Frage → violett der unterste Ton umrahmt, daneben das Symbol → grün vom Grundton fünf Töne abwärts (er zählt
-// mit) bis zum Grundton der Tonart → Ergebnis
-export function abwaerts(item) {
-  const sc = majorScale(item.k.tonic), clef = item.clef;
-  // Tonleiter der Tonart von der V. Stufe abwärts bis zur I. (Schreibweise der Tonart), oben auf dem Grundton des
-  // Akkords; liegt der tiefste Ton dann unter der Lage −2, eine Oktave höher
-  let shift = item.root.octave - sc[4].octave;
-  if (staffPos(N(sc[0].letter, sc[0].octave + shift), clef) < -2) shift += 1;
-  return [4, 3, 2, 1, 0].map((i) => N(sc[i].letter, sc[i].octave + shift, sc[i].acc));
+// Bilder: Frage → violett der unterste Ton umrahmt, daneben das Symbol → grün eine reine Quinte abwärts: erst fünf
+// Stufen (der Grundton zählt mit; Zwischenstufen als Stammtöne wie in „So bestimmst du ein Intervall“), dann
+// 7 Halbtöne auf der Klaviatur (sie geben das Vorzeichen) → Ergebnis. Nie die Tonleiter der gesuchten Tonart (die soll
+// man erst finden; Prüfung Welle 13, Lehrkraft B1).
+export function quinteAbwaerts(item) {
+  const root = item.root, clef = item.clef, ziel0 = fifthDown(root);
+  // Ziel fünf Stufen unter dem Grundton; liegt es unter der Lage −2, alles eine Oktave höher
+  const shift = staffPos(N(ziel0.letter, ziel0.octave), clef) < -2 ? 1 : 0;
+  const oben = N(root.letter, root.octave + shift, root.acc), ziel = N(ziel0.letter, ziel0.octave + shift, ziel0.acc);
+  const stufen = [oben, ...[1, 2, 3, 4].map((k) => fromDia(dia(oben) - k))];
+  return { oben, ziel, stufen };
+}
+// Klaviatur beim Abwärtszählen: Start auf dem oberen Ton (zählt nicht), 1 … h Halbtöne darunter (Farbe Schritt 2)
+function tastenAbwaerts(hi, lo) {
+  const from = 12 * Math.floor(midi(lo) / 12), octaves = midi(hi) <= from + 12 ? 1 : 2;
+  const counts = Array.from({ length: midi(hi) - midi(lo) }, (_, t) => [midi(hi) - t - 1, t + 1]);
+  return `<div class="demo-keys">${pianoSvg({ from, octaves, marks: [midi(lo), midi(hi)], counts, interactive: false, start: midi(hi), fit: [midi(lo), midi(hi)] })}</div>`;
 }
 export function symbolDemo(item) {
   const clef = item.clef, sym = symbol(item.root), t = tonartVon(item.root), g = gName(item.root);
   const chord = akkord(item.notes, clef), low = item.notes[0];
   const top = Math.min(...item.notes.map((n) => yOf(n, clef)));
   const schild = `<text class="dk-demo-symbol dk-demo-t1" x="${KLAMMER_X + 4}" y="${r2(top + 6)}">${sym}</text>`;
-  const ab = abwaerts(item), xs = reiheXs(5, 84, 44), y = nrY(ab, clef);
-  const zaehl = reihe(ab, clef, xs, 0, (i) => (i === 4 ? "step2" : ""))
-    + ab.map((_, i) => nrUnter(String(i + 1), xs[i], y, 2, i === 4)).join("") + ring(ab[4], clef, xs[4], 2);
+  const { oben, ziel, stufen } = quinteAbwaerts(item), stamm = stufen[4];
+  const xs = reiheXs(5, 84, 44), y = nrY([...stufen, ziel], clef);
+  const zahlen = (alle) => stufen.map((_, i) => (alle || i === 0 || i === 4 ? nrUnter(String(i + 1), xs[i], y, 2, i === 4) : "")).join("");
+  const zaehl = reihe(stufen, clef, xs, 0, (i) => (i ? "step2" : "")) + zahlen(true);
+  const quinte = reihe([oben, ziel], clef, [xs[0], xs[4]], 0, (i) => (i ? "step2" : "")) + zahlen(false) + ring(ziel, clef, xs[4], 2);
+  const anders = ziel.acc !== stamm.acc ? ` (nicht ${gName(stamm)})` : "";
   const frames = [
     { step: 0, text: "Welches Akkordsymbol hat dieser Dominantseptakkord?", tones: item.notes, together: true, body: zeile(clef, chord) },
-    { step: 1, text: `Der unterste Ton ist der Grundton ${g}, vier Töne: ${sym}.`, tones: [low], body: zeile(clef, chord + ring(low, clef, DEMO_X, 1) + schild) },
-    { step: 2, text: `Von ${g} fünf Töne abwärts (${g} zählt mit): ${namen(ab)}. ${g} ist die V. Stufe von ${t.name}.`, tones: ab, body: zeile(clef, zaehl) },
+    { step: 1, text: `Der unterste Ton ist der Grundton ${g}, dazu die Septime (7): ${sym}.`, tones: [low], body: zeile(clef, chord + ring(low, clef, DEMO_X, 1) + schild) },
+    { step: 2, text: `Eine reine Quinte abwärts. Erst die Stufen: Von ${g} fünf Stufen abwärts, ${g} zählt mit: ${namen(stufen)}.`, tones: stufen, body: zeile(clef, zaehl) },
+    { step: 2, text: `Dann die Halbtöne: Eine reine Quinte hat 7. Von ${g} 7 Halbtöne abwärts: ${gName(ziel)}${anders}. ${g} ist die V. Stufe von ${t.name}.`,
+      tones: [oben, ziel], body: zeile(clef, quinte) + tastenAbwaerts(oben, ziel) },
     { step: 3, tones: item.notes, together: true,
       result: { title: `${sym} → ${t.name}`, chips: chips(sym, t.name) }, body: zeile(clef, chord + schild) },
   ];

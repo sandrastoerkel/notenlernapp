@@ -329,7 +329,7 @@ const H = {
     () => stufenTabelle(), (q) => stufenDemo(q.item)),
   11: helps(["klaviatur", "tabelle"], "Hilfen: Klaviatur und Terzen", "V. Stufe: fünf Töne der Tonleiter, der Grundton zählt mit. Darüber große Terz, kleine Terz, kleine Terz.",
     () => terzTabelle() + d7TerzenZeile(), (q) => d7Demo(q.item.k, q.item.clef)),
-  13: helps(["klaviatur", "tabelle"], "Hilfen: Klaviatur und Akkordsymbol", "Der unterste Ton ist der Grundton, er gibt dem Symbol den Namen. Von ihm fünf Töne abwärts (er zählt mit) liegt der Grundton der Tonart.",
+  13: helps(["klaviatur", "tabelle"], "Hilfen: Klaviatur und Akkordsymbol", "Der unterste Ton ist der Grundton, er gibt dem Symbol den Namen. Eine reine Quinte (7 Halbtöne) tiefer liegt der Grundton der Tonart: fünf Stufen abwärts, der Grundton des Akkords zählt mit.",
     () => symbolZeile(), (q) => symbolDemo(q.item)),
   15: helps(["tabelle"], "Hilfen: Terzenreihe und Stellungen", "Schichte erst in Terzen. Dann: Welcher Ton der Schichtung liegt im Akkord unten?",
     () => terzenreihe() + d7StellungTabelle(), (q) => d7StellungDemo(q.item)),

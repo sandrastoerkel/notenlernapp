@@ -244,23 +244,43 @@ test("5. So baust du einen Dominantseptakkord: 6 Bilder, V. Stufe, dann Terz fü
   assert.equal(demos.d7Demo(MAJOR_KEYS.find((k) => k.sig === 4), "bass").frames.at(-1).result.title, "H7 (H – Dis – Fis – A)");
 });
 
-test("6. So liest du ein Akkordsymbol: unterster Ton mit Symbol, dann fünf Töne abwärts bis zum Grundton der Tonart", () => {
+test("6. So liest du ein Akkordsymbol: unterster Ton mit Symbol, dann eine reine Quinte abwärts (Stufen, dann Halbtöne)", () => {
+  // Prüfung Welle 13, Lehrkraft B1/B2: keine Tonleiter der gesuchten Tonart, die 7 steht für die Septime
+  const LET = ["C", "D", "E", "F", "G", "A", "H"];
   for (const vz of VZS) for (const it of vorrat(13, vz)) {
-    const d = demos.symbolDemo(it), [, f1, f2, f3] = d.frames, msg = `${vz} ${it.key}`;
-    const sym = gName(it.root) + "7";
+    const d = demos.symbolDemo(it), [, f1, f2, f3, f4] = d.frames, msg = `${vz} ${it.key}`;
+    assert.equal(d.frames.length, 5, msg);
+    const sym = gName(it.root) + "7", g = gName(it.root);
     // Tonart, deren V. Stufe der Grundton ist (über majorScale gesucht)
     const k = MAJOR_KEYS.find((x) => gName(majorScale(x.tonic)[4]) === gName(it.root));
     assert.equal(k.name, it.k.name, msg);
     assert.deepEqual(keys(f1.tones), keys([up(it.notes)[0]]));
-    assert.ok(f1.body.includes(`>${sym}</text>`) && f1.text.endsWith(`: ${sym}.`), msg);
-    const ab = f2.tones, sc = majorScale(k.tonic);
-    assert.deepEqual(ab.map(gName), [4, 3, 2, 1, 0].map((i) => gName(sc[i])), msg);
-    for (let i = 1; i < 5; i++) assert.equal(dia(ab[i - 1]) - dia(ab[i]), 1, msg);
-    assert.ok(staffPos(ab[4], it.clef) >= -2 && staffPos(ab[0], it.clef) <= 10, msg);
-    assert.ok(f2.text.endsWith(`${gName(it.root)} ist die V. Stufe von ${k.name}.`), msg);
+    assert.ok(f1.body.includes(`>${sym}</text>`), msg);
+    assert.equal(f1.text, `Der unterste Ton ist der Grundton ${g}, dazu die Septime (7): ${sym}.`, msg);
+    // Bild 2: fünf Stufen abwärts, der Grundton zählt mit; die Zwischenstufen ohne Vorzeichen (Stammtöne)
+    const st = f2.tones;
+    assert.equal(st.length, 5, msg);
+    assert.equal(gName(st[0]), g, msg);
+    for (let i = 1; i < 5; i++) { assert.equal(dia(st[i - 1]) - dia(st[i]), 1, msg); assert.equal(st[i].acc, 0, msg); }
+    assert.equal(st[4].letter, LET[(LET.indexOf(it.root.letter) + 3) % 7], msg);
     for (let i = 1; i <= 5; i++) assert.ok(f2.body.includes(`>${i}</text>`), msg);
-    assert.equal(f3.result.title, `${sym} → ${k.name}`);
-    assert.deepEqual(f3.result.chips.map((x) => x.text), [sym, k.name]);
+    assert.ok(f2.text.endsWith(`von ${g} fünf Stufen abwärts, ${g} zählt mit: ${nm(st)}.`.replace("von", "Von")), msg);
+    // nie die Tonleiter der gesuchten Tonart (außer ihre Töne sind zufällig Stammtöne, wie in C-, G-, D-, F-Dur … nur
+    // dann, wenn die Tonart an diesen Stellen kein Vorzeichen hat)
+    const sc = majorScale(k.tonic);
+    if ([0, 1, 2, 3].some((i) => sc[i].acc !== 0)) assert.notDeepEqual(st.slice(1).map(gName), [3, 2, 1, 0].map((i) => gName(sc[i])), msg);
+    // Bild 3: 7 Halbtöne abwärts, Ziel = Grundton der Tonart, auf derselben Stufe wie der Stammton aus Bild 2
+    const [oben, ziel] = f3.tones;
+    assert.equal(midi(oben) - midi(ziel), 7, msg);
+    assert.equal(dia(oben) - dia(ziel), 4, msg);
+    assert.equal(gName(ziel), gName(k.tonic), msg);
+    assert.ok(staffPos(ziel, it.clef) >= -2 && staffPos(oben, it.clef) <= 10, msg);
+    const nicht = ziel.acc ? ` (nicht ${gName(st[4])})` : "";
+    assert.equal(f3.text, `Dann die Halbtöne: Eine reine Quinte hat 7. Von ${g} 7 Halbtöne abwärts: ${gName(k.tonic)}${nicht}. ${g} ist die V. Stufe von ${k.name}.`, msg);
+    assert.equal([...f3.body.matchAll(/class="kcount(?: on-black)?"[^>]*>(\d)</g)].map((m) => m[1]).sort().join(""), "1234567", msg);
+    assert.ok(f3.body.includes("kstart"), msg);
+    assert.equal(f4.result.title, `${sym} → ${k.name}`);
+    assert.deepEqual(f4.result.chips.map((x) => x.text), [sym, k.name]);
   }
 });
 
