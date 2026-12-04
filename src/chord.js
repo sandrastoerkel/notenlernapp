@@ -185,20 +185,18 @@ export const keyAcc = (letter, sig) => (sig > 0 ? (SHARP_ORDER.indexOf(letter) <
 // Sekundabstand stehen nebeneinander (headSides), die Spalte an x bleibt.
 // opts.keySig: Vorzeichnung; Töne, die ihr entsprechen, bekommen kein Vorzeichen.
 // Abweichungen von der Vorzeichnung (Auflösungszeichen) kommen in diesem Paket nicht vor.
-export function chordSvg(notes, clef, x, opts = {}) {
-  const sig = opts.keySig || 0;
+// Satz der Säule ohne SVG: Lagen, Versatz der Köpfe, Hilfslinien und gesetzte Vorzeichen (rechte Kante a.r relativ
+// zur Spalte an x). Gemeinsam für chordSvg und symbolSvg (Abstand des Symbols zu den Vorzeichen).
+function chordLayout(notes, clef, sig) {
   const ps = notes.map((n) => staffPos(n, clef));
   const dxs = headSides(ps).map((sd) => (sd ? sd * SECOND_SHIFT : 0));
-  let s = `<g class="chord">`;
   const lo = Math.min(...ps), hi = Math.max(...ps), ledgers = [], spans = {};
   for (let q = -2; q >= lo; q -= 2) ledgers.push(q);
   for (let q = 10; q <= hi; q += 2) ledgers.push(q);
   for (const q of ledgers) {
     // über alle Köpfe, die die Linie brauchen (auf ihr oder jenseits von ihr)
     const ds = dxs.filter((d, i) => (q < 0 ? ps[i] <= q : ps[i] >= q));
-    const d1 = Math.min(...ds), d2 = Math.max(...ds);
-    spans[q] = d1 - LEDGER_HALF;
-    s += `<line class="ledger" x1="${r2(x + d1 - LEDGER_HALF)}" x2="${r2(x + d2 + LEDGER_HALF)}" y1="${yOf(q)}" y2="${yOf(q)}"/>`;
+    spans[q] = { d1: Math.min(...ds), d2: Math.max(...ds) };
   }
   const accs = [];
   notes.forEach((n, i) => {
@@ -206,10 +204,23 @@ export function chordSvg(notes, clef, x, opts = {}) {
       if (n.acc === 0) throw new Error("Auflösungszeichen nicht vorgesehen: " + helm(n));
       accs.push({ p: ps[i], kind: n.acc > 0 ? "sharp" : "flat", dx: dxs[i] });
     }
+  });
+  const x1s = Object.fromEntries(ledgers.map((q) => [q, spans[q].d1 - LEDGER_HALF]));
+  const placed = placeAccidentals(accs, ledgers, { heads: ps.map((p, i) => ({ p, dx: dxs[i] })), spans: x1s });
+  return { ps, dxs, ledgers, spans, accs: placed };
+}
+
+export function chordSvg(notes, clef, x, opts = {}) {
+  const { dxs, ledgers, spans, accs } = chordLayout(notes, clef, opts.keySig || 0);
+  let s = `<g class="chord">`;
+  for (const q of ledgers) {
+    s += `<line class="ledger" x1="${r2(x + spans[q].d1 - LEDGER_HALF)}" x2="${r2(x + spans[q].d2 + LEDGER_HALF)}" y1="${yOf(q)}" y2="${yOf(q)}"/>`;
+  }
+  notes.forEach((n, i) => {
     // Kopf aus staff.js ohne eigene Hilfslinien und ohne Vorzeichen
     s += noteSvg(N(n.letter, n.octave, 0), clef, x + dxs[i], "", { value: 1 }).replace(/<line class="ledger"[^>]*\/>/g, "");
   });
-  placeAccidentals(accs, ledgers, { heads: ps.map((p, i) => ({ p, dx: dxs[i] })), spans }).forEach((a) => {
+  accs.forEach((a) => {
     s += `<text class="acc" x="${r2(x + a.r - ACC_RIGHT[a.kind])}" y="${yOf(a.p) + ACC_DY[a.kind]}">${a.kind === "sharp" ? "♯" : "♭"}</text>`;
   });
   return s + "</g>";
@@ -223,10 +234,36 @@ export function chordSvg(notes, clef, x, opts = {}) {
 // pixelgenau): y 2,0 bis 13,75, x ab x − 9,8 bis höchstens x + 26,5 (Ges7). Der Kopf eines Tons in Lage 10 (erste
 // Hilfslinie über der Zeile) beginnt bei y 15,94 – 2,1 frei; ein ♭/♯ vor ihm endet links vor dem Symbol (3,25
 // frei, Des7 im Bassschlüssel mit ces'). Die Zeile bleibt 122 hoch (viewBox unverändert), oben bleiben 2,0 frei.
+// Mit chord = { notes, clef, keySig } (die Säule darunter, Prüfung Welle 13, Vor-Push B1) rückt das Symbol nach
+// rechts, wenn ein Vorzeichen der Säule senkrecht in seine Nähe reicht und waagrecht weniger als SYMBOL_GAP Abstand
+// hielte: linke Kante = max(Kopf links, rechte Kante des Vorzeichens + SYMBOL_GAP). Gerechnet mit dem ganzen Kasten
+// der Tinte des Vorzeichens (ACC_INK, gemessen am 04.12.2026 in Chrome mit Noto Music, 8-fach) und der kleinsten
+// linken Kante der Symbol-Tinte (0,25 ab x des Texts, A7 und As7). In den Vorräten der Welle 13 (Grundstellung, nur
+// Stufen 11 und 14, auch in den Umkehrungen) reicht kein Vorzeichen so nah heran: Das Symbol steht dort überall
+// wie ohne chord (Test). Die Regel ist eine Sicherung für andere Säulen (symbolXFor, Test mit gesetzten Vorzeichen).
 export const SYMBOL_Y = 13.5;
+export const SYMBOL_INK = Object.freeze({ top: 2.0, bottom: 13.75, left: 0.25 });
+export const SYMBOL_GAP = 1.5;
+// Tinte von ♯ und ♭ relativ zur rechten Kante a.r (x) und zur Linie bzw. zum Zwischenraum (y, nach unten positiv)
+export const ACC_INK = Object.freeze({
+  sharp: { left: r2(2.25 - ACC_RIGHT.sharp), top: r2(-22.38 + ACC_DY.sharp), bottom: r2(10.88 + ACC_DY.sharp) },
+  flat: { left: r2(2.25 - ACC_RIGHT.flat), top: r2(-27.12 + ACC_DY.flat), bottom: r2(2.25 + ACC_DY.flat) },
+});
 const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-export function symbolSvg(text, x) {
-  return `<text class="dk-satz-symbol" x="${r2(x - HEAD_HALF)}" y="${SYMBOL_Y}">${esc(text)}</text>`;
+// x des Symbol-Texts über der Säule an x bei gesetzten Vorzeichen accs [{ p, kind, r }] (r wie placeAccidentals)
+export function symbolXFor(x, accs = []) {
+  let tx = x - HEAD_HALF;
+  for (const a of accs) {
+    const ink = ACC_INK[a.kind], y = yOf(a.p);
+    if (y + ink.top >= SYMBOL_INK.bottom + SYMBOL_GAP || y + ink.bottom <= SYMBOL_INK.top - SYMBOL_GAP) continue;
+    tx = Math.max(tx, x + a.r + SYMBOL_GAP - SYMBOL_INK.left);
+  }
+  return r2(tx);
+}
+// … für die Säule chord = { notes, clef, keySig } (ohne chord: linksbündig mit dem Kopf)
+export const symbolX = (x, chord) => symbolXFor(x, chord && chord.notes ? chordLayout(chord.notes, chord.clef, chord.keySig || 0).accs : []);
+export function symbolSvg(text, x, chord) {
+  return `<text class="dk-satz-symbol" x="${symbolX(x, chord)}" y="${SYMBOL_Y}">${esc(text)}</text>`;
 }
 
 // Tiefster Ton in die Lage −2 bis 4 der Zeile (Violin c' bis h', Bass E bis d): höchstens eine Hilfslinie unten

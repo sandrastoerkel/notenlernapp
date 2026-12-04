@@ -53,8 +53,9 @@ export function pick(items, no, prev, ctx) {
 
 const chordStaff = (notes, clef, sig = 0) => staffSvg(clef, chordSvg(notes, clef, CHORD_X, { keySig: sig }), sig ? { keySig: sig } : undefined);
 // Akkordsymbol über der Säule (symbolSvg aus chord.js, linksbündig mit dem Kopf; die Höhe der Zeile bleibt): in der
-// Auflösung der Stufe 11 und in Stufe 14, Art „Symbol“ (Frage: nur das Symbol, Auflösung: Akkord mit Symbol)
-const mitSymbol = (notes, clef) => staffSvg(clef, chordSvg(notes, clef, CHORD_X) + symbolSvg(symbol(notes[0]), CHORD_X));
+// Auflösung der Stufe 11 und in Stufe 14, Art „Symbol“ (Frage: nur das Symbol, Auflösung: Akkord mit Symbol). Die
+// Säule geht mit, damit das Symbol Abstand zu ihren Vorzeichen hält (Vor-Push-Prüfung B1).
+const mitSymbol = (notes, clef) => staffSvg(clef, chordSvg(notes, clef, CHORD_X) + symbolSvg(symbol(notes[0]), CHORD_X, { notes, clef }));
 const nurSymbol = (root, clef) => staffSvg(clef, symbolSvg(symbol(root), CHORD_X));
 // Grundlage jeder Aufgabe; die Töne klingen nach der Antwort zusammen. q.item, q.clef, q.helpMarks und q.statKey
 // lesen die parallelen Schritte (Hilfen, Vorführungen); q.item ist der Eintrag des Vorrats, unverändert.

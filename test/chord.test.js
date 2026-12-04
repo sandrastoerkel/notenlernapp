@@ -2,10 +2,10 @@
 // Quintenzirkel“ hierher gezogen, die Tests ebenso)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { accClash, accTouchesLedger, placeAccidentals, keyAcc, chordSvg, placeLow, stemUp, headSides, SECOND_SHIFT, symbolSvg, SYMBOL_Y } from "../src/chord.js";
+import { accClash, accTouchesLedger, placeAccidentals, keyAcc, chordSvg, placeLow, stemUp, headSides, SECOND_SHIFT, symbolSvg, symbolXFor, SYMBOL_Y } from "../src/chord.js";
 import { N, staffPos } from "../src/music.js";
 import { staffSvg, BOTTOM, S, ACC_DY } from "../src/staff.js";
-import { vorrat } from "../src/packs/dreiklang-kern.js";
+import { vorrat, symbol } from "../src/packs/dreiklang-kern.js";
 
 const accXs = (svg) => [...svg.matchAll(/<text class="acc" x="([-\d.]+)" y="([-\d.]+)">(.)<\/text>/g)].map((m) => ({ x: +m[1], y: +m[2], ch: m[3] }));
 
@@ -436,4 +436,47 @@ test("♭ vor einem links versetzten Kopf auf der Hilfslinie hält denselben Abs
   assert.deepEqual(headSides(notes.map((n) => staffPos(n, "treble"))), [0, -1, 0]);
   const [versetzt] = accX(chordSvg(notes, "treble", 170));
   assert.equal(Math.round((gerade - versetzt) * 100) / 100, SECOND_SHIFT);
+});
+
+// Vor-Push-Prüfung Welle 13, B1: Abstand des Akkordsymbols zu jedem Vorzeichen der Säule darunter, über alle 30
+// Dominantseptakkorde (15 Tonarten × 2 Schlüssel, so gesetzt wie in der Auflösung der Stufe 11). Tinte der Glyphen
+// unabhängig von chord.js hier eingetragen (gemessen am 04.12.2026 in Chrome mit Noto Music bzw. Outfit 700, 8-fach,
+// relativ zu x/y des Texts): ♯ x 2,25 … 12,12, y −22,38 … 10,88; ♭ x 2,25 … 11,0, y −27,12 … 2,25; Symbol x ab 0,25,
+// y −11,5 … 0,25 (breitestes Ges7 bis 36,75).
+const GLYPH = { "♯": [2.25, 12.12, -22.38, 10.88], "♭": [2.25, 11.0, -27.12, 2.25] };
+const abstand = (a, b) => Math.max(b[0] - a[1], a[0] - b[1], b[2] - a[3], a[2] - b[3]);
+function symbolLuecke(svg) {
+  const m = svg.match(/<text class="dk-satz-symbol" x="([\d.]+)" y="([\d.]+)">/);
+  const sx = +m[1], sy = +m[2], sym = [sx + 0.25, sx + 36.75, sy - 11.5, sy + 0.25];
+  const accs = [...svg.matchAll(/<text class="acc" x="([\d.]+)" y="([\d.]+)">(.)<\/text>/g)]
+    .map(([, x, y, g]) => { const [l, r, t, b] = GLYPH[g]; return [+x + l, +x + r, +y + t, +y + b]; });
+  return accs.length ? Math.min(...accs.map((a) => abstand(sym, a))) : Infinity;
+}
+test("Akkordsymbol hält mindestens 1,5 Abstand zu jedem Vorzeichen, über alle 30 Dominantseptakkorde (B1)", () => {
+  const seen = new Set();
+  for (const it of vorrat(11, 7)) {
+    seen.add(it.key);
+    const svg = chordSvg(it.notes, it.clef, 170) + symbolSvg(symbol(it.root), 170, { notes: it.notes, clef: it.clef });
+    assert.ok(symbolLuecke(svg) >= 1.5, `${it.key} ${symbol(it.root)}: ${symbolLuecke(svg)}`);
+  }
+  assert.equal(seen.size, 30);
+  // auch in jeder Umkehrung (Stufe 15; dort heute ohne Symbol, die Regel gilt trotzdem)
+  for (const it of vorrat(15, 7)) {
+    const svg = chordSvg(it.notes, it.clef, 170) + symbolSvg(symbol(it.root), 170, { notes: it.notes, clef: it.clef });
+    assert.ok(symbolLuecke(svg) >= 1.5, `${it.key}: ${symbolLuecke(svg)}`);
+  }
+});
+test("Akkordsymbol rückt nach rechts, wenn ein Vorzeichen in sein Band und unter seinen Anfang reicht (symbolXFor)", () => {
+  // ♯ in Lage 9 (reicht bis y 11,6 hinauf), rechte Kante 6,01 rechts der Spalte (wie vor einem rechts versetzten Kopf)
+  const tx = symbolXFor(170, [{ p: 9, kind: "sharp", r: 6.01 }]);
+  assert.equal(tx, 177.26);
+  const svg = `<text class="acc" x="${170 + 6.01 - 12.12}" y="${BOTTOM - 9 * (S / 2) + ACC_DY.sharp}">♯</text><text class="dk-satz-symbol" x="${tx}" y="${SYMBOL_Y}">Gis7</text>`;
+  assert.ok(symbolLuecke(svg) >= 1.5 && symbolLuecke(svg) < 1.6, String(symbolLuecke(svg)));
+  // dasselbe ♯ zwei Lagen tiefer (Oberkante y 23,6) bleibt aus dem Band: kein Verschieben
+  assert.equal(symbolXFor(170, [{ p: 7, kind: "sharp", r: 6.01 }]), 159.72);
+  // ♭ in Lage 10 links vor dem Kopf (wie as'' in B7): kein Verschieben
+  assert.equal(symbolXFor(170, [{ p: 10, kind: "flat", r: -15.18 }]), 159.72);
+  // ohne chord bzw. ohne Vorzeichen in der Nähe: linksbündig mit dem Kopf wie bisher
+  assert.equal(symbolSvg("Gis7", 170), '<text class="dk-satz-symbol" x="159.72" y="13.5">Gis7</text>');
+  assert.equal(symbolSvg("C7", 170, { notes: [N("C", 4), N("E", 4), N("G", 4), N("B", 4)], clef: "treble" }), symbolSvg("C7", 170));
 });

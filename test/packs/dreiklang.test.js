@@ -992,7 +992,7 @@ test("Akkordsymbol über der Zeile: Stufe 11 in der Auflösung, Stufe 14 (Symbol
     const items = vorrat(no, vz);
     for (let i = 0; i < items.length; i++) {
       const q = frageZu(L[no], vz, i, items.length), it = q.item, s = gName(it.notes[0]) + "7";
-      const mit = staffSvg(it.clef, chordSvg(it.notes, it.clef, 170) + symbolSvg(s, 170));
+      const mit = staffSvg(it.clef, chordSvg(it.notes, it.clef, 170) + symbolSvg(s, 170, { notes: it.notes, clef: it.clef }));
       const zeilen = [q.svg, ...(q.steps || []).map((x) => x.svg)];
       if (no === 11) {
         assert.equal(q.revealSvg, mit, `${it.key}: Auflösung mit Symbol`);
