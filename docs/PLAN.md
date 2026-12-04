@@ -5978,7 +5978,18 @@ zeigt oder sagt, steht in diesem Plan oder wird aus `music.js` gerechnet; Unklar
     `screenshots.mjs`, Zeile „je Paket“ in `vergleich.mjs`, in `ueberlauf.mjs` `optionsFor`, `RENAMED_AKKORDE` und
     Jahrgang 7 mit `openLevel`) und LESSONS.
   - **`npm test`: 761 Tests grün** (34 Testdateien; 759 nach der Prüfung von Schritt 7, + 1 Symbol, + 1 Cache).
-  - Browser-Läufe am Endstand: siehe unten (nachgetragen nach den Läufen).
+  - Dieser Eintrag 38307fd; die Zahlen der Browser-Läufe als eigener Commit danach.
+  - **Browser-Läufe am Endstand** (04.12.2026, Stand 38307fd, App-Code gleich 1464f45; Chromium von Playwright, Server
+    `python3 -m http.server` auf 127.0.0.1:8401 und :8402): `ueberlauf.mjs --selftest` in Ordnung; `ueberlauf.mjs`
+    `BREITEN=320` (dunkel) und `BREITEN=420` (hell) als zwei Läufe nebeneinander, je **0 Treffer (0 Überlappung), 0
+    Konsolenfehler**, je etwa 11,5 Minuten; Startkarten bei 640 px Höhe unverändert gegen Welle 12 und die Messung von
+    Schritt 7 (320 mit Empfehlung: Dreiklänge 1–15 zwischen 430 und 504, Stufe 11 504/574; Tonleitern 10 641/711 wie
+    entschieden; 420 mit Empfehlung Tonleitern 10 605, Tonleitern 12 608 wie in Welle 11 gemessen). `uhr40.mjs`
+    Kuala Lumpur und Berlin je „wie erwartet“ (Runden an den Tagen 1, 4, 5, 8, 11, 27; je 119 Prüfungen, 110 s bzw.
+    109 s, Code 0). `pruefung.mjs` nach `/tmp/notenheld-pruefung-w13/`: **1022 Bilder (511 Ansichten × 2) und 395
+    Teilbilder** (320 dunkel 220, 420 hell 175), 1345 s, keine Fehler; im Ordner je Breite genau 511 Bilder mit 511
+    verschiedenen Nummern und gleichen Namen in beiden Breiten (kein Bild überschrieben), 1417 Dateien = 1022 + 395.
+    Diese Bilder sind die Grundlage der Prüfung aus drei Perspektiven (Abschnitt 14).
 - **Commits der Welle 13 je Schritt** (`git log main..dreiklaenge-13`, von `main` adc79cf; 53 Commits bis 1464f45):
   - Feinplan und Entscheidungen: 10884a2, bc6e5d4.
   - Schritt 0: 3d17204, 7a250da; Prüfung f33f05b, b1ca0ea.
