@@ -32,12 +32,15 @@ const shuffle = (a, rand) => { const b = a.slice(); for (let i = b.length - 1; i
 
 /* ---------- Auswahl einer Aufgabe ---------- */
 
-// Nie dieselbe Aufgabe wie prev (Vergleich über item.key). Mit ctx.notes gewichtet nach dem Fortschritt (adapt.js,
-// wie „Intervalle“): erst die Gruppe (statKey) gewichtet, dann gleichverteilt in der Gruppe (ctx.heute, ctx.rand).
+// Nie dieselbe Aufgabe wie prev, auch nicht im anderen Schlüssel (Vergleich über item.task = key ohne Schlüssel;
+// Prüfung Welle 13, Wissenschaft B1: in Stufe 11 ist die Zeile in Schritt 1 leer, die Aufgabe im anderen Schlüssel
+// also wörtlich gleich). Mit ctx.notes gewichtet nach dem Fortschritt (adapt.js, wie „Intervalle“): erst die Gruppe
+// (statKey) gewichtet, dann gleichverteilt in der Gruppe (ctx.heute, ctx.rand).
 export function pick(items, no, prev, ctx) {
   const rand = (ctx && ctx.rand) || Math.random;
-  const pk = prev && prev.item ? prev.item.key : prev && prev.key;
-  const cand = items.filter((it) => it.key !== pk);
+  const pi = prev && prev.item ? prev.item : prev;
+  const pk = pi && pi.key, pt = pi && (pi.task || pi.key);
+  const cand = items.filter((it) => it.key !== pk && (it.task || it.key) !== pt);
   const list = cand.length ? cand : items;
   if (ctx && ctx.notes) {
     const groups = [...new Set(list.map((it) => statOf(no, it)))];

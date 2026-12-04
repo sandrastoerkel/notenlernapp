@@ -75,7 +75,7 @@ function triadPool(types, invs = [0]) {
     if (!base || base.some(RARE)) continue;
     for (const inv of invs) {
       const notes = setzeTief(invert(base, inv), clef);
-      out.push({ clef, type, root: notes[(3 - inv) % 3], inv, notes, key: `${clef}|${type}|${gName(r)}|${inv}` });
+      out.push({ clef, type, root: notes[(3 - inv) % 3], inv, notes, key: `${clef}|${type}|${gName(r)}|${inv}`, task: `${type}|${gName(r)}|${inv}` });
     }
   }
   return out;
@@ -87,7 +87,7 @@ function stufenPool(vz) {
   const out = [];
   for (const clef of CLEFS) for (const k of tonarten(vz)) for (let deg = 1; deg <= 7; deg++) {
     const notes = setzeTief(degreeTriad(k.tonic, deg), clef);
-    out.push({ clef, k, deg, type: DEGREE_TYPES[deg - 1], root: notes[0], notes, key: `${clef}|${k.sig}|${deg}` });
+    out.push({ clef, k, deg, type: DEGREE_TYPES[deg - 1], root: notes[0], notes, key: `${clef}|${k.sig}|${deg}`, task: `${k.sig}|${deg}` });
   }
   return out;
 }
@@ -132,19 +132,19 @@ function d7Pool(vz, invs = [0]) {
     const base = d7(k);
     for (const inv of invs) {
       const notes = setzeTief(invert(base, inv), clef);
-      out.push({ clef, k, inv, root: notes[(4 - inv) % 4], notes, key: `${clef}|${k.sig}|${inv}` });
+      out.push({ clef, k, inv, root: notes[(4 - inv) % 4], notes, key: `${clef}|${k.sig}|${inv}`, task: `${k.sig}|${inv}` });
     }
   }
   return out;
 }
 
 // Stufe 12: je Akkord jeder der vier Töne einmal als fehlender (fehlt = Index in notes, Grundstellung)
-const fehltPool = (vz) => d7Pool(vz).flatMap((it) => [0, 1, 2, 3].map((fehlt) => ({ ...it, fehlt, key: `${it.key}|${fehlt}` })));
+const fehltPool = (vz) => d7Pool(vz).flatMap((it) => [0, 1, 2, 3].map((fehlt) => ({ ...it, fehlt, key: `${it.key}|${fehlt}`, task: `${it.task}|${fehlt}` })));
 // Stufe 14: je Tonart der Akkord in Noten in beiden Schlüsseln (art "noten") und einmal nur das Symbol über der
 // leeren Zeile (art "symbol", Violinschlüssel)
 const symbolPool = (vz) => [
-  ...d7Pool(vz).map((it) => ({ ...it, art: "noten", key: `noten|${it.key}` })),
-  ...d7Pool(vz).filter((it) => it.clef === "treble").map((it) => ({ ...it, art: "symbol", key: `symbol|${it.k.sig}` })),
+  ...d7Pool(vz).map((it) => ({ ...it, art: "noten", key: `noten|${it.key}`, task: `noten|${it.task}` })),
+  ...d7Pool(vz).filter((it) => it.clef === "treble").map((it) => ({ ...it, art: "symbol", key: `symbol|${it.k.sig}`, task: `symbol|${it.k.sig}` })),
 ];
 
 /* ---------- Vorrat je Stufe ---------- */
@@ -161,8 +161,9 @@ const POOLS = {
 const cache = new Map();
 // Vorrat der Stufe no (1 bis 16) für die Tonarten-Auswahl vz (2 bis 7, sonst 4). Die Stufen 1 bis 8 haben keine
 // Tonart, ihr Vorrat hängt nicht von vz ab. Gemerkt: derselbe Aufruf liefert dieselbe Liste (nicht verändern).
-// Einträge { clef, notes, root, key, … } mit type, inv (Dreiklänge), k, deg (Stufen), k, inv (Dominantseptakkord),
-// fehlt (nur Stufe 12), art (nur Stufe 14).
+// Einträge { clef, notes, root, key, task, … } mit type, inv (Dreiklänge), k, deg (Stufen), k, inv (Dominantseptakkord),
+// fehlt (nur Stufe 12), art (nur Stufe 14). task ist key ohne Schlüssel: dieselbe Aufgabe im anderen Schlüssel hat
+// denselben task (pick schließt sie direkt danach aus; Prüfung Welle 13, Wissenschaft B1).
 export function vorrat(no, vz = VZ_VOR) {
   if (!POOLS[no]) throw new Error("Keine Stufe " + no);
   const v = STUFEN_MIT_VZ.includes(no) ? vzGueltig(vz) : VZ_VOR;

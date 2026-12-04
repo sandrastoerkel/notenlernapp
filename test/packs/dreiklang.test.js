@@ -1087,3 +1087,26 @@ test("Stufen 1 und 3: Hilfetext nur mit den Halbtönen, Starttaste wie in COUNT_
   assert.ok(COUNT_RULE.includes("Die Starttaste („Start“, kurz „S“) zählt nicht"));
   assert.ok(COUNT_RULE.startsWith("Stufen: Beide Noten zählen mit."));
 });
+
+// Prüfung Welle 13, Wissenschaft B1: nie dieselbe Aufgabe direkt hintereinander, auch nicht im anderen Schlüssel
+// (task = key ohne Schlüssel), in allen Stufen bei vz 2, 4, 7, mit und ohne gewichtete Auswahl (ctx.notes)
+test("keine direkte Wiederholung derselben Aufgabe im anderen Schlüssel (task), alle Stufen, vz 2/4/7", () => {
+  for (let no = 1; no <= 16; no++) for (const vz of [2, 4, 7]) {
+    const items = vorrat(no, vz);
+    // task = key ohne den Schlüssel; jeder task gehört zu genau einem Eintrag je Schlüssel
+    for (const it of items) {
+      assert.equal(it.task, it.key.split("|").filter((x) => x !== it.clef).join("|"), `${no} ${it.key}`);
+      assert.equal(items.filter((x) => x.task === it.task && x.clef === it.clef).length, 1, `${no} ${it.key}`);
+    }
+    let seed = 11 + no + vz;
+    const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    for (const notes of [undefined, {}]) {
+      let prev = null;
+      for (let i = 0; i < 400; i++) {
+        const q = L[no].question(prev, { state: stateVz(vz), rand, ...(notes ? { notes, heute: "2026-12-04" } : {}) });
+        if (prev) assert.notEqual(q.item.task, prev.item.task, `${L[no].id} vz ${vz} ${prev.item.key} → ${q.item.key}`);
+        prev = q;
+      }
+    }
+  }
+});
