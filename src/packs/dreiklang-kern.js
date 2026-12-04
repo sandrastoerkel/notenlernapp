@@ -270,13 +270,14 @@ const GRUNDTON_IN = ["Grundton in Grundstellung", "Grundton im Sextakkord", "Gru
 const D7_STAT = ["Dominantseptakkord in Grundstellung", "Quintsextakkord", "Terzquartakkord", "Sekundakkord"];
 // statKey einer Aufgabe aus dem Vorrats-Eintrag (Gruppe der gewichteten Auswahl). Stufe mit und ohne Hilfen teilen
 // sich den Eintrag: 1–4 je Typ und Schlüssel („Dur-Dreiklang (Violin)“), 5–6 je Stellung („Sextakkord (Bass)“),
-// 7–8 „Grundton im Sextakkord (Violin)“, 9–10 je Stufe („Stufe V in Dur“), 11–14 je Symbol („G7“), 15–16 je Stellung
+// 7–8 „Grundton im Sextakkord (Violin)“, 9–10 je Stufe („V. Stufe in Dur“, Schreibweise des Unterrichts wie in den Texten,
+// nicht „Stufe V“ neben den Übungsstufen „Stufe 10“; Prüfung Welle 13, Lehrkraft B4), 11–14 je Symbol („G7“), 15–16 je Stellung
 // („Quintsextakkord“).
 export function statOf(no, item) {
   if (no <= 4) return `${TYP_WORT[item.type]} (${CLEF_WORT[item.clef]})`;
   if (no <= 6) return `${INVERSIONS[item.inv]} (${CLEF_WORT[item.clef]})`;
   if (no <= 8) return `${GRUNDTON_IN[item.inv]} (${CLEF_WORT[item.clef]})`;
-  if (no <= 10) return `Stufe ${ROMAN[item.deg - 1]} in Dur`;
+  if (no <= 10) return `${ROMAN[item.deg - 1]}. Stufe in Dur`;
   if (no <= 14) return symbol(item.root);
   return D7_STAT[item.inv];
 }

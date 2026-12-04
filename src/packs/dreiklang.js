@@ -206,7 +206,9 @@ const stufenDreiklang = (no) => (it) => {
 };
 const welcheStufe = (no) => (it) => ({
   ...base(no, it, it.k.sig), prompt: `Welche Stufe in ${it.k.name}?`, answer: ROMAN[it.deg - 1],
-  display: `${triadLabel(it.root, it.type)}, Stufe ${ROMAN[it.deg - 1]}`,
+  // „e-Moll-Dreiklang auf der VI. Stufe“, „verminderter Dreiklang auf fis, der VII. Stufe“ (Schreibweise „VI. Stufe“
+  // wie in allen Texten, nicht „Stufe VI“ neben den Übungsstufen; Prüfung Welle 13, Lehrkraft B4)
+  display: it.type === "vermindert" ? `${triadLabel(it.root, it.type)}, der ${ROMAN[it.deg - 1]}. Stufe` : `${triadLabel(it.root, it.type)} auf der ${ROMAN[it.deg - 1]}. Stufe`,
   reveal: `Richtig wäre: ${ROMAN[it.deg - 1]}. Der Grundton ${gName(it.root)} ist die ${ROMAN[it.deg - 1]}. Stufe von ${it.k.name} (${triadName(it.root, it.type)}${FUNKTION[it.deg] ? `, ${FUNKTION[it.deg]}` : ""}).`,
   // Alle sieben Stufen zur Wahl (Ausnahme von „4 bis 6 Knöpfe“, damit nichts durch Weglassen verraten wird)
   choices: ROMAN,

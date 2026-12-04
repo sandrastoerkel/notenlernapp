@@ -304,7 +304,7 @@ test("Schwache Stellen: jede Aufgabe von „Dreiklänge“ trägt einen statKey,
 
 test("Schwache Stellen: Einträge von „Dreiklänge“ neben denen anderer Pakete, nach bad sortiert, Text wird im HTML maskiert", () => {
   const notes = { "Fis (fis', Violin)": { ok: 3, bad: 2 }, "G7": { ok: 1, bad: 5 }, "Quintsextakkord": { ok: 0, bad: 3 },
-    "Dur-Dreiklang (Violin)": { ok: 4, bad: 2 }, "Stufe V in Dur": { ok: 2, bad: 0 } };
+    "Dur-Dreiklang (Violin)": { ok: 4, bad: 2 }, "V. Stufe in Dur": { ok: 2, bad: 0 } };
   assert.deepEqual(weakList(notes).map((w) => w.key), ["G7", "Quintsextakkord", "Dur-Dreiklang (Violin)", "Fis (fis', Violin)"]);
   const src = readFileSync(new URL("../../src/views/stats.js", import.meta.url), "utf8");
   assert.match(src, /<b>\$\{esc\(w\.key\)\}<\/b>/);
@@ -347,14 +347,14 @@ test("Ansicht: Kachel „Sterne“ zeigt Summe / möglich aus den Gruppen; Schwa
       "akkorde-5": { stars: 3, best: 10, played: 2 }, "gibtsnicht-1": { stars: 1, best: 5, played: 1 } };
     // sieben schwache Einträge (statKeys von „Dreiklänge“ und ein erfundener mit Zeichen, die HTML bedeuten)
     state.notes = { "G7": { ok: 1, bad: 9 }, "Quintsextakkord": { ok: 0, bad: 8 }, "Dur-Dreiklang (Violin)": { ok: 4, bad: 7 },
-      "Stufe V in Dur": { ok: 2, bad: 6 }, "Sextakkord (Bass)": { ok: 2, bad: 5 }, "A <b>&</b> O": { ok: 0, bad: 4 }, "D7": { ok: 0, bad: 1 } };
+      "V. Stufe in Dur": { ok: 2, bad: 6 }, "Sextakkord (Bass)": { ok: 2, bad: 5 }, "A <b>&</b> O": { ok: 0, bad: 4 }, "D7": { ok: 0, bad: 1 } };
     init({ state, packs: PACKS, save() {}, renderTop() {} });
     render();
     const tiles = [...els["#sTiles"].innerHTML.matchAll(/<p class="eyebrow">([^<]*)<\/p><p class="big num">([^<]*)<\/p>/g)].map((m) => [m[1], m[2]]);
     assert.deepEqual(tiles.find(([k]) => k === "Sterne"), ["Sterne", `5 / ${PACKS.reduce((a, p) => a + p.levels.length, 0) * 3}`]);
     assert.equal(tiles.find(([k]) => k === "Sterne")[1], "5 / 192");
     const weak = [...els["#sWeak"].innerHTML.matchAll(/<div class="list-row"><b>(.*?)<\/b><div class="bar">.*?num">(\d+)× daneben<\/span>/g)].map((m) => [m[1], +m[2]]);
-    assert.deepEqual(weak, [["G7", 9], ["Quintsextakkord", 8], ["Dur-Dreiklang (Violin)", 7], ["Stufe V in Dur", 6], ["Sextakkord (Bass)", 5], ["A &lt;b>&amp;&lt;/b> O", 4]]);
+    assert.deepEqual(weak, [["G7", 9], ["Quintsextakkord", 8], ["Dur-Dreiklang (Violin)", 7], ["V. Stufe in Dur", 6], ["Sextakkord (Bass)", 5], ["A &lt;b>&amp;&lt;/b> O", 4]]);
     // Gruppe „Dreiklänge“ in der Liste je Stufe: Überschrift, Zahl der gespielten Stufen und Sterne
     assert.match(els["#sLevels"].innerHTML, /<p class="eyebrow">Dreiklänge<\/p><span class="small muted num">2 \/ 16 gespielt · 5 \/ 48 Sterne<\/span>/);
     assert.equal((els["#sLevels"].innerHTML.match(/class="list-row level-stat/g) || []).length, 64);

@@ -245,7 +245,12 @@ test("Stufen 9, 10: Stufendreiklänge leitereigen, Typ nach DEGREE_TYPES, Vorzei
   }
   const vi = find(L[10], (q) => q.prompt === "Welche Stufe in G-Dur?" && q.answer === "VI" && q.clef === "treble");
   assert.equal(names(vi.play), "e'-g'-h'");
-  assert.equal(vi.display, "e-Moll-Dreiklang, Stufe VI");
+  assert.equal(vi.display, "e-Moll-Dreiklang auf der VI. Stufe");
+  // Prüfung Welle 13, Lehrkraft B4: überall „VI. Stufe“, nie „Stufe VI“
+  for (const vz of VZ_WERTE) for (let i = 0; i < vorrat(10, vz).length; i++) {
+    const q = frageZu(L[10], vz, i, vorrat(10, vz).length), R = ROMAN[q.item.deg - 1];
+    assert.ok(q.display.endsWith(` ${R}. Stufe`) && !/Stufe [IV]/.test(q.display + q.reveal + q.statKey), q.display);
+  }
   assert.ok(vi.svg.includes('class="keysig"'));
   const vii = find(L[10], (q) => q.prompt === "Welche Stufe in G-Dur?" && q.answer === "VII" && q.clef === "treble");
   assert.equal(vii.reveal, "Richtig wäre: VII. Der Grundton Fis ist die VII. Stufe von G-Dur (fis vermindert).");
@@ -542,7 +547,7 @@ test("statKeys: je Gruppe wie Abschnitt 11, Stufe mit und ohne Hilfen teilen sic
   assert.ok(byNo(1).includes("Dur-Dreiklang (Violin)") && byNo(3).includes("übermäßiger Dreiklang (Bass)"));
   assert.deepEqual(byNo(5).sort(), ["Grundstellung (Bass)", "Grundstellung (Violin)", "Quartsextakkord (Bass)", "Quartsextakkord (Violin)", "Sextakkord (Bass)", "Sextakkord (Violin)"]);
   assert.ok(byNo(7).includes("Grundton im Sextakkord (Violin)"));
-  assert.deepEqual(byNo(9), ROMAN.map((r) => `Stufe ${r} in Dur`));
+  assert.deepEqual(byNo(9), ROMAN.map((r) => `${r}. Stufe in Dur`));
   assert.deepEqual(byNo(11).sort(), D7_TABELLE.map((r) => r[1]).sort());
   // Prüfung Schritt 2: auch 13 und 14 je Symbol (11 bis 14 teilen sich die Einträge)
   for (const no of [12, 13, 14]) assert.deepEqual(byNo(no).sort(), byNo(11).sort(), `Stufe ${no}`);
@@ -670,7 +675,7 @@ test("Auflösung nennt Stufe, Ton unten und V. Stufe richtig – jeder Eintrag d
           if (!fn) assert.ok(!/Tonika|Subdominante|Dominante/.test(q.reveal), q.reveal);
         } else {
           assert.equal(q.answer, R);
-          assert.ok(q.display.endsWith(`, Stufe ${R}`), q.display);
+          assert.ok(q.display.endsWith(it.type === "vermindert" ? `, der ${R}. Stufe` : ` auf der ${R}. Stufe`), q.display);
           assert.ok(q.reveal.startsWith(`Richtig wäre: ${R}. Der Grundton ${gName(it.root)} ist die ${R}. Stufe von ${it.k.name}`), q.reveal);
           assert.equal(q.reveal.endsWith(fn ? `, ${fn}).` : ")."), true, q.reveal);
         }
