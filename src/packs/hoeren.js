@@ -3,14 +3,14 @@
 // antworten: alle Stufen sind Hörstufen (level.hear, Engine AP 1), die Aufgabe klingt vor der Antwort (q.hear), die
 // Notenzeile bleibt bis zur Antwort leer (Stufen 3/4: die drei Takte zur Wahl), danach die Noten der Aufgabe.
 // Rechenkern in hoeren-kern.js, Hilfen in hoeren-hilfen.js, Vorführungen und Lerntafeln in hoeren-demo.js.
-// Stand AP 3: Gerüst – alle Stufen einschrittig; die Stufen mit Hilfen fragen bis AP 4 nur ihren letzten Schritt
-// (3: Rhythmus wählen, 7: groß oder klein bzw. bei Quarte und Quinte den Abstand, 9: Dur oder Moll).
+// Zwei Denkschritte (AP 4, PLAN Abschnitt 1 und 6): 3 Töne zählen → Rhythmus, 7 Abstand → groß oder klein (Quarte
+// und Quinte einschrittig), 9 untere Terz → Dur oder Moll (Schritt 1 klingt nur Grundton und Terz).
 import { pickAmong } from "../adapt.js";
 import { midi } from "../music.js";
 import { triadLabel } from "./dreiklang-kern.js";
 import {
   vorrat, statOf, IV, IV_KEYS, GROB, CLEF, hearOf, playOf, klangKey, ablenker, ABC, leereZeile, revealOf, taktWahlSvg,
-  rhythmusName, einsatzText, paarText, halbtoeneText,
+  rhythmusName, einsatzText, paarText, halbtoeneText, tonZahlKnoepfe,
 } from "./hoeren-kern.js";
 import { hilfeHtml } from "./hoeren-hilfen.js";
 import { intervallDemo, durMollDemo, rhythmusDemo, boards } from "./hoeren-demo.js";
@@ -77,15 +77,26 @@ const schrittAufgabe = (no) => (it) => {
     display: `${name} (${weg})`, reveal: `Richtig wäre: ${name} (${weg}).` };
 };
 
-// Stufen 3, 4: drei Takte A, B, C (der gehörte und zwei Ablenker in zufälliger Reihenfolge)
+// Stufen 3, 4: drei Takte A, B, C (der gehörte und zwei Ablenker in zufälliger Reihenfolge, Knöpfe immer A · B · C).
+// Stufe 3 in zwei Schritten: Töne zählen (vier aufeinanderfolgende Zahlen) → Rhythmus wählen. In Schritt 1 bleibt die
+// Zeile leer – die drei Takte haben gleich viele Töne und verrieten die Zahl –, ab Schritt 2 stehen sie da
+// (q.steps[1].svg). Kein eigenes hear in den Schritten: „Nochmal anhören“ spielt den Takt (Festlegungen vor AP 3, C 6).
+export const toeneText = (n) => `${n} ${n === 1 ? "Ton" : "Töne"}`;
 const rhythmusAufgabe = (no, rand) => (it) => {
   const takte = shuffle([it, ...ablenker(it, rand, no)], rand), L = ABC[takte.indexOf(it)], name = rhythmusName(it.bar);
-  const einsaetze = andText(it.einsaetze.map(einsatzText));
-  return { ...base(no, it), svg: taktWahlSvg(takte), takte,
-    prompt: no === 3 ? `${it.toene} Töne – welcher Rhythmus war es?` : "Welchen Rhythmus hörst du?",
-    answer: L, choices: ABC.slice(),
-    display: `${no === 3 ? `${it.toene} Töne → ` : ""}Rhythmus ${L}: ${name}`,
-    reveal: `Richtig wäre: ${L} – ${name}. Einsätze auf ${einsaetze}.` };
+  const einsaetze = andText(it.einsaetze.map(einsatzText)), wahl = taktWahlSvg(takte);
+  const reveal = `Richtig wäre: ${L} – ${name}. Einsätze auf ${einsaetze}.`;
+  if (no !== 3) {
+    return { ...base(no, it), svg: wahl, takte, prompt: "Welchen Rhythmus hörst du?", answer: L, choices: ABC.slice(),
+      display: `Rhythmus ${L}: ${name}`, reveal };
+  }
+  const n = it.toene, zahl = String(n), tz = toeneText(n);
+  const s1 = { prompt: "Wie viele Töne hörst du?", choices: tonZahlKnoepfe(n, rand), answer: zahl,
+    ok: `Richtig: ${tz}.`, bad: `Nicht ganz: Es waren ${tz}.` };
+  return { ...base(no, it), takte, prompt: s1.prompt, answer: L, choices: ABC.slice(),
+    steps: [s1, { prompt: `${tz} – welcher Rhythmus war es?`, choices: ABC.slice(), answer: L, svg: wahl }],
+    display: `${tz} → Rhythmus ${L}: ${name}`, reveal,
+    partial: `Das Bild stimmt, die Zahl nicht: Es waren ${tz}.` };
 };
 
 // Stufen 5, 6: Abstand (Sekunde, Terz, Quarte, Quinte)
@@ -95,16 +106,22 @@ const grobAufgabe = (no) => (it) => {
   return { ...base(no, it), prompt: INTERVALL_FRAGE, answer: t.grob, choices: GROB.slice(),
     display: `${t.grob} (${paar}, ${t.name})`, reveal: `Richtig wäre: ${t.grob} (${paar}, ${t.name}, ${ht(it)}).` };
 };
-// Stufe 7 (bis AP 4 nur der letzte Schritt): Sekunde und Terz klein oder groß; Quarte und Quinte nur der Abstand
+// Stufe 7: Abstand → klein oder groß (Knöpfe der zur richtigen Antwort passenden Intervalle, auch wenn Schritt 1
+// daneben lag; wie „Intervalle“). Quarte und Quinte gibt es nur rein: ein Schritt (kein Schritt mit einem Knopf), die
+// Rückmeldung nennt „reine …“. Kein eigenes hear in den Schritten (C 6).
 const feinAufgabe = (no) => (it) => {
-  const t = IV[it.iv], weg = `${paarText(it.low, it.high)}, ${ht(it)}`;
-  if (t.grob === "Quarte" || t.grob === "Quinte") {
-    return { ...base(no, it), prompt: INTERVALL_FRAGE, answer: t.grob, choices: GROB.slice(),
-      display: `${t.grob} → ${t.name} (${weg})`, reveal: `Richtig wäre: ${t.grob} (${paarText(it.low, it.high)}, ${t.name}, ${ht(it)}).` };
-  }
+  const t = IV[it.iv], paar = paarText(it.low, it.high), weg = `${paar}, ${ht(it)}`;
+  const s1 = { prompt: INTERVALL_FRAGE, choices: GROB.slice(), answer: t.grob };
   const knoepfe = IV_KEYS.filter((k) => IV[k].grob === t.grob).map((k) => IV[k].name);
-  return { ...base(no, it), prompt: `${t.grob} – klein oder groß?`, answer: t.name, choices: knoepfe,
-    display: `${t.grob} → ${t.name} (${weg})`, reveal: `Richtig wäre: ${t.name} (${weg}).` };
+  if (knoepfe.length < 2) {
+    return { ...base(no, it), prompt: INTERVALL_FRAGE, answer: t.grob, choices: GROB.slice(), steps: [s1],
+      display: `${t.grob} → ${t.name} (${weg})`, reveal: `Richtig wäre: ${t.grob} (${paar}, ${t.name}, ${ht(it)}).` };
+  }
+  return { ...base(no, it), prompt: INTERVALL_FRAGE, answer: t.name, choices: knoepfe,
+    steps: [{ ...s1, ok: `Richtig: eine ${t.grob}.`, bad: `Nicht ganz: Es war eine ${t.grob}.` },
+      { prompt: `${t.grob} – klein oder groß?`, choices: knoepfe, answer: t.name }],
+    display: `${t.grob} → ${t.name} (${weg})`, reveal: `Richtig wäre: ${t.name} (${weg}).`,
+    partial: `Klein oder groß stimmt, der Abstand nicht: ${t.grob} → ${t.name}.` };
 };
 // Stufe 8: sechs Knöpfe in zwei Spalten
 const sechsAufgabe = (no) => (it) => {
@@ -113,14 +130,22 @@ const sechsAufgabe = (no) => (it) => {
     display: `${t.name} (${weg})`, reveal: `Richtig wäre: ${t.name} (${weg}).` };
 };
 
-// Stufen 9, 10: Dur oder Moll (9 bis AP 4 nur der letzte Schritt: die Frage nennt die untere Terz)
+// Stufen 9, 10: Dur oder Moll. Stufe 9 in zwei Schritten: untere Terz (klingt: nur Grundton und Terz, erst zusammen,
+// dann nacheinander wie der Dreiklang – q.steps[0].hear) → Dur oder Moll (klingt: der Dreiklang noch einmal,
+// q.steps[1].hear; die Engine spielt ihn beim Schrittwechsel von selbst). Knöpfe: kleine Terz · große Terz, Dur · Moll.
+export const TERZ_KNOEPFE = ["kleine Terz", "große Terz"];
 const durMollAufgabe = (no) => (it) => {
   const [g, t] = it.notes, n = midi(t) - midi(g), terz = n === 4 ? "große" : "kleine";
-  const label = triadLabel(it.root, it.type === "Dur" ? "dur" : "moll");
-  return { ...base(no, it), prompt: no === 9 ? `${cap(terz)} Terz unten – Dur oder Moll?` : "Dur oder Moll?",
-    answer: it.type, choices: ["Dur", "Moll"],
+  const label = triadLabel(it.root, it.type === "Dur" ? "dur" : "moll"), h = hearOf(it);
+  const q = { ...base(no, it), prompt: "Dur oder Moll?", answer: it.type, choices: ["Dur", "Moll"],
     display: `${terz} Terz unten → ${it.type} (${label})`,
     reveal: `Richtig wäre: ${it.type}. Unten liegt eine ${terz} Terz (${paarText(g, t)}, ${halbtoeneText(n)}): ${label}.` };
+  if (no !== 9) return q;
+  const s1 = { prompt: "Hör auf die untere Terz: klein oder groß?", choices: TERZ_KNOEPFE.slice(), answer: `${terz} Terz`,
+    hear: [g, t], hearMode: h.hearMode, ok: `Richtig: unten eine ${terz} Terz.`, bad: `Nicht ganz: Unten liegt eine ${terz} Terz.` };
+  return { ...q, prompt: s1.prompt,
+    steps: [s1, { prompt: `${cap(terz)} Terz unten – Dur oder Moll?`, choices: ["Dur", "Moll"], answer: it.type, hear: h.hear.slice(), hearMode: h.hearMode }],
+    partial: `Dur oder Moll stimmt, die Terz nicht: ${terz} Terz unten → ${it.type}.` };
 };
 
 /* ---------- Hilfen (Abschnitt 3; Inhalt AP 5) ---------- */
@@ -184,6 +209,7 @@ const RAW = [
 ];
 
 const checkChoice = (q, value) => value === q.answer;
+export const ZWEI_SCHRITTE = [3, 7, 9];
 
 const levels = RAW.map((r, i) => {
   const no = i + 1, items = vorrat(no);
@@ -198,6 +224,8 @@ const levels = RAW.map((r, i) => {
     // alle Hörstufen warten nach der Antwort auf „Nächste Aufgabe“ (Noten ansehen, noch einmal hören)
     autoNext: false,
     items,
+    // zwei Denkschritte in 3, 7, 9 (Startkarte: „Beide Schritte müssen stimmen.“)
+    ...(ZWEI_SCHRITTE.includes(no) ? { twoSteps: true } : {}),
     example: leereZeile(),
     ...helpsOf(no),
     question(prev, ctx) {

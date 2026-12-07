@@ -403,10 +403,6 @@ const STEP_NEEDS = {
   "dreiklang-13": [["noten-15"], ["tonleitern-9"]], "dreiklang-15": [["dreiklang-8"], []],
   "hoeren-3": [[], ["notenwerte-5"]], "hoeren-7": [["hoeren-6"], ["intervall-4"]], "hoeren-9": [["hoeren-8"], ["dreiklang-2"]],
 };
-// Welle 14, AP 3: Die Stufen 3, 7, 9 von „Hören“ fragen bis AP 4 nur ihren letzten Schritt (PLAN, AP 3). Bis dahin
-// gelten die Prüfungen „so viele stepNeeds wie Schritte“ und „guess = zwei Knöpfe“ dort nur, wenn sie schon zwei
-// Schritte haben; mit zwei Schritten (AP 4) greifen sie wieder voll.
-const EINSCHRITTIG_BIS_AP4 = ["hoeren-3", "hoeren-7", "hoeren-9"];
 const SKILLS = {
   "noten-3": "Linien und Zwischenräume im Violinschlüssel", "noten-5": "Noten im Violinschlüssel",
   "noten-8": "Linien und Zwischenräume im Bassschlüssel", "noten-10": "Noten im Bassschlüssel",
@@ -500,7 +496,7 @@ test("Voraussetzungen: stepNeeds hat so viele Einträge wie die Stufe Schritte",
   for (const { l } of ALL) {
     const qs = sample(l);
     const maxSteps = Math.max(...qs.map((q) => (Array.isArray(q.steps) ? q.steps.length : 1)));
-    if (l.stepNeeds && !(EINSCHRITTIG_BIS_AP4.includes(l.id) && maxSteps === 1)) {
+    if (l.stepNeeds) {
       assert.equal(l.stepNeeds.length, maxSteps, `${l.id}: ${l.stepNeeds.length} Einträge, ${maxSteps} Schritte`);
       assert.equal(maxSteps, 2, l.id);
       for (const e of l.stepNeeds) assert.ok(Array.isArray(e), l.id);
@@ -556,7 +552,6 @@ test("guess: genau die Stufen mit zwei Antwortknöpfen (Tonleitern 1–3, Dreikl
       const steps = Array.isArray(q.steps) ? q.steps : [q];
       return steps.length === 1 && Array.isArray(steps[0].choices) && steps[0].choices.length === 2;
     });
-    if (EINSCHRITTIG_BIS_AP4.includes(l.id) && twoButtons) continue;
     assert.equal(twoButtons, l.guess === true, `${l.id}: guess`);
   }
   // in der Runde „Wiederholen“ bekommt Dreiklänge 2 den größten Anteil

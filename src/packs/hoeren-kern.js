@@ -6,7 +6,7 @@
 import { N, midi, gName, helm, spell, semitonesFor, intervalLabel, intervalNumber, INTERVAL_NAMES } from "../music.js";
 import { staffSvg, noteSvg, H as STAFF_H, W as STAFF_W } from "../staff.js";
 import { chordSvg } from "../chord.js";
-import { parseBar, barSvg, beatsOf, onsetsOf } from "./notenwerte.js";
+import { parseBar, barSvg, beatsOf, onsetsOf, PITCH } from "./notenwerte.js";
 import { vorrat as dreiklangVorrat } from "./dreiklang-kern.js";
 
 export const CLEF = "treble";
@@ -66,14 +66,27 @@ export function einsaetzeOf(bar) {
   const els = parseBar(bar), on = onsetsOf(els);
   return on.filter((_, i) => !els[i].rest);
 }
+// Entscheidungen Sandra vor AP 4 (07.12.2026): Keine Note über die Taktmitte (eine Halbe oder punktierte Viertel, die
+// vor Schlag 3 beginnt und darüber hinaus klingt; wie „Takt füllen“ in „Notenwerte“) – Stufen 3 und 4. In Stufe 4 dazu
+// keine zwei Viertelpausen auf 1–2 bzw. 3–4 und kein Takt mit nur einem Ton.
+export const MITTE = TAKT_SCHLAEGE / 2;
+export function ueberMitte(bar) {
+  const els = parseBar(bar), on = onsetsOf(els);
+  return els.some((e, i) => !e.rest && on[i] < MITTE && on[i] + beatsOf(e) > MITTE);
+}
+export function zweiPausen(bar) {
+  const els = parseBar(bar), on = onsetsOf(els), r = new Set(on.filter((_, i) => els[i].rest));
+  return (r.has(0) && r.has(1)) || (r.has(2) && r.has(3));
+}
+const erlaubt = (no, bar) => !ueberMitte(bar) && (no === 3 || (!zweiPausen(bar) && einsaetzeOf(bar).length > 1));
 const takt = (bar) => { const e = einsaetzeOf(bar); return { art: "rhythmus", bar, toene: e.length, einsaetze: e, key: `rhythmus|${bar}` }; };
 const einsatzKey = (it) => it.einsaetze.join(",");
-// Alle Takte aus den Bausteinen (gerechnet; Zahl im Test) und der Vorrat: nur Takte einer Tonzahl, zu der es
-// mindestens drei verschiedene Einsatzfolgen gibt (sonst gäbe es keine zwei Ablenker mit gleich vielen Tönen und
-// anderen Einsätzen; das schließt in Stufe 4 auch den Takt ohne Ton aus)
+// Alle Takte aus den Bausteinen (gerechnet; Zahl im Test) und der Vorrat: erst Sandras Filter (erlaubt), dann nur
+// Takte einer Tonzahl, zu der es mindestens drei verschiedene Einsatzfolgen gibt (sonst gäbe es keine zwei Ablenker
+// mit gleich vielen Tönen und anderen Einsätzen)
 export const ALLE_TAKTE = Object.freeze({ 3: alleTakte(TEILE_3), 4: alleTakte(TEILE_4) });
 function rhythmusPool(no) {
-  const all = ALLE_TAKTE[no].map(takt), sets = new Map();
+  const all = ALLE_TAKTE[no].filter((bar) => erlaubt(no, bar)).map(takt), sets = new Map();
   for (const it of all) { if (!sets.has(it.toene)) sets.set(it.toene, new Set()); sets.get(it.toene).add(einsatzKey(it)); }
   return all.filter((it) => sets.get(it.toene).size >= 3);
 }
@@ -104,14 +117,15 @@ export function vorrat(no) {
 
 /* ---------- Was man hört ---------- */
 
-// Ton des Rhythmus: a' (440 Hz), ein Takt mit Vorzähler (vier Klicks) und leisem Grundschlag
-export const RHYTHMUS_TON = N("A", 4);
+// Ton des Rhythmus: h' wie das Notenbild auf der Mittellinie (PITCH aus „Notenwerte“; Entscheidung Sandra vor AP 4,
+// ersetzt a'), ein Takt mit Vorzähler (vier Klicks) und leisem Grundschlag
+export const RHYTHMUS_TON = PITCH;
 export const VORZAEHLER = 4;
 const rhythmusKlang = (bar) => parseBar(bar).map((e) => (e.rest ? { rest: true, beats: beatsOf(e) } : { note: RHYTHMUS_TON, beats: beatsOf(e) }));
 const toeneOf = (item) => (item.art === "dreiklang" ? item.notes : item.art === "rhythmus" ? [] : [item.low, item.high]);
 
 // Klang vor der Antwort (Felder der Aufgabe): Intervalle und Schritte nacheinander aufwärts, Dreiklänge erst zusammen,
-// dann nacheinander aufwärts ("both"), Rhythmus auf a' mit Vorzähler und Grundschlag
+// dann nacheinander aufwärts ("both"), Rhythmus auf h' mit Vorzähler und Grundschlag
 export function hearOf(item) {
   if (item.art === "rhythmus") return { hear: rhythmusKlang(item.bar), hearMode: "sequence", countIn: VORZAEHLER, pulse: true };
   if (item.art === "dreiklang") return { hear: item.notes.slice(), hearMode: "both", countIn: 0, pulse: false };
