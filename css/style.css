@@ -838,8 +838,48 @@ svg.ok .beam { fill: var(--ok); } svg.bad .beam { fill: var(--bad); }
 /* ===== Hören: Schritte (Welle 14, AP 4; nur Klassen mit dem Vorsatz hr-schritt-) ===== */
 
 /* ===== Hören: Hilfen (Welle 14, AP 5; nur Klassen mit dem Vorsatz hr-hilfe-) ===== */
+/* Hörbeispiele (src/packs/hoeren-hilfen.js): Abspielknöpfe „▶ …“ nebeneinander, bei 320 px umbrechend; Tabellen wie die
+   Text-Tabellen der „Dreiklänge“ (feine Linien, Kopfzeile klein und grau), der Knopf in der letzten Spalte */
+.hr-hilfe-knoepfe { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 8px; }
+.hr-hilfe-play { padding: 6px 10px; font-size: .85rem; }
+.hr-hilfe-tab { border-collapse: collapse; font-size: .8rem; line-height: 1.3; margin: 0 auto; }
+.hr-hilfe-tab th, .hr-hilfe-tab td { padding: 3px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+.hr-hilfe-tab tbody tr:last-child th, .hr-hilfe-tab tbody tr:last-child td { border-bottom: 0; }
+.hr-hilfe-tab thead th { font-size: .72rem; font-weight: 800; color: var(--muted); vertical-align: bottom; }
+.hr-hilfe-tab tbody th { font-weight: 800; white-space: nowrap; }
+.hr-hilfe-tab td { font-variant-numeric: tabular-nums; text-align: center; }
+.hr-hilfe-tab .hr-hilfe-play { padding: 4px 8px; white-space: nowrap; }
 
 /* ===== Hören: Vorführung (Welle 14, AP 5; nur Klassen mit dem Vorsatz hr-demo-) ===== */
+/* Vorführungen (src/packs/hoeren-demo.js): Färbung über Tokens wie bei „Dreiklänge“ – hr-demo-s1/-s2 färbt einen ganzen
+   Akkord (über --ink), Klammer, Ringe um die Einsätze und Rahmen um das richtige Notenbild tragen die Klasse ihres
+   Schritts (hr-demo-t1 violett, hr-demo-t2 grün). Die Bühne enthält nur .demo-staff, .demo-keys, .demo-table (order im
+   Abschnitt „Vorführung“) und den Satz zum Zählen .hr-demo-regel (order hier; unter 600 px ist die Bühne display:
+   contents, LESSONS). */
+.hr-demo-s1 { --ink: var(--step1); }
+.hr-demo-s2 { --ink: var(--step2); }
+.hr-demo-klammer { fill: none; stroke-width: 1.8; }
+.hr-demo-ring { fill: none; stroke-width: 2.2; }
+.hr-demo-rahmen { fill: none; stroke-width: 2.4; }
+.hr-demo-ring.hr-demo-t1, .hr-demo-klammer.hr-demo-t1, .hr-demo-rahmen.hr-demo-t1 { stroke: var(--step1); }
+.hr-demo-ring.hr-demo-t2, .hr-demo-klammer.hr-demo-t2, .hr-demo-rahmen.hr-demo-t2 { stroke: var(--step2); }
+.hr-demo-regel { margin: 0; color: var(--muted); }
+@media (max-width: 599px) { .hr-demo-regel { order: 4; } }
+/* Lerntafeln im Reiter „Hören“: jede Tafel über die ganze Breite des Rasters; Paare aus Knopf und Klaviatur bzw. Noten
+   nebeneinander, wenn Platz ist; Tabelle wie in den Hilfen */
+.hr-demo-tafel { grid-column: 1 / -1; display: grid; gap: 10px; min-width: 0; }
+.hr-demo-paare { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; min-width: 0; }
+.hr-demo-paar { display: grid; gap: 6px; justify-items: start; align-content: start; min-width: 0; }
+.hr-demo-keys, .hr-demo-zeile { width: 100%; min-width: 0; }
+.hr-demo-keys svg { width: 100%; max-width: 220px; height: auto; display: block; }
+.hr-demo-zeile svg { width: 100%; max-width: 420px; height: auto; display: block; }
+.hr-demo-knoepfe { display: flex; flex-wrap: wrap; gap: 6px; }
+.hr-demo-tab { border-collapse: collapse; font-size: .85rem; max-width: 100%; }
+.hr-demo-tab th, .hr-demo-tab td { padding: 3px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+.hr-demo-tab thead th { font-size: .78rem; color: var(--muted); }
+.hr-demo-tab tbody tr:last-child th, .hr-demo-tab tbody tr:last-child td { border-bottom: 0; }
+.hr-demo-tab tbody th { white-space: nowrap; }
+.hr-demo-tab td { white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 /* ===== Lehrkräfte: Tonarten (Welle 13, Schritt 1; nur Klassen mit dem Vorsatz lk-vz-) ===== */
 /* Auswahl „Tonarten bei Stufendreiklängen und Dominantseptakkord“ unter den Paketen der Karte „Was ist dran?“: durch
