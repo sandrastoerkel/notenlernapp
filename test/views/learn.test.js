@@ -48,7 +48,9 @@ test("Lerntafeln mit mount werden nach dem Einsetzen verdrahtet (nur die sichtba
   // Welle 13, Schritt 5: die sieben Tafeln mit Vorführung von „Dreiklänge“ je Schlüssel
   const dk = ["So erkennst du den Dreiklang", "So erkennst du die Stellung", "So findest du den Grundton", "Stufendreiklänge in Dur", "So baust du einen Dominantseptakkord", "Akkordsymbole", "Umkehrungen des Dominantseptakkords"];
   assert.deepEqual(PACKS.flatMap((p) => p.learn || []).filter((c) => c.mount).map((c) => c.title),
-    [...nl, ...nl, "So erkennst du einen Notenwert", "So bestimmst du die Dauer", "So zählst du einen Takt", "So bestimmst du ein Intervall", "So baust du eine Dur-Tonleiter", "So findest du die Tonart", "So findest du die parallele Molltonart", ...dk, ...dk]);
+    [...nl, ...nl, "So erkennst du einen Notenwert", "So bestimmst du die Dauer", "So zählst du einen Takt", "So bestimmst du ein Intervall", "So baust du eine Dur-Tonleiter", "So findest du die Tonart", "So findest du die parallele Molltonart", ...dk, ...dk,
+      // Welle 14, AP 5: die drei Tafeln mit Vorführung von „Hören“
+      "So hörst du ein Intervall", "So hörst du Dur und Moll", "So hörst du einen Rhythmus"]);
   // die Tonleiter-Tafeln tragen ein eigenes Attribut: die Intervall-Tafel (data-demo-board) findet nur sich selbst
   const html = PACKS.flatMap((p) => p.learn || []).map((c) => c.render()).join("");
   assert.equal((html.match(/data-demo-board/g) || []).length, 1);
@@ -56,6 +58,7 @@ test("Lerntafeln mit mount werden nach dem Einsetzen verdrahtet (nur die sichtba
   assert.equal((html.match(/data-nw-board="/g) || []).length, 3);
   assert.equal((html.match(/data-nl-board="/g) || []).length, 6);
   assert.equal((html.match(/data-dk-board="/g) || []).length, 14);
+  assert.equal((html.match(/data-hr-demo-board="/g) || []).length, 3);
 });
 
 /* ---------- Reiter (Welle 11, Schritt 2, W3) ---------- */
