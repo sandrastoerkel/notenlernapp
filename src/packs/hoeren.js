@@ -190,7 +190,8 @@ const VORAUSSETZUNGEN = {
 const n = (no) => vorrat(no).length;
 const RAW = [
   { title: "Ganz- oder Halbtonschritt", subtitle: `Aufwärts · ${n(1)} Aufgaben · mit Hilfen`, make: () => schrittAufgabe(1),
-    hint: "Zwei Töne nacheinander. Liegen sie einen Halbton auseinander (wie e–f) oder einen Ganzton (wie f–g)?" },
+    // „e–\u2060f“: Wortverbinder nach dem Strich, kein Umbruch mitten im Tonpaar (Korrektur M4, Jugendliche B3)
+    hint: "Zwei Töne nacheinander. Liegen sie einen Halbton auseinander (wie e–\u2060f) oder einen Ganzton (wie f–\u2060g)?" },
   { title: "Ganz- oder Halbtonschritt ohne Hilfen", subtitle: `Aufwärts · ${n(2)} Aufgaben`, make: () => schrittAufgabe(2),
     hint: "Ganz oder halb? Hör genau hin – „Nochmal anhören“ geht so oft du willst." },
   { title: "Rhythmus hören", subtitle: `4/4-Takt · ${n(3)} Aufgaben · zwei Schritte · mit Hilfen`, make: (rand) => rhythmusAufgabe(3, rand),

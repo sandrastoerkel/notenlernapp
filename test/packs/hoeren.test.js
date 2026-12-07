@@ -73,7 +73,7 @@ test("Titel, Untertitel (mit den nachgezählten Zahlen) und Hinweise wie Abschni
     "Dreiklänge · zwei Schritte · mit Hilfen", "Dreiklänge in Grundstellung",
   ]);
   assert.deepEqual(L.map((l) => l.hint), [
-    "Zwei Töne nacheinander. Liegen sie einen Halbton auseinander (wie e–f) oder einen Ganzton (wie f–g)?",
+    "Zwei Töne nacheinander. Liegen sie einen Halbton auseinander (wie e–\u2060f) oder einen Ganzton (wie f–\u2060g)?", // Korrektur M4: Wortverbinder
     "Ganz oder halb? Hör genau hin – „Nochmal anhören“ geht so oft du willst.",
     "Erst zählt die App vor (vier Klicks), dann klingt ein Takt. Zähle die Töne, dann wähle das passende Notenbild.",
     "Jetzt auch mit Pausen und Punkten. Der leise Klick ist der Grundschlag.",
@@ -800,6 +800,17 @@ test("Rhythmus-Stufen mit punktierten Noten verweisen auf eine Stufe, die Punkti
     assert.ok(needsOf(PACKS, lv(no).id).some(uebtPunkt), `hoeren-${no}: Grundlage für Punktierungen`);
   }
   assert.ok(geprueft >= 1, "Stufe 4 hat punktierte Noten");
+});
+
+// Korrektur M4 (Jugendliche B3): ein Tonpaar mit Strich („e–f“) bricht nicht um – nach dem Strich zwischen zwei
+// Buchstaben steht der Wortverbinder U+2060 (Hinweis der Startkarte und Text der Hilfen, per textContent gesetzt)
+test("Hinweise und Hilfetexte: kein Umbruch mitten in einem Tonpaar „x–y“ (Wortverbinder nach dem Strich)", () => {
+  let paare = 0;
+  for (const l of L) for (const t of [l.hint, l.helpText].filter((x) => typeof x === "string")) {
+    assert.doesNotMatch(t, /[A-Za-z']–(?!\u2060)[A-Za-z]/, `${l.id}: ${t}`);
+    paare += (t.match(/[A-Za-z']–\u2060[A-Za-z]/g) || []).length;
+  }
+  assert.ok(paare >= 2, "Stufe 1: e–f und f–g");
 });
 
 /* ---------- CSS, PRECACHE, Reiter, längster Link ---------- */
