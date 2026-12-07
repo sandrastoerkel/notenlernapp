@@ -171,10 +171,11 @@ export const hoerprobeText = () => {
 // Nach der letzten Antwort (Hörstufen und Aufgaben mit q.pulse): genau eine neue Planung gleich
 // hearEvents(q, s, { play: true }). Verglichen werden Art, Frequenz (Klick 1000/1600 Hz, Ton aus der Note bzw.
 // MIDI-Nummer) und Beginn relativ zum ersten Ereignis (auf 1 µs).
-const HOERCHECK = async ([phase, s]) => {
+// (Ohne Browser getestet in test/screens.test.js: dort stehen die Module in window.__e, __hpA, __hpM.)
+export const HOERCHECK = async ([phase, s]) => {
   if (!window.__hp) return { skip: "ohne" };
   const e = window.__e || await import("./src/engine.js");
-  const a = await import("./src/audio.js"), m = await import("./src/music.js");
+  const a = window.__hpA || await import("./src/audio.js"), m = window.__hpM || await import("./src/music.js");
   const q = e.currentQuestion(), l = window.__lv;
   if (!q) return { skip: "keine Aufgabe" };
   const hearing = e.isHear(l);

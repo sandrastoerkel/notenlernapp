@@ -16,6 +16,12 @@
 // im Speicher geprüft); Seite „Für Lehrkräfte“ mit jeder Tonarten-Auswahl (VZ_WERTE), Dialoge mit „&vz=“ und mit einem
 // alten Link „dran=akkorde:1“; Jahrgang 7 mit „Darüber hinaus“ (Dreiklänge 15 und 16 außerhalb des MuG). Neue Szenen
 // stehen am Ende, damit die Nummern davor gleich bleiben.
+// Welle 14, AP 6: In jedem Kontext die Hörprobe (spiel.mjs: Ersatz-AudioContext; answerQuestion wartet in Hörstufen
+// das Ende der Hörsperre ab und prüft vor jeder Antwort, dass genau hearEvents(q) geplant wurde, nach der Antwort
+// hearEvents(q, s, { play: true })). Die Stände haben den Ton aus (muted); in „stufen“ startet eine Hörstufe deshalb
+// über „Ton einschalten und starten“. Neue Szenen am Ende: „hoeren“ (jede Stufe des Pakets aus PACKS wie
+// „noten-lesen“, mit Ton), „hoeren-ohne-ton“ (Startkarte bei Ton aus und ohne Web Audio, je Hörstufe aus PACKS) und
+// „notenwerte-grundschlag“ (jede Stufe, deren Aufgaben q.pulse tragen: eine Aufgabe richtig, Grundschlag geprüft).
 //
 // Playwright ist KEINE Abhängigkeit der App (siehe spiel.mjs). Aufruf bei laufendem Server:
 //   python3 -m http.server 8080 &
@@ -26,7 +32,8 @@ import { mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { execSync } from "node:child_process";
-import { loadPlaywright, launch, BASE, KEY, SEED_STATE, SEED_RANDOM, HOLD_TIMERS, vis, CUR, answerQuestion, goOn, renamed, packById, openLevel as openLevelOn, VZ_PROBE } from "./spiel.mjs";
+import { loadPlaywright, launch, BASE, KEY, SEED_STATE, SEED_RANDOM, HOLD_TIMERS, vis, CUR, answerQuestion, goOn, renamed, packById, openLevel as openLevelOn, VZ_PROBE, hoerprobe, hoerprobeText, HOERPROBE_STAND } from "./spiel.mjs";
+import { HEAR_NEED, HEAR_ON_START, HEAR_NONE } from "../../src/views/practice.js";
 import { fresh, addDays, starsFor, RENAMED_NOTEN, PAARE_NOTEN, RENAMED_AKKORDE, ENTFALLEN_AKKORDE, MIGRATION_DREIKLANG, ALTE_VOREINSTELLUNG_AKKORDE } from "../../src/store.js";
 import { inBox, needsOf, due, reviewPlan, ABSTAENDE } from "../../src/repeat.js";
 import { usesNames, hasHelps } from "../../src/engine.js";
@@ -80,6 +87,11 @@ const DK_BOX = renamed("pruefung.mjs", RENAMED_AKKORDE, "akkorde-6", { box: true
 const DK_CARD = renamed("pruefung.mjs", RENAMED_AKKORDE, "akkorde-1", { box: true, needs: true }, "Startkarte mit Empfehlung");
 const DK_VZ = DK.levels.filter((l) => STUFEN_MIT_VZ.includes(l.no));
 for (const l of DK_VZ) if (typeof l.subtitle !== "function") throw new Error(`pruefung.mjs: ${l.id} hängt von vz ab, Untertitel ist aber keine Funktion`);
+// Welle 14, AP 6: Hörstufen und Stufen mit Grundschlag aus PACKS (level.hear bzw. jede Aufgabe mit q.pulse)
+const HOER = PACKS.flatMap((p) => p.levels).filter((l) => l.hear);
+const PULS = PACKS.flatMap((p) => p.levels).filter((l) => !l.hear && l.items && l.items.length && Array.from({ length: 20 }, () => l.question(null)).some((q) => q.pulse === true));
+if (!HOER.length) throw new Error("pruefung.mjs: keine Hörstufe in PACKS");
+if (!PULS.length) throw new Error("pruefung.mjs: keine Stufe mit Grundschlag (q.pulse) in PACKS");
 const nameOf = (id) => { for (const p of PACKS) { const l = p.levels.find((x) => x.id === id); if (l) return `${p.short || p.title} ${l.no}`; } return id; };
 
 // Notenkarte: einige Antworten je Note, zuletzt meist richtig, ein paar Noten unsicher oder langsam
@@ -195,7 +207,7 @@ async function scene(browser, look, name, fn) {
   const contexts = [];
   const taken = (TAKEN[look.dir] ||= new Set());
   // Neue Seite mit Spielstand (null = leerer Speicher) und Adresse (z. B. "#klasse=6")
-  const page = async (state, hash = "") => {
+  const page = async (state, hash = "", { audio = true } = {}) => {
     const ctx = await browser.newContext({
       viewport: { width: look.width, height: 900 }, deviceScaleFactor: SKALA, colorScheme: look.scheme,
       serviceWorkers: "block", locale: "de-DE", timezoneId: TZ,
@@ -203,6 +215,9 @@ async function scene(browser, look, name, fn) {
     contexts.push(ctx);
     await ctx.addInitScript(SEED_RANDOM, SEED);
     await ctx.addInitScript(HOLD_TIMERS);
+    // Hörprobe (Ersatz-AudioContext); audio: false = Gerät ohne Web Audio
+    if (audio) await hoerprobe(ctx);
+    else await ctx.addInitScript(() => { delete window.AudioContext; delete window.webkitAudioContext; });
     await ctx.addInitScript(SEED_STATE, { key: KEY, state: state === null ? null : JSON.stringify(state) });
     const pg = await ctx.newPage();
     await pg.clock.setFixedTime(UHR);
@@ -680,6 +695,54 @@ const SCENES = [
     pg = await page(LEER, alt);
     if (await need(pg, "#klasseDialog", "Dialog")) await shot(pg, "dialog-alter-link-akkorde", `Alter Link ${alt} (Paket-ID von vor Welle 13) auf einem neuen Gerät: wird angenommen und umgerechnet`);
   }],
+  // Welle 14, AP 6: jede Hörstufe aus PACKS wie „noten-lesen“ (Startkarte, Frage, richtig, daneben bzw. Teilerfolg,
+  // Vorführung), mit Ton; vor jeder Antwort die Hörprobe
+  ["hoeren", async ({ page, shot }) => {
+    const pg = await page({ ...OFFEN, muted: false });
+    for (const l of HOER) await levelScenes(pg, shot, l);
+  }],
+  // Welle 14, AP 6: Startkarte einer Hörstufe bei Ton aus (Satz und „Ton einschalten und starten“; der Knopf schaltet
+  // den Ton ein und startet) und auf einem Gerät ohne Web Audio (Satz, kein Startknopf) – je Hörstufe aus PACKS die
+  // Prüfung, Bilder von der ersten
+  ["hoeren-ohne-ton", async ({ page, shot }) => {
+    let pg = await page({ ...OFFEN, muted: true });
+    for (const l of HOER) {
+      await openLevel(pg, l.id);
+      const c = await pg.evaluate(() => ({ need: (document.querySelector("#pHearNeed") || {}).textContent, needShown: !!document.querySelector("#pHearNeed:not([hidden])"),
+        start: document.querySelector("#pStart").textContent, startShown: !document.querySelector("#pStart").hidden }));
+      if (!c.needShown || c.need !== HEAR_NEED || !c.startShown || c.start !== HEAR_ON_START) errors.push(`hoeren-ohne-ton ${l.id} Ton aus: ${JSON.stringify(c)}`);
+      if (l === HOER[0]) await shot(pg, `hoeren-ton-aus-${l.id}-startkarte`, `Startkarte ${title(l.id)} bei Ton aus: „${HEAR_NEED}“, Knopf „${HEAR_ON_START}“`);
+    }
+    // der Knopf schaltet den Ton ein (gespeichert) und startet die Runde
+    await openLevel(pg, HOER[0].id);
+    await pg.click("#pStart"); await pg.waitForSelector("#pPlay:not([hidden])"); await pg.waitForTimeout(300);
+    if (await pg.evaluate((k) => JSON.parse(localStorage.getItem(k)).muted !== false, KEY)) errors.push("hoeren-ohne-ton: Ton nach „Ton einschalten und starten“ nicht an");
+    await shot(pg, `hoeren-ton-aus-${HOER[0].id}-gestartet`, `${title(HOER[0].id)} nach „${HEAR_ON_START}“: Runde läuft, Ton an, „▶ Nochmal anhören“`);
+    await answerQuestion(pg, true, null, errors);
+    pg = await page({ ...OFFEN, muted: false }, "", { audio: false });
+    for (const l of HOER) {
+      await openLevel(pg, l.id);
+      const c = await pg.evaluate(() => ({ need: (document.querySelector("#pHearNeed") || {}).textContent, startShown: !document.querySelector("#pStart").hidden }));
+      if (c.need !== HEAR_NONE || c.startShown) errors.push(`hoeren-ohne-ton ${l.id} ohne Web Audio: ${JSON.stringify(c)}`);
+      if (l === HOER[0]) await shot(pg, `hoeren-ohne-web-audio-${l.id}-startkarte`, `Startkarte ${title(l.id)} auf einem Gerät ohne Web Audio: „${HEAR_NONE}“, kein Startknopf`);
+    }
+  }],
+  // Welle 14, AP 6: Stufen mit Grundschlag (q.pulse, Notenwerte „Takt füllen“ und „Alles gemischt“): je Stufe Aufgaben,
+  // bis eine mit Grundschlag richtig beantwortet ist (Hörprobe nach der Antwort: Töne des Takts und vier Klicks)
+  ["notenwerte-grundschlag", async ({ page, shot }) => {
+    const pg = await page({ ...OFFEN, muted: false });
+    for (const l of PULS) {
+      await openLevel(pg, l.id); await startRound(pg);
+      const vorher = HOERPROBE_STAND.puls;
+      for (let k = 0; k < 10 && HOERPROBE_STAND.puls === vorher && !(await vis(pg, "#pResult")); k++) {
+        const pulse = await pg.evaluate(async () => { const e = await import("./src/engine.js"); const q = e.currentQuestion(); return !!(q && q.pulse); });
+        if (pulse && HOERPROBE_STAND.puls === vorher) await answerShot(pg, shot, true, { last: [`grundschlag-${l.id}`, `${title(l.id)}: richtig, der Takt klingt mit Grundschlag (Hörprobe: Töne und Klicks wie hearEvents)`] });
+        else await answerQuestion(pg, true, null, errors);
+        await goOn(pg);
+      }
+      if (HOERPROBE_STAND.puls === vorher) errors.push(`notenwerte-grundschlag ${l.id}: keine Aufgabe mit Grundschlag geprüft`);
+    }
+  }],
 ];
 
 // nur die eigenen Ordner leeren (OUT selbst kann ein anderer Ordner sein)
@@ -714,9 +777,13 @@ writeFileSync(join(OUT, "index.md"), [
   "|---|---|---|",
   ...rows,
   "",
+  hoerprobeText() + ".",
+  "",
   errors.length ? `## Fehler beim Erzeugen\n\n${errors.map((e) => `- ${e}`).join("\n")}` : "Keine Fehler beim Erzeugen.",
   "",
 ].join("\n"));
+if (HOERPROBE_STAND.ohne) errors.push(`Hörprobe: ${HOERPROBE_STAND.ohne} Hör-Aufgaben ohne Ersatz-AudioContext`);
 console.log(`${shots} Bilder (${names.size} Ansichten × ${LOOKS.length}) und ${tiles} Teilbilder in ${OUT}, Index: ${join(OUT, "index.md")} (${Math.round((Date.now() - t0) / 1000)} s)`);
+console.log(hoerprobeText());
 errors.forEach((e) => console.log(`  Fehler: ${e}`));
 process.exit(errors.length ? 1 : 0);
