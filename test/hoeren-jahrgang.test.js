@@ -1,0 +1,335 @@
+// Welle 14, AP 2: Zusagen zu „Hören“ in Jahrgang, Spielstand und Wiederholen (docs/PLAN.md, Welle 14, Abschnitt 10,
+// Zusagen 1 bis 4) – über alle Zustände, nicht über Beispiele. Läuft gegen den Stummel des Pakets
+// (test/hoeren-stummel.js), bis AP 3 das echte Paket in PACKS einträgt; danach von selbst gegen das echte Paket.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  JAHRGAENGE, dranFor, dranBis, dranOf, NEU_SEIT_W14, parseLink, buildLink, sameKlasse, klasseText, sections,
+} from "../src/klasse.js";
+import {
+  fresh, load, save, KEY_V1, KEY_V2, isUnlocked, setKlasse, clearKlasse, klasseDran, klasseOffenBis, migrateKlasseOffen,
+  MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_NOTEN, MIGRATION_DREIKLANG,
+  MIGRATION_WIEDERHOLEN, recordRound,
+} from "../src/store.js";
+import {
+  reviewPlan, due, applyReview, withGuess, boxIds, inBox, needsOf, basicsPlan, basicsOffer, stepNeedsOf, hearOnlyWaiting,
+  isHearLevel,
+} from "../src/repeat.js";
+import { PACKS as ECHTE_PACKS } from "../src/packs/index.js";
+import { mitHoeren, HOEREN_ID } from "./hoeren-stummel.js";
+
+const PACKS = mitHoeren(ECHTE_PACKS);
+const HOEREN = PACKS.find((p) => p.id === HOEREN_ID);
+const ANDERE = PACKS.filter((p) => p.id !== HOEREN_ID);
+const HOER_IDS = HOEREN.levels.map((l) => l.id);
+const HEUTE = "2026-12-04";
+const NOW = new Date("2026-12-04T12:00:00");
+const ZWEIGE = [null, "mug"];
+const clone = (x) => JSON.parse(JSON.stringify(x));
+const ohne = (o, key) => { const c = { ...o }; delete c[key]; return c; };
+function memStorage(init = {}) {
+  const data = { ...init };
+  let writes = 0;
+  return { data, get writes() { return writes; }, getItem: (k) => (k in data ? data[k] : null), setItem: (k, v) => { writes++; data[k] = String(v); } };
+}
+
+// Alle Einstellungen: Jahrgang × Zweig × { hoeren fehlt, 0 … 10 } (die anderen Pakete mit der Voreinstellung)
+const WERTE = [undefined, ...Array.from({ length: HOEREN.levels.length + 1 }, (_, i) => i)];
+const EINSTELLUNGEN = JAHRGAENGE.flatMap((j) => ZWEIGE.flatMap((zweig) => WERTE.map((h) => {
+  const dran = ohne(dranFor(j, zweig), "hoeren");
+  return { jahrgang: j, zweig, dran: h === undefined ? dran : { ...dran, hoeren: h } };
+})));
+// erwartetes „dran bis“ von „Hören“
+const bisVon = (k) => ("hoeren" in k.dran ? k.dran.hoeren : dranFor(k.jahrgang, k.zweig).hoeren);
+
+test("Tabelle: Hören in Jahrgang 5 bis Stufe 4, ab 6 alle zehn; MuG gleich; NEU_SEIT_W14", () => {
+  assert.deepEqual([...NEU_SEIT_W14], ["hoeren"]);
+  for (const z of ZWEIGE) for (const j of JAHRGAENGE) assert.equal(dranFor(j, z).hoeren, j === 5 ? 4 : 10, `${j} ${z}`);
+  assert.ok(Object.isFrozen(NEU_SEIT_W14));
+});
+
+test("dranBis: Wert aus dran; fehlt hoeren → Voreinstellung; fehlt ein altes Paket → 0; Unbrauchbares → 0", () => {
+  for (const k of EINSTELLUNGEN) {
+    assert.equal(dranBis(k, "hoeren"), bisVon(k), JSON.stringify(k));
+    assert.equal(dranOf(k, "hoeren"), bisVon(k));
+    assert.equal(klasseDran({ klasse: k }, "hoeren"), bisVon(k));
+    for (const p of ANDERE) {
+      assert.equal(dranBis(k, p.id), k.dran[p.id]);
+      assert.equal(dranBis({ ...k, dran: ohne(k.dran, p.id) }, p.id), 0, `${p.id} fehlt = 0`);
+      assert.equal(klasseDran({ klasse: { ...k, dran: ohne(k.dran, p.id) } }, p.id), 0);
+    }
+  }
+  for (const bad of [null, undefined, -1, 1.5, "3", [], {}]) {
+    assert.equal(dranBis({ jahrgang: 6, zweig: null, dran: { hoeren: bad } }, "hoeren"), 0, String(bad));
+  }
+  // ohne Einstellung, ohne gültigen Jahrgang, ohne dran
+  assert.equal(dranBis(null, "hoeren"), 0);
+  assert.equal(klasseDran(fresh(), "hoeren"), 0);
+  assert.equal(dranBis({ jahrgang: 4, zweig: null, dran: {} }, "hoeren"), 0);
+  assert.equal(dranBis({ jahrgang: 6, zweig: null }, "hoeren"), 10);
+  assert.equal(dranBis({ jahrgang: 5, zweig: null, dran: [] }, "hoeren"), 4);
+  assert.equal(dranBis({ jahrgang: 6, zweig: null, dran: {} }, "unbekannt"), 0);
+});
+
+test("Zusage 2: fehlendes dran.hoeren = Voreinstellung – sections und isUnlocked für jede Einstellung", () => {
+  let n = 0;
+  for (const k of EINSTELLUNGEN) {
+    const bis = bisVon(k);
+    const prev = dranFor(k.jahrgang - 1, k.zweig);
+    const vor = Math.min(prev ? prev.hoeren : 0, bis);
+    // gespeicherte Einstellung (wie von einem alten Link: ohne Marke für hoeren) und über setKlasse gesetzt
+    const alt = Object.assign(fresh(), { klasse: clone(k), klasseOffen: ohne(k.dran, "hoeren") });
+    const neu = setKlasse(fresh(), clone(k));
+    for (const s of [alt, neu]) {
+      const sec = sections(s, PACKS);
+      for (const l of HOEREN.levels) {
+        const want = l.no > bis ? "hinaus" : l.no <= vor ? "gewesen" : "jetzt";
+        assert.ok(sec[want].includes(l.id), `${JSON.stringify(k)} ${l.id} ${want}`);
+        assert.equal(isUnlocked(s, HOEREN, l.id), l.no === 1 || l.no <= bis, `${JSON.stringify(k)} ${l.id}`);
+        n++;
+      }
+      assert.equal(klasseOffenBis(s, "hoeren"), bis);
+    }
+  }
+  assert.equal(n, EINSTELLUNGEN.length * 2 * HOEREN.levels.length);
+});
+
+test("Zusage 2: alter Link fragt nicht noch einmal (sameKlasse), Text ohne „eigene Auswahl“, Rundlauf", () => {
+  for (const j of JAHRGAENGE) for (const zweig of ZWEIGE) {
+    const def = dranFor(j, zweig);
+    const altK = { jahrgang: j, zweig, dran: ohne(def, "hoeren") };
+    // der alte Link (ohne hoeren) und der neue (aus der Voreinstellung) ergeben dieselbe Einstellung
+    const link = `#klasse=${j}${zweig ? "&zweig=mug" : ""}`;
+    assert.ok(sameKlasse(altK, parseLink(link, PACKS)), link);
+    assert.ok(sameKlasse(parseLink(link, PACKS), altK), link);
+    assert.ok(sameKlasse(altK, { jahrgang: j, zweig, dran: def }));
+    assert.equal(buildLink("", altK, PACKS), link);
+    assert.ok(sameKlasse(parseLink(buildLink("", altK, PACKS), PACKS), altK));
+    assert.equal(klasseText(altK), klasseText({ jahrgang: j, zweig, dran: def }));
+    assert.ok(!klasseText(altK).includes("eigene Auswahl"), klasseText(altK));
+    // ein anderer Wert für hoeren ist eine andere Einstellung („eigene Auswahl“)
+    for (let h = 0; h <= HOEREN.levels.length; h++) {
+      const k = { jahrgang: j, zweig, dran: { ...def, hoeren: h } };
+      assert.equal(sameKlasse(altK, k), h === def.hoeren, `${j} ${zweig} ${h}`);
+      assert.equal(klasseText(k).includes("eigene Auswahl"), h !== def.hoeren);
+      assert.ok(sameKlasse(parseLink(buildLink("", k, PACKS), PACKS), k));
+    }
+  }
+  // parseLink nennt hoeren immer (auch ohne das Paket: dieselbe Voreinstellung)
+  for (const packs of [PACKS, ANDERE]) {
+    assert.equal(parseLink("#klasse=5", packs).dran.hoeren, 4);
+    assert.equal(parseLink("#klasse=6&zweig=mug", packs).dran.hoeren, 10);
+  }
+  // hoeren:n im Link nur, wenn es das Paket gibt
+  assert.equal(parseLink("#klasse=6&dran=hoeren:3", PACKS).dran.hoeren, 3);
+  assert.equal(parseLink("#klasse=6&dran=hoeren:3", ANDERE), null);
+  assert.equal(parseLink("#klasse=6&dran=hoeren:11", PACKS), null);
+});
+
+test("Zusage 2: ein Wechsel des Jahrgangs (auch Entfernen) schließt keine Stufe von „Hören“ – alle Paare", () => {
+  const ziele = [...EINSTELLUNGEN, null];
+  let n = 0;
+  for (const a of EINSTELLUNGEN) {
+    // Ausgangslage wie nach dem Laden eines alten Stands: Einstellung ohne Marke für hoeren
+    const s0 = Object.assign(fresh(), { klasse: clone(a), klasseOffen: ohne(a.dran, "hoeren") });
+    migrateKlasseOffen(s0);
+    const vorher = HOER_IDS.filter((id) => isUnlocked(s0, HOEREN, id));
+    for (const b of ziele) {
+      const s = clone(s0);
+      if (b) setKlasse(s, clone(b)); else clearKlasse(s);
+      for (const id of vorher) assert.ok(isUnlocked(s, HOEREN, id), `${JSON.stringify(a)} → ${JSON.stringify(b)}: ${id}`);
+      n++;
+    }
+  }
+  assert.equal(n, EINSTELLUNGEN.length * (EINSTELLUNGEN.length + 1));
+});
+
+test("Zusage 2: gespeicherter alter Stand mit Jahrgang – nach dem Laden offen, nach „Jahrgang entfernen“ weiter offen", () => {
+  for (const j of JAHRGAENGE) for (const zweig of ZWEIGE) {
+    const dran = ohne(dranFor(j, zweig), "hoeren");
+    const raw = { ...fresh(), klasse: { jahrgang: j, zweig, dran }, klasseOffen: { ...dran } };
+    const s = load(memStorage({ [KEY_V2]: JSON.stringify(raw) }), NOW, boxIds(PACKS));
+    const bis = j === 5 ? 4 : 10;
+    for (const l of HOEREN.levels) assert.equal(isUnlocked(s, HOEREN, l.id), l.no <= bis || l.no === 1, `${j} ${l.id}`);
+    clearKlasse(s);
+    for (const l of HOEREN.levels) assert.equal(isUnlocked(s, HOEREN, l.id), l.no <= bis || l.no === 1, `entfernt ${j} ${l.id}`);
+    assert.equal(s.klasseOffen.hoeren, bis);
+  }
+});
+
+/* ---------- Zusage 1: alter Stand bleibt gleich ---------- */
+
+const MARKER = [MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_NOTEN, MIGRATION_DREIKLANG, MIGRATION_WIEDERHOLEN];
+// Stände aller Zeiten: v1, vor Welle 7 (keine Marker), vor 11 (ohne „wiederholen“), vor 12, vor 13, aktuell (frisch,
+// mit Jahrgang jedes Jahrgangs und Zweigs, mit Kasten)
+function alteStaende() {
+  const out = [];
+  out.push({ name: "v1", storage: { [KEY_V1]: JSON.stringify({ xp: 50, levels: { 1: { stars: 2, best: 8, played: 1 } }, current: 2 }) } });
+  const stufen = [
+    { name: "vor W7", migrated: [] },
+    { name: "vor W11", migrated: [MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE] },
+    { name: "vor W12", migrated: [MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_WIEDERHOLEN] },
+    { name: "vor W13", migrated: MARKER.filter((m) => m !== MIGRATION_DREIKLANG) },
+  ];
+  for (const st of stufen) {
+    out.push({ name: st.name, storage: { [KEY_V2]: JSON.stringify({ ...fresh(), migrated: st.migrated, levels: { "noten-1": { stars: 2, best: 9, played: 1 } } }) } });
+    out.push({ name: `${st.name} mit Jahrgang`, storage: { [KEY_V2]: JSON.stringify({ ...fresh(), migrated: st.migrated,
+      klasse: { jahrgang: 6, zweig: null, dran: { noten: 8, notenwerte: 6, intervalle: 4, tonleitern: 8, ...(st.migrated.includes(MIGRATION_DREIKLANG) ? { dreiklang: 8 } : { akkorde: 4 }) } } }) } });
+  }
+  out.push({ name: "frisch", storage: { [KEY_V2]: JSON.stringify(fresh()) }, aktuell: true });
+  for (const j of JAHRGAENGE) for (const zweig of ZWEIGE) {
+    const dran = ohne(dranFor(j, zweig), "hoeren");
+    const s = { ...fresh(), klasse: { jahrgang: j, zweig, dran }, klasseOffen: { ...dran } };
+    recordRound(s, "noten-2", 9, NOW);
+    s.rep = { "noten-2": { fach: 2, faellig: HEUTE, zuletzt: "2026-12-01" } };
+    out.push({ name: `W13 Jahrgang ${j} ${zweig}`, storage: { [KEY_V2]: JSON.stringify(s) }, aktuell: true });
+  }
+  return out;
+}
+
+test("Zusage 1: Laden legt nichts zu „Hören“ an; ein aktueller Stand wird beim Laden nicht geschrieben und bleibt gleich", () => {
+  for (const st of alteStaende()) {
+    const mem = memStorage(st.storage);
+    const s = load(mem, NOW, boxIds(PACKS));
+    const json = JSON.stringify(s);
+    assert.ok(!json.includes("hoeren"), `${st.name}: ${json}`);
+    assert.ok(MARKER.every((m) => s.migrated.includes(m)), `${st.name}: kein Marker fehlt, keiner kommt dazu`);
+    assert.equal(s.migrated.length, MARKER.length, st.name);
+    if (st.aktuell) {
+      assert.equal(mem.writes, 0, `${st.name}: nicht geschrieben`);
+      assert.deepEqual(s, JSON.parse(st.storage[KEY_V2]), st.name);
+      // speichern und wieder laden: gleich
+      save(s, mem);
+      assert.deepEqual(load(mem, NOW, boxIds(PACKS)), s, st.name);
+    }
+  }
+});
+
+/* ---------- Zusage 3: nichts anderes hängt an „Hören“ ---------- */
+
+test("Zusage 3: keine Kante aus einem anderen Paket auf „Hören“ (needs, stepNeeds, requires)", () => {
+  for (const p of ECHTE_PACKS.filter((x) => x.id !== HOEREN_ID)) for (const l of p.levels) {
+    const ziele = [...needsOf(PACKS, l.id), ...(Array.isArray(l.stepNeeds) ? l.stepNeeds.flat() : []), ...(l.requires ? [l.requires] : [])];
+    for (let i = 0; i < 3; i++) ziele.push(...(stepNeedsOf(l, null, i) || []));
+    for (const id of ziele) assert.ok(!HOER_IDS.includes(id) && !String(id).startsWith("hoeren"), `${l.id} → ${id}`);
+    // die Voraussetzungen sind mit und ohne „Hören“ dieselben
+    assert.deepEqual(needsOf(PACKS, l.id), needsOf(ANDERE, l.id), l.id);
+  }
+});
+
+// Ergebnisse in „Hören“: nichts, alles geschafft, alles gespielt und schwach, gemischt, mit Kasten und Marke
+function hoerErgebnisse() {
+  const out = [{}];
+  const all = (best) => Object.fromEntries(HOER_IDS.map((id) => [id, { stars: best >= 8 ? 3 : 0, best, played: 2, last: best, day: HEUTE }]));
+  out.push({ levels: all(10) }, { levels: all(2) });
+  out.push({ levels: Object.fromEntries(HOER_IDS.filter((_, i) => i % 3 === 0).map((id) => [id, { stars: 2, best: 9, played: 1, last: 9, day: HEUTE }])) });
+  out.push({ levels: all(9), rep: Object.fromEntries(boxIds([HOEREN]).map((id, i) => [id, { fach: 1 + (i % 5), faellig: HEUTE, zuletzt: "2026-12-01" }])), klasseOffen: { hoeren: 10 } });
+  out.push({ basics: Object.fromEntries(HOER_IDS.map((id) => [id, HEUTE])), basicsOk: Object.fromEntries(HOER_IDS.map((id) => [id, HEUTE])) });
+  return out;
+}
+const mitErgebnis = (s, e) => {
+  const t = clone(s);
+  t.levels = { ...t.levels, ...(e.levels || {}) };
+  t.rep = { ...t.rep, ...(e.rep || {}) };
+  if (e.klasseOffen) t.klasseOffen = { ...t.klasseOffen, ...e.klasseOffen };
+  if (e.basics) t.basics = { ...(t.basics || {}), ...e.basics };
+  if (e.basicsOk) t.basicsOk = { ...(t.basicsOk || {}), ...e.basicsOk };
+  return t;
+};
+
+test("Zusage 3: kein Ergebnis in „Hören“ ändert isUnlocked, sections, needsOf, basicsPlan oder basicsOffer einer anderen Stufe", () => {
+  const basis = [fresh()];
+  const b = fresh(); for (const p of ANDERE) p.levels.slice(0, 3).forEach((l) => recordRound(b, l.id, 8, NOW)); basis.push(b);
+  for (const j of [5, 6, 9]) basis.push(setKlasse(fresh(), { jahrgang: j, zweig: null, dran: dranFor(j) }));
+  basis.push(Object.assign(fresh(), { klasse: { jahrgang: 7, zweig: "mug", dran: ohne(dranFor(7, "mug"), "hoeren") } }));
+  let n = 0;
+  for (const s0 of basis) {
+    const sec0 = sections(s0, PACKS);
+    for (const e of hoerErgebnisse()) {
+      const s = mitErgebnis(s0, e);
+      const sec = sections(s, PACKS);
+      const fremd = (list) => (list || []).filter((id) => !HOER_IDS.includes(id));
+      if (sec0) for (const key of ["jetzt", "gewesen", "hinaus"]) assert.deepEqual(fremd(sec[key]), fremd(sec0[key]), key);
+      for (const p of ANDERE) for (const l of p.levels) {
+        assert.equal(isUnlocked(s, p, l.id), isUnlocked(s0, p, l.id), `${l.id}`);
+        assert.deepEqual(needsOf(PACKS, l.id), needsOf(ANDERE, l.id));
+        assert.deepEqual(basicsPlan(PACKS, l.id), basicsPlan(ANDERE, l.id));
+        assert.deepEqual(basicsOffer(s, PACKS, l.id, HEUTE), basicsOffer(s0, PACKS, l.id, HEUTE), l.id);
+        n++;
+      }
+    }
+  }
+  assert.ok(n > 1000);
+});
+
+/* ---------- Zusage 4: ohne Ton kein Nachteil ---------- */
+
+const KASTEN_HOEREN = boxIds([HOEREN]);
+const KASTEN_ANDERE = boxIds(ANDERE);
+// Kasten-Stände: jede Teilmenge der Hör-Stufen im Kasten (fällig oder nicht, verschiedene Fächer), dazu keine, eine
+// oder vier fällige Stufen anderer Pakete
+function kastenStaende() {
+  const out = [];
+  const andere = [[], [KASTEN_ANDERE[0]], KASTEN_ANDERE.slice(3, 7)];
+  for (let maske = 0; maske < 1 << KASTEN_HOEREN.length; maske++) for (const a of andere) for (const faellig of [HEUTE, "2026-11-20", "2026-12-06"]) {
+    const rep = {};
+    KASTEN_HOEREN.forEach((id, i) => { if (maske & (1 << i)) rep[id] = { fach: 1 + ((i + maske) % 5), faellig: i % 2 ? HEUTE : faellig, zuletzt: "2026-11-01" }; });
+    a.forEach((id, i) => { rep[id] = { fach: 1 + (i % 5), faellig: i % 2 ? "2026-11-28" : HEUTE, zuletzt: "2026-11-01" }; });
+    out.push(Object.assign(fresh(), { rep }));
+  }
+  return out;
+}
+// Pakete ohne das Feld hear (für den Vergleich „ohne Ton aus wie bisher“)
+const OHNE_HEAR = PACKS.map((p) => ({ ...p, levels: p.levels.map((l) => ohne(l, "hear")) }));
+
+test("Zusage 4: Wiederholen ohne Ton nimmt keine Hörstufe, wie ohne sie; mit Ton wie bisher", () => {
+  let n = 0;
+  for (const s of kastenStaende()) {
+    const stumm = { ...s, muted: true };
+    const plan = reviewPlan(stumm, PACKS, HEUTE);
+    for (const e of plan) assert.ok(!isHearLevel(HOEREN.levels.find((l) => l.id === e.id)) && !HOER_IDS.includes(e.id), e.id);
+    // genau der Plan, als wären die Hörstufen nicht im Kasten
+    const ohneHoeren = { ...stumm, rep: Object.fromEntries(Object.entries(s.rep).filter(([id]) => !HOER_IDS.includes(id))) };
+    assert.deepEqual(plan, reviewPlan(ohneHoeren, PACKS, HEUTE));
+    // mit Ton: hear spielt keine Rolle (wie vor Welle 14)
+    assert.deepEqual(reviewPlan(s, PACKS, HEUTE), reviewPlan(s, OHNE_HEAR, HEUTE));
+    // ohne Ton, aber Pakete ohne hear: nichts wird ausgelassen (erkannt nur über level.hear)
+    assert.deepEqual(reviewPlan(stumm, OHNE_HEAR, HEUTE), reviewPlan(s, PACKS, HEUTE));
+    // reviewPlan liest nur
+    assert.deepEqual(stumm.rep, s.rep);
+    n++;
+  }
+  assert.equal(n, 32 * 3 * 3);
+});
+
+test("Zusage 4: nach einer Runde „Wiederholen“ ohne Ton sind die Hörstufen unverändert im Kasten und weiter fällig", () => {
+  for (const s0 of kastenStaende()) for (const richtig of [0, 0.5, 1]) {
+    const s = { ...clone(s0), muted: true };
+    const vorher = clone(s.rep);
+    const faelligVorher = due(s, PACKS, HEUTE).filter((id) => HOER_IDS.includes(id));
+    const plan = reviewPlan(s, PACKS, HEUTE);
+    const per = plan.map((e) => ({ id: e.id, n: e.n, ok: Math.round(e.n * richtig) }));
+    applyReview(s, withGuess(per, plan), HEUTE);
+    for (const id of HOER_IDS) assert.deepEqual(s.rep[id], vorher[id], id);
+    assert.deepEqual(due(s, PACKS, HEUTE).filter((id) => HOER_IDS.includes(id)), faelligVorher);
+    // mit Ton danach: dieselben Hörstufen kommen in den Plan wie vorher mit Ton
+    const laut = { ...s, muted: false };
+    const vorherLaut = reviewPlan({ ...s0, muted: false }, PACKS, HEUTE).filter((e) => HOER_IDS.includes(e.id)).map((e) => e.id);
+    const jetztLaut = reviewPlan(laut, PACKS, HEUTE).map((e) => e.id).filter((id) => HOER_IDS.includes(id));
+    for (const id of jetztLaut) assert.ok(faelligVorher.includes(id));
+    if (!plan.length) assert.deepEqual(jetztLaut, vorherLaut);
+  }
+});
+
+test("hearOnlyWaiting: nur bei Ton aus und nur Hörstufen fällig", () => {
+  for (const s of kastenStaende()) for (const muted of [true, false]) {
+    const t = { ...s, muted };
+    const d = due(t, PACKS, HEUTE);
+    const want = muted && d.length > 0 && d.every((id) => HOER_IDS.includes(id));
+    assert.equal(hearOnlyWaiting(t, PACKS, HEUTE), want, JSON.stringify(t.rep));
+    if (want) assert.deepEqual(reviewPlan(t, PACKS, HEUTE), []);
+  }
+  // die Hörstufen im Kasten sind genau die ohne Hilfen (2, 4, 6, 8, 10)
+  assert.deepEqual(KASTEN_HOEREN, HOEREN.levels.filter(inBox).map((l) => l.id));
+  assert.deepEqual(KASTEN_HOEREN.map((id) => HOEREN.levels.find((l) => l.id === id).no), [2, 4, 6, 8, 10]);
+});
