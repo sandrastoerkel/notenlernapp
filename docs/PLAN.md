@@ -7173,6 +7173,15 @@ Technische Festlegungen (keine Musiktheorie, keine neuen Texte); übernommen aus
   kein freigegebener anderer Wortlaut → [OFFEN Sandra]). Später: Hörvergleich der eigenen Antwort (Lehrkraft C3), neue
   Hörstrategie in „So hörst du ein Intervall“ (C2), Wissenschaft C1–C5, Abspielknöpfe der Hilfen in den Stufen (28–34 px).
 - Bericht: `/tmp/w14/berichte/Korrektur_M4.md` (Sätze alt → neu, Messungen, Läufe, Gegenproben).
+- Läufe (Stand 2c65097): `npm test` 931 grün (vorher 923), die sieben geänderten Testdateien einzeln grün;
+  `vergleich.mjs d0c2357` (auch `--fokus`): 512 Runden, kein Unterschied, neu nur `hoeren-1` … `-10`; `ueberlauf.mjs
+  NUR=^hoeren-` 320 und 420: je 0 Treffer, 0 Konsolenfehler (erster Lauf: je 10 × „Text zwischen den Knöpfen“ → Satz zum
+  Stummmodus hinter beide Knöpfe), Hörprobe 51 / 50 (14 mit Grundschlag); `pruefung.mjs NUR=hoeren`: 108 Bilder, Hörprobe
+  36 / 32 ohne Fehler; Startkarten (eigenes Messskript, 160 Zustände, hell = dunkel): erster Knopf unverändert außer
+  Stufe 10 bei 420 px (+23, Hinweis eine Zeile länger: 510 mit / 463 ohne Empfehlung), kein Umbruch in einem Tonpaar;
+  Hörsperre im Browser (alle 10 Stufen, 320/420): Satz erscheint einmal, nichts gezählt, Knöpfe +21 bis +24 px und danach
+  ohne Sprung; Gegenproben am Quelltext (Kopie `/tmp/korr-gp`): 35 Veränderungen, alle scheitern (zwei blieben zuerst grün –
+  Taste ohne Antwort, Namensraster – und wurden zu Tests).
 
 ---
 
