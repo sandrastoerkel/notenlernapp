@@ -6852,6 +6852,36 @@ Technische Festlegungen (keine Musiktheorie, keine neuen Texte); übernommen aus
 
 ---
 
+### Umgesetzt AP 3 (Paket-Gerüst „Hören“, 07.12.2026, Opus, Zweig `wt-14-3`)
+
+- `src/packs/hoeren-kern.js` (fertig): `vorrat(no)` in den Formen aus Abschnitt 12, `IV`, `GROB`, `ALLE_TAKTE`,
+  `ablenker(item, rand, no?)` (Stufe 3 bzw. 4 aus der Herkunft des Eintrags), `tonZahlKnoepfe`, `hearOf(item)`,
+  `playOf(item)` (Intervalle schon mit `playMode: "sequence-together"`), `klangKey` (Vergleich des Gehörten),
+  `leereZeile`, `revealOf`, `taktWahlSvg`, `rhythmusName`, `einsatzText`, `SCHRITTE`, `statOf`, `alleStatKeys`.
+- Vorräte nachgerechnet, alle Zahlen des Plans bestätigt: 22 (9 + 13), Rhythmus 29 → 27 und 139 → 137 Takte (Stufe 4:
+  107 verschiedene Einsatzfolgen), 71 (9 + 13 + 11 + 12 + 13 + 13), 23 (12 Dur, 11 Moll). Regel des Rhythmus-Vorrats:
+  Tonzahl mit mindestens drei verschiedenen Einsatzfolgen.
+- `src/packs/hoeren.js`: 10 Stufen mit Titeln, Untertiteln (3: „4/4-Takt · 27 Aufgaben · zwei Schritte · mit Hilfen“,
+  4: „4/4-Takt mit Pausen und Punkten · 137 Aufgaben“), Hinweisen, `helpsTitle`/`helpText`, `hear`, `autoNext: false`,
+  Voraussetzungen, gewichtete Auswahl; noch einschrittig (3, 7, 9 fragen bis AP 4 den letzten Schritt).
+  Gerüste `hoeren-hilfen.js` (`beispielStart`, `hilfeHtml`, `HILFE_STUFEN`) und `hoeren-demo.js` (`intervallDemo`,
+  `durMollDemo`, `rhythmusDemo`, `boards`, `TAFELN`). Registriert als sechstes Paket, Reiter „Hören“, PRECACHE, die
+  drei leeren CSS-Abschnitte vor „Lehrkräfte: Tonarten“.
+- `src/engine.js`: `PLAY_MODES`, `playMode(q)` mit `q.playMode`, `hearEvents(…, { play: true })` mit
+  „sequence-together“ (Festlegungen vor AP 3).
+- Abweichungen vom Plan: `guess` auch in Stufe 1 (zwei Knöpfe, Regel der Architektur wie Tonleitern 1); kein `skill`
+  an 4 und 10 (keine Kante zeigt dorthin, Regel der Architektur). Stufe 1 noch ohne Klaviatur: Die Engine markiert
+  `q.helpMarks` schon vor der Antwort; `helpTable` bekommt die Aufgabe nicht (Anfangston der Hörbeispiele) – für AP 5
+  bzw. den Koordinator.
+- Entscheidungen Sandra 07.12.2026 (M1 C 1 und C 2), in `src/views/home.js`: Ohne Web Audio steht auf der Karte
+  „Heute“ bei fälligen Hörstufen „Auf diesem Gerät kann die App keinen Ton spielen. Hörstufen werden ausgelassen.“;
+  bei Ton aus bzw. ohne Web Audio steht die Zeile auch, wenn neben den Hörstufen andere Stufen fällig sind.
+- Zähl-Tests angepasst (Kasten 37, 74 Stufen, 222 Sterne, Tabelle der Voraussetzungen, Reiter, Paketlisten), dazu
+  Listen über alle Stufen, die nicht in der Tabelle von Abschnitt 12 standen (`test/engine.test.js` Überschriften der
+  Hilfen und Zahl der Vorführungen, `test/packs/dreiklang.test.js` und `test/packs/tonleitern.test.js` Paketliste,
+  `test/views/practice.test.js` Startkarte und `helpOffer`, `test/views/stats.test.js`). Längster Link mit sechs
+  Paketen: 148 Zeichen, QR Version 8. Bericht: `/tmp/w14/berichte/AP3_bericht.md`.
+
 ## Fragen an Sandra
 
 ### F1 Umfang
