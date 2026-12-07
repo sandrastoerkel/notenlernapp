@@ -18,7 +18,7 @@ const lv = (id) => findLevel(PACKS, id).level;
 const st = (rep, extra = {}) => Object.assign(fresh(), { rep }, extra);
 
 test("Kurzname der Pakete: „Notenwerte“, „Dreiklänge“, sonst der Titel", () => {
-  assert.deepEqual(PACKS.map(packShort), ["Noten lesen", "Notenwerte", "Intervalle", "Tonleitern", "Dreiklänge"]);
+  assert.deepEqual(PACKS.map(packShort), ["Noten lesen", "Notenwerte", "Intervalle", "Tonleitern", "Dreiklänge", "Hören"]);
 });
 
 test("„Weiter üben“ nennt Paket und Stufe, nie gespielt: „Starten“", () => {
@@ -132,10 +132,11 @@ test("homeSections: Jahrgang 5 ohne Fortschritt – alles aus „dran“ in „J
   assert.equal(h.hint, "Jahrgang 5 · über den Link deiner Lehrkraft");
   assert.equal(h.jetzt.title, "Jetzt dran");
   assert.equal(h.jetzt.empty, "");
-  assert.equal(h.jetzt.ids.length, 15 + 10 + 2 + 9);
+  // Welle 14: Hören 1 bis 4 in Jahrgang 5 (PLAN Welle 14, Abschnitt 9), 5 bis 10 darüber hinaus
+  assert.equal(h.jetzt.ids.length, 15 + 10 + 2 + 9 + 4);
   assert.deepEqual(h.gewesen.groups, []);
   assert.equal(h.hinaus.title, "Darüber hinaus");
-  assert.deepEqual(h.hinaus.groups.map((g) => [g.pack.id, g.ids.length]), [["intervalle", 8], ["tonleitern", 4], ["dreiklang", 16]]);
+  assert.deepEqual(h.hinaus.groups.map((g) => [g.pack.id, g.ids.length]), [["intervalle", 8], ["tonleitern", 4], ["dreiklang", 16], ["hoeren", 6]]);
   // jede Stufe genau einmal
   const shown = [...h.jetzt.ids, ...h.gewesen.groups.flatMap((g) => g.ids), ...h.hinaus.groups.flatMap((g) => g.ids)];
   assert.deepEqual([...shown].sort(), [...allIds].sort());
@@ -147,7 +148,8 @@ test("homeSections: Jahrgang 5 ohne Fortschritt – alles aus „dran“ in „J
 test("homeSections: Jahrgang 7 – „Jetzt dran“ = Dreiklänge 9 bis 14 (Welle 13), Früheres in „Schon dran gewesen“ je Paket", () => {
   const h = homeSections(mitKlasse(7), PACKS);
   assert.deepEqual(h.jetzt.ids, [9, 10, 11, 12, 13, 14].map((n) => `dreiklang-${n}`));
-  assert.deepEqual(h.gewesen.groups.map((g) => g.pack.id), ["noten", "notenwerte", "intervalle", "tonleitern", "dreiklang"]);
+  // Hören ist ab Jahrgang 6 ganz dran, in Jahrgang 7 also „Schon dran gewesen“ (Welle 14)
+  assert.deepEqual(h.gewesen.groups.map((g) => g.pack.id), ["noten", "notenwerte", "intervalle", "tonleitern", "dreiklang", "hoeren"]);
   assert.deepEqual(h.hinaus.groups.map((g) => [g.pack.id, g.ids]), [["intervalle", ["intervall-5", "intervall-6", "intervall-7", "intervall-8", "intervall-9", "intervall-10"]], ["dreiklang", ["dreiklang-15", "dreiklang-16"]]]);
   assert.equal(continueText(mitKlasse(7), PACKS), `Starten: Dreiklänge, Stufe${NB}9`);
   // geschafft (beste Runde ≥ 8) rückt nach „Schon dran gewesen“; „Weiter üben“ nimmt die nächste
@@ -177,7 +179,7 @@ test("homeSections: Jahrgang 9 – „Jetzt dran“ leer mit Satz; alles Neue ge
 // gewesen“; der Paketname steht nicht mehr in der Unterzeile
 test("„Jetzt dran“ je Paket gruppiert, ohne Paketnamen in der Unterzeile", () => {
   const h = homeSections(mitKlasse(5), PACKS);
-  assert.deepEqual(h.jetzt.groups.map((g) => [g.pack.id, g.ids.length]), [["noten", 15], ["notenwerte", 10], ["intervalle", 2], ["tonleitern", 9]]);
+  assert.deepEqual(h.jetzt.groups.map((g) => [g.pack.id, g.ids.length]), [["noten", 15], ["notenwerte", 10], ["intervalle", 2], ["tonleitern", 9], ["hoeren", 4]]);
   assert.deepEqual(h.jetzt.groups.flatMap((g) => g.ids), h.jetzt.ids);
   assert.deepEqual(homeSections(mitKlasse(7), PACKS).jetzt.groups.map((g) => [g.pack.id, g.ids]), [["dreiklang", [9, 10, 11, 12, 13, 14].map((n) => `dreiklang-${n}`)]]);
   assert.deepEqual(homeSections(mitKlasse(9), PACKS).jetzt.groups, []);

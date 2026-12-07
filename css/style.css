@@ -835,6 +835,12 @@ svg.ok .beam { fill: var(--ok); } svg.bad .beam { fill: var(--bad); }
 .hr-bk-need { margin: 0; font-weight: 700; color: var(--fg); }
 .hr-bk-muted { display: block; margin-top: 4px; font-size: .85rem; color: var(--muted); overflow-wrap: anywhere; }
 
+/* ===== Hören: Schritte (Welle 14, AP 4; nur Klassen mit dem Vorsatz hr-schritt-) ===== */
+
+/* ===== Hören: Hilfen (Welle 14, AP 5; nur Klassen mit dem Vorsatz hr-hilfe-) ===== */
+
+/* ===== Hören: Vorführung (Welle 14, AP 5; nur Klassen mit dem Vorsatz hr-demo-) ===== */
+
 /* ===== Lehrkräfte: Tonarten (Welle 13, Schritt 1; nur Klassen mit dem Vorsatz lk-vz-) ===== */
 /* Auswahl „Tonarten bei Stufendreiklängen und Dominantseptakkord“ unter den Paketen der Karte „Was ist dran?“: durch
    eine Linie von den Paketen abgesetzt, der Hinweis direkt darunter */

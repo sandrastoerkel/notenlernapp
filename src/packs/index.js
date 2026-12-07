@@ -6,5 +6,7 @@ import notenwerte from "./notenwerte.js";
 import intervalle from "./intervalle.js";
 import tonleitern from "./tonleitern.js";
 import dreiklang from "./dreiklang.js";
+// Seit Welle 14: „Hören“ als sechstes Paket, ganz hinten (PLAN Welle 14, Abschnitt 5)
+import hoeren from "./hoeren.js";
 
-export const PACKS = [noten, notenwerte, intervalle, tonleitern, dreiklang].filter(Boolean);
+export const PACKS = [noten, notenwerte, intervalle, tonleitern, dreiklang, hoeren].filter(Boolean);

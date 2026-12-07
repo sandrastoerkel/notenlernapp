@@ -64,7 +64,7 @@ const titles = (html) => [...html.matchAll(/<h3 class="legend-title">([^<]*)<\/h
 const TABS = LEARN_TABS.map((t) => t.id);
 
 test("Reiter: Namen und Reihenfolge wie die Pakete (Intervalle vor Tonleitern), „Takt“ hinter „Notenwerte“", () => {
-  assert.deepEqual(LEARN_TABS.map((t) => t.label), ["Tonhöhen", "Notenwerte", "Takt", "Intervalle", "Tonleitern", "Dreiklänge"]);
+  assert.deepEqual(LEARN_TABS.map((t) => t.label), ["Tonhöhen", "Notenwerte", "Takt", "Intervalle", "Tonleitern", "Dreiklänge", "Hören"]);
   // jedes Paket hat seinen Reiter, in der Reihenfolge von PACKS (seit Schritt 3); „Takt“ direkt hinter „Notenwerte“
   assert.deepEqual(TABS.filter((id) => id !== "takt"), PACKS.map((p) => p.id));
   assert.equal(TABS.indexOf("takt"), TABS.indexOf("notenwerte") + 1);
@@ -87,6 +87,8 @@ test("Reiter: Tafeln je Reiter und Schlüssel", () => {
     intervalle: { treble: ["So bestimmst du ein Intervall", "Intervalle über c'"], bass: ["So bestimmst du ein Intervall", "Intervalle über c"] },
     tonleitern: { both: ["So baust du eine Dur-Tonleiter", "Bauplan Dur", "Dur-Tonleitern bis 4 Vorzeichen", "So findest du die Tonart", "Quintenzirkel", "So findest du die parallele Molltonart"] },
     dreiklang: { both: ["So erkennst du den Dreiklang", "Dreiklangstypen", "So erkennst du die Stellung", "So findest du den Grundton", "Stufendreiklänge in Dur", "So baust du einen Dominantseptakkord", "Akkordsymbole", "Umkehrungen des Dominantseptakkords", "Quintenzirkel"] },
+    // Welle 14 (PLAN Abschnitt 5; Inhalt der Tafeln AP 5)
+    hoeren: { both: ["Ganz- und Halbtonschritt hören", "Intervalle bis zur Quinte", "So hörst du ein Intervall", "Dur und Moll", "So hörst du Dur und Moll", "Grundschlag und Rhythmus", "So hörst du einen Rhythmus"] },
   };
   for (const t of TABS) for (const clef of ["treble", "bass"]) {
     assert.deepEqual(titles(learnCardsHtml(PACKS, clef, undefined, t)), want[t][clef] || want[t].both, `${t} ${clef}`);
@@ -97,7 +99,7 @@ test("Reiter: Tafeln je Reiter und Schlüssel", () => {
 
 test("Reiter: Schlüsselwahl nur, wo es Tafeln je Schlüssel gibt", () => {
   for (const t of ["noten", "intervalle", "tonleitern", "dreiklang"]) assert.equal(tabHasClef(PACKS, t), true, t);
-  for (const t of ["notenwerte", "takt"]) assert.equal(tabHasClef(PACKS, t), false, t);
+  for (const t of ["notenwerte", "takt", "hoeren"]) assert.equal(tabHasClef(PACKS, t), false, t);
 });
 
 test("Reiter: mount nur für die Tafeln des Reiters", () => {

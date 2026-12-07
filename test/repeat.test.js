@@ -47,8 +47,9 @@ test("inBox und boxIds: nur Stufen ohne Hilfen, in der Reihenfolge der Pakete", 
   const order = PACKS.flatMap((p) => p.levels.map((l) => l.id));
   assert.deepEqual(ids, order.filter((id) => ids.includes(id)));
   assert.deepEqual(ids.slice(0, 8), ["noten-3", "noten-5", "noten-8", "noten-10", "noten-12", "noten-14", "noten-15", "notenwerte-3"]);
-  // Welle 12: 30 Stufen im Kasten (bisher 31); Welle 13: 32 (− 6 + 8, die Stufen ohne Hilfen von „Dreiklänge“)
-  assert.equal(ids.length, 32);
+  // Welle 12: 30 Stufen im Kasten (bisher 31); Welle 13: 32 (− 6 + 8, die Stufen ohne Hilfen von „Dreiklänge“);
+  // Welle 14: 37 (+ 5, die Stufen ohne Hilfen von „Hören“)
+  assert.equal(ids.length, 37);
 });
 
 test("enter: Fach 1, fällig morgen, nur ohne vorhandenen Eintrag", () => {
@@ -378,6 +379,11 @@ const NEEDS = {
   "dreiklang-11": ["dreiklang-10", "intervall-4", "tonleitern-9"], "dreiklang-12": ["dreiklang-10", "intervall-4", "tonleitern-9"],
   "dreiklang-13": ["dreiklang-12", "tonleitern-9"], "dreiklang-14": ["dreiklang-12", "tonleitern-9"],
   "dreiklang-15": ["dreiklang-12", "dreiklang-8"], "dreiklang-16": ["dreiklang-12", "dreiklang-8"],
+  // Welle 14 (PLAN Welle 14, Abschnitt 7)
+  "hoeren-1": ["tonleitern-3"], "hoeren-2": ["tonleitern-3"], "hoeren-3": ["notenwerte-5"], "hoeren-4": ["notenwerte-5"],
+  "hoeren-5": ["hoeren-2", "intervall-2"], "hoeren-6": ["hoeren-2", "intervall-2"],
+  "hoeren-7": ["hoeren-6", "intervall-4"], "hoeren-8": ["hoeren-6", "intervall-4"],
+  "hoeren-9": ["hoeren-8", "dreiklang-2"], "hoeren-10": ["hoeren-8", "dreiklang-2"],
 };
 // Voraussetzungen je Denkschritt (zweischrittige Stufen laut Tabelle)
 const STEP_NEEDS = {
@@ -395,7 +401,12 @@ const STEP_NEEDS = {
   "dreiklang-5": [["intervall-2"], []], "dreiklang-7": [["noten-15"], []],
   "dreiklang-9": [["tonleitern-9"], ["dreiklang-4"]], "dreiklang-11": [["tonleitern-9"], ["intervall-4"]],
   "dreiklang-13": [["noten-15"], ["tonleitern-9"]], "dreiklang-15": [["dreiklang-8"], []],
+  "hoeren-3": [[], ["notenwerte-5"]], "hoeren-7": [["hoeren-6"], ["intervall-4"]], "hoeren-9": [["hoeren-8"], ["dreiklang-2"]],
 };
+// Welle 14, AP 3: Die Stufen 3, 7, 9 von „Hören“ fragen bis AP 4 nur ihren letzten Schritt (PLAN, AP 3). Bis dahin
+// gelten die Prüfungen „so viele stepNeeds wie Schritte“ und „guess = zwei Knöpfe“ dort nur, wenn sie schon zwei
+// Schritte haben; mit zwei Schritten (AP 4) greifen sie wieder voll.
+const EINSCHRITTIG_BIS_AP4 = ["hoeren-3", "hoeren-7", "hoeren-9"];
 const SKILLS = {
   "noten-3": "Linien und Zwischenräume im Violinschlüssel", "noten-5": "Noten im Violinschlüssel",
   "noten-8": "Linien und Zwischenräume im Bassschlüssel", "noten-10": "Noten im Bassschlüssel",
@@ -408,6 +419,8 @@ const SKILLS = {
   "dreiklang-2": "Dur- und Moll-Dreiklang", "dreiklang-4": "Dreiklangstypen",
   "dreiklang-6": "Umkehrungen", "dreiklang-8": "Grundton eines Dreiklangs", "dreiklang-10": "Stufendreiklänge in Dur",
   "dreiklang-12": "Dominantseptakkord aufbauen",
+  // Welle 14 (Abschnitt 7; skill nur an Zielen einer Kante, darum nicht an hoeren-4 und -10)
+  "hoeren-2": "Ganz- und Halbtonschritt hören", "hoeren-6": "Intervalle bis zur Quinte hören", "hoeren-8": "Groß, klein und rein hören",
 };
 const ALL = PACKS.flatMap((p, pi) => p.levels.map((l, li) => ({ l, pi, li })));
 const posOf = (id) => ALL.find((e) => e.l.id === id);
@@ -418,8 +431,8 @@ function sample(l, n = 200) {
   return out;
 }
 
-test("Voraussetzungen: die ganze Tabelle (jede der 64 Stufen)", () => {
-  assert.equal(ALL.length, 64);
+test("Voraussetzungen: die ganze Tabelle (jede der 74 Stufen; Welle 13: 64)", () => {
+  assert.equal(ALL.length, 74);
   assert.deepEqual(Object.keys(NEEDS).sort(), ALL.map((e) => e.l.id).sort());
   for (const { l } of ALL) assert.deepEqual(needsOf(PACKS, l.id), NEEDS[l.id], l.id);
   // stepNeeds genau an den Stufen der Tabelle
@@ -487,7 +500,7 @@ test("Voraussetzungen: stepNeeds hat so viele Einträge wie die Stufe Schritte",
   for (const { l } of ALL) {
     const qs = sample(l);
     const maxSteps = Math.max(...qs.map((q) => (Array.isArray(q.steps) ? q.steps.length : 1)));
-    if (l.stepNeeds) {
+    if (l.stepNeeds && !(EINSCHRITTIG_BIS_AP4.includes(l.id) && maxSteps === 1)) {
       assert.equal(l.stepNeeds.length, maxSteps, `${l.id}: ${l.stepNeeds.length} Einträge, ${maxSteps} Schritte`);
       assert.equal(maxSteps, 2, l.id);
       for (const e of l.stepNeeds) assert.ok(Array.isArray(e), l.id);
@@ -535,13 +548,15 @@ test("skillOf und needsText", () => {
 
 test("guess: genau die Stufen mit zwei Antwortknöpfen (Tonleitern 1–3, Dreiklänge 2)", () => {
   const guess = ALL.filter(({ l }) => l.guess === true).map(({ l }) => l.id);
-  assert.deepEqual(guess, ["tonleitern-1", "tonleitern-2", "tonleitern-3", "dreiklang-2"]);
+  // Welle 14: Hören 1, 2 (Ganz- oder Halbtonschritt) und 10 (Dur oder Moll ohne Hilfen)
+  assert.deepEqual(guess, ["tonleitern-1", "tonleitern-2", "tonleitern-3", "dreiklang-2", "hoeren-1", "hoeren-2", "hoeren-10"]);
   for (const { l } of ALL) {
     const qs = sample(l, 100);
     const twoButtons = qs.every((q) => {
       const steps = Array.isArray(q.steps) ? q.steps : [q];
       return steps.length === 1 && Array.isArray(steps[0].choices) && steps[0].choices.length === 2;
     });
+    if (EINSCHRITTIG_BIS_AP4.includes(l.id) && twoButtons) continue;
     assert.equal(twoButtons, l.guess === true, `${l.id}: guess`);
   }
   // in der Runde „Wiederholen“ bekommt Dreiklänge 2 den größten Anteil

@@ -160,7 +160,8 @@ test("Startkarte: zweischrittige Stufen sagen „Beide Schritte müssen stimmen.
   const two = [];
   for (const pack of PACKS) for (const level of pack.levels) {
     if (level.twoSteps) { two.push(level.id); assert.ok(startHint(level).endsWith(TWO_STEPS_NOTE), level.id); }
-    else assert.equal(startHint(level), textOf(level.hint), level.id);
+    // Hörstufen (Welle 14): erste Zeile HEAR_NOTE
+    else assert.equal(startHint(level), level.hear ? `${HEAR_NOTE}\n${textOf(level.hint)}` : textOf(level.hint), level.id);
   }
   assert.deepEqual(two, ["noten-1", "noten-2", "noten-4", "noten-6", "noten-7", "noten-9", "noten-11", "noten-13", "notenwerte-1", "notenwerte-4", "notenwerte-6", "notenwerte-8",
     "intervall-3", "intervall-4", "intervall-5", "intervall-6", "intervall-7", "tonleitern-4", "tonleitern-10", "tonleitern-12",
@@ -512,6 +513,7 @@ test("helpOffer: Stufe ohne Hilfen unter 8 Richtigen → die Stufe mit Hilfen di
     intervalle: ["2→1", "4→3", "6→5", "9→8"],
     tonleitern: ["3→2", "5→4", "7→6", "9→8", "11→10", "13→12"],
     dreiklang: ["2→1", "4→3", "6→5", "8→7", "10→9", "12→11", "14→13", "16→15"],
+    hoeren: ["2→1", "4→3", "6→5", "8→7", "10→9"],
   });
 });
 

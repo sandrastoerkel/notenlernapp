@@ -163,12 +163,13 @@ test("Korrektur nach der Prüfung (B1): Fehlermuster der Stufen 4 und 9 am erste
   }
 });
 
-test("Karteikasten 32 Stufen, App 64 Stufen (192 Sterne; seit Welle 13), Jahrgang 5 öffnet alle 15", () => {
-  assert.equal(boxIds(PACKS).length, 32);
+test("Karteikasten 37 Stufen, App 74 Stufen (222 Sterne; seit Welle 14), Jahrgang 5 öffnet alle 15", () => {
+  // Welle 13: 32 Stufen im Kasten, 64 Stufen, 192 Sterne; Welle 14 (Paket „Hören“): + 5 bzw. + 10
+  assert.equal(boxIds(PACKS).length, 37);
   assert.deepEqual(boxIds([noten]), ["noten-3", "noten-5", "noten-8", "noten-10", "noten-12", "noten-14", "noten-15"]);
   const all = PACKS.flatMap((p) => p.levels);
-  assert.equal(all.length, 64);
-  assert.equal(all.length * 3, 192);
+  assert.equal(all.length, 74);
+  assert.equal(all.length * 3, 222);
   for (const j of [5, 6, 7, 13]) {
     assert.equal(dranFor(j).noten, 15);
     const s = setKlasse(fresh(), { jahrgang: j, zweig: null, dran: dranFor(j) });

@@ -529,6 +529,9 @@ test("helpsTitle: nennt nur, was die Stufe zeigt; alle Stufen mit Klaviatur und 
     ["dreiklang-1", "Hilfen: Klaviatur und Terzen"], ["dreiklang-3", "Hilfen: Klaviatur und Terzen"], ["dreiklang-5", "Hilfen: Stellungen"],
     ["dreiklang-7", "Hilfen: Terzenreihe"], ["dreiklang-9", "Hilfen: Stufen in Dur"], ["dreiklang-11", "Hilfen: Klaviatur und Terzen"],
     ["dreiklang-13", "Hilfen: Klaviatur und Akkordsymbol"], ["dreiklang-15", "Hilfen: Terzenreihe und Stellungen"],
+    // Welle 14 (PLAN Abschnitt 3)
+    ["hoeren-1", "Hilfen: Hörbeispiele"], ["hoeren-3", "Hilfen: Grundschlag und Zählen"], ["hoeren-5", "Hilfen: Hörbeispiele"],
+    ["hoeren-7", "Hilfen: Hörbeispiele"], ["hoeren-9", "Hilfen: Hörbeispiele"],
   ]);
   assert.equal(helpsTitle({ helps: ["tabelle"], helpTable: "<table></table>" }), "Hilfen: Tabelle");
   assert.equal(helpsTitle({ helps: ["klaviatur", "tabelle"] }), "Hilfen: Klaviatur", "Tabelle ohne helpTable wird nicht gezeigt");
@@ -845,7 +848,7 @@ test("Nächste Aufgabe steht nur einmal da (alle Pakete)", () => withDoc(() => {
       }
       stop();
     }
-    assert.equal(withDemo, 31, "Noten lesen 1, 2, 4, 6, 7, 9, 11, 13; Notenwerte 1, 4, 6, 8; Intervalle 1, 3, 5, 8; Tonleitern 1, 2, 4, 6, 8, 10, 12; Dreiklänge 1, 3, 5, 7, 9, 11, 13, 15");
+    assert.equal(withDemo, 34, "Noten lesen 1, 2, 4, 6, 7, 9, 11, 13; Notenwerte 1, 4, 6, 8; Intervalle 1, 3, 5, 8; Tonleitern 1, 2, 4, 6, 8, 10, 12; Dreiklänge 1, 3, 5, 7, 9, 11, 13, 15; Hören 3, 7, 9 (Welle 14)");
     assert.ok(without > 0);
   } finally { stop(); mock.timers.reset(); }
 }));

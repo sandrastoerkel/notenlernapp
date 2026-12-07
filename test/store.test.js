@@ -13,6 +13,7 @@ import intervalle from "../src/packs/intervalle.js";
 import tonleitern from "../src/packs/tonleitern.js";
 import notenwerte from "../src/packs/notenwerte.js";
 import dreiklang from "../src/packs/dreiklang.js";
+import hoeren from "../src/packs/hoeren.js";
 import { PACKS } from "../src/packs/index.js";
 import { findLevel } from "../src/engine.js";
 import { FENSTER, ZEIT_DECKEL } from "../src/adapt.js";
@@ -553,10 +554,10 @@ test("reset behält nur Ton und Eingabeart", () => {
 /* ---------- Paketreihenfolge (Welle 11, Schritt 3): Intervalle vor Tonleitern ---------- */
 
 // Reihenfolge bis Welle 10 (Tonleitern vor Intervallen), zum Vergleich
-const OLD_ORDER = [noten, notenwerte, tonleitern, intervalle, dreiklang];
+const OLD_ORDER = [noten, notenwerte, tonleitern, intervalle, dreiklang, hoeren]; // „Hören“ seit Welle 14 als letztes Paket
 
 test("Paketreihenfolge: Intervalle vor Tonleitern, dieselben Pakete und Stufen-IDs wie vorher", () => {
-  assert.deepEqual(PACKS.map((p) => p.id), ["noten", "notenwerte", "intervalle", "tonleitern", "dreiklang"]);
+  assert.deepEqual(PACKS.map((p) => p.id), ["noten", "notenwerte", "intervalle", "tonleitern", "dreiklang", "hoeren"]);
   // nur die Reihenfolge der Pakete ändert sich: jede Stufen-ID (Schlüssel im Spielstand) bleibt, auch innerhalb der Pakete
   const ids = (packs) => Object.fromEntries(packs.map((p) => [p.id, p.levels.map((l) => l.id)]));
   assert.deepEqual(ids(PACKS), ids(OLD_ORDER));

@@ -45,7 +45,9 @@ function frageZu(level, vz, i, n) {
 
 test("Paket in der Registry, 16 Stufen dreiklang-1 … -16, Hilfen in den ungeraden", () => {
   assert.ok(PACKS.includes(dreiklang));
-  assert.equal(PACKS[PACKS.length - 1], dreiklang, "das letzte Paket");
+  // seit Welle 14 steht „Hören“ dahinter (das letzte Paket); Vergleich über die IDs (ein Vergleich der Pakete selbst
+  // schriebe beim Scheitern beide ganz aus)
+  assert.deepEqual(PACKS.slice(-2).map((p) => p.id), ["dreiklang", "hoeren"], "Dreiklänge vor Hören, als vorletztes Paket");
   assert.equal(dreiklang.id, "dreiklang");
   assert.equal(dreiklang.title, "Dreiklänge");
   assert.equal(dreiklang.short, "Dreiklänge");
