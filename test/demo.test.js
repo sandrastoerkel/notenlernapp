@@ -89,3 +89,69 @@ test("mountDemo: Bild mit together lässt alle Töne gleichzeitig beginnen, ohne
     h.stop();
   } finally { if (had) globalThis.window = old; else delete globalThis.window; }
 });
+
+/* ---------- Welle 14, AP 1: Bilder mit Dauern, Vorzähler und Grundschlag ---------- */
+import { timedFrame, frameEvents, mountDemo, stopDemos } from "../src/demo.js";
+import { BEAT_MS, TONE_VOL, CHORD_RING, setMuted, unlock, stopAll } from "../src/audio.js";
+import { N } from "../src/music.js";
+
+test("toneSteps ohne beats, countIn, pulse: genau wie bisher (nacheinander bzw. together)", () => {
+  const c = N("C", 4), e = N("E", 4);
+  assert.equal(timedFrame({ tones: [c, e] }), false);
+  assert.equal(timedFrame({ tones: [c, e], countIn: 0 }), false);
+  assert.deepEqual(toneSteps({ tones: [c, e] }), [{ at: 0, notes: [c], chord: false }, { at: TONE_GAP, notes: [e], chord: false }]);
+  assert.deepEqual(toneSteps({ tones: [c, e], together: true }), [{ at: 0, notes: [c, e], chord: true }]);
+  assert.deepEqual(toneSteps({}), []);
+});
+
+test("toneSteps mit frame.beats, frame.countIn, frame.pulse: Dauern, Pausen, Klicks (Schlag 1 betont), geordnet", () => {
+  const a = N("A", 4);
+  const f = { tones: [a, a, a, null, a], beats: [1, 0.5, 0.5, 1, 1], countIn: 4, pulse: true };
+  assert.equal(timedFrame(f), true);
+  assert.equal(timedFrame({ tones: [a], pulse: true }), true);
+  assert.equal(timedFrame({ tones: [a], countIn: 2 }), true);
+  const s = toneSteps(f);
+  const clicks = s.filter((x) => x.click), tones = s.filter((x) => !x.click);
+  assert.deepEqual(clicks.map((x) => [x.at, x.accent]), [[0, true], [600, false], [1200, false], [1800, false], [2400, true], [3000, false], [3600, false], [4200, false]]);
+  assert.deepEqual(tones, [
+    { at: 2400, notes: [a], chord: false, dur: 600 }, { at: 3000, notes: [a], chord: false, dur: 300 },
+    { at: 3300, notes: [a], chord: false, dur: 300 }, { at: 4200, notes: [a], chord: false, dur: 600 },
+  ]);
+  s.forEach((x, i) => { if (i) assert.ok(s[i - 1].at <= x.at); });
+  assert.equal(BEAT_MS, 600);
+  // nur Vorzähler und Grundschlag (ein Takt Pause)
+  assert.deepEqual(toneSteps({ tones: [null], beats: [4], countIn: 4, pulse: true }).map((x) => x.at), [0, 600, 1200, 1800, 2400, 3000, 3600, 4200]);
+  // Akkord mit Vorzähler
+  assert.deepEqual(toneSteps({ tones: [a, a], together: true, countIn: 1 }), [{ at: 0, click: true, accent: true }, { at: 600, notes: [a, a], chord: true }]);
+});
+
+test("frameEvents: Sekunden für audio.schedule, Akkord mit Lautstärke wie playChord", () => {
+  const c = N("C", 4), e = N("E", 4);
+  assert.deepEqual(frameEvents([{ at: 600, click: true, accent: false }, { at: 1200, notes: [c], chord: false, dur: 300 }, { at: 1500, notes: [e], chord: false }]),
+    [{ at: 0.6, click: true, accent: false }, { at: 1.2, note: c, dur: 0.3 }, { at: 1.5, note: e }]);
+  assert.deepEqual(frameEvents([{ at: 0, notes: [c, e], chord: true }]), [c, e].map((n) => ({ at: 0, note: n, dur: CHORD_RING, vol: TONE_VOL / Math.sqrt(2) })));
+});
+
+test("mountDemo: Bild mit Rhythmus klingt über die Planung (Klicks und Töne), Anhalten beendet sie", () => {
+  const log = [];
+  class Ctx { constructor() { this.state = "running"; this.currentTime = 0; this.destination = {}; }
+    createGain() { return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect: (x) => x }; }
+    createOscillator() { const o = { type: "", frequency: {}, stops: [], connect: () => ({ connect: () => ({}) }), start() {}, stop(t) { o.stops.push(t); } }; log.push(o); return o; } }
+  const had = "window" in globalThis, old = globalThis.window;
+  globalThis.window = { AudioContext: Ctx };
+  setMuted(false); unlock();
+  try {
+    const kids = new Map();
+    const el = () => ({ innerHTML: "", textContent: "", disabled: false, hidden: false });
+    const root = { classList: { add() {} }, innerHTML: "", isConnected: true, querySelector: (s) => { if (!kids.has(s)) kids.set(s, el()); return kids.get(s); } };
+    const a = N("A", 4);
+    const d = { steps: ["1 · Töne zählen"], frames: [{ step: 0, body: "", text: "" }, { step: 1, body: "", text: "Hör zu", tones: [a, a], beats: [2, 2], countIn: 4, pulse: true }] };
+    const h = mountDemo(root, d);
+    assert.equal(log.length, 0, "Bild 1 ohne Töne");
+    h.show(1);
+    assert.equal(log.filter((o) => o.type === "sine").length, 8, "4 Klicks Vorzähler + 4 Grundschlag");
+    assert.equal(log.filter((o) => o.type === "triangle").length, 2);
+    stopDemos();
+    log.forEach((o) => assert.equal(o.stops[o.stops.length - 1], 0, "beendet"));
+  } finally { stopAll(); setMuted(true); if (had) globalThis.window = old; else delete globalThis.window; }
+});

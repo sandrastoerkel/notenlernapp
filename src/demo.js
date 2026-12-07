@@ -10,7 +10,11 @@
 //   tones: Noten, die beim Zeigen des Bilds nacheinander erklingen (audio.js, beachtet „Ton aus“)
 //   together (optional, seit Welle 13): die Töne erklingen zusammen als Akkord (playChord), z. B. im Ergebnis
 //   „So baust du einen Dominantseptakkord“
-import { play, playChord } from "./audio.js";
+//   beats (optional, seit Welle 14): Dauer je Ton in Schlägen (Viertel = 1), gleich lang wie tones; ein Ton null ist
+//   eine Pause. countIn (optional, ganze Zahl): so viele Klicks Vorzähler (Klick 1 betont) vor den Tönen. pulse
+//   (optional): Grundschlag, ein leiser Klick je Schlag der Töne mit beats, Schlag 1 jedes Takts betont. Bilder mit
+//   einem dieser Felder klingen über audio.schedule (Uhr des AudioContext), alle anderen wie bisher.
+import { play, playChord, schedule, BEAT_MS, PULSE_BAR, TONE_VOL, CHORD_RING } from "./audio.js";
 
 // Fester Satz zum Zählen (Welle 10, B6): in den Hilfen der Intervalle ab Stufe 3 und der parallelen
 // Molltonart sowie in deren Vorführungen beim Wechsel zu Schritt 2. Die Starttaste trägt dort „Start“.
@@ -40,12 +44,41 @@ export const resultHtml = (r) => `<div class="demo-result"><p class="demo-result
 export const sayHtml = (frame) => (frame.result ? resultHtml(frame.result) : `<p class="demo-text s${frame.step}">${frame.text || ""}</p>`);
 
 // Wann welche Töne eines Bilds erklingen (rein): [{ at: ms, notes, chord }] – nacheinander im Abstand TONE_GAP, mit
-// together alle zusammen als ein Akkord
+// together alle zusammen als ein Akkord. Seit Welle 14 mit frame.beats, frame.countIn, frame.pulse (siehe oben):
+// Töne mit beats bekommen dur (ms) und rücken um beats · BEAT_MS weiter, Pausen klingen nicht; Klicks als
+// { at, click: true, accent }; nach at geordnet. Ohne diese Felder genau wie bisher.
+export const timedFrame = (frame) => Array.isArray(frame.beats) || (Number.isInteger(frame.countIn) && frame.countIn > 0) || !!frame.pulse;
 export function toneSteps(frame) {
   const list = frame.tones || [];
-  if (frame.together) return list.length ? [{ at: 0, notes: list.slice(), chord: true }] : [];
-  return list.map((n, k) => ({ at: k * TONE_GAP, notes: [n], chord: false }));
+  if (!timedFrame(frame)) {
+    if (frame.together) return list.length ? [{ at: 0, notes: list.slice(), chord: true }] : [];
+    return list.map((n, k) => ({ at: k * TONE_GAP, notes: [n], chord: false }));
+  }
+  const out = [], n = Number.isInteger(frame.countIn) && frame.countIn > 0 ? frame.countIn : 0;
+  for (let k = 0; k < n; k++) out.push({ at: k * BEAT_MS, click: true, accent: k === 0 });
+  const start = n * BEAT_MS;
+  let at = start, beats = 0;
+  if (frame.together) {
+    const notes = list.filter(Boolean);
+    if (notes.length) out.push({ at, notes, chord: true });
+  } else {
+    list.forEach((t, k) => {
+      const b = Array.isArray(frame.beats) && frame.beats[k] > 0 ? frame.beats[k] : 0;
+      if (t) out.push(b ? { at, notes: [t], chord: false, dur: b * BEAT_MS } : { at, notes: [t], chord: false });
+      at += b ? b * BEAT_MS : TONE_GAP;
+      beats += b;
+    });
+  }
+  if (frame.pulse) for (let k = 0; k < Math.ceil(beats - 1e-9); k++) out.push({ at: start + k * BEAT_MS, click: true, accent: k % PULSE_BAR === 0 });
+  return out.map((e, i) => [e, i]).sort((a, b) => a[0].at - b[0].at || a[1] - b[1]).map(([e]) => e);
 }
+// Ereignisse für audio.schedule aus toneSteps (rein): at und dur in Sekunden; Akkord je Ton mit der Lautstärke wie
+// playChord
+export const frameEvents = (steps) => steps.flatMap((t) => (t.click
+  ? [{ at: t.at / 1000, click: true, accent: !!t.accent }]
+  : t.chord
+  ? t.notes.map((n) => ({ at: t.at / 1000, note: n, dur: CHORD_RING, vol: TONE_VOL / Math.sqrt(t.notes.length) }))
+  : [t.dur ? { at: t.at / 1000, note: t.notes[0], dur: t.dur / 1000 } : { at: t.at / 1000, note: t.notes[0] }]));
 
 export const countText = (demo, i) => `${i + 1} / ${demo.frames.length}`;
 // „Weiter ›“ (kurz, passt bei 320 px in eine Zeile); für Screenreader heißt der Knopf „Nächster Schritt“
@@ -76,7 +109,7 @@ export function stopDemos() { [...active].forEach((h) => h.stop()); }
 // Vorführung in root zeigen. Ergebnis: { stop, show(i), index() }. Die Knöpfe bleiben stehen (der Fokus
 // bleibt beim gedrückten Knopf), nur Marken, Satz, Bühne und Zähler werden ersetzt.
 export function mountDemo(root, demo) {
-  let i = 0, timer = null, tones = [];
+  let i = 0, timer = null, tones = [], planned = null;
   const last = demo.frames.length - 1;
   root.classList.add("demo");
   root.innerHTML = demoHtml(demo, 0);
@@ -91,9 +124,11 @@ export function mountDemo(root, demo) {
     btn.prev.disabled = i <= 0; btn.next.disabled = i >= last;
     btn.play.textContent = playLabel(!!timer);
   }
-  function silence() { tones.forEach(clearTimeout); tones = []; }
+  function silence() { tones.forEach(clearTimeout); tones = []; if (planned) { planned.stop(); planned = null; } }
   function sound() {
     silence();
+    // Bilder mit Dauern, Vorzähler oder Grundschlag (Welle 14) über die Planung, damit Rhythmus und Klicks genau sitzen
+    if (timedFrame(demo.frames[i])) { planned = schedule(frameEvents(toneSteps(demo.frames[i]))); return; }
     toneSteps(demo.frames[i]).forEach((t) => {
       const go = () => (t.chord ? playChord(t.notes) : play(t.notes[0]));
       if (t.at === 0) go(); else tones.push(setTimeout(go, t.at));
