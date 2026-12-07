@@ -40,7 +40,7 @@ export const HEAR_NOTE = "Du hörst zuerst, dann antwortest du. Am besten mit Ko
 export const HEAR_NEED = "Für diese Stufe brauchst du Ton.";
 export const HEAR_ON_START = "Ton einschalten und starten";
 export const HEAR_NONE = "Auf diesem Gerät kann die App keinen Ton spielen.";
-// Satz zum Stummmodus (Entscheidung Sandra 07.12.2026, Korrektur M4): klein unter „Runde starten“ jeder Hörstufe, damit
+// Satz zum Stummmodus (Entscheidung Sandra 07.12.2026, Korrektur M4): klein unter den Startknöpfen jeder Hörstufe, damit
 // die Knöpfe auf dem ersten Bildschirm bleiben (320 × 640, mit und ohne Empfehlung gemessen); nicht ohne Web Audio
 // (dort hilft der Schalter nicht). Rein, getestet.
 export const HEAR_SILENT = "Hörst du nichts? Prüfe am iPhone, ob der Stummmodus aus ist.";
@@ -246,15 +246,15 @@ function renderHearGate(level) {
   need.hidden = !card.need;
   start.hidden = card.hideStart;
   if (card.label) start.textContent = card.label;
-  // Satz zum Stummmodus direkt unter „Runde starten“ (Korrektur M4; ohne Empfehlung also über „Grundlagen wiederholen“,
-  // mit Empfehlung unter beiden Knöpfen)
+  // Satz zum Stummmodus unter den Startknöpfen, vor „Dafür brauchst du“ (Korrektur M4; die Knöpfe bleiben beisammen –
+  // Regel der Startkarte seit Welle 11: kein Text zwischen den Knöpfen, geprüft in ueberlauf.mjs)
   let silent = $("#pHearSilent");
   if (!silent) {
     silent = document.createElement("p");
     silent.id = "pHearSilent"; silent.className = "small muted hr-bk-silent";
     silent.hidden = true;
   }
-  start.after(silent);
+  $("#pNeeds").before(silent);
   silent.textContent = hearSilent(level, { available: audio.available() });
   silent.hidden = !silent.textContent;
 }

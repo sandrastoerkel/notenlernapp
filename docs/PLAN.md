@@ -7163,8 +7163,9 @@ Technische Festlegungen (keine Musiktheorie, keine neuen Texte); übernommen aus
   vor der unveränderten Sperr-Prüfung (`answerKey`: nur Tasten, die eine Antwort wären). Am Ende der Sperre wird der Satz zu
   einem geschützten Leerzeichen (`aria-hidden`), die Zeile bleibt bis zur Antwort stehen: Sonst sprängen die Knöpfe
   (+21 bis +24 px) genau beim nächsten Tippen zurück.
-- Satz zum Stummmodus (c328aef): `HEAR_SILENT`, `hearSilent(level, { available })`, `p#pHearSilent` klein direkt unter
-  „Runde starten“ (nicht im Hinweis: Stufe 2 hat bei 320 × 640 mit Empfehlung nur 9 px Luft); nicht ohne Web Audio.
+- Satz zum Stummmodus (c328aef): `HEAR_SILENT`, `hearSilent(level, { available })`, `p#pHearSilent` klein unter den
+  Startknöpfen, vor „Dafür brauchst du“ (nicht im Hinweis: Stufe 2 hat bei 320 × 640 mit Empfehlung nur 9 px Luft; nicht
+  zwischen den Knöpfen: Regel der Startkarte seit Welle 11, `ueberlauf.mjs`); nicht ohne Web Audio.
 - Jugendliche C5 (47ae4d9): Abspielknöpfe der Lerntafeln mindestens 44 × 44 px (vorher 33,7 px hoch, ▶ 35,2 px breit).
 - Nicht geändert, nur berichtet: Jugendliche C1/C3 (bei Ton aus bzw. „Runde starten“ mit Empfehlung unter der
   Tab-Leiste – erreichbar durch Rollen, der erste Knopf steht im Bild; den Satz nach oben zu stellen, schöbe „Grundlagen

@@ -1045,7 +1045,7 @@ Hör-Aufgaben: Satz „Für diese Stufe brauchst du Ton.“ (`HEAR_NEED`) und Kn
 Startknopf (`hearGate`, `hearStartCard`, `hearStartAction`; dasselbe für „Grundlagen wiederholen“ und
 „Wiederholen“ mit Hör-Aufgaben). Erste Zeile jeder Startkarte einer Hörstufe: „Du hörst zuerst, dann antwortest
 du. Am besten mit Kopfhörern.“ (`HEAR_NOTE`); Tastatur-Hinweis `hearKeysHint` („1 … 4 wählen · W nochmal
-anhören“); klein direkt unter „Runde starten“ „Hörst du nichts? Prüfe am iPhone, ob der Stummmodus aus ist.“
+anhören“); klein unter den Startknöpfen (vor „Dafür brauchst du“) „Hörst du nichts? Prüfe am iPhone, ob der Stummmodus aus ist.“
 (`HEAR_SILENT`, `hearSilent(level, { available })`, `p#pHearSilent`; nicht ohne Web Audio; Korrektur M4). In der Runde klingt jede Aufgabe von selbst (der Kontext läuft seit dem Klick; läuft er nicht, heißt der
 Knopf „▶ Anhören“, `HEAR_FIRST`). **Hörsperre:** Bis der Klang zu Ende ist, zählt keine Antwort – an jedem Eingang
 (Knöpfe, Ziffern, Klaviatur; Knöpfe mit `aria-disabled="true"`, `isHearLocked()`), nur wenn wirklich ein Klang
