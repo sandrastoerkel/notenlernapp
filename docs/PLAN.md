@@ -6930,6 +6930,17 @@ Technische Festlegungen (keine Musiktheorie, keine neuen Texte); übernommen aus
   `playMode` unverändert aus AP 3 (Festlegungen vor AP 3).
 - Texte wie Abschnitt 6; nach Muster gebildet (Bericht [OFFEN]): „Nicht ganz: Es war eine Terz.“ (7), „Nicht ganz: Unten
   liegt eine große Terz.“ (9), Teilerfolg 9 „Dur oder Moll stimmt, die Terz nicht: große Terz unten → Dur.“
+- Drei Takte zur Wahl in der Aufgabe beschnitten (`taktWahlSvg(items, { knapp: true })`, Zeile 94 statt 122 Einheiten, Grenzen
+  aus der Tinte gemessen; ohne Option unverändert für AP 5) und im CSS „Hören: Schritte“ höchstens 210 px hoch: Antwortknöpfe
+  vorher unter dem Menü (Stufe 4 bis 752), jetzt bei 320/420 × 640 unten 546–574 (Grenze 580).
+- Gemessen 320/420 × 640, hell/dunkel: Startkarten aller 10 Stufen mit Empfehlung erster Knopf unten höchstens 571 (Stufe 2
+  bei 320 px, unverändert), Stufe 3 mit „Beide Schritte müssen stimmen.“ 562; ohne Empfehlung Antwortknöpfe der ersten
+  Aufgabe höchstens 577 (Stufe 8, 420 px). Browser-Runden 3/4/7/8/9/10 mit Ersatz-Audio: 864 Prüfungen, 0 Fehler (Rhythmus
+  494 Hz, Stufe 9 Schritt 1 nur Grundton und Terz, Schritt 2 spielt den Dreiklang von selbst, Teilerfolge gesehen).
+  `npm test` 875 grün; `vergleich.mjs d0c2357` 512 Runden ohne Unterschied; 36 Gegenproben am Quelltext, 35 scheitern
+  (die eine grüne ist gleichwertig: Ein-Ton-Takte fallen schon durch die übrigen Filter).
+- Nachtrag (Koordinator, aus AP 5): Stufe 1 hat `helps: ["klaviatur", "tabelle"]` (Abschnitt 3); vor der Antwort Klaviatur ohne
+  Marken, danach genau die zwei Töne (Test, Browser 320/420 hell/dunkel je 3 Aufgaben, 0 Fehler).
 - Bericht `/tmp/w14/berichte/AP4_bericht.md`.
 
 ---

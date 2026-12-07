@@ -157,10 +157,12 @@ const H = {
   7: { helpsTitle: "Hilfen: Hörbeispiele", helpText: "Erst der Abstand, dann klein oder groß. Die kleine Form ist einen Halbton enger.", demo: (q) => intervallDemo(q.item) },
   9: { helpsTitle: "Hilfen: Hörbeispiele", helpText: "Dur: unten die große Terz (4 Halbtöne). Moll: unten die kleine Terz (3 Halbtöne).", demo: (q) => durMollDemo(q.item) },
 };
-// Gerüst (AP 3): nur „tabelle“ mit dem Bereich aus hoeren-hilfen.js. Die Klaviatur der Stufe 1 fehlt noch: Die Engine
-// markiert q.helpMarks schon vor der Antwort, das verriete die Aufgabe (PLAN Abschnitt 3: erst nach der Antwort).
+// Hilfen: Bereich aus hoeren-hilfen.js („tabelle“); Stufe 1 dazu die Klaviatur (PLAN Abschnitt 3: „Klaviatur (nach der
+// Antwort markiert)“). In Hörstufen zeigt die Engine sie vor der Antwort ohne Marken und ohne Ausschnitt und markiert
+// q.helpMarks erst nach der letzten Antwort (Vertrag „Geprüft M2“).
 // helpTable bekommt die Aufgabe als ctx.q (Engine seit Prüfung M2): Anfangston der Hörbeispiele c' bzw. g'
-const helpsOf = (no) => (H[no] ? { helps: ["tabelle"], helpTable: (ctx) => hilfeHtml(no, ctx && ctx.q ? ctx.q.item : undefined), ...H[no] } : {});
+export const HELPS = { 1: ["klaviatur", "tabelle"] };
+const helpsOf = (no) => (H[no] ? { helps: (HELPS[no] || ["tabelle"]).slice(), helpTable: (ctx) => hilfeHtml(no, ctx && ctx.q ? ctx.q.item : undefined), ...H[no] } : {});
 
 /* ---------- Voraussetzungen (Abschnitt 7) ---------- */
 

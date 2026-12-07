@@ -13,7 +13,7 @@ import {
 } from "../../src/packs/hoeren-kern.js";
 import { vorrat as dreiklangVorrat, terzen } from "../../src/packs/dreiklang-kern.js";
 import { parseBar, beatsOf, onsetsOf } from "../../src/packs/notenwerte.js";
-import { hearEvents, playMode, PLAY_MODES, hearChanged } from "../../src/engine.js";
+import { hearEvents, playMode, PLAY_MODES, hearChanged, helpsHtml, helpKeysHtml } from "../../src/engine.js";
 import { needsOf, stepNeedsOf, boxIds, inBox } from "../../src/repeat.js";
 import { fresh, isUnlocked } from "../../src/store.js";
 import { dranFor, JAHRGAENGE } from "../../src/klasse.js";
@@ -672,6 +672,24 @@ test("drei Takte zur Wahl in der Aufgabe beschnitten (knapp): Tinte und alle Lin
   assert.equal((v.match(/viewBox="0 0 320 122"/g) || []).length, 3);
   // Buchstabe je Zeile an derselben Stelle zur Notenzeile
   assert.deepEqual(zahlen(k, /class="hr-schritt-abc" x="9" y="([\d.]+)"/g), [0, 1, 2].map((i) => i * KNAPP_H + 62 - KNAPP_OBEN));
+});
+
+test("Hilfen: Stufe 1 mit Klaviatur und Tabelle, die übrigen nur Tabelle; Klaviatur vor der Antwort ohne Marken, danach mit den Tönen der Aufgabe", () => {
+  assert.deepEqual(L.map((l) => l.helps || null), [["klaviatur", "tabelle"], null, ["tabelle"], null, ["tabelle"], null, ["tabelle"], null, ["tabelle"], null]);
+  const l1 = lv(1);
+  for (const q of alleFragen(1)) {
+    const html = helpsHtml(l1, q, {});
+    assert.ok(html.includes('class="help-keys"'), q.item.key);
+    // vor der Antwort: Klaviatur ohne Marken (helpKeysHtml(q, false)), keine Taste markiert
+    assert.ok(html.includes(helpKeysHtml(q, false)), q.item.key);
+    assert.ok(!/key mark"/.test(html), `${q.item.key}: keine Marke vor der Antwort`);
+    // nach der Antwort ersetzt die Engine die Klaviatur: Marken genau auf den zwei Tönen der Aufgabe
+    const nach = helpKeysHtml(q, true);
+    const marks = [...nach.matchAll(/key mark" data-midi="(\d+)"/g)].map((m) => +m[1]).sort((a, b) => a - b);
+    assert.deepEqual(marks, [midi(q.item.low), midi(q.item.high)], q.item.key);
+  }
+  // die anderen Stufen mit Hilfen zeigen keine Klaviatur
+  for (const no of [3, 5, 7, 9]) assert.ok(!helpsHtml(lv(no), lv(no).question(null, { notes: {} }), {}).includes('class="help-keys"'), `Stufe ${no}`);
 });
 
 test("nie dieselbe Aufgabe direkt hintereinander – verglichen wird, was man hört (auch gleich klingend anders geschrieben)", () => {
