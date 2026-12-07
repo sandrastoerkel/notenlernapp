@@ -6915,6 +6915,23 @@ Technische Festlegungen (keine Musiktheorie, keine neuen Texte); übernommen aus
 - **Tonhöhe:** Rhythmus **auf h' spielen** (passend zum Notenbild auf der Mittellinie); die Angabe „a', 440 Hz“ in §2 ist damit ersetzt.
 - Umsetzung in AP 4 (`hoeren-kern.js` gehört in dieser Phase AP 4; AP 5 liest nur). Neue Vorrats-Zahlen rechnet AP 4 nach, hält sie im Test fest und trägt sie in die Untertitel 3/4 ein (Regel „mindestens drei Takte je Tonzahl“ bleibt).
 
+### Umgesetzt AP 4 (Aufgaben in zwei Schritten, 07.12.2026, Opus, Zweig `wt-14-4`)
+
+- **Vorräte nach Sandras Entscheidungen** (`hoeren-kern.js`, `ueberMitte`, `zweiPausen`): Stufe 3 **21** Aufgaben (Tonzahlen
+  4/5/6/7: 5/6/6/4 Takte, 21 verschiedene Einsatzfolgen), Stufe 4 **99** Aufgaben (2–7 Töne: 9/24/28/22/12/4, 80
+  Einsatzfolgen). Rechenweg: 29 bzw. 139 Takte → ohne Taktmitte 25 bzw. 121 → Stufe 4 ohne zwei Viertelpausen auf 1–2/3–4
+  und ohne Ein-Ton-Takte 100 → Regel „≥ 3 Einsatzfolgen je Tonzahl“ 21 bzw. 99 (fällt weg: der 8-Ton-Takt). Jede Aufgabe
+  hat zwei Ablenker (Test über jeden Eintrag, 8 Zufallsfolgen). Untertitel 3/4 mit 21 bzw. 99. Rhythmus klingt auf h'
+  (`RHYTHMUS_TON = PITCH` aus „Notenwerte“). statKey „Rhythmus mit 1 Ton (gehört)“ entfällt.
+- **Zwei Schritte** (`twoSteps`, Startkarte „Beide Schritte müssen stimmen.“): 3 Töne zählen (vier Zahlen aufsteigend) →
+  Rhythmus A · B · C, die drei Takte erst ab Schritt 2 (`steps[1].svg`; in Schritt 1 verrieten sie die Zahl); 7 Abstand →
+  klein oder groß, Quarte/Quinte einschrittig mit „reine …“; 9 untere Terz (`steps[0].hear` nur Grundton und Terz, „both“)
+  → Dur · Moll (`steps[1].hear` der Dreiklang, spielt beim Schrittwechsel von selbst). Kein eigenes `hear` in 3 und 7.
+  `playMode` unverändert aus AP 3 (Festlegungen vor AP 3).
+- Texte wie Abschnitt 6; nach Muster gebildet (Bericht [OFFEN]): „Nicht ganz: Es war eine Terz.“ (7), „Nicht ganz: Unten
+  liegt eine große Terz.“ (9), Teilerfolg 9 „Dur oder Moll stimmt, die Terz nicht: große Terz unten → Dur.“
+- Bericht `/tmp/w14/berichte/AP4_bericht.md`.
+
 ---
 
 ## Fragen an Sandra
