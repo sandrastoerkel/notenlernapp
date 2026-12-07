@@ -436,7 +436,9 @@ test("Stufe 10 bis 13: gültige Aufgaben, nie dieselbe zweimal hintereinander, s
   }
   const q10 = many(byId(10), 200).find((q) => q.fifths === 2);
   assert.equal(q10.statKey, "Dur zu 2 ♯ (Violin)");
-  const q11 = many(byId(11), 200).find((q) => q.fifths === 2 && q.clef === "treble");
+  // 30 Tonarten × Schlüssel: Bei 200 Ziehungen fehlte „2 ♯ im Violinschlüssel“ etwa einmal in 1000 Läufen (Prüfung M1,
+  // Welle 14: gemessen 21 von 20 000) – dann war q11 undefined. 2000 Ziehungen: Fehlen unter 1e-28.
+  const q11 = many(byId(11), 2000).find((q) => q.fifths === 2 && q.clef === "treble");
   assert.equal(q11.statKey, "Dur zu 2 ♯ (Violin)");
   for (const no of [12, 13]) assert.equal(many(byId(no), 200).find((q) => q.fifths === -3).statKey, "Moll zu Es-Dur");
 });
