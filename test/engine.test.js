@@ -2616,7 +2616,8 @@ test("„Nächste Aufgabe“, Ansichtswechsel (stop) und Ton aus beenden den Kla
     const n = r.log.oscs.length;
     r.ui.hear.onclick();
     assert.equal(r.log.oscs.length, n, "bei Ton aus kein Klang");
-    assert.equal(r.ui.feedback.textContent, MUTED_TEXT);
+    // Prüfung M1: der Satz kommt zur Frage dazu, statt sie zu ersetzen (Ersatz-DOM ohne append: als Text angehängt)
+    assert.equal(r.ui.feedback.textContent, `Welches Intervall hörst du? ${MUTED_TEXT}`);
     assert.equal(MUTED_TEXT, "Der Ton ist aus. Schalte ihn oben mit 🔊 ein.");
     r.click("Terz");
     assert.equal(r.state.answered, 1);
@@ -2782,4 +2783,63 @@ test("Quelltext: Hörsperre an denselben Stellen wie r.guarded (answer, handleKe
   assert.match(src, /if \(run\.locked \|\| run\.guarded \|\| run\.hearLock\) return false;/);
   assert.ok(src.indexOf("isHearKey(e)) {") < src.indexOf("if (r.waiting) {"));
   assert.equal(scheduleLength([]), 0);
+});
+
+/* ---------- Prüfung M1 (Welle 14): Ton aus und „Nochmal anhören“, Abspielknöpfe der Hilfen, Aufschrift nach der Antwort ---------- */
+
+// Rückmeldezeile wie im Browser: append hängt ein Kind an, jede Zuweisung an textContent ersetzt die Kinder
+function domFeedback(r) {
+  const fb = r.ui.feedback, kids = [];
+  let text = fb.textContent;
+  Object.defineProperty(fb, "textContent", { configurable: true, get: () => text + kids.map((k) => k.textContent).join(""), set(v) { text = String(v); kids.length = 0; } });
+  fb.append = (n) => kids.push(n);
+  fb.contains = (x) => x === fb || kids.includes(x);
+  fb.kidsOf = () => kids.slice();
+  r.doc.createElement = (tag) => ({ tagName: tag.toUpperCase(), className: "", textContent: "" });
+  return fb;
+}
+
+test("Ton aus: „Nochmal anhören“ (Knopf, W) lässt Frage, Schritt-Frage und Auflösung samt Farbe stehen, der Satz kommt einmal dazu", () => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  let r = runHear(hearStub(), HEAR_ITEMS);
+  try {
+    const fb = domFeedback(r);
+    setMuted(true);
+    r.ui.hear.onclick();
+    assert.equal(fb.textContent, "Welches Intervall hörst du?" + MUTED_TEXT);
+    assert.equal(fb.kidsOf().length, 1); assert.equal(fb.kidsOf()[0].className, "hr-bk-muted");
+    r.key("w"); r.ui.hear.onclick();
+    assert.equal(fb.kidsOf().length, 1, "höchstens einmal");
+    // Antwort: die Zeile wird neu gesetzt (Satz weg), danach W bei Ton aus – Auflösung und Farbe bleiben
+    r.click("Terz");
+    const fbText = fb.textContent, cls = fb.className;
+    assert.ok(fbText.startsWith("Richtig") && /\bok\b/.test(cls), `${fbText} | ${cls}`);
+    r.key("w");
+    assert.equal(fb.textContent, fbText + MUTED_TEXT);
+    assert.equal(fb.className, cls, "Farbe der Rückmeldung bleibt");
+    // nächste Aufgabe: Frage ohne den Satz
+    r.next();
+    assert.equal(fb.textContent, "Welches Intervall hörst du?");
+  } finally { r.restore(); mock.timers.reset(); }
+  // zwei Schritte: die Frage von Schritt 2 bleibt stehen
+  mock.timers.enable({ apis: ["setTimeout"] });
+  const tri = [c4, e4, g4];
+  const q = {
+    key: "C", hear: tri, hearMode: "both", play: tri, playTogether: true, svg: "<svg></svg>", display: "Dur", reveal: "Richtig wäre: Dur.",
+    steps: [
+      { prompt: "Hör auf die untere Terz: klein oder groß?", choices: ["kleine Terz", "große Terz"], answer: "große Terz", hear: [c4, e4], ok: "Richtig: unten eine große Terz.", bad: "Nicht ganz." },
+      { prompt: "Große Terz unten – Dur oder Moll?", choices: ["Dur", "Moll"], answer: "Dur" },
+    ],
+  };
+  r = runHear(hearStub({ twoSteps: true }), [q]);
+  try {
+    const fb = domFeedback(r);
+    mock.timers.tick(hearMs(hearEvents(q, 0)));
+    r.click("große Terz");
+    mock.timers.tick(DELAY_STEP_OK);
+    assert.equal(fb.textContent, "Große Terz unten – Dur oder Moll?");
+    setMuted(true);
+    r.ui.hear.onclick();
+    assert.equal(fb.textContent, "Große Terz unten – Dur oder Moll?" + MUTED_TEXT);
+  } finally { r.restore(); mock.timers.reset(); }
 });

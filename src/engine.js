@@ -1154,9 +1154,26 @@ function playHear(r) {
 }
 // „Nochmal anhören“ (Knopf, Taste W): beliebig oft, ohne Abzug; bei Ton aus der Satz in der Rückmeldezeile
 function hearAgain(r) {
-  if (isMuted()) { r.ui.feedback.textContent = MUTED_TEXT; r.ui.feedback.className = "feedback"; return; }
+  if (isMuted()) { mutedNote(r); return; }
   unlock();
   playHear(r);
+}
+// Satz MUTED_TEXT in der Rückmeldezeile, zusätzlich zu dem, was dort steht (Prüfung M1, Welle 14: vorher ersetzte er
+// die Frage bzw. die Auflösung samt Farbe ok/bad). Als eigene Zeile (span.hr-bk-muted), höchstens einmal; mit der
+// nächsten Frage oder dem nächsten Schritt verschwindet er (die Zeile wird dann neu gesetzt).
+function mutedNote(r) {
+  const fb = r.ui.feedback;
+  if (!fb) return;
+  if (r.mutedNote && typeof fb.contains === "function" && fb.contains(r.mutedNote)) return;
+  const doc = fb.ownerDocument;
+  if (doc && typeof doc.createElement === "function" && typeof fb.append === "function") {
+    const n = doc.createElement("span");
+    n.className = "hr-bk-muted"; n.textContent = MUTED_TEXT;
+    fb.append(n);
+    r.mutedNote = n;
+  } else if (!String(fb.textContent || "").includes(MUTED_TEXT)) {
+    fb.textContent = fb.textContent ? `${fb.textContent} ${MUTED_TEXT}` : MUTED_TEXT;
+  }
 }
 // Neue Aufgabe: Klang und Sperre der vorigen weg; in Hör-Aufgaben ui.hear zeigen und den Klang von selbst starten,
 // wenn der AudioContext läuft (seit dem Klick auf den Start), sonst „▶ Anhören“
