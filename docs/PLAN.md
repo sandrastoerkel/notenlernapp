@@ -7183,6 +7183,41 @@ Technische Festlegungen (keine Musiktheorie, keine neuen Texte); übernommen aus
   ohne Sprung; Gegenproben am Quelltext (Kopie `/tmp/korr-gp`): 35 Veränderungen, alle scheitern (zwei blieben zuerst grün –
   Taste ohne Antwort, Namensraster – und wurden zu Tests).
 
+### Nachprüfung (07.12.2026, unabhängiger Opus-Agent, Zweig `korrektur-14` ab ed570c4)
+
+**Urteil: bestanden.** Alle B-Befunde aus M4 sind richtig behoben, Sandras Entscheidungen vom 07.12. abends genau so
+gebaut; zwei neue Punkte (Sandras Wortlaut Vorführung Bild 3, Knöpfe rücken bei der Hörsperre) behoben. Kein A-, kein
+offener B-Befund. Bericht: `/tmp/w14-pruefung/2026-12-07_Welle14_Nachpruefung.md`.
+
+- Geprüft (Quelltext, Tests, Browser): Jugendliche B1 (keine Ø-Zeit in Hör-Runden, gemischte Runden nur über Aufgaben
+  ohne Hören), B2 (Satz „Erst zu Ende hören, dann antworten.“ an allen Eingängen, einmal je Sperre, zählt nicht), B3
+  (Wortverbinder in „e–f“, „f–g“); Lehrkraft B1 (`hoeren-4` braucht Notenwerte 5 und 7, Notenwerte 7 = „Punktierungen
+  ohne Hilfen“, in Jg. 5 dran); Wissenschaft B1 (Knöpfe fest „4 · 5 · 6 · 7“ = Tonzahlen des Vorrats 3); „in
+  Grundstellung“ (Hinweis 10, Hilfetext 9, KONZEPT); Satz zum Stummmodus unter den Startknöpfen (nicht ohne Web Audio);
+  „sooft“. Gegenproben in einer Kopie (`/tmp/nach-gp`, `mut.py`): 36 Veränderungen am Quelltext, **alle scheitern**.
+- Neu, behoben (aed80c8): Vorführung „So hörst du Dur und Moll“, Bild 3 nach Sandras Wortlaut „In Grundstellung: große
+  Terz unten → Dur“ / „In Grundstellung: kleine Terz unten → Moll“; die Regel mit geschützten Leerzeichen – bei 320 px
+  „In Grundstellung:“ / „große Terz unten → Dur“ (ohne sie brach es nach „große Terz“ um), bei 420 px eine Zeile;
+  Satzfeld unverändert 48 px (Lerntafel und Hilfen der Stufe 9, hell/dunkel gemessen).
+- Neu, behoben (a1638ab): Der Satz der Hörsperre war eine eigene Zeile und schob die Antwortknöpfe um 21–24 px nach unten
+  (Stufe 4 bei 320: 574 → 595, Stufe 8: 566 → 588, bei 420: 577 → 598; Tab-Leiste ab 581). Jetzt liegt er über der Frage
+  (`position: absolute`, Hintergrund `--bg`, Bezug `#pFeedback:has(> .hr-bk-wait)`) und wird mit dem Ende der Sperre
+  entfernt; die Frage bleibt im DOM. Gemessen 10 Stufen × 320/420 × hell/dunkel: Knöpfe vorher = mit Satz = danach
+  (±0 px), Satz einzeilig in der Zeile, Kontrast 4,9 : 1 (hell) bzw. 7,5 : 1 (dunkel). Nebenwirkung: Während der Satz
+  steht (höchstens bis zum Ende des ersten Klangs), ist die Frage verdeckt. LESSONS (f12280d).
+- Hinweise (C, nicht geändert): erster `ueberlauf.mjs`-Lauf 320 meldete einmal „Dialog Jahrgang ändern #klasse=7&vz=3:
+  kein Dialog“, während parallel `pruefung.mjs` und der Lauf 420 liefen (feste Wartezeit 400 ms im Skript) – zweiter Lauf
+  allein 0 Fehler; der Satz bei Ton aus („Der Ton ist aus …“ nach „Nochmal anhören“) bleibt eine eigene Zeile und schiebt
+  die Knöpfe (unverändert seit AP 1, selten: nur bei Ton aus mitten in der Runde).
+- Läufe (Stand a1638ab, Doku danach): `npm test` 2× **932 grün**; `vergleich.mjs d0c2357` und `--fokus`: je 512 Runden,
+  **kein Unterschied**, neu nur `hoeren-1` … `-10`; `ueberlauf.mjs` BREITEN=420 **0 Treffer, 0 Konsolenfehler** (Hörprobe
+  51 / 60, 24 mit Grundschlag), BREITEN=320 zweiter Lauf **0 Treffer, 0 Konsolenfehler** (Hörprobe 51 / 59, 23 mit
+  Grundschlag); `uhr40.mjs` Kuala Lumpur und Berlin je **wie erwartet** (Runden an den Tagen 1, 4, 5, 8, 11, 27; 119
+  Prüfungen); `pruefung.mjs` ganz nach `/tmp/notenheld-pruefung-w14/`: **1180 Bilder** (590 Ansichten × 2, wie AP 7) und
+  437 Teilbilder, jeder Name einmal, beide Ordner mit denselben Namen, Hörprobe 36 / 38 ohne Fehler.
+- Trockenlauf vor dem Push: frischer Klon, `origin/main` = d0c2357, `main` per fast-forward auf den Stand dieses Zweigs
+  (nicht gepusht).
+
 ---
 
 ## Fragen an Sandra
