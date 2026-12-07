@@ -8,9 +8,9 @@ import { readFileSync } from "node:fs";
 import { N, midi, helm, same, range, intervalNumber, intervalSemitones, intervalName, intervalQuality, triadName, triadTypeOf, INTERVAL_NAMES } from "../../src/music.js";
 import {
   intervallDemo, durMollDemo, rhythmusDemo, boards, TAFELN, demoTakte, ueberMitte, RICHTIG, BEISPIEL_TERZ,
-  BEISPIEL_DREIKLAENGE, BEISPIEL_TAKT, beispielRhythmus, boardHtml, HEAR_BEATS, zeilenOf,
+  BEISPIEL_DREIKLAENGE, BEISPIEL_TAKT, beispielRhythmus, boardHtml, HEAR_BEATS, zeilenOf, wahlOf, rahmen,
 } from "../../src/packs/hoeren-demo.js";
-import { vorrat, SCHRITTE, hearOf, playOf, LEER_LABEL, ABC, rhythmusName } from "../../src/packs/hoeren-kern.js";
+import { vorrat, SCHRITTE, hearOf, playOf, LEER_LABEL, ABC, rhythmusName, taktWahlSvg, ueberMitte as kernUeberMitte } from "../../src/packs/hoeren-kern.js";
 import { demoHtml, toneSteps } from "../../src/demo.js";
 import { BEAT_MS } from "../../src/audio.js";
 import { parsePlayAttr, HEAR_GAP } from "../../src/engine.js";
@@ -28,13 +28,15 @@ const gueltig = (d, steps) => {
   });
 };
 
-test("Gerüst: Vorführungen zu jeder Aufgabe der Stufen 3, 7, 9 sind gültig und lesen nur q.item", () => {
+// AP 7 geändert (Entscheidung Sandra nach M3): die Rhythmus-Vorführung (Stufe 3) liest dazu q.takte
+test("Gerüst: Vorführungen zu jeder Aufgabe der Stufen 3, 7, 9 sind gültig und lesen nur q.item (Stufe 3 dazu q.takte)", () => {
   for (const it of vorrat(7)) gueltig(intervallDemo(it), SCHRITTE.intervall);
   for (const it of vorrat(9)) gueltig(durMollDemo(it), SCHRITTE.dreiklang);
   for (const it of vorrat(3)) gueltig(rhythmusDemo(it), SCHRITTE.rhythmus);
   for (const no of [3, 7, 9]) {
     const l = hoeren.levels[no - 1], q = l.question(null, { notes: {} });
-    assert.deepEqual(l.demo({ item: q.item }), l.demo(q), `Stufe ${no}: nur q.item`);
+    const nur = no === 3 ? { item: q.item, takte: q.takte } : { item: q.item };
+    assert.deepEqual(l.demo(nur), l.demo(q), `Stufe ${no}: nur ${Object.keys(nur).map((k) => `q.${k}`).join(" und ")}`);
   }
 });
 
@@ -433,4 +435,49 @@ test("Prüfung M3: Vorführungen „Hören“ – jedes Bild mit Klang ist gepla
   assert.ok(frameMs(r) >= 4 * BEAT_MS + 4 * BEAT_MS);
   const iv = intervallDemo(vorrat(7).find((it) => it.key === "g3|C-E")).frames[0];
   assert.ok(frameMs(iv) >= HEAR_GAP + 700);
+});
+
+// AP 7 (Entscheidung Sandra nach M3, 07.12.2026): Die Rhythmus-Vorführung nach der Antwort zeigt die A/B/C der eben
+// gelösten Aufgabe (q.takte) – Takte, Buchstabe im Satz „Nur … setzt auf …“, Rahmen und Ergebnis; die Lerntafel (ohne
+// Aufgabe) behält ihr festes Beispiel mit B.
+test("AP 7: Rhythmus-Vorführung nach der Antwort – A/B/C, Buchstabe und Rahmen der eben gelösten Aufgabe (jede Lage A, B, C)", () => {
+  const stufe3 = hoeren.levels[2];
+  let s = 7;
+  const rand = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  const lagen = new Set();
+  for (let k = 0; k < 300; k++) {
+    const q = stufe3.question(null, { notes: {}, rand });
+    const d = stufe3.demo(q), i = ABC.indexOf(q.answer), wahl = d.frames[2].body;
+    lagen.add(q.answer);
+    assert.equal(q.takte.length, 3);
+    assert.equal(q.takte[i], q.item, "der Buchstabe der Aufgabe gehört zum gehörten Takt");
+    // dieselben drei Takte in derselben Reihenfolge wie in der Aufgabe (gegen das SVG der Aufgabe, ohne Beschnitt)
+    assert.equal(wahl, `<div class="demo-staff">${mitRahmen(taktWahlSvg(q.takte), i)}</div>`, q.item.key);
+    const e = einsaetze(q.item.bar).map(silbe), liste = e.length < 2 ? e.join("") : `${e.slice(0, -1).join(", ")} und ${e[e.length - 1]}`;
+    assert.equal(ohneTags(d.frames[2].text), `Nur ${q.answer} setzt auf ${liste} ein.`);
+    assert.equal(d.frames[3].result.title, `Rhythmus ${q.answer}: ${rhythmusName(q.item.bar)}`);
+    assert.deepEqual(d.frames[3].result.chips.map((c) => c.text), [`${q.item.toene} Töne`, `Rhythmus ${q.answer}`]);
+    // nur die Zeile der Aufgabe liegt im Rahmen (Köpfe gegen das SVG)
+    const z = zeilenOf(wahl), r = /<rect class="hr-demo-rahmen hr-demo-t2" x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/.exec(wahl);
+    const [rx, ry, rw, rh] = r.slice(1).map(Number);
+    wahl.split(/(?=<svg x="0" y=")/).slice(1).forEach((teil, j) => {
+      const ks = koepfe(teil.slice(0, teil.indexOf("</svg>"))).map((p) => ({ x: p.x, y: p.y + z[j].y }));
+      assert.ok(ks.every((p) => (p.x > rx && p.x < rx + rw && p.y > ry && p.y < ry + rh) === (j === i)), `${q.item.key}: Zeile ${ABC[j]}`);
+    });
+  }
+  assert.deepEqual([...lagen].sort(), ["A", "B", "C"], "jede Lage kam vor");
+  // ohne Aufgabe (Lerntafel) und mit ungültigen Takten: das feste Beispiel mit B
+  const it = beispielRhythmus();
+  for (const t of [undefined, null, [], [it], [it, it], demoTakte(it).slice(0, 2), vorrat(3).filter((x) => x !== it).slice(0, 3)]) {
+    const d = rhythmusDemo(it, t);
+    assert.equal(ohneTags(d.frames[2].text), "Nur B setzt auf 1, 2, 2 + und 3 ein.");
+    assert.equal(d.frames[2].body, rhythmusDemo(it).frames[2].body);
+  }
+  assert.deepEqual(wahlOf(it), { takte: demoTakte(it), richtig: RICHTIG });
+});
+const mitRahmen = (svg, i) => svg.replace(/<\/svg>$/, `${rahmen(svg, i, 2)}</svg>`);
+
+test("AP 7: Taktmitte – die Vorführung nimmt die Regel aus dem Kern (eine Regel, Prüfung M3 C 2)", () => {
+  assert.equal(ueberMitte, kernUeberMitte);
+  assert.ok(!/TAKTMITTE/.test(readFileSync(new URL("../../src/packs/hoeren-demo.js", import.meta.url), "utf8")));
 });

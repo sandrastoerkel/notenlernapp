@@ -152,7 +152,7 @@ const durMollAufgabe = (no) => (it) => {
 
 const H = {
   1: { helpsTitle: "Hilfen: Hörbeispiele", helpText: "Halbtonschritt: zwei Tasten direkt nebeneinander. Ganztonschritt: eine Taste liegt dazwischen." },
-  3: { helpsTitle: "Hilfen: Grundschlag und Zählen", helpText: "Zähle beim Hören mit. Jeder Ton, der neu anfängt, zählt – auch zwei gleiche hintereinander.", demo: (q) => rhythmusDemo(q.item) },
+  3: { helpsTitle: "Hilfen: Grundschlag und Zählen", helpText: "Zähle beim Hören mit. Jeder Ton, der neu anfängt, zählt – auch zwei gleiche hintereinander.", demo: (q) => rhythmusDemo(q.item, q.takte) },
   5: { helpsTitle: "Hilfen: Hörbeispiele", helpText: "Vergleiche mit den Beispielen. Je weiter der zweite Ton springt, desto größer das Intervall." },
   7: { helpsTitle: "Hilfen: Hörbeispiele", helpText: "Erst der Abstand, dann klein oder groß. Die kleine Form ist einen Halbton enger.", demo: (q) => intervallDemo(q.item) },
   9: { helpsTitle: "Hilfen: Hörbeispiele", helpText: "Dur: unten die große Terz (4 Halbtöne). Moll: unten die kleine Terz (3 Halbtöne).", demo: (q) => durMollDemo(q.item) },

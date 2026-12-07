@@ -1,6 +1,7 @@
 // Vorführungen und Lerntafeln des Pakets „Hören“ (Welle 14, PLAN Abschnitte 4 und 5). Die Bilder sind rein (in node
 // testbar), src/demo.js zeigt sie; Format siehe src/demo.js. Endgültige Form aus AP 5.
-// Jede Vorführung liest nur den Eintrag des Vorrats (q.item), nie den Spielstand. Alles, was ein Bild zeigt, sagt oder
+// Jede Vorführung liest den Eintrag des Vorrats (q.item), nie den Spielstand; die Rhythmus-Vorführung nach der Antwort
+// dazu die drei Takte der Aufgabe (q.takte, Entscheidung Sandra nach M3, 07.12.2026). Alles, was ein Bild zeigt, sagt oder
 // spielt, wird aus music.js, den Notenwerten und dem Rechenkern gerechnet: der Klang aus hearOf/playOf (Tonhöhe des
 // Rhythmus aus dem Kern), die Ablenker des Rhythmus aus ablenker (nicht hingeschrieben), die Lage der Einsätze aus
 // layoutBar/elementCenter („Notenwerte“), die Köpfe der Akkorde über kopfX („Dreiklänge“).
@@ -19,7 +20,7 @@ import { kopfX } from "./dreiklang-demo.js";
 import { triadLabel } from "./dreiklang-kern.js";
 import {
   SCHRITTE, CLEF, CHORD_X, LEER_LABEL, IV, IV_KEYS, ABC, hearOf, playOf, leereZeile, taktWahlSvg, ablenker, vorrat,
-  rhythmusName, einsatzText, paarText, halbtoeneText,
+  rhythmusName, einsatzText, paarText, halbtoeneText, ueberMitte,
 } from "./hoeren-kern.js";
 import { PLAY, playBtn, ariaOf, bisText, halbtonOf, ganztonOf, ueber } from "./hoeren-hilfen.js";
 
@@ -100,13 +101,10 @@ export function durMollDemo(item) {
 
 /* ---------- 3. „So hörst du einen Rhythmus“ (Stufe 3): Töne zählen → Rhythmus wählen ---------- */
 
-// Geht ein Ton über die Taktmitte (Schlag 2 → 3)? Solche Takte kommen nicht vor (Sandra, 07.12.2026)
-export const TAKTMITTE = 2;
-export function ueberMitte(bar) {
-  let t = 0;
-  return parseBar(bar).some((e) => { const a = t; t += (4 / e.v) * (e.dot ? 1.5 : 1); return !e.rest && a < TAKTMITTE - 1e-9 && t > TAKTMITTE + 1e-9; });
-}
-// Fester Zufall aus dem Takt (die Vorführung liest nur q.item: dieselbe Aufgabe zeigt immer dieselben Ablenker)
+// Geht ein Ton über die Taktmitte (Schlag 2 → 3)? Solche Takte kommen nicht vor (Sandra, 07.12.2026). Eine Regel, aus
+// dem Kern (AP 7, Prüfung M3 C 2); hier nur weitergereicht
+export { ueberMitte };
+// Fester Zufall aus dem Takt (Lerntafel ohne Aufgabe: dasselbe Beispiel zeigt immer dieselben Ablenker)
 // (FNV-1a als Startwert, mulberry32 als Folge: auch ähnliche Startwörter ergeben verschiedene Folgen)
 function zufall(seed) {
   let h = 2166136261;
@@ -118,8 +116,8 @@ function zufall(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-// Die drei Takte des Bilds „Rhythmus wählen“: der gehörte als B (Mitte), davor und dahinter zwei Ablenker aus dem Kern
-// (gleich viele Töne, andere Einsätze); keiner geht über die Taktmitte
+// Die drei Takte des Bilds „Rhythmus wählen“ ohne Aufgabe (Lerntafel): der gehörte als B (Mitte), davor und dahinter
+// zwei Ablenker aus dem Kern (gleich viele Töne, andere Einsätze); keiner geht über die Taktmitte
 export const RICHTIG = 1;
 export function demoTakte(item) {
   for (let k = 0; k < 50; k++) {
@@ -151,16 +149,23 @@ export function rahmen(svg, i, step = 2) {
 }
 // Einsätze als Zählsilben „1, 2, 2 + und 3“ (die Zählsilbe „+“ abgesetzt wie in „Notenwerte“)
 export const einsatzSilben = (item) => und(item.einsaetze.map((b) => einsatzText(b).replace("+", syllableHtml("+"))));
+// Takte und Buchstabe des Bilds „Rhythmus wählen“: mit den drei Takten der Aufgabe (q.takte: genau drei Einträge, einer
+// davon item) deren A/B/C, sonst (Lerntafel) die festen aus demoTakte mit item als B
+export function wahlOf(item, takte) {
+  const i = Array.isArray(takte) && takte.length === 3 ? takte.findIndex((t) => t && t.bar === item.bar) : -1;
+  return i >= 0 ? { takte: takte.slice(), richtig: i } : { takte: demoTakte(item), richtig: RICHTIG };
+}
 // Bilder: Frage (Vorzähler und Takt klingen, leere Zeile) → violett der Takt mit Zählzeiten, jeder Einsatz umringt, Zahl
-// der Töne → grün die drei Notenbilder, das richtige umrahmt → Ergebnis mit Zählzeiten und Zählleiste
-export function rhythmusDemo(item) {
-  const els = parseBar(item.bar), takte = demoTakte(item), L = ABC[RICHTIG], name = rhythmusName(item.bar);
+// der Töne → grün die drei Notenbilder, das richtige umrahmt → Ergebnis mit Zählzeiten und Zählleiste. takte
+// (optional): die drei Takte der eben gelösten Aufgabe (q.takte), dann mit deren Buchstaben (Entscheidung Sandra nach M3)
+export function rhythmusDemo(item, takte) {
+  const w = wahlOf(item, takte), els = parseBar(item.bar), L = ABC[w.richtig], name = rhythmusName(item.bar);
   const gezaehlt = barSvg(els, -1, false, { counts: true });
-  const wahl = taktWahlSvg(takte);
+  const wahl = taktWahlSvg(w.takte);
   const frames = [
     { step: 0, text: "Erst zählt die App vor (vier Klicks), dann klingt ein Takt.", ...klang(item, true), body: staffBox(leereZeile()) },
     { step: 1, text: `${item.toene} Töne`, ...klang(item, false), body: staffBox(mitInhalt(gezaehlt, einsatzRinge(item.bar, 1))) },
-    { step: 2, text: `Nur ${L} setzt auf ${einsatzSilben(item)} ein.`, body: staffBox(mitInhalt(wahl, rahmen(wahl, RICHTIG, 2))) },
+    { step: 2, text: `Nur ${L} setzt auf ${einsatzSilben(item)} ein.`, body: staffBox(mitInhalt(wahl, rahmen(wahl, w.richtig, 2))) },
     { step: 3, ...klang(item, false), result: { title: `Rhythmus ${L}: ${name}`, chips: chips(`${item.toene} Töne`, `Rhythmus ${L}`) },
       body: staffBox(gezaehlt) + `<div class="demo-table">${countBarSvg({ labels: countLabels(els) })}</div>` },
   ];
