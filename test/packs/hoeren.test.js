@@ -663,6 +663,9 @@ test("drei Takte zur Wahl in der Aufgabe beschnitten (knapp): Tinte und alle Lin
   const k = taktWahlSvg(vorrat(4).slice(0, 3), { knapp: true });
   assert.ok(k.startsWith(`<svg viewBox="0 0 320 ${3 * KNAPP_H}" role="group" aria-label="Drei Rhythmen zur Wahl" class="hr-schritt-wahl">`));
   assert.equal((k.match(new RegExp(`viewBox="0 ${KNAPP_OBEN} 320 ${KNAPP_H}"`, "g")) || []).length, 3);
+  // CSS „Hören: Schritte“: Höhe der drei Takte begrenzt (gemessen bei 320/420 × 640, Antwortknöpfe über dem Menü)
+  const schritte = abschnitte(css).find(([t]) => t === "Hören: Schritte")[1];
+  assert.match(schritte, /svg\.hr-schritt-wahl \{ max-height: 210px; max-height: max\(210px, calc\(100vh - 430px\)\);/);
   // ohne knapp wie in AP 3 (Zeilen 122 hoch, für die Vorführung)
   const v = taktWahlSvg(vorrat(4).slice(0, 3));
   assert.ok(v.startsWith('<svg viewBox="0 0 320 366" role="group" aria-label="Drei Rhythmen zur Wahl">'));
