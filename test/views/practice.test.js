@@ -543,3 +543,77 @@ test("resultActions: ohne Rückweg wie bisher; mit Rückweg dieser als Hauptknop
       assert.ok(a.some((x) => x.k === "again"), "„Nochmal“ bleibt immer");
     }
 });
+
+/* ---------- Welle 14, AP 1: Startkarte der Hörstufen ---------- */
+import { hearGate, hearKeysHint, hearChoices, HEAR_NOTE, HEAR_NEED, HEAR_ON_START, HEAR_NONE } from "../../src/views/practice.js";
+
+// Probe-Stufe (Stummel, nicht in PACKS)
+const HEAR_LEVEL = { id: "hoer-probe", no: 1, title: "Probe", input: "choices", hear: true, hint: "Zwei Töne nacheinander.",
+  question: () => ({ choices: ["Sekunde", "Terz", "Quarte", "Quinte"], answer: "Terz" }) };
+
+test("Hörstufen: Texte wie im Plan freigegeben", () => {
+  assert.equal(HEAR_NOTE, "Du hörst zuerst, dann antwortest du. Am besten mit Kopfhörern.");
+  assert.equal(HEAR_NEED, "Für diese Stufe brauchst du Ton.");
+  assert.equal(HEAR_ON_START, "Ton einschalten und starten");
+  assert.equal(HEAR_NONE, "Auf diesem Gerät kann die App keinen Ton spielen.");
+});
+
+test("hearGate: nur mit Hörstufe; ohne Web Audio kein Start, bei Ton aus erst einschalten, sonst frei", () => {
+  const other = { id: "x", input: "choices" };
+  for (const muted of [false, true]) for (const available of [false, true]) {
+    assert.equal(hearGate([other], { muted, available }), null, "ohne Hörstufe nie");
+    assert.equal(hearGate([], { muted, available }), null);
+  }
+  assert.deepEqual(hearGate([HEAR_LEVEL], { muted: true, available: true }), { kind: "muted", text: HEAR_NEED, button: HEAR_ON_START });
+  assert.deepEqual(hearGate([HEAR_LEVEL], { muted: false, available: false }), { kind: "none", text: HEAR_NONE, button: null });
+  assert.deepEqual(hearGate([HEAR_LEVEL], { muted: true, available: false }), { kind: "none", text: HEAR_NONE, button: null });
+  assert.equal(hearGate([HEAR_LEVEL], { muted: false, available: true }), null);
+  // gemischte Runde: eine Hör-Aufgabe genügt
+  assert.equal(hearGate([other, HEAR_LEVEL], { muted: true, available: true }).kind, "muted");
+  // keine Stufe der App ist eine Hörstufe: alle Startkarten unverändert
+  for (const p of PACKS) for (const l of p.levels) assert.equal(hearGate([l], { muted: true, available: false }), null, l.id);
+});
+
+test("Startkarte der Hörstufe: erste Zeile Kopfhörer-Hinweis, Tastatur-Hinweis mit Ziffern und W", () => {
+  assert.equal(startHint(HEAR_LEVEL, {}), `${HEAR_NOTE}\nZwei Töne nacheinander.`);
+  assert.equal(startHint({ ...HEAR_LEVEL, twoSteps: true }, {}), `${HEAR_NOTE}\nZwei Töne nacheinander. ${TWO_STEPS_NOTE}`);
+  assert.equal(hearChoices(HEAR_LEVEL), 4);
+  const k = (t) => `<span class="kbd">${t}</span>`;
+  assert.equal(keysHint(HEAR_LEVEL), `Tastatur: ${k("1")} … ${k("4")} wählen · ${k("W")} nochmal anhören`);
+  assert.equal(hearKeysHint(2), `Tastatur: ${k("1")} ${k("2")} wählen · ${k("W")} nochmal anhören`);
+  assert.equal(hearKeysHint(6), `Tastatur: ${k("1")} … ${k("6")} wählen · ${k("W")} nochmal anhören`);
+  assert.equal(hearKeysHint(0), `Tastatur: ${k("W")} nochmal anhören`);
+  // zwei Schritte: die größte Zahl der Knöpfe
+  assert.equal(hearChoices({ question: () => ({ steps: [{ choices: ["a", "b"] }, { choices: ["1", "2", "3"] }] }) }), 3);
+  assert.equal(hearChoices({ question: () => { throw new Error("x"); } }), 0);
+  assert.equal(hearChoices({}), 0);
+  // level.keysHint (Paket) hat Vorrang
+  assert.equal(keysHint({ ...HEAR_LEVEL, keysHint: "eigen" }), "eigen");
+  // vorhandene Stufen ohne hear: Hinweise wie bisher
+  for (const p of PACKS) for (const l of p.levels) assert.ok(!startHint(l, { state: fresh() }).includes(HEAR_NOTE), l.id);
+});
+
+test("Quelltext: Startkarte, Start und gemischte Runden prüfen den Ton; #pHear über den Antworten in #pPlay", () => {
+  const src = readFileSync(new URL("../../src/views/practice.js", import.meta.url), "utf8");
+  // Start einer Hörstufe: entsperren aus dem Klick, Ton einschalten, ohne Web Audio kein Start
+  assert.match(src, /function startRound\(\) \{[\s\S]*?if \(level\.hear\) \{[\s\S]*?audio\.available\(\)[\s\S]*?ctx\.state\.muted = false[\s\S]*?audio\.unlock\(\);[\s\S]*?engine\.startRound/);
+  // gemischte Runden („Grundlagen wiederholen“, „Wiederholen“) über hearGate
+  assert.match(src, /function playMixed\([^)]*\) \{[\s\S]*?hearGate\(levels[\s\S]*?showHearGate[\s\S]*?audio\.unlock\(\)[\s\S]*?engine\.makeMixed/);
+  assert.match(src, /hear: \$\("#pHear"\)/);
+  const html = readFileSync(new URL("../../index.html", import.meta.url), "utf8");
+  const play = html.slice(html.indexOf('id="pPlay"'), html.indexOf('id="pResult"'));
+  assert.match(play, /<button class="btn wide hr-bk-hear" id="pHear" aria-label="Nochmal anhören \(Taste W\)" hidden>▶ Nochmal anhören<\/button>/);
+  assert.ok(play.indexOf('id="pHear"') < play.indexOf('id="pAnswers"'), "über den Antworten");
+  assert.ok(play.indexOf('id="pFeedback"') < play.indexOf('id="pHear"'), "unter der Frage");
+});
+
+test("CSS: Abschnitt „Hören: Baukasten“ nur mit Klassen hr-bk-, Farben nur über Tokens", () => {
+  const css = readFileSync(new URL("../../css/style.css", import.meta.url), "utf8");
+  const head = css.indexOf("/* ===== Hören: Baukasten");
+  assert.ok(head >= 0);
+  const body = css.slice(css.indexOf("*/", head) + 2, css.indexOf("/* =====", head + 10)).replace(/\/\*[\s\S]*?\*\//g, "");
+  const klassen = [...body.matchAll(/\.([a-zA-Z_][\w-]*)/g)].map((m) => m[1]);
+  assert.ok(klassen.length >= 3);
+  klassen.forEach((k) => assert.ok(k.startsWith("hr-bk-"), k));
+  assert.ok(!/#[0-9a-f]{3,6}\b|rgb\(/i.test(body), "keine festen Farben");
+});

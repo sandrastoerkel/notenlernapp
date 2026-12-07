@@ -1,6 +1,7 @@
 // Üben: Startkarte der Stufe, Runde über engine.js, Ergebniskarte
 import { isUnlocked, unlockedBy, unlocks, today, starsFor } from "../store.js";
 import * as engine from "../engine.js";
+import * as audio from "../audio.js";
 import { needsOf, skillOf, basicsPlan, basicsOffer, afterBasics, afterBasicsLevels, gapsOf, RUNDE_GRUNDLAGEN,
   reviewPlan, applyReview, afterRound, dueText, inBox, withGuess } from "../repeat.js";
 import { packShort } from "./home.js";
@@ -25,8 +26,40 @@ export const resultLine = (pack, gained, avg) => `+${gained} XP · Ø ${avgText(
 export const startHint = (level, ctx) => {
   const hint = engine.textOf(level.hint, ctx);
   // mehrzeilige Hinweise (Tonleitern 10: Reihenfolge und Sprüche) bekommen den Zusatz in eine eigene Zeile
-  return level.twoSteps ? `${hint}${hint.includes("\n") ? "\n" : " "}${TWO_STEPS_NOTE}` : hint;
+  const text = level.twoSteps ? `${hint}${hint.includes("\n") ? "\n" : " "}${TWO_STEPS_NOTE}` : hint;
+  // Hörstufen (Welle 14): erste Zeile HEAR_NOTE
+  return level.hear ? `${HEAR_NOTE}\n${text}` : text;
 };
+
+/* ---------- Hörstufen auf der Startkarte (Welle 14, AP 1; PLAN Welle 14, Abschnitt 6, Ablauf 1) ---------- */
+export const HEAR_NOTE = "Du hörst zuerst, dann antwortest du. Am besten mit Kopfhörern.";
+export const HEAR_NEED = "Für diese Stufe brauchst du Ton.";
+export const HEAR_ON_START = "Ton einschalten und starten";
+export const HEAR_NONE = "Auf diesem Gerät kann die App keinen Ton spielen.";
+// Darf eine Runde mit diesen Stufen starten? (rein, getestet) null = ja (keine Hörstufe dabei oder Ton an);
+// { kind: "muted", text, button } = erst den Ton einschalten (Knopf schaltet ein und startet);
+// { kind: "none", text, button: null } = kein Web Audio, kein Startknopf (nichts anderes hängt an „Hören“)
+export function hearGate(levels, { muted = false, available = true } = {}) {
+  if (!(levels || []).some(engine.isHear)) return null;
+  if (!available) return { kind: "none", text: HEAR_NONE, button: null };
+  if (muted) return { kind: "muted", text: HEAR_NEED, button: HEAR_ON_START };
+  return null;
+}
+// Größte Zahl der Antwortknöpfe einer Hörstufe (eine Aufgabe als Probe, alle Schritte; gemerkt) für den
+// Tastatur-Hinweis; 0, wenn keine Probe möglich ist
+const hearChoiceCache = new WeakMap();
+export function hearChoices(level) {
+  if (!level || typeof level.question !== "function") return 0;
+  if (!hearChoiceCache.has(level)) {
+    let n = 0;
+    try {
+      const q = level.question(null, { notes: {}, round: [] });
+      n = Math.max(0, ...(q && q.steps ? q.steps : [q]).map((x) => (x && Array.isArray(x.choices) ? x.choices.length : 0)));
+    } catch (e) { n = 0; }
+    hearChoiceCache.set(level, n);
+  }
+  return hearChoiceCache.get(level);
+}
 // Zusatz zum Aufklappen unter dem Hinweis (rein, getestet; Sandra, 26.11.2026): level.hintMore = { summary, text },
 // text darf eine Funktion (ctx) => Text sein (Tonleitern 10: Reihenfolge der ♯ und ♭ mit dem gewählten Spruch).
 // Auf der Startkarte ein natives <details>, zu Beginn zugeklappt; eingesetzt per textContent (eigene Sprüche).
@@ -40,11 +73,16 @@ const kbd = (t) => `<span class="kbd">${t}</span>`;
 // level.keysHint (optional, HTML, Welle 12) ersetzt den Hinweis, z. B. bei Schritten mit Ziffern und Buchstaben.
 export const keysHint = (level) => (level && level.keysHint
   ? level.keysHint
+  : level && level.hear
+  ? hearKeysHint(hearChoices(level))
   : level && level.digits
   ? `Tastatur: ${kbd("1")} Prime, ${kbd("2")} Sekunde … ${kbd("8")} Oktave`
   : engine.usesNames(level)
   ? `Tastatur: Namen tippen, z. B. ${kbd("fis")} ${kbd("es")} ${kbd("b")}, dann ${kbd("Enter")}. ${kbd("⌫")} löscht, ${kbd("Esc")} leert.`
   : `Tastatur: ${kbd("C")} ${kbd("D")} ${kbd("E")} … ${kbd("H")}`);
+
+// Hörstufen (Welle 14): „Tastatur: 1 … 4 wählen · W nochmal anhören“; zwei Knöpfe „1 2 wählen“, ohne Knöpfe nur W
+export const hearKeysHint = (n) => `Tastatur: ${n > 2 ? `${kbd("1")} … ${kbd(n)} wählen · ` : n === 2 ? `${kbd("1")} ${kbd("2")} wählen · ` : ""}${kbd("W")} nochmal anhören`;
 
 // Beschriftung der Wahl Buchstaben/Klaviatur (rein, getestet): mit Namensraster „Namen“; seit Welle 12 auch, wenn
 // ein Schritt der Stufe das Namensraster benutzt (engine.levelNoteSteps)
@@ -153,6 +191,8 @@ export function render(arg) {
   // namesOnly: nur das Namensraster (die Schreibweise zählt), keine Wahl der Klaviatur
   $("#view-practice .seg").hidden = !letters || !!level.namesOnly;
   $("#pKeys").hidden = !letters && !level.digits;
+  // Hörstufen: Ziffern und Taste W (Welle 14)
+  if (level.hear) $("#pKeys").hidden = false;
   // Hilfen nur während der Runde (engine.startRound); Herkunftszeile nur in der gemischten Runde
   $("#pHelps").hidden = true;
   $("#pOrigin").hidden = true;
@@ -161,8 +201,27 @@ export function render(arg) {
   $("#inLetters").textContent = lettersLabel(level);
   $("#pStart").textContent = startLabel(level);
   renderBasicsOffer(pack, level);
+  renderHearGate(level);
   markInput();
   ctx.renderTop();
+}
+
+// Startkarte einer Hörstufe: ohne Ton der Satz HEAR_NEED und der Startknopf „Ton einschalten und starten“, ohne Web
+// Audio der Satz HEAR_NONE und kein Startknopf; sonst wie bisher. Der Satz steht direkt über dem Startknopf.
+function renderHearGate(level) {
+  const start = $("#pStart");
+  let need = $("#pHearNeed");
+  if (!need) {
+    need = document.createElement("p");
+    need.id = "pHearNeed"; need.className = "hr-bk-need";
+    need.hidden = true;
+  }
+  start.before(need);
+  const gate = hearGate([level], { muted: ctx.state.muted, available: audio.available() });
+  need.textContent = gate ? gate.text : "";
+  need.hidden = !gate;
+  start.hidden = !!gate && gate.kind === "none";
+  if (gate && gate.kind === "muted") start.textContent = gate.button;
 }
 
 /* ---------- „Grundlagen wiederholen“ (Welle 11, Schritt 7) ---------- */
@@ -227,6 +286,12 @@ function renderBasicsOffer(pack, level) {
 
 // Gemischte Runde im Üben-Bereich starten (Kopf, Eingabewahl verborgen, Runde über engine.startMixed)
 function playMixed(kind, plan, head, title, onFinish) {
+  // Hör-Aufgaben in der Runde (Welle 14): nur mit Ton; sonst Satz und Knopf „Ton einschalten und starten“ bzw. der
+  // Satz „Auf diesem Gerät …“. Der Kontext wird hier entsperrt (wir sind noch im Klick, der die Runde startet).
+  const levels = plan.map((p) => engine.findLevel(ctx.packs, p.id).level);
+  const gate = hearGate(levels, { muted: ctx.state.muted, available: audio.available() });
+  if (gate) return showHearGate(kind, head, title, gate);
+  if (levels.some(engine.isHear)) audio.unlock();
   const items = engine.makeMixed(ctx.packs, plan, { notes: ctx.state.notes, state: ctx.state });
   $("#pLevelNo").textContent = head;
   $("#pLevelTitle").textContent = title;
@@ -238,7 +303,32 @@ function playMixed(kind, plan, head, title, onFinish) {
   return items;
 }
 
+// Karte statt der gemischten Runde, wenn sie Hör-Aufgaben enthält und kein Ton da ist (rein im Aufbau wie die
+// Ergebniskarten): Satz, „Ton einschalten und starten“ (startet dieselbe Runde neu) bzw. nur „Übersicht“
+function showHearGate(kind, head, title, gate) {
+  $("#pLevelNo").textContent = head;
+  $("#pLevelTitle").textContent = title;
+  $("#view-practice .seg").hidden = true;
+  $("#pIntro").hidden = true; $("#pPlay").hidden = true; $("#pOrigin").hidden = true;
+  $("#pStaff").innerHTML = "";
+  $("#pResult").hidden = false;
+  $("#pResult").innerHTML = `
+      <p class="hr-bk-need" id="rHearNeed">${gate.text}</p>
+      ${gate.button ? `<button class="btn primary wide" id="rHearOn">${gate.button}</button>` : ""}
+      <div class="row" style="justify-content:center"><button class="btn ghost" id="rHome">Übersicht</button></div>`;
+  if ($("#rHearOn")) $("#rHearOn").addEventListener("click", () => {
+    ctx.state.muted = false; ctx.save(); ctx.renderTop();
+    ctx.show("practice", hearRetry);
+  });
+  $("#rHome").addEventListener("click", () => ctx.show("home"));
+  ctx.renderTop();
+  return [];
+}
+// Runde, die nach „Ton einschalten und starten“ neu startet (gesetzt von startBasics bzw. startReview)
+let hearRetry = null;
+
 function startBasics(levelId, only) {
+  hearRetry = { mode: "grundlagen", levelId, only };
   const plan = basicsPlan(ctx.packs, levelId, RUNDE_GRUNDLAGEN, only);
   if (!plan.length) { ctx.state.current = levelId; return render(); }
   return playMixed("grundlagen", plan, MIXED_HEAD.grundlagen, basicsTitle(ctx.packs, levelId), (res) => {
@@ -316,6 +406,7 @@ export function repeatNote(v) {
 }
 
 function startReview() {
+  hearRetry = { mode: "wiederholen" };
   const plan = reviewPlan(ctx.state, ctx.packs, today());
   if (!plan.length) return ctx.show("home");
   return playMixed("wiederholen", plan, MIXED_HEAD.wiederholen, reviewTitle(plan), (res) => {
@@ -533,7 +624,7 @@ export function resultActions({ pattern = null, first = false, nextOpen = false,
 }
 
 const playUi = () => ({
-  staff: $("#pStaff"), feedback: $("#pFeedback"), count: $("#pCount"), dots: $("#pDots"),
+  staff: $("#pStaff"), feedback: $("#pFeedback"), count: $("#pCount"), dots: $("#pDots"), hear: $("#pHear"),
   answers: $("#pAnswers"), typed: $("#pTyped"), piano: $("#pPiano"),
   helps: $("#pHelps"), helpsTitle: $("#pHelps summary"), helpsBody: $("#pHelpsBody"), next: $("#pNext"),
   origin: $("#pOrigin"),
@@ -541,6 +632,15 @@ const playUi = () => ({
 
 function startRound() {
   const { level } = current();
+  // Hörstufe (Welle 14): ohne Web Audio kein Start; „Ton einschalten und starten“ schaltet den Ton ein (gespeichert);
+  // der AudioContext wird aus diesem Klick heraus entsperrt, damit die erste Aufgabe von selbst klingt
+  if (level.hear) {
+    if (!audio.available()) return;
+    // Ton erst auf der Startkarte ausgeschaltet (Knopf zeigt noch „Runde starten“): Karte neu, mit Satz und Knopf
+    if (ctx.state.muted && $("#pStart").textContent !== HEAR_ON_START) return render();
+    if (ctx.state.muted) { ctx.state.muted = false; ctx.save(); ctx.renderTop(); }
+    audio.unlock();
+  }
   $("#pIntro").hidden = true; $("#pResult").hidden = true; $("#pPlay").hidden = false;
   engine.startRound(level, playUi(), { state: ctx.state, save: ctx.save, onFinish: showResult });
 }

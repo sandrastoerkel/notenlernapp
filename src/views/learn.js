@@ -3,7 +3,7 @@
 import { fromDia, same, gName, helm, staffPos } from "../music.js";
 import { staffSvg, noteSvg, noteheadSvg, BOTTOM, S } from "../staff.js";
 import { play } from "../audio.js";
-import { findLevel } from "../engine.js";
+import { findLevel, playButton } from "../engine.js";
 import { stopDemos } from "../demo.js";
 import { MERKHILFEN, waehle, setzeEigen, checkSpruch, meldung, aktiv, spruch } from "../sprueche.js";
 
@@ -11,6 +11,9 @@ const $ = (s) => document.querySelector(s);
 let ctx = null;
 // lTab: gewählter Reiter, gemerkt in der Sitzung (wie lClef); nach dem Neuladen wieder „Tonhöhen“
 let lClef = "treble", lSel = null, lAll = false, lTab = "noten";
+// Klang des zuletzt getippten Abspielknopfs (data-play, Welle 14)
+let lSound = null;
+const stopSound = () => { if (lSound) lSound.stop(); lSound = null; };
 
 // Reiter (rein, getestet). Reihenfolge wie PACKS (seit Welle 11, Schritt 3 Intervalle vor Tonleitern; der Test prüft das);
 // „Takt“ steht hinter „Notenwerte“. Ein Reiter mit der id eines Pakets zeigt dessen Tafeln ohne eigenes tab.
@@ -64,6 +67,14 @@ export function init(c) {
   // Nach einer neuen Wahl setzt remountSpruch die Tafeln neu auf, die den Spruch zeigen (z. B. „So liest du
   // eine Note“, Welle 12)
   wireSprueche($("#lLegend"), { get state() { return ctx.state; }, save: () => { ctx.save(); remountSpruch(); } });
+  // Abspielknöpfe in den Lerntafeln (Welle 14): dieselbe Delegation wie in den Hilfen (data-play, engine.playButton);
+  // ein neuer Knopf beendet den vorigen Klang
+  $("#lLegend").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-play]");
+    if (!b) return;
+    stopSound();
+    lSound = playButton(b);
+  });
   $("#lStaff").addEventListener("click", (e) => {
     const r = e.target.closest(".hit[data-d]");
     if (!r) return;
@@ -232,6 +243,7 @@ function draw(legend = true) {
   $("#lShowAll").textContent = lAll ? "Namen ausblenden" : "Alle Namen zeigen";
   if (legend) {
     stopDemos();
+    stopSound();
     $("#lLegend").innerHTML = legendHtml();
     mountCards(ctx.packs, lClef, $("#lLegend"), lTab, { state: ctx.state });
   }

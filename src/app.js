@@ -43,6 +43,8 @@ function show(v, arg) {
   practice.stop();
   blitz.stop();
   stopDemos();
+  // geplante Klänge (Welle 14: Abspielknöpfe der Lerntafeln) enden mit der Ansicht
+  audio.stopAll();
   view = v;
   // Wer die Seite „Für Lehrkräfte“ verlässt, verliert die Angabe in der Adresszeile (sonst löste der Textlink
   // „Für Lehrkräfte“ beim nächsten Mal kein hashchange aus)
@@ -57,6 +59,7 @@ document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () 
 
 $("#muteBtn").addEventListener("click", () => {
   ctx.state.muted = !ctx.state.muted;
+  // Ton aus beendet auch laufende Planungen (audio.setMuted, Welle 14: Hörstufen, Vorführungen, Abspielknöpfe)
   audio.setMuted(ctx.state.muted);
   ctx.save(); renderTop();
 });

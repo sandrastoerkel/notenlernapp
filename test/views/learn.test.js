@@ -157,3 +157,47 @@ test("index.html: Schlüsselwahl und Aufforderung stehen im Inhalt des Reiters, 
   assert.deepEqual(order, [...order].sort((a, b) => a - b));
   assert.match(html, /<h2 id="lHead">Tonhöhen<\/h2>/);
 });
+
+/* ---------- Welle 14, AP 1: Abspielknöpfe (data-play) in den Lerntafeln ---------- */
+import { init as initLearn } from "../../src/views/learn.js";
+import { setMuted, unlock, stopAll } from "../../src/audio.js";
+import { MUTED_TEXT } from "../../src/engine.js";
+
+test("Lerntafeln: Abspielknöpfe mit data-play spielen über die Planung (Delegation an #lLegend), ein neuer Knopf beendet den vorigen Klang; bei Ton aus der Satz", () => {
+  const oscs = [];
+  class Ctx { constructor() { this.state = "running"; this.currentTime = 0; this.destination = {}; }
+    createGain() { return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect: (x) => x }; }
+    createOscillator() { const o = { type: "", frequency: {}, stops: [], connect: () => ({ connect: () => ({}) }), start() {}, stop(t) { o.stops.push(t); } }; oscs.push(o); return o; } }
+  const els = new Map();
+  const el = () => { const h = {}; return { _h: h, innerHTML: "", textContent: "", hidden: false, children: [], classList: { toggle() {}, add() {} }, addEventListener: (t, fn) => { (h[t] = h[t] || []).push(fn); }, setAttribute() {}, focus() {} }; };
+  const had = { document: "document" in globalThis, window: "window" in globalThis }, old = { document: globalThis.document, window: globalThis.window };
+  globalThis.document = { querySelector: (s) => { if (!els.has(s)) els.set(s, el()); return els.get(s); } };
+  globalThis.window = { AudioContext: Ctx };
+  try {
+    initLearn({ state: {}, save() {}, packs: PACKS, renderTop() {} });
+    const legend = els.get("#lLegend");
+    const fire = (b) => legend._h.click.forEach((fn) => fn({ target: { closest: (s) => (s === "[data-play]" ? b : null) } }));
+    setMuted(false); unlock();
+    const btn = (play, extra = {}) => ({ dataset: { play, ...extra }, nextElementSibling: null, after: (x) => { btn.notes.push(x); }, ownerDocument: { createElement: () => ({ setAttribute() {} }) } });
+    btn.notes = [];
+    fire(btn("60,64"));
+    assert.deepEqual(oscs.map((o) => Math.round(o.frequency.value)), [262, 330]);
+    fire(btn("67", { together: "" }));
+    assert.equal(oscs[0].stops.at(-1), 0, "voriger Klang beendet"); assert.equal(oscs[1].stops.at(-1), 0);
+    assert.equal(oscs.length, 3);
+    // ungültig: nichts
+    fire(btn("x"));
+    assert.equal(oscs.length, 3);
+    // Rhythmus mit Vorzähler und Grundschlag
+    fire(btn("69,69", { beats: "2,2", countIn: "4", pulse: "" }));
+    assert.equal(oscs.slice(3).filter((o) => o.type === "sine").length, 8);
+    // Ton aus: kein Klang, der Satz hinter dem Knopf
+    setMuted(true);
+    fire(btn("60"));
+    assert.equal(oscs.length, 13);
+    assert.equal(btn.notes.length, 1); assert.equal(btn.notes[0].textContent, MUTED_TEXT);
+  } finally {
+    stopAll(); setMuted(true);
+    for (const k of ["document", "window"]) if (had[k]) globalThis[k] = old[k]; else delete globalThis[k];
+  }
+});

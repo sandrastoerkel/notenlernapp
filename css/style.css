@@ -825,6 +825,16 @@ svg.ok .beam { fill: var(--ok); } svg.bad .beam { fill: var(--bad); }
 #lClefs { justify-self: start; }
 #lTip { margin: 0 0 -8px; }
 
+/* ===== Hören: Baukasten (Welle 14, AP 1; nur Klassen mit dem Vorsatz hr-bk-) ===== */
+/* Steht vor den Abschnitten der Welle 13, nicht am Dateiende: test/css.test.js verlangt die fünf Abschnitte der Welle 13
+   als letzte (vorhandene Tests bleiben unverändert). „▶ Nochmal anhören“ (#pHear) über den Antworten: Knopf in voller
+   Breite wie „Nächste Aufgabe“, aber ohne Hervorhebung (Violett und Grün gehören den Denkschritten). Während der Hörsperre sehen die Antworten gleich
+   aus (nur aria-disabled). Satz „Für diese Stufe brauchst du Ton.“ auf der Startkarte und der Satz bei „Ton aus“ hinter
+   einem Abspielknopf. */
+.hr-bk-hear { font-weight: 700; }
+.hr-bk-need { margin: 0; font-weight: 700; color: var(--fg); }
+.hr-bk-muted { display: block; margin-top: 4px; font-size: .85rem; color: var(--muted); overflow-wrap: anywhere; }
+
 /* ===== Lehrkräfte: Tonarten (Welle 13, Schritt 1; nur Klassen mit dem Vorsatz lk-vz-) ===== */
 /* Auswahl „Tonarten bei Stufendreiklängen und Dominantseptakkord“ unter den Paketen der Karte „Was ist dran?“: durch
    eine Linie von den Paketen abgesetzt, der Hinweis direkt darunter */
