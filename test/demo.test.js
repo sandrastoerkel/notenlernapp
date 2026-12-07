@@ -155,3 +155,68 @@ test("mountDemo: Bild mit Rhythmus klingt über die Planung (Klicks und Töne), 
     log.forEach((o) => assert.equal(o.stops[o.stops.length - 1], 0, "beendet"));
   } finally { stopAll(); setMuted(true); if (had) globalThis.window = old; else delete globalThis.window; }
 });
+
+// Prüfung M3 (Welle 14, AP 5 [OFFEN] 3): „Abspielen“ blätterte jede Sekunde weiter und schnitt Takt und Intervall ab.
+// Geplante Bilder (beats, countIn, pulse, planned) bleiben jetzt stehen, bis ihr Klang zu Ende ist; alle anderen wie
+// bisher FRAME_MS.
+import { frameMs } from "../src/demo.js";
+import { PACKS as PACKS_M3 } from "../src/packs/index.js";
+import { mock } from "node:test";
+
+test("frameMs: ohne Planung genau FRAME_MS (wie bisher), geplante Bilder bis zum Ende ihres Klangs", () => {
+  const a = N("A", 4), c = N("C", 4), e = N("E", 4), g = N("G", 4);
+  assert.equal(frameMs({ tones: [c, e] }), FRAME_MS);
+  assert.equal(frameMs({ tones: [c, e, g], together: true }), FRAME_MS);
+  assert.equal(frameMs({}), FRAME_MS);
+  // Vorzähler (4 Schläge) und Takt: letzter Ton bei 4,2 s, 0,6 s lang (klingt 0,55 s), 50 ms Vorlauf → 4800 ms
+  assert.equal(frameMs({ tones: [a, a, a, null, a], beats: [1, 0.5, 0.5, 1, 1], countIn: 4, pulse: true }), 4800);
+  // Zusammenklang über die Planung: CHORD_RING 1,4 s (klingt 1,35 s) + Vorlauf → 1400 ms
+  assert.equal(frameMs({ tones: [c, e, g], together: true, planned: true }), 1400);
+  assert.equal(timedFrame({ tones: [c], planned: true }), true);
+  // kurzer geplanter Klang: mindestens FRAME_MS
+  assert.equal(frameMs({ tones: [c], beats: [0.25] }), FRAME_MS);
+});
+
+test("frameMs: die Vorführungen der anderen Pakete behalten FRAME_MS je Bild (keine Planung)", () => {
+  let n = 0;
+  for (const p of PACKS_M3.filter((x) => x.id !== "hoeren")) {
+    for (const l of p.levels.filter((x) => typeof x.demo === "function")) {
+      let prev = null;
+      for (let k = 0; k < 8; k++) {
+        const q = l.question(prev, { notes: {}, round: [] }); prev = q;
+        for (const f of l.demo(q).frames) { assert.equal(timedFrame(f), false, l.id); assert.equal(frameMs(f), FRAME_MS, l.id); n++; }
+      }
+    }
+  }
+  assert.ok(n > 100, `${n} Bilder`);
+});
+
+test("mountDemo: „Abspielen“ wartet bei geplanten Bildern das Ende des Klangs ab, ungeplante Bilder FRAME_MS", () => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  try {
+    const kids = new Map();
+    const el = () => ({ innerHTML: "", textContent: "", disabled: false, hidden: false });
+    const root = { classList: { add() {} }, innerHTML: "", isConnected: true, contains: () => true, querySelector: (s) => { if (!kids.has(s)) kids.set(s, el()); return kids.get(s); } };
+    const a = N("A", 4), c = N("C", 4), e = N("E", 4);
+    const f0 = { step: 0, body: "", text: "", tones: [a, a], beats: [2, 2], countIn: 4, pulse: true };
+    const f1 = { step: 1, body: "", text: "", tones: [c, e] };
+    const f2 = { step: 2, body: "", text: "", tones: [c, e], together: true, planned: true };
+    const d = { steps: ["1 · A", "2 · B"], frames: [f0, f1, f2, { step: 3, body: "", result: { title: "x" } }] };
+    const h = mountDemo(root, d);
+    const playBtn = { dataset: { act: "play" } };
+    root.onclick({ target: { closest: () => playBtn } });
+    assert.equal(h.index(), 0);
+    mock.timers.tick(frameMs(f0) - 1);
+    assert.equal(h.index(), 0, "Bild 1 klingt noch (Vorzähler und Takt)");
+    mock.timers.tick(1);
+    assert.equal(h.index(), 1);
+    mock.timers.tick(FRAME_MS);
+    assert.equal(h.index(), 2, "ungeplantes Bild: FRAME_MS");
+    mock.timers.tick(frameMs(f2) - 1);
+    assert.equal(h.index(), 2, "Zusammenklang klingt noch");
+    mock.timers.tick(1);
+    assert.equal(h.index(), 3);
+    assert.ok(frameMs(f0) > FRAME_MS && frameMs(f2) > FRAME_MS);
+    h.stop();
+  } finally { stopDemos(); mock.timers.reset(); }
+});

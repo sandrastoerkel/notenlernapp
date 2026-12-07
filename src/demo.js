@@ -14,7 +14,10 @@
 //   eine Pause. countIn (optional, ganze Zahl): so viele Klicks Vorzähler (Klick 1 betont) vor den Tönen. pulse
 //   (optional): Grundschlag, ein leiser Klick je Schlag der Töne mit beats, Schlag 1 jedes Takts betont. Bilder mit
 //   einem dieser Felder klingen über audio.schedule (Uhr des AudioContext), alle anderen wie bisher.
-import { play, playChord, schedule, BEAT_MS, PULSE_BAR, TONE_VOL, CHORD_RING } from "./audio.js";
+//   planned (optional, seit Prüfung M3 der Welle 14): das Bild klingt über die Planung, auch ohne beats/countIn/pulse
+//   (z. B. ein Akkord der Hörstufen). Bei allen geplanten Bildern wartet „Abspielen“, bis ihr Klang zu Ende ist
+//   (frameMs); alle anderen Bilder bleiben wie bisher FRAME_MS lang stehen.
+import { play, playChord, schedule, scheduleLength, BEAT_MS, PULSE_BAR, TONE_VOL, CHORD_RING } from "./audio.js";
 
 // Fester Satz zum Zählen (Welle 10, B6): in den Hilfen der Intervalle ab Stufe 3 und der parallelen
 // Molltonart sowie in deren Vorführungen beim Wechsel zu Schritt 2. Die Starttaste trägt dort „Start“.
@@ -47,7 +50,7 @@ export const sayHtml = (frame) => (frame.result ? resultHtml(frame.result) : `<p
 // together alle zusammen als ein Akkord. Seit Welle 14 mit frame.beats, frame.countIn, frame.pulse (siehe oben):
 // Töne mit beats bekommen dur (ms) und rücken um beats · BEAT_MS weiter, Pausen klingen nicht; Klicks als
 // { at, click: true, accent }; nach at geordnet. Ohne diese Felder genau wie bisher.
-export const timedFrame = (frame) => Array.isArray(frame.beats) || (Number.isInteger(frame.countIn) && frame.countIn > 0) || !!frame.pulse;
+export const timedFrame = (frame) => Array.isArray(frame.beats) || (Number.isInteger(frame.countIn) && frame.countIn > 0) || !!frame.pulse || !!frame.planned;
 export function toneSteps(frame) {
   const list = frame.tones || [];
   if (!timedFrame(frame)) {
@@ -79,6 +82,14 @@ export const frameEvents = (steps) => steps.flatMap((t) => (t.click
   : t.chord
   ? t.notes.map((n) => ({ at: t.at / 1000, note: n, dur: CHORD_RING, vol: TONE_VOL / Math.sqrt(t.notes.length) }))
   : [t.dur ? { at: t.at / 1000, note: t.notes[0], dur: t.dur / 1000 } : { at: t.at / 1000, note: t.notes[0] }]));
+
+// Wie lange „Abspielen“ bei einem Bild bleibt (ms, rein): geplante Bilder (timedFrame) bis ihr Klang samt Ausklingen
+// zu Ende ist (audio.scheduleLength, mindestens FRAME_MS) – sonst schnitte das nächste Bild Takt und Intervall ab
+// (Prüfung M3, Welle 14); alle anderen genau FRAME_MS wie bisher.
+export function frameMs(frame) {
+  if (!timedFrame(frame)) return FRAME_MS;
+  return Math.max(FRAME_MS, Math.ceil(scheduleLength(frameEvents(toneSteps(frame))) * 1000 - 1e-6));
+}
 
 export const countText = (demo, i) => `${i + 1} / ${demo.frames.length}`;
 // „Weiter ›“ (kurz, passt bei 320 px in eine Zeile); für Screenreader heißt der Knopf „Nächster Schritt“
@@ -140,13 +151,13 @@ export function mountDemo(root, demo) {
     timer = null;
     if (!root.isConnected) return stop();
     i = Math.min(last, i + 1);
-    if (i < last) timer = setTimeout(tick, FRAME_MS);
+    if (i < last) timer = setTimeout(tick, frameMs(demo.frames[i]));
     update(); sound();
   }
   function toggle() {
     if (timer) { pause(); update(); return; }
     if (i >= last) i = 0;
-    timer = setTimeout(tick, FRAME_MS);
+    timer = setTimeout(tick, frameMs(demo.frames[i]));
     update(); sound();
   }
   function stop() { pause(); silence(); active.delete(handle); if (root.isConnected) update(); }

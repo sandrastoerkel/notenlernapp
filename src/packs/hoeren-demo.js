@@ -34,7 +34,8 @@ const leer = (h) => staffSvg(CLEF, "", { height: h }).replace('aria-label="Noten
 // Aufgabe über die Planung spielt)
 export const HEAR_BEATS = HEAR_GAP / BEAT_MS;
 const nacheinander = (notes) => ({ tones: notes.slice(), beats: notes.map(() => HEAR_BEATS) });
-const zusammen = (notes) => ({ tones: notes.slice(), together: true });
+// Zusammenklang über die Planung (planned): „Abspielen“ wartet, bis er ausgeklungen ist (demo.frameMs, Prüfung M3)
+const zusammen = (notes) => ({ tones: notes.slice(), together: true, planned: true });
 const chips = (a, b) => [{ step: 1, text: a }, { step: 2, text: b }];
 const cap = (t) => t[0].toUpperCase() + t.slice(1);
 const und = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} und ${xs[xs.length - 1]}`);

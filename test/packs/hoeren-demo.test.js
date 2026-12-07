@@ -412,3 +412,25 @@ test("AP 5: Tafeln mit Vorführung – Beispiele fest (große Terz c'–e'; C-Du
   // jede Tafel steht über die ganze Breite (eigenes Element, nicht .legend > div)
   for (let i = 0; i < TAFELN.length; i++) assert.match(tafelHtml(i), new RegExp(`^<section class="hr-demo-tafel" data-tafel="${i + 1}">`));
 });
+
+// Prüfung M3 (AP 5 [OFFEN] 3): jedes Bild mit Klang läuft über die Planung, und „Abspielen“ bleibt stehen, bis sein
+// Klang zu Ende ist (demo.frameMs) – kein Takt, kein Intervall, kein Akkord wird vom nächsten Bild abgeschnitten.
+import { timedFrame, frameMs, frameEvents, FRAME_MS } from "../../src/demo.js";
+import { scheduleLength } from "../../src/audio.js";
+test("Prüfung M3: Vorführungen „Hören“ – jedes Bild mit Klang ist geplant, Abspielen wartet sein Ende ab", () => {
+  const demos = [[3, rhythmusDemo], [7, intervallDemo], [9, durMollDemo]];
+  let n = 0;
+  for (const [no, make] of demos) for (const it of vorrat(no)) for (const f of make(it).frames) {
+    if (!(f.tones || []).length) { assert.equal(frameMs(f), FRAME_MS); continue; }
+    assert.equal(timedFrame(f), true, `${it.key}: Bild mit Klang über die Planung`);
+    const len = scheduleLength(frameEvents(toneSteps(f))) * 1000;
+    assert.ok(frameMs(f) >= len - 1e-6 && frameMs(f) >= FRAME_MS, `${it.key}: ${frameMs(f)} ≥ ${len}`);
+    n++;
+  }
+  assert.ok(n > 300, `${n} Bilder`);
+  // Beispiel: Rhythmus „4 8 8 2“ mit Vorzähler steht über 4 s, das Intervall c'–e' (zwei Töne im Abstand HEAR_GAP) über 1 s
+  const r = rhythmusDemo(vorrat(3).find((it) => it.bar === "4 8 8 2")).frames[0];
+  assert.ok(frameMs(r) >= 4 * BEAT_MS + 4 * BEAT_MS);
+  const iv = intervallDemo(vorrat(7).find((it) => it.key === "g3|C-E")).frames[0];
+  assert.ok(frameMs(iv) >= HEAR_GAP + 700);
+});
