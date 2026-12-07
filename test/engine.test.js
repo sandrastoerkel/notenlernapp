@@ -2843,3 +2843,36 @@ test("Ton aus: „Nochmal anhören“ (Knopf, W) lässt Frage, Schritt-Frage und
     assert.equal(fb.textContent, "Große Terz unten – Dur oder Moll?" + MUTED_TEXT);
   } finally { r.restore(); mock.timers.reset(); }
 });
+
+test("Hilfen: Abspielknopf beendet den Klang der Aufgabe (die Sperre läuft weiter), „Nächste Aufgabe“ beendet das Hörbeispiel", () => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  const r = runHear(hearStub({ helps: ["tabelle"], helpTable: '<button class="btn" data-play="60,62">▶</button>' }), HEAR_ITEMS);
+  try {
+    const task = r.log.oscs.slice();
+    assert.equal(task.length, 2);
+    const b = { dataset: { play: "60,62" }, nextElementSibling: null, ownerDocument: { createElement: () => ({ setAttribute() {} }) }, after() {} };
+    r.ui.helpsBody.onclick({ target: { closest: (s) => (s === "[data-play]" ? b : null) } });
+    task.forEach((o) => assert.equal(o.stops[o.stops.length - 1], 0, "Klang der Aufgabe beendet"));
+    assert.equal(isHearLocked(), true, "die Sperre läuft weiter");
+    const example = r.log.oscs.slice(2);
+    assert.equal(example.length, 2);
+    mock.timers.tick(hearMs(hearEvents(HEAR_ITEMS[0])));
+    assert.equal(isHearLocked(), false);
+    r.click("Terz");
+    r.ui.helpsBody.onclick({ target: { closest: (s) => (s === "[data-play]" ? b : null) } });
+    const example2 = r.log.oscs.slice(-2);
+    r.next();
+    example2.forEach((o) => assert.equal(o.stops[o.stops.length - 1], 0, "„Nächste Aufgabe“ beendet das Hörbeispiel"));
+  } finally { r.restore(); mock.timers.reset(); }
+});
+
+test("Kontext ruht: nach der Antwort heißt der Knopf „▶ Nochmal anhören“ (die Auflösung klang)", () => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  const r = runHear(hearStub(), HEAR_ITEMS, { audio: "suspended", unlockFirst: false });
+  try {
+    assert.equal(r.ui.hear.textContent, HEAR_FIRST);
+    r.click("Terz");
+    assert.equal(r.state.answered, 1);
+    assert.equal(r.ui.hear.textContent, HEAR_AGAIN); assert.equal(r.ui.hear.getAttribute("aria-label"), HEAR_AGAIN_ARIA);
+  } finally { r.restore(); mock.timers.reset(); }
+});

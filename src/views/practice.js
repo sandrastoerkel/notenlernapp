@@ -45,6 +45,21 @@ export function hearGate(levels, { muted = false, available = true } = {}) {
   if (muted) return { kind: "muted", text: HEAR_NEED, button: HEAR_ON_START };
   return null;
 }
+// Startkarte einer Hörstufe (rein, getestet; Prüfung M1): need = Satz über dem Startknopf ("" ohne), hideStart = kein
+// Startknopf (kein Web Audio), label = Aufschrift des Startknopfs statt „Runde starten“ (null: wie bisher)
+export function hearStartCard(level, { muted = false, available = true } = {}) {
+  const gate = hearGate([level], { muted, available });
+  return { need: gate ? gate.text : "", hideStart: !!gate && gate.kind === "none", label: gate && gate.kind === "muted" ? gate.button : null };
+}
+// Was ein Tipp auf den Startknopf einer Stufe tut (rein, getestet; Prüfung M1): "start"; bei Hörstufen ohne Web Audio
+// "none" (nichts); bei Ton aus "unmute" (Knopf „Ton einschalten und starten“: Ton an, dann starten) bzw. "render"
+// (Ton erst auf der Startkarte ausgeschaltet, der Knopf zeigt noch „Runde starten“: Karte neu mit Satz und Knopf)
+export function hearStartAction(level, { muted = false, available = true, label = "" } = {}) {
+  if (!level || !level.hear) return "start";
+  if (!available) return "none";
+  if (muted) return label === HEAR_ON_START ? "unmute" : "render";
+  return "start";
+}
 // Größte Zahl der Antwortknöpfe einer Hörstufe (eine Aufgabe als Probe, alle Schritte; gemerkt) für den
 // Tastatur-Hinweis; 0, wenn keine Probe möglich ist
 const hearChoiceCache = new WeakMap();
@@ -217,11 +232,11 @@ function renderHearGate(level) {
     need.hidden = true;
   }
   start.before(need);
-  const gate = hearGate([level], { muted: ctx.state.muted, available: audio.available() });
-  need.textContent = gate ? gate.text : "";
-  need.hidden = !gate;
-  start.hidden = !!gate && gate.kind === "none";
-  if (gate && gate.kind === "muted") start.textContent = gate.button;
+  const card = hearStartCard(level, { muted: ctx.state.muted, available: audio.available() });
+  need.textContent = card.need;
+  need.hidden = !card.need;
+  start.hidden = card.hideStart;
+  if (card.label) start.textContent = card.label;
 }
 
 /* ---------- „Grundlagen wiederholen“ (Welle 11, Schritt 7) ---------- */
@@ -635,10 +650,10 @@ function startRound() {
   // Hörstufe (Welle 14): ohne Web Audio kein Start; „Ton einschalten und starten“ schaltet den Ton ein (gespeichert);
   // der AudioContext wird aus diesem Klick heraus entsperrt, damit die erste Aufgabe von selbst klingt
   if (level.hear) {
-    if (!audio.available()) return;
-    // Ton erst auf der Startkarte ausgeschaltet (Knopf zeigt noch „Runde starten“): Karte neu, mit Satz und Knopf
-    if (ctx.state.muted && $("#pStart").textContent !== HEAR_ON_START) return render();
-    if (ctx.state.muted) { ctx.state.muted = false; ctx.save(); ctx.renderTop(); }
+    const act = hearStartAction(level, { muted: ctx.state.muted, available: audio.available(), label: $("#pStart").textContent });
+    if (act === "none") return;
+    if (act === "render") return render();
+    if (act === "unmute") { ctx.state.muted = false; ctx.save(); ctx.renderTop(); }
     audio.unlock();
   }
   $("#pIntro").hidden = true; $("#pResult").hidden = true; $("#pPlay").hidden = false;

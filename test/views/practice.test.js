@@ -617,3 +617,34 @@ test("CSS: Abschnitt „Hören: Baukasten“ nur mit Klassen hr-bk-, Farben nur 
   klassen.forEach((k) => assert.ok(k.startsWith("hr-bk-"), k));
   assert.ok(!/#[0-9a-f]{3,6}\b|rgb\(/i.test(body), "keine festen Farben");
 });
+
+/* ---------- Prüfung M1 (Welle 14): Startkarte und Startknopf der Hörstufen ---------- */
+import { hearStartCard, hearStartAction, HEAR_NEED as M1_NEED, HEAR_NONE as M1_NONE, HEAR_ON_START as M1_ON } from "../../src/views/practice.js";
+
+test("hearStartCard: Ton aus → Satz und „Ton einschalten und starten“; ohne Web Audio → Satz, kein Startknopf; sonst wie bisher", () => {
+  const hoer = { hear: true }, plain = {};
+  for (const muted of [false, true]) {
+    assert.deepEqual(hearStartCard(plain, { muted, available: false }), { need: "", hideStart: false, label: null });
+    assert.deepEqual(hearStartCard(plain, { muted, available: true }), { need: "", hideStart: false, label: null });
+    assert.deepEqual(hearStartCard(hoer, { muted, available: false }), { need: M1_NONE, hideStart: true, label: null });
+  }
+  assert.deepEqual(hearStartCard(hoer, { muted: true, available: true }), { need: M1_NEED, hideStart: false, label: M1_ON });
+  assert.deepEqual(hearStartCard(hoer, { muted: false, available: true }), { need: "", hideStart: false, label: null });
+});
+
+test("hearStartAction: Hörstufe startet nur mit Ton; „Runde starten“ bei frisch ausgeschaltetem Ton zeigt erst die Karte neu", () => {
+  const hoer = { hear: true };
+  assert.equal(hearStartAction({}, { muted: true, available: false, label: "Runde starten" }), "start");
+  assert.equal(hearStartAction(null, {}), "start");
+  assert.equal(hearStartAction(hoer, { muted: false, available: true, label: "Runde starten" }), "start");
+  assert.equal(hearStartAction(hoer, { muted: false, available: false, label: "Runde starten" }), "none");
+  assert.equal(hearStartAction(hoer, { muted: true, available: false, label: M1_ON }), "none");
+  assert.equal(hearStartAction(hoer, { muted: true, available: true, label: "Runde starten" }), "render");
+  assert.equal(hearStartAction(hoer, { muted: true, available: true, label: M1_ON }), "unmute");
+});
+
+test("Quelltext: Startkarte und Startknopf benutzen hearStartCard bzw. hearStartAction", () => {
+  const src = readFileSync(new URL("../../src/views/practice.js", import.meta.url), "utf8");
+  assert.match(src, /function renderHearGate\(level\) \{[\s\S]*?hearStartCard\(level, \{ muted: ctx\.state\.muted, available: audio\.available\(\) \}\)[\s\S]*?start\.hidden = card\.hideStart;/);
+  assert.match(src, /function startRound\(\) \{[\s\S]*?hearStartAction\(level, [\s\S]*?if \(act === "none"\) return;\s*if \(act === "render"\) return render\(\);\s*if \(act === "unmute"\)/);
+});
