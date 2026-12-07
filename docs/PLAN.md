@@ -6882,6 +6882,32 @@ Technische Festlegungen (keine Musiktheorie, keine neuen Texte); übernommen aus
   `test/views/practice.test.js` Startkarte und `helpOffer`, `test/views/stats.test.js`). Längster Link mit sechs
   Paketen: 148 Zeichen, QR Version 8. Bericht: `/tmp/w14/berichte/AP3_bericht.md`.
 
+### Geprüft M2 (AP 3, 07.12.2026, unabhängiger Opus-Agent, Zweig `m2-pruefung`)
+
+- Urteil: **bestanden nach Korrektur**. Kein A-Befund; zwei B-Befunde korrigiert, Bericht `/tmp/w14/berichte/M2_pruefung.md`.
+  - B1 (7a3e12d, AP 3 [OFFEN] 1): Die Engine markierte `q.helpMarks` auf der Hilfe-Klaviatur schon vor der Antwort (in
+    Hörstufen die Lösung); `level.helpTable(ctx)` bekam die Aufgabe nicht.
+  - B2 (06c9484): `helpTable` von „Hören“ reicht die Aufgabe an `hilfeHtml(no, item)` weiter (Anfangston c' bzw. g').
+- **Vertrag der Engine für AP 5** (`src/engine.js`, ohne `level.hear` alles wie vorher, `vergleich.mjs d0c2357` 0):
+  - `helpText` und `helpTable` als Funktion bekommen `ctx = { state, q }` (`ctx.q` = die aktuelle Aufgabe, auch bei
+    zwei Schritten dieselbe; in der gemischten Runde gibt es keine Hilfen). `hilfeHtml(no, ctx.q.item)` liest daraus
+    den Anfangston (`beispielStart`).
+  - Hörstufen (`level.hear`) mit `"klaviatur"` in `helps`: Vor der Antwort zeigt `.help-keys` die Klaviatur **ohne
+    Marken und ohne Ausschnitt** (`helpKeysHtml(q, false)`: `helpFrom(q)`, `helpOctaves(q)`, `q.helpFit` und
+    `q.helpMarks` bleiben unbenutzt). Nach der letzten Antwort der Aufgabe (auch nach „daneben“; nicht nach Schritt 1)
+    ersetzt die Engine den Inhalt von `.help-keys` durch `helpKeysHtml(q, true)` – Marken aus `q.helpMarks`,
+    Ausschnitt aus `q.helpFit` bzw. den Marken (wie in „Intervalle“). AP 5 schreibt also nur `helps: ["klaviatur",
+    "tabelle"]` und lässt `q.helpMarks` von AP 3 stehen; eigene Marken in `helpTable` nur über `data-after-answer`.
+- Unabhängig nachgerechnet (`/tmp/m2-tools/pools.mjs`, eigene Tonhöhen- und Schlagrechnung): 22 (9 + 13), 71
+  (9 + 13 + 11 + 12 + 13 + 13), 23 (12 Dur, 11 Moll, gleich `dreiklang-kern`), Rhythmus 29 → 27 und 139 → 137, jeder
+  Takt 4 Schläge, Ablenker über 40 Zufallsfolgen je Takt, 3000 Aufgaben je Stufe ohne direkte Wiederholung des Gehörten;
+  Kanten (§7), keine Kante auf „Hören“, `isUnlocked` fremder Stufen unabhängig, Jahrgang 5 → 4, 6–13 → 10 (auch MuG),
+  17 statKeys mit „(gehört)“ ohne Kollision; `q.playMode` wie „Festlegungen vor AP 3“. 16 Gegenproben am Quelltext
+  (Kopie `/tmp/m2-gp`), alle scheitern. Startkarten bei 320/420 × 640 mit und ohne Empfehlung: erster Knopf überall im
+  ersten Bildschirm (knappste: `hoeren-2` 320 px mit Empfehlung, unterer Rand 571 bei Grenze 580 – AP 4 misst neu).
+- Offen für Sandra (Zahlen im Bericht): Halbe bzw. punktierte Viertel über die Taktmitte (Stufe 3: 4 von 27 Takten,
+  ohne sie 21; Stufe 4: 18 von 137, ohne sie 119); Rhythmus-Bild auf h', Klang a'.
+
 ## Fragen an Sandra
 
 ### F1 Umfang
