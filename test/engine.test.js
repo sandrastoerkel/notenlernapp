@@ -2319,3 +2319,465 @@ test("Hilfe-Klaviatur der Dreiklänge: jede Aufgabe der Stufen 1, 3, 11, 13 bei 
   // Gegenprobe: ohne die Zeile lag der Akkord in vielen Aufgaben teils außerhalb (As-, A-, B-, H-, Ces-Dur)
   assert.ok(aussen > 0, "ohne die Zeile fehlten Töne");
 });
+
+/* ---------- Welle 14, AP 1: Hör-Baukasten (PLAN Welle 14, Abschnitt 6) ---------- */
+import { hearOf, hearEvents, hearChanged, hearMs, parsePlayAttr, playAttrQuestion, isHearKey, isHear, isHearLocked,
+  HEAR_GAP, HEAR_DUR, HEAR_CHORD_MS, HEAR_LEAD, HEAR_AGAIN, HEAR_AGAIN_ARIA, HEAR_FIRST, HEAR_FIRST_ARIA, MUTED_TEXT } from "../src/engine.js";
+import { unlock, activeCount, stopAll, CHORD_RING, TONE_VOL, PULSE_BAR, scheduleLength } from "../src/audio.js";
+
+const near = (a, b, msg) => assert.ok(Math.abs(a - b) < 1e-9, `${msg || ""} ${a} ≠ ${b}`);
+const c4 = N("C", 4), d4 = N("D", 4), e4 = N("E", 4), g4 = N("G", 4), a4 = N("A", 4);
+
+test("Hören: Konstanten wie im Plan (Startwerte)", () => {
+  assert.equal(HEAR_GAP, 900); assert.equal(HEAR_DUR, 0.8); assert.equal(HEAR_CHORD_MS, 1600); assert.equal(HEAR_LEAD, 0.05);
+  assert.equal(PULSE_BAR, 4);
+});
+
+test("hearOf: Voreinstellungen, unbekannte Werte, eigener Klang je Schritt (fehlt er, gilt q.hear)", () => {
+  assert.deepEqual(hearOf({}), { hear: [], hearMode: "sequence", countIn: 0, pulse: false });
+  assert.deepEqual(hearOf(null), { hear: [], hearMode: "sequence", countIn: 0, pulse: false });
+  const q = { hear: [c4, e4], hearMode: "both", countIn: 4, pulse: true };
+  assert.deepEqual(hearOf(q), { hear: q.hear, hearMode: "both", countIn: 4, pulse: true });
+  assert.equal(hearOf({ hear: [c4], hearMode: "laut" }).hearMode, "sequence");
+  assert.equal(hearOf({ hear: [c4], countIn: 2.5 }).countIn, 0);
+  assert.equal(hearOf({ hear: [c4], countIn: -1 }).countIn, 0);
+  // Stufe 9: Schritt 1 nur Grundton und Terz (nacheinander), Schritt 2 wieder q.hear (Dreiklang, both)
+  const tri = [c4, e4, g4], s = { hear: tri, hearMode: "both", steps: [{ hear: [c4, e4], hearMode: "sequence" }, {}] };
+  assert.equal(hearOf(s, 0).hear, s.steps[0].hear); assert.equal(hearOf(s, 0).hearMode, "sequence");
+  assert.equal(hearOf(s, 1).hear, tri); assert.equal(hearOf(s, 1).hearMode, "both");
+  // ein Schritt mit eigenem hear ohne hearMode: Voreinstellung, nicht q.hearMode
+  assert.equal(hearOf({ hear: tri, hearMode: "together", steps: [{ hear: [c4, e4] }] }, 0).hearMode, "sequence");
+  // leeres hear im Schritt zählt nicht als eigenes
+  assert.equal(hearOf({ hear: tri, steps: [{ hear: [] }] }, 0).hear, tri);
+  // hearChanged: nur beim Wechsel zu einem anderen Klang
+  assert.equal(hearChanged(s, 0, 1), true);
+  const same2 = { hear: tri, steps: [{}, {}] };
+  assert.equal(hearChanged(same2, 0, 1), false);
+  assert.equal(hearChanged({ hear: tri, hearMode: "both", steps: [{}, { hear: tri, hearMode: "together" }] }, 0, 1), true);
+});
+
+test("hearEvents: sequence – Töne im Abstand HEAR_GAP, je HEAR_DUR", () => {
+  assert.deepEqual(hearEvents({ hear: [c4, e4] }), [{ at: 0, note: c4, dur: HEAR_DUR }, { at: HEAR_GAP / 1000, note: e4, dur: HEAR_DUR }]);
+  assert.deepEqual(hearEvents({ hear: [] }), []);
+  assert.deepEqual(hearEvents({}), []);
+  // MIDI-Nummern (Abspielknöpfe) gehen ebenso
+  assert.deepEqual(hearEvents({ hear: [60, 64] }).map((e) => e.note), [60, 64]);
+});
+
+test("hearEvents: together – alle zugleich, Lautstärke je Ton wie playChord; both – erst zusammen, HEAR_CHORD_MS danach nacheinander", () => {
+  const v = TONE_VOL / Math.sqrt(3);
+  assert.deepEqual(hearEvents({ hear: [c4, e4, g4], hearMode: "together" }), [c4, e4, g4].map((n) => ({ at: 0, note: n, dur: CHORD_RING, vol: v })));
+  const b = hearEvents({ hear: [c4, e4, g4], hearMode: "both" });
+  assert.deepEqual(b.slice(0, 3), [c4, e4, g4].map((n) => ({ at: 0, note: n, dur: CHORD_RING, vol: v })));
+  const t = HEAR_CHORD_MS / 1000;
+  assert.deepEqual(b.slice(3).map((e) => [Math.round(e.at * 1000), e.note, e.dur]), [[1600, c4, HEAR_DUR], [2500, e4, HEAR_DUR], [3400, g4, HEAR_DUR]]);
+  assert.equal(t, 1.6);
+});
+
+test("hearEvents: Rhythmus mit Dauern und Pausen, Vorzähler (Klick 1 betont), Grundschlag (Schlag 1 betont, nicht über den Takt hinaus)", () => {
+  const beat = BEAT_MS / 1000;
+  // Viertel, zwei Achtel, Viertelpause, Viertel
+  const bar = [{ note: a4, beats: 1 }, { note: a4, beats: 0.5 }, { note: a4, beats: 0.5 }, { rest: true, beats: 1 }, { note: a4, beats: 1 }];
+  assert.deepEqual(hearEvents({ hear: bar }), [
+    { at: 0, note: a4, dur: beat }, { at: beat, note: a4, dur: beat / 2 }, { at: 1.5 * beat, note: a4, dur: beat / 2 }, { at: 3 * beat, note: a4, dur: beat },
+  ]);
+  const ev = hearEvents({ hear: bar, countIn: 4, pulse: true });
+  const clicks = ev.filter((e) => e.click), tones = ev.filter((e) => !e.click);
+  // Vorzähler 0 … 3 Schläge, dann der Takt ab Schlag 4 mit dem Grundschlag auf jedem Schlag (4 Klicks)
+  near(clicks[0].at, 0); assert.equal(clicks[0].accent, true);
+  assert.deepEqual(clicks.slice(1, 4).map((c) => c.accent), [false, false, false]);
+  assert.equal(clicks.length, 8);
+  clicks.forEach((c, k) => near(c.at, k * beat, `Klick ${k}`));
+  assert.deepEqual(clicks.slice(4).map((c) => c.accent), [true, false, false, false]);
+  assert.deepEqual(tones.map((t) => Math.round(t.at * 1000)), [2400, 3000, 3300, 4200]);
+  // zeitlich geordnet (bei gleicher Zeit Klick vor Ton, wie erzeugt)
+  ev.forEach((e, i) => { if (i) assert.ok(ev[i - 1].at <= e.at); });
+  // Grundschlag ohne Werte mit Dauer: keine Klicks; zwei Takte: Schlag 1 und 5 betont
+  assert.equal(hearEvents({ hear: [c4, e4], pulse: true }).filter((e) => e.click).length, 0);
+  const two = hearEvents({ hear: [{ note: a4, beats: 4 }, { note: a4, beats: 4 }], pulse: true }).filter((e) => e.click);
+  assert.deepEqual(two.map((c) => c.accent), [true, false, false, false, true, false, false, false]);
+  // ein halber Schlag am Ende: der Grundschlag endet mit dem letzten angefangenen Schlag
+  assert.equal(hearEvents({ hear: [{ note: a4, beats: 0.5 }], pulse: true }).filter((e) => e.click).length, 1);
+});
+
+test("hearEvents: Schritt mit eigenem Klang; opts.play – Töne der Auflösung (wie playSchedule bzw. Akkord), Grundschlag ohne Vorzähler", () => {
+  const q = { hear: [c4, e4, g4], hearMode: "both", steps: [{ hear: [c4, e4] }, {}] };
+  assert.deepEqual(hearEvents(q, 0), [{ at: 0, note: c4, dur: HEAR_DUR }, { at: 0.9, note: e4, dur: HEAR_DUR }]);
+  assert.equal(hearEvents(q, 1).length, 6);
+  // nach der Antwort: q.play nacheinander im Abstand PLAY_GAP ohne Dauer (klingt wie play), playTogether als Akkord
+  assert.deepEqual(hearEvents({ hear: [c4], play: [c4, e4] }, 0, { play: true }), [{ at: 0, note: c4 }, { at: PLAY_GAP / 1000, note: e4 }]);
+  assert.deepEqual(hearEvents({ play: [c4, e4], playTogether: true }, 0, { play: true }).map((e) => e.at), [0, 0]);
+  assert.deepEqual(hearEvents({ note: d4 }, 0, { play: true }), [{ at: 0, note: d4 }]);
+  // Rhythmus nach der Antwort: wie playSchedule, mit Grundschlag (q.pulse), ohne Vorzähler
+  const rq = { hear: [], countIn: 4, pulse: true, play: [{ note: a4, beats: 2 }, { note: a4, beats: 2 }] };
+  const ev = hearEvents(rq, 0, { play: true });
+  assert.deepEqual(ev.filter((e) => !e.click).map((e) => [e.at, e.dur]), playSchedule(rq).map((s) => [s.at / 1000, s.dur / 1000]));
+  assert.deepEqual(ev.filter((e) => e.click).map((e) => Math.round(e.at * 1000)), [0, 600, 1200, 1800]);
+  // hearMs: Dauer der Planung mit Vorlauf (so lange gilt die Hörsperre)
+  assert.equal(hearMs(hearEvents({ hear: [c4, e4] })), 1700, "50 ms Vorlauf + 900 ms Abstand + 750 ms Ton");
+  assert.equal(hearMs([]), 0);
+});
+
+test("parsePlayAttr: data-play, data-together, data-beats, data-count-in, data-pulse; ungültig → null", () => {
+  assert.deepEqual(parsePlayAttr({ play: "60,64" }), { notes: [60, 64], together: false, beats: null, countIn: 0, pulse: false });
+  assert.deepEqual(parsePlayAttr({ play: "60, 64, 67", together: "" }), { notes: [60, 64, 67], together: true, beats: null, countIn: 0, pulse: false });
+  assert.deepEqual(parsePlayAttr({ play: "69,69,69,r", beats: "1,0.5,0.5,2", countIn: "4", pulse: "" }),
+    { notes: [69, 69, 69, null], together: false, beats: [1, 0.5, 0.5, 2], countIn: 4, pulse: true });
+  // nur Vorzähler und Grundschlag: ein Takt Pause
+  assert.deepEqual(parsePlayAttr({ play: "r", beats: "4", countIn: "4", pulse: "" }).notes, [null]);
+  for (const bad of [undefined, null, {}, { play: "" }, { play: "x" }, { play: "60,,64" }, { play: "128" }, { play: "-1" }, { play: "60.5" },
+    { play: "r" }, { play: "60,64", beats: "1" }, { play: "60", beats: "0" }, { play: "60", beats: "a" }, { play: "60", countIn: "2.5" }, { play: "60", countIn: "9" }]) {
+    assert.equal(parsePlayAttr(bad), null, JSON.stringify(bad));
+  }
+  assert.deepEqual(parsePlayAttr({ play: "", countIn: "4" }).notes, []);
+  // als Aufgabe für hearEvents
+  assert.deepEqual(playAttrQuestion(parsePlayAttr({ play: "60,64" })), { hear: [60, 64], hearMode: "sequence", countIn: 0, pulse: false });
+  assert.deepEqual(playAttrQuestion(parsePlayAttr({ play: "69,r", beats: "2,2", pulse: "" })).hear, [{ note: 69, beats: 2 }, { rest: true, beats: 2 }]);
+  assert.equal(playAttrQuestion(parsePlayAttr({ play: "60,64,67", together: "" })).hearMode, "together");
+  const ev = hearEvents(playAttrQuestion(parsePlayAttr({ play: "r", beats: "4", countIn: "4", pulse: "" })));
+  assert.equal(ev.length, 8); assert.ok(ev.every((e) => e.click));
+});
+
+test("isHearKey: W und w ohne Strg/Alt/Cmd; isHear nur mit level.hear", () => {
+  assert.equal(isHearKey(key("w")), true); assert.equal(isHearKey(key("W")), true);
+  assert.equal(isHearKey(key("w", { ctrlKey: true })), false); assert.equal(isHearKey(key("w", { metaKey: true })), false);
+  assert.equal(isHearKey(key("w", { altKey: true })), false); assert.equal(isHearKey(key("e")), false); assert.equal(isHearKey(null), false);
+  assert.equal(isHear({ hear: true }), true); assert.equal(isHear({}), false); assert.equal(isHear(null), false);
+  // keine Stufe der App ist schon eine Hörstufe (AP 3 bringt das Paket); keine hat q.hear
+  for (const p of PACKS) for (const l of p.levels) assert.equal(isHear(l), false, l.id);
+});
+
+// Ersatz-AudioContext für den Ablauf: protokolliert jeden Oszillator (Frequenz, Start, Ende)
+function hearAudio(state = "running") {
+  const log = { oscs: [] };
+  class Ctx {
+    constructor() { this.state = state; this.currentTime = 0; this.destination = {}; log.ctx = this; }
+    resume() { this.state = "running"; }
+    createGain() { return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect: (x) => x }; }
+    createOscillator() {
+      const o = { type: "", frequency: {}, starts: [], stops: [] };
+      o.connect = () => ({ connect: () => ({}) }); o.start = (t) => o.starts.push(t); o.stop = (t) => o.stops.push(t);
+      log.oscs.push(o); return o;
+    }
+  }
+  return { Ctx, log };
+}
+const NOTE_HZ = (n) => 440 * Math.pow(2, (midi(n) - 69) / 12);
+// Probe-Stufe (Stummel, nicht in PACKS): Intervall hören, Auswahlknöpfe, Hilfen in der Probe mit Hilfen
+const HEAR_Q = (low, high, answer) => ({
+  key: `${gName(low)}-${gName(high)}`, prompt: "Welches Intervall hörst du?", choices: ["Sekunde", "Terz", "Quarte", "Quinte"], answer,
+  display: `${answer}`, reveal: `Richtig wäre: ${answer}.`, hear: [low, high], play: [low, high], svg: "<svg class=\"leer\"></svg>", revealSvg: "<svg class=\"noten\"></svg>",
+  statKey: `${answer} (Probe)`,
+});
+const HEAR_ITEMS = [HEAR_Q(c4, e4, "Terz"), HEAR_Q(d4, g4, "Quarte"), HEAR_Q(c4, g4, "Quinte"), HEAR_Q(e4, g4, "Terz")];
+const hearStub = (extra = {}) => ({ id: "hoer-probe", no: 1, title: "Probe", input: "choices", hear: true, autoNext: false, check: (q, v) => v === q.answer, ...extra });
+
+function runHear(level, items, { audio = "running", muted = false, input = "letters", unlockFirst = true } = {}) {
+  const A = hearAudio(audio);
+  const hadWindow = "window" in globalThis, oldWindow = globalThis.window;
+  globalThis.window = { AudioContext: A.Ctx };
+  setMuted(muted);
+  if (unlockFirst) unlock(); else A.log.ctx = null;
+  const { ui, doc } = noteDom();
+  const attrs = {};
+  ui.hear = { hidden: true, textContent: "", ownerDocument: doc, getAttribute: (k) => (k in attrs ? attrs[k] : null), setAttribute: (k, v) => { attrs[k] = v; }, removeAttribute: (k) => { delete attrs[k]; }, focus() { doc.activeElement = ui.hear; }, contains(x) { return x === ui.hear; } };
+  const state = fresh(); state.input = input;
+  let finished = null, i = 0;
+  const lv = { ...level, question: level.question || (() => items[i++ % items.length]) };
+  startRound(lv, ui, { state, save() {}, onFinish(res) { finished = res; } });
+  const btns = () => ui.answers.querySelectorAll(".btn");
+  const btn = (t) => { const b = btns().find((x) => x.textContent === t); assert.ok(b, `Knopf ${t}`); return b; };
+  const click = (t) => ui.answers.onclick({ target: btn(t) });
+  const k = (kk) => handleKey({ key: kk, preventDefault() {} });
+  // Frequenzen der seit from geplanten Töne (Klicks: 1000 bzw. 1600 Hz, Sinus)
+  const tones = (from = 0) => A.log.oscs.slice(from).filter((o) => o.type === "triangle").map((o) => Math.round(o.frequency.value * 100) / 100);
+  const restore = () => { stop(); stopAll(); setMuted(true); if (hadWindow) globalThis.window = oldWindow; else delete globalThis.window; };
+  return { ui, doc, state, btns, btn, click, key: k, log: A.log, tones, restore, done: () => finished, next: () => { ui.next.onclick(); mock.timers.tick(SWITCH_GUARD); } };
+}
+const hz = (...ns) => ns.map((n) => Math.round(NOTE_HZ(n) * 100) / 100);
+
+test("Hörstufe: Klang startet von selbst, „▶ Nochmal anhören“ sichtbar, Hörsperre bis zum Ende (Knopf, Ziffer) mit aria-disabled", () => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  const r = runHear(hearStub(), HEAR_ITEMS);
+  try {
+    assert.equal(r.ui.hear.hidden, false);
+    assert.equal(r.ui.hear.textContent, HEAR_AGAIN); assert.equal(r.ui.hear.getAttribute("aria-label"), HEAR_AGAIN_ARIA);
+    assert.equal(HEAR_AGAIN, "▶ Nochmal anhören"); assert.equal(HEAR_AGAIN_ARIA, "Nochmal anhören (Taste W)");
+    // genau hearEvents der Aufgabe geplant: c', dann e'
+    assert.deepEqual(r.tones(), hz(c4, e4));
+    assert.equal(isHearLocked(), true);
+    r.btns().forEach((b) => assert.equal(b.getAttribute("aria-disabled"), "true"));
+    const lockMs = hearMs(hearEvents(HEAR_ITEMS[0]));
+    // Knopf und Ziffer zählen nicht
+    r.click("Terz");
+    assert.equal(r.key("2"), false);
+    assert.equal(r.state.answered, 0); assert.equal(r.btns().some((b) => b.classList.contains("ok") || b.classList.contains("bad")), false);
+    mock.timers.tick(lockMs - 1);
+    r.click("Terz"); assert.equal(r.state.answered, 0, "eine Millisekunde vorher noch gesperrt");
+    mock.timers.tick(1);
+    assert.equal(isHearLocked(), false);
+    r.btns().forEach((b) => assert.equal(b.getAttribute("aria-disabled"), null));
+    // jetzt per Ziffer (Hör-Aufgaben: Ziffern wählen die Knöpfe)
+    assert.equal(r.key("2"), true);
+    assert.equal(r.state.answered, 1); assert.equal(r.state.correct, 1);
+    // keine Zeit bei Hör-Aufgaben
+    assert.equal(r.state.notes["Terz (Probe)"].timed, 0);
+    // nach der Antwort klingt q.play (c', e' noch einmal), die Runde wartet (autoNext: false)
+    assert.deepEqual(r.tones(2), hz(c4, e4));
+    assert.equal(isWaiting(), true);
+  } finally { r.restore(); mock.timers.reset(); }
+});
+
+test("Hörsperre an jedem Eingang: Klaviatur (Stufe mit Buchstaben, Eingabe „Klaviatur“) und Buchstaben-Taste", () => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  const q = { key: "c", prompt: "Welcher Ton?", answer: { letter: "C", acc: 0 }, note: c4, hear: [c4], svg: "<svg></svg>", display: "C" };
+  const lv = hearStub({ input: "letters", check: (qq, v) => (typeof v === "number" ? v % 12 === 0 : v.letter === "C") });
+  for (const input of ["keys", "letters"]) {
+    const r = runHear(lv, [q], { input });
+    try {
+      assert.equal(isHearLocked(), true);
+      if (input === "keys") {
+        assert.equal(r.ui.piano.hidden, false);
+        const rect = r.ui.piano.querySelectorAll("rect").find((x) => x.dataset.semi === "0");
+        r.ui.piano.onclick({ target: rect });
+        assert.equal(r.state.answered, 0, "Taste der Klaviatur gesperrt");
+        mock.timers.tick(hearMs(hearEvents(q)));
+        r.ui.piano.onclick({ target: rect });
+        assert.equal(r.state.answered, 1);
+      } else {
+        assert.equal(r.key("c"), false, "Buchstabe gesperrt");
+        assert.equal(r.state.answered, 0);
+        mock.timers.tick(hearMs(hearEvents(q)));
+        assert.equal(r.key("c"), true);
+        assert.equal(r.state.answered, 1);
+      }
+    } finally { r.restore(); }
+  }
+  mock.timers.reset();
+});
+
+test("„Nochmal anhören“ (Knopf und Taste W): beliebig oft, ohne Abzug, auch während der Sperre (verlängert sie) und nach der Antwort", () => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  const r = runHear(hearStub(), HEAR_ITEMS);
+  try {
+    const lockMs = hearMs(hearEvents(HEAR_ITEMS[0]));
+    mock.timers.tick(500);
+    let n = r.log.oscs.length;
+    assert.equal(r.key("w"), true);
+    assert.deepEqual(r.tones(n), hz(c4, e4));
+    // der erste Klang wurde abgebrochen, die Sperre läuft bis zum Ende des neuen
+    mock.timers.tick(lockMs - 1);
+    assert.equal(isHearLocked(), true);
+    mock.timers.tick(1);
+    assert.equal(isHearLocked(), false);
+    for (let i = 0; i < 5; i++) { n = r.log.oscs.length; r.ui.hear.onclick(); assert.deepEqual(r.tones(n), hz(c4, e4)); }
+    assert.equal(isHearLocked(), false, "wiederholtes Anhören sperrt nicht");
+    assert.equal(r.key("W"), true);
+    assert.equal(r.state.answered, 0, "Anhören zählt nicht als Antwort");
+    mock.timers.tick(lockMs);
+    r.click("Quarte");
+    assert.equal(r.state.answered, 1); assert.equal(r.state.correct, 0, "Anhören ändert nichts an der Wertung");
+    // nach der Antwort: W spielt q.play, Enter geht weiter
+    n = r.log.oscs.length;
+    assert.equal(r.key("w"), true);
+    assert.deepEqual(r.tones(n), hz(c4, e4));
+    assert.equal(isWaiting(), true);
+  } finally { r.restore(); mock.timers.reset(); }
+});
+
+test("„Nächste Aufgabe“, Ansichtswechsel (stop) und Ton aus beenden den Klang; Ton aus löst die Sperre, „Nochmal anhören“ nennt den Grund", () => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  let r = runHear(hearStub(), HEAR_ITEMS);
+  try {
+    const first = r.log.oscs.slice();
+    mock.timers.tick(hearMs(hearEvents(HEAR_ITEMS[0])));
+    r.click("Terz");
+    const after = r.log.oscs.slice(first.length);
+    r.next();
+    // q.play der ersten Aufgabe sofort beendet (stop(0)), die zweite Aufgabe klingt
+    after.forEach((o) => assert.equal(o.stops[o.stops.length - 1], 0));
+    assert.equal(r.ui.count.textContent, "2 / 10");
+    assert.deepEqual(r.tones(first.length + after.length), hz(d4, g4));
+    // Ansichtswechsel: engine.stop beendet den Klang
+    const now = r.log.oscs.slice(-2);
+    stop();
+    now.forEach((o) => assert.equal(o.stops[o.stops.length - 1], 0));
+    assert.equal(activeCount(), 0);
+  } finally { r.restore(); }
+  r = runHear(hearStub(), HEAR_ITEMS);
+  try {
+    assert.equal(isHearLocked(), true);
+    const prompt = r.ui.feedback.textContent;
+    setMuted(true); // wie app.js nach dem Tippen auf 🔇
+    assert.equal(isHearLocked(), false, "Antworten bleiben möglich");
+    r.btns().forEach((b) => assert.equal(b.getAttribute("aria-disabled"), null));
+    r.log.oscs.forEach((o) => assert.equal(o.stops[o.stops.length - 1], 0));
+    assert.equal(prompt, "Welches Intervall hörst du?");
+    const n = r.log.oscs.length;
+    r.ui.hear.onclick();
+    assert.equal(r.log.oscs.length, n, "bei Ton aus kein Klang");
+    assert.equal(r.ui.feedback.textContent, MUTED_TEXT);
+    assert.equal(MUTED_TEXT, "Der Ton ist aus. Schalte ihn oben mit 🔊 ein.");
+    r.click("Terz");
+    assert.equal(r.state.answered, 1);
+    // nächste Aufgabe bei Ton aus: kein Klang, keine Sperre, Knopf „▶ Anhören“
+    r.next();
+    assert.equal(r.log.oscs.length, n); assert.equal(isHearLocked(), false);
+    assert.equal(r.ui.hear.textContent, HEAR_FIRST); assert.equal(r.ui.hear.getAttribute("aria-label"), HEAR_FIRST_ARIA);
+  } finally { r.restore(); mock.timers.reset(); }
+});
+
+test("AudioContext läuft nicht (z. B. iOS nach dem Hintergrund): nichts startet von selbst, „▶ Anhören“, erst dieser Klang sperrt", () => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  const r = runHear(hearStub(), HEAR_ITEMS, { audio: "suspended", unlockFirst: false });
+  try {
+    // ein Kontext einer früheren Klasse kann noch laufen: dieser Test legt einen eigenen an, der ruht
+    assert.equal(r.log.oscs.length, 0);
+    assert.equal(r.ui.hear.textContent, HEAR_FIRST, r.ui.hear.textContent);
+    assert.equal(isHearLocked(), false);
+    r.ui.hear.onclick(); // unlock aus dem Klick heraus, dann der erste Klang
+    assert.deepEqual(r.tones(), hz(c4, e4));
+    assert.equal(r.ui.hear.textContent, HEAR_AGAIN);
+    assert.equal(isHearLocked(), true);
+  } finally { r.restore(); mock.timers.reset(); }
+});
+
+test("Zwei Schritte: eigener Klang des Schritts spielt beim Wechsel von selbst (mit Sperre), gleicher Klang nicht; #pHear bleibt mit Fokus", () => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  const tri = [c4, e4, g4];
+  const q = {
+    key: "C", hear: tri, hearMode: "both", play: tri, playTogether: true, svg: "<svg></svg>", display: "Dur", reveal: "Richtig wäre: Dur.",
+    steps: [
+      { prompt: "Hör auf die untere Terz: klein oder groß?", choices: ["kleine Terz", "große Terz"], answer: "große Terz", hear: [c4, e4], ok: "Richtig: unten eine große Terz.", bad: "Nicht ganz." },
+      { prompt: "Große Terz unten – Dur oder Moll?", choices: ["Dur", "Moll"], answer: "Dur" },
+    ],
+  };
+  const r = runHear(hearStub({ twoSteps: true }), [q]);
+  try {
+    assert.deepEqual(r.tones(), hz(c4, e4), "Schritt 1: nur Grundton und Terz");
+    r.ui.hear.focus();
+    mock.timers.tick(hearMs(hearEvents(q, 0)));
+    r.click("große Terz");
+    let n = r.log.oscs.length;
+    mock.timers.tick(DELAY_STEP_OK);
+    assert.equal(r.ui.feedback.textContent, q.steps[1].prompt);
+    // Schritt 2: der Dreiklang, erst zusammen, dann nacheinander
+    assert.deepEqual(r.tones(n), hz(c4, e4, g4, c4, e4, g4));
+    assert.equal(isHearLocked(), true);
+    r.click("Dur"); assert.equal(r.state.answered, 0, "Sperre auch im zweiten Schritt");
+    assert.equal(r.doc.activeElement, r.ui.hear, "Fokus bleibt auf „Nochmal anhören“");
+    mock.timers.tick(hearMs(hearEvents(q, 1)));
+    // W im Schritt 2: der Klang des Schritts
+    n = r.log.oscs.length;
+    r.key("w"); assert.equal(r.tones(n).length, 6);
+    r.click("Dur");
+    assert.equal(r.state.answered, 1); assert.equal(r.state.correct, 1);
+    // nach der Antwort: q.play als Akkord
+    assert.deepEqual(r.tones(n + 6), hz(c4, e4, g4));
+  } finally { r.restore(); }
+  // gleicher Klang in beiden Schritten (Stufe 3, 7): kein Klang beim Wechsel
+  const q2 = { ...q, steps: [{ ...q.steps[0], hear: undefined }, q.steps[1]] };
+  const s = runHear(hearStub({ twoSteps: true }), [q2]);
+  try {
+    mock.timers.tick(hearMs(hearEvents(q2, 0)));
+    s.click("große Terz");
+    const n = s.log.oscs.length;
+    mock.timers.tick(DELAY_STEP_OK);
+    assert.equal(s.log.oscs.length, n);
+    assert.equal(isHearLocked(), false);
+    assert.equal(s.ui.hear.textContent, HEAR_AGAIN);
+  } finally { s.restore(); mock.timers.reset(); }
+});
+
+test("Gemischte Runde: Hören je Aufgabe (cur(r).hear) – Knopf nur bei Hör-Aufgaben, Fokus fällt nicht auf <body>", () => withDoc(() => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  const A = hearAudio();
+  const hadWindow = "window" in globalThis, oldWindow = globalThis.window;
+  globalThis.window = { AudioContext: A.Ctx };
+  setMuted(false); unlock();
+  try {
+    let i = 0;
+    const hl = hearStub({ id: "hoer-probe-2", question: () => HEAR_ITEMS[i++ % HEAR_ITEMS.length] });
+    const packs = [{ id: "probe", title: "Probe", short: "Probe", levels: [hl] }, PACKS.find((p) => p.id === "intervalle")];
+    const items = makeMixed(packs, [{ id: "hoer-probe-2", n: 2 }, { id: "intervall-2", n: 2 }], { notes: {} }, () => 0);
+    const { ui, doc } = noteDom();
+    ui.origin = { hidden: true, textContent: "" };
+    const attrs = {};
+    ui.hear = { hidden: true, textContent: "", ownerDocument: doc, getAttribute: (k) => attrs[k] ?? null, setAttribute: (k, v) => { attrs[k] = v; }, removeAttribute: (k) => { delete attrs[k]; }, focus() { doc.activeElement = ui.hear; }, contains(x) { return x === ui.hear; } };
+    const state = fresh();
+    startMixed({ kind: "wiederholen", items }, ui, { state, save() {} });
+    const seen = [];
+    for (let k = 0; k < items.length; k++) {
+      const q = currentQuestion(), hearing = !!q.from.hear;
+      seen.push(hearing);
+      assert.equal(ui.hear.hidden, !hearing, `Aufgabe ${k + 1}`);
+      if (hearing) { assert.equal(isHearLocked(), true); ui.hear.focus(); mock.timers.tick(hearMs(hearEvents(q))); }
+      const b = ui.answers.querySelectorAll(".btn").find((x) => x.textContent === (q.answer || q.steps[0].answer));
+      ui.answers.onclick({ target: b });
+      if (q.steps) { mock.timers.tick(DELAY_STEP_OK); ui.answers.onclick({ target: ui.answers.querySelectorAll(".btn").find((x) => x.textContent === q.steps[1].answer) }); }
+      if (isWaiting()) { ui.next.onclick(); mock.timers.tick(SWITCH_GUARD); } else mock.timers.tick(5000);
+      if (k + 1 < items.length && !currentQuestion().from.hear && hearing) assert.notEqual(doc.activeElement, doc.body, "Fokus nicht auf <body>");
+    }
+    assert.deepEqual(seen, [true, false, true, false]);
+    assert.equal(state.answered, 4);
+  } finally { stop(); stopAll(); setMuted(true); mock.timers.reset(); if (hadWindow) globalThis.window = oldWindow; else delete globalThis.window; }
+}));
+
+test("Vorhandene Stufen: kein Knopf „Nochmal anhören“, Taste W ohne Wirkung, keine Planung, Zeit wie bisher", () => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  const l1 = intervalle.levels[0];
+  const r = runHear(l1, [], {});
+  try {
+    assert.equal(r.ui.hear.hidden, true);
+    assert.equal(r.key("w"), false);
+    assert.equal(r.log.oscs.length, 0, "vor der Antwort kein Klang");
+    assert.equal(isHearLocked(), false);
+    const q = currentQuestion();
+    r.click(q.answer);
+    assert.equal(r.state.answered, 1);
+    assert.equal(activeCount(), 0, "q.play wie bisher über play, nicht über schedule");
+    assert.equal(r.state.notes[q.statKey] ? r.state.notes[q.statKey].timed : 1, 1, "Zeit eingetragen");
+  } finally { r.restore(); mock.timers.reset(); }
+});
+
+test("q.pulse ohne level.hear (Notenwerte 8–10, AP 6): q.play mit Grundschlag über die Planung, „Nächste Aufgabe“ beendet ihn", () => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  const bar = [{ note: a4, beats: 2 }, { note: a4, beats: 2 }];
+  const q = { key: "p", prompt: "?", choices: ["a", "b"], answer: "a", display: "a", play: bar, pulse: true, svg: "<svg></svg>" };
+  const r = runHear({ id: "puls-probe", no: 1, input: "choices", autoNext: false, check: (qq, v) => v === qq.answer }, [q, { ...q, key: "q" }]);
+  try {
+    assert.equal(r.log.oscs.length, 0);
+    r.click("a");
+    const o = r.log.oscs.slice();
+    assert.equal(o.filter((x) => x.type === "triangle").length, 2);
+    assert.deepEqual(o.filter((x) => x.type === "sine").map((x) => x.frequency.value), [1600, 1000, 1000, 1000]);
+    r.next();
+    o.forEach((x) => assert.equal(x.stops[x.stops.length - 1], 0));
+  } finally { r.restore(); mock.timers.reset(); }
+});
+
+test("Hilfen: Abspielknopf (data-play) spielt über die Planung; bei Ton aus der Satz hinter dem Knopf", () => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  const r = runHear(hearStub({ helps: ["tabelle"], helpTable: '<button class="btn" data-play="60,62">▶</button>' }), HEAR_ITEMS);
+  try {
+    mock.timers.tick(hearMs(hearEvents(HEAR_ITEMS[0])));
+    const n = r.log.oscs.length;
+    const after = [];
+    const b = { dataset: { play: "60,62" }, nextElementSibling: null, ownerDocument: { createElement: () => ({ setAttribute() {} }) }, after: (x) => after.push(x) };
+    r.ui.helpsBody.onclick({ target: { closest: (s) => (s === "[data-play]" ? b : null) } });
+    assert.equal(r.log.oscs.length - n, 2);
+    near(r.log.oscs[n + 1].frequency.value, 440 * Math.pow(2, (62 - 69) / 12));
+    setMuted(true);
+    r.ui.helpsBody.onclick({ target: { closest: (s) => (s === "[data-play]" ? b : null) } });
+    assert.equal(r.log.oscs.length - n, 2);
+    assert.equal(after.length, 1); assert.equal(after[0].textContent, MUTED_TEXT); assert.equal(after[0].className, "hr-bk-muted small");
+  } finally { r.restore(); mock.timers.reset(); }
+});
+
+test("Quelltext: Hörsperre an denselben Stellen wie r.guarded (answer, handleKey), W vor allen anderen Tasten", () => {
+  const src = readFileSync(new URL("../src/engine.js", import.meta.url), "utf8");
+  assert.match(src, /if \(run !== r \|\| r\.locked \|\| r\.guarded \|\| r\.hearLock\) return;/);
+  assert.match(src, /if \(run\.locked \|\| run\.guarded \|\| run\.hearLock\) return false;/);
+  assert.ok(src.indexOf("isHearKey(e)) {") < src.indexOf("if (r.waiting) {"));
+  assert.equal(scheduleLength([]), 0);
+});

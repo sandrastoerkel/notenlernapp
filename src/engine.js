@@ -19,7 +19,7 @@
 import { LETTERS, NAME_ACCS, N, gName, parseNoteName, midi } from "./music.js";
 import { pianoSvg } from "./staff.js";
 import { recordRound, recordAnswer, recordMixedRound, MIXED_KINDS } from "./store.js";
-import { play, playChord, isMuted } from "./audio.js";
+import { play, playChord, isMuted, BEAT_MS, HEAR_LEAD, TONE_VOL, CHORD_RING, PULSE_BAR, schedule, scheduleLength, running, unlock } from "./audio.js";
 import { mountDemo, stopDemos } from "./demo.js";
 
 export const ROUND_LENGTH = 10;
@@ -40,8 +40,9 @@ export const SWITCH_GUARD = 380;
 export const AUTO_OK_MAX = 45;
 // Abstand zwischen mehreren Tönen aus q.play
 export const PLAY_GAP = 500;
-// Rhythmus aus q.play: ein Schlag (Viertel) dauert 600 ms, also Tempo 100 Viertel pro Minute
-export const BEAT_MS = 600;
+// Rhythmus aus q.play: ein Schlag (Viertel) dauert BEAT_MS = 600 ms, also Tempo 100 Viertel pro Minute (seit Welle 14
+// in audio.js festgelegt, hier weitergegeben)
+export { BEAT_MS, HEAR_LEAD };
 // Pause nach dem letzten Ton eines Rhythmus, bevor die nächste Aufgabe erscheint
 export const RHYTHM_TAIL = 300;
 
@@ -469,6 +470,123 @@ export function answerDelay(q, muted = false) {
 // Abspielart: "together" (alle Töne gleichzeitig, bei q.playTogether und mehr als einem Ton), sonst "sequence"
 export const playMode = (q) => (q.playTogether && notesToPlay(q).length > 1 ? "together" : "sequence");
 
+/* ---------- Hören (Welle 14, AP 1: Hör-Baukasten; PLAN Welle 14, Abschnitt 6) ---------- */
+// Felder (fehlt ein Feld, gilt das Verhalten von heute):
+// - level.hear (Boolean, optional): Hörstufe. Nur dann klingt die Aufgabe vor der Antwort, es gibt „▶ Nochmal anhören“
+//   (ui.hear, Taste W), die Hörsperre und keine Zeitmessung. In der gemischten Runde je Aufgabe (cur(r).hear).
+// - q.hear (Array, Pflicht bei level.hear): was vor der Antwort erklingt, Einträge in der Form von q.play (Note
+//   { letter, octave, acc } bzw. MIDI-Nummer, oder { note, beats } / { rest: true, beats }).
+// - q.hearMode (optional): "sequence" (Voreinstellung) | "together" | "both" (erst zusammen, nach HEAR_CHORD_MS
+//   nacheinander).
+// - q.countIn (ganze Zahl, optional, Voreinstellung 0): Klicks des Vorzählers vor q.hear (Schlag 1 betont).
+// - q.pulse (Boolean, optional): Grundschlag läuft leise mit (je BEAT_MS ein Klick, Schlag 1 jedes Takts betont), auch
+//   in q.play nach der Antwort – dort auch in Stufen ohne level.hear.
+// - q.steps[i].hear, q.steps[i].hearMode (optional): eigener Klang im Schritt i; fehlt hear, gilt q.hear. Gelesen nur
+//   über hearOf(q, step).
+// Startwerte, nach Sandras Hörprobe nachstellen: Abstand zweier Töne (ms), Tondauer (s), Akkord und Pause bis zu den
+// Einzeltönen bei "both" (ms)
+export const HEAR_GAP = 900, HEAR_DUR = 0.8, HEAR_CHORD_MS = 1600;
+export const HEAR_MODES = ["sequence", "together", "both"];
+// Hörstufe bzw. Hör-Aufgabe? (Stufe; in der gemischten Runde die Herkunft der Aufgabe)
+export const isHear = (level) => !!(level && level.hear);
+
+// Klang eines Schritts (rein, getestet): { hear, hearMode, countIn, pulse }. Ein Schritt mit eigenem hear bringt
+// auch seinen hearMode mit; sonst gelten q.hear und q.hearMode. Unbekannte Werte → Voreinstellung.
+export function hearOf(q, step = 0) {
+  const set = q && Array.isArray(q.steps) ? q.steps[step] : null;
+  const own = !!(set && Array.isArray(set.hear) && set.hear.length);
+  const mode = own ? set.hearMode : q && q.hearMode;
+  return {
+    hear: own ? set.hear : q && Array.isArray(q.hear) ? q.hear : [],
+    hearMode: HEAR_MODES.includes(mode) ? mode : "sequence",
+    countIn: q && Number.isInteger(q.countIn) && q.countIn > 0 ? q.countIn : 0,
+    pulse: !!(q && q.pulse),
+  };
+}
+// Klingt Schritt b anders als Schritt a (eigenes hear bzw. hearMode)? Dann spielt die Engine beim Schrittwechsel von
+// selbst (Stufe 9: Grundton und Terz, dann der Dreiklang). Rein, getestet.
+export const hearChanged = (q, a, b) => { const x = hearOf(q, a), y = hearOf(q, b); return x.hear !== y.hear || x.hearMode !== y.hearMode; };
+
+// Geplante Ereignisse (rein, getestet): [{ at, note, dur?, vol? }] bzw. [{ at, click: true, accent }], at und dur in
+// Sekunden ab Beginn. Vor der Antwort aus hearOf(q, step); mit opts.play die Töne nach der Antwort (q.play bzw. q.note,
+// wie playSchedule: einfache Noten im Abstand PLAY_GAP ohne Dauer, Werte mit beats; playTogether als Akkord) mit
+// Grundschlag bei q.pulse, ohne Vorzähler.
+// - sequence: einfache Noten im Abstand HEAR_GAP mit HEAR_DUR; Einträge mit beats rücken um beats · BEAT_MS weiter,
+//   Pausen klingen nicht;
+// - together: alle Noten zugleich (je Ton TONE_VOL / √n, CHORD_RING lang), wie playChord;
+// - both: erst zusammen, HEAR_CHORD_MS danach nacheinander;
+// - countIn: n Klicks im Abstand BEAT_MS (Klick 1 betont), danach der Klang;
+// - pulse: ein Klick je Schlag der Einträge mit beats (bis zum Ende des Takts, nicht darüber hinaus), Schlag 1 jedes
+//   Takts (PULSE_BAR) betont.
+export function hearEvents(q, step = 0, opts = {}) {
+  const h = hearOf(q, step), beat = BEAT_MS / 1000, out = [];
+  const play = !!(opts && opts.play);
+  const list = play ? (q.play && q.play.length ? q.play : q.note ? [q.note] : []) : h.hear;
+  const mode = play ? playMode(q) : h.hearMode;
+  const gap = play ? PLAY_GAP / 1000 : HEAR_GAP / 1000, dur = play ? undefined : HEAR_DUR;
+  const countIn = play ? 0 : h.countIn;
+  for (let k = 0; k < countIn; k++) out.push({ at: k * beat, click: true, accent: k === 0 });
+  const start = countIn * beat, notes = list.map(noteOf).filter((n) => n !== null && n !== undefined);
+  if ((mode === "together" || mode === "both") && notes.length) {
+    const vol = TONE_VOL / Math.sqrt(notes.length);
+    notes.forEach((n) => out.push({ at: start, note: n, dur: CHORD_RING, vol }));
+  }
+  const seq = start + (mode === "both" && notes.length ? HEAR_CHORD_MS / 1000 : 0);
+  let beats = 0;
+  if (mode !== "together") {
+    let at = seq;
+    for (const e of list) {
+      if (timed(e)) {
+        const d = e.beats * beat, n = noteOf(e);
+        if (n !== null && n !== undefined) out.push({ at, note: n, dur: d });
+        at += d; beats += e.beats;
+      } else if (e !== null && e !== undefined) {
+        out.push(dur ? { at, note: e, dur } : { at, note: e });
+        at += gap;
+      }
+    }
+  }
+  if (h.pulse) for (let k = 0; k < Math.ceil(beats - 1e-9); k++) out.push({ at: seq + k * beat, click: true, accent: k % PULSE_BAR === 0 });
+  return out.map((e, i) => [e, i]).sort((a, b) => a[0].at - b[0].at || a[1] - b[1]).map(([e]) => e);
+}
+// Dauer der Planung in ms (mit Vorlauf), so lange gilt die Hörsperre (rein, getestet)
+// (auf ganze ms aufgerundet; Rundungsreste der Gleitkommazahlen unter 1 µs zählen nicht)
+const toMs = (sec) => Math.max(0, Math.ceil(sec * 1000 - 1e-6));
+export const hearMs = (events) => toMs(scheduleLength(events));
+
+// Abspielknöpfe in Hilfen und Lerntafeln (rein, getestet): data-play="60,64" (MIDI-Nummern, Komma; "r" = Pause, nur
+// mit data-beats), optional data-together, data-beats="1,0.5,0.5,2" (je Eintrag), data-count-in="4", data-pulse.
+// Ergebnis { notes, together, beats, countIn, pulse } oder null (ungültig: dann spielt der Knopf nichts).
+export function parsePlayAttr(ds) {
+  if (!ds || typeof ds.play !== "string") return null;
+  const raw = ds.play.trim() ? ds.play.split(",").map((t) => t.trim()) : [];
+  const beats = typeof ds.beats === "string" && ds.beats.trim() ? ds.beats.split(",").map((t) => Number(t.trim())) : null;
+  if (beats && (beats.length !== raw.length || beats.some((b) => !(b > 0) || !Number.isFinite(b)))) return null;
+  const notes = [];
+  for (const t of raw) {
+    if (t === "r") { if (!beats) return null; notes.push(null); continue; }
+    if (!/^\d{1,3}$/.test(t) || +t > 127) return null;
+    notes.push(+t);
+  }
+  const countIn = ds.countIn === undefined || ds.countIn === "" ? 0 : Number(ds.countIn);
+  if (!Number.isInteger(countIn) || countIn < 0 || countIn > 8) return null;
+  if (!notes.length && !countIn) return null;
+  return { notes, together: ds.together !== undefined, beats, countIn, pulse: ds.pulse !== undefined };
+}
+// Abspielknopf als Aufgabe für hearEvents (rein, getestet)
+export const playAttrQuestion = (p) => ({
+  hear: p.notes.map((n, i) => (p.beats ? (n === null ? { rest: true, beats: p.beats[i] } : { note: n, beats: p.beats[i] }) : n)),
+  hearMode: p.together ? "together" : "sequence", countIn: p.countIn, pulse: p.pulse,
+});
+
+// Knopf „Nochmal anhören“ (ui.hear, #pHear): vor dem ersten Klang einer Aufgabe „▶ Anhören“ (der Klang konnte nicht
+// von selbst starten), danach „▶ Nochmal anhören“. Bei „Ton aus“ statt des Klangs der Satz MUTED_TEXT.
+export const HEAR_AGAIN = "▶ Nochmal anhören", HEAR_AGAIN_ARIA = "Nochmal anhören (Taste W)";
+export const HEAR_FIRST = "▶ Anhören", HEAR_FIRST_ARIA = "Anhören (Taste W)";
+export const MUTED_TEXT = "Der Ton ist aus. Schalte ihn oben mit 🔊 ein.";
+// Taste W = „Nochmal anhören“ (nur in Hör-Aufgaben; W ist kein Notenname), ohne Strg, Alt, Cmd (rein, getestet)
+export const isHearKey = (e) => !!e && !e.metaKey && !e.ctrlKey && !e.altKey && (e.key === "w" || e.key === "W");
+
 // Notenzeile je Denkschritt (Welle 13, Schritt 0): q.steps[i].svg (optional) ersetzt die Zeile ab Schritt i, z. B.
 // neben dem Akkord die Schichtung in Terzen. Gezeigt wird das SVG des letzten Schritts bis i, der eines mitbringt,
 // sonst q.svg (rein, getestet). Ohne svg in den Schritten (alle Stufen bis Welle 12) immer q.svg.
@@ -491,6 +609,8 @@ let run = null; // laufende Runde
 
 // Stufe der aktuellen Aufgabe: in der gemischten Runde die Herkunft der Aufgabe, sonst die Stufe der Runde
 const cur = (r) => (r.mixed ? r.items[r.idx].from : r.level);
+// Hör-Aufgabe? (je Aufgabe, damit gemischte Runden Hör-Aufgaben richtig zeigen; Welle 14)
+const hearNow = (r) => isHear(cur(r));
 
 const all = (root, sel) => (root ? Array.from(root.querySelectorAll(sel)) : []);
 
@@ -513,6 +633,8 @@ export function silenceTones(r) {
 // Laufende Runde abbrechen (z. B. beim Wechsel des Tabs); offene Zeitgeber werden gelöscht
 export function stop() {
   if (!run) return;
+  // Klang der Hör-Aufgabe beenden (Wechsel der Ansicht, Ende der Runde; Welle 14)
+  stopSound(run);
   run.timers.forEach((id) => clearTimeout(id));
   stopDemos();
   run = null;
@@ -640,12 +762,17 @@ function begin(r) {
   // Vorführung in den Hilfen: „Vorführen“ (nach der Antwort) hält die Runde an, „Nächste Aufgabe“ geht weiter
   if (ui.helpsBody) ui.helpsBody.onclick = (e) => {
     if (run !== r || r.mixed) return;
+    // Abspielknöpfe der Hilfen (data-play, Welle 14): beenden den Klang der Aufgabe, die Hörsperre läuft weiter
+    const pb = e.target.closest("[data-play]");
+    if (pb) { stopSound(r); const h = playButton(pb); if (h) r.sound = h; return; }
     if (e.target.closest("[data-demo-btn]")) openDemo(r);
     else if (e.target.closest("[data-demo-next]")) resume(r);
   };
   // Zuklappen der Hilfen während der Vorführung: weiter zur nächsten Aufgabe
   if (ui.helps) ui.helps.ontoggle = () => { if (run === r && r.waiting && r.demo && !ui.helps.open) resume(r); };
   if (ui.next) { ui.next.hidden = true; ui.next.onclick = () => { if (run === r) resume(r); }; }
+  // „▶ Nochmal anhören“ (Welle 14): nur in Hör-Aufgaben sichtbar (setupHear)
+  if (ui.hear) { ui.hear.hidden = true; ui.hear.onclick = () => { if (run === r && hearNow(r)) hearAgain(r); }; }
   if (!r.mixed) applyInput(r);
   showQuestion(r);
 }
@@ -700,6 +827,7 @@ function showQuestion(r) {
   if (rebuilt) keepFocus(r, had);
   all(ui.answers, ".btn").concat(all(ui.piano, "rect")).forEach(clearMark);
   r.buf = ""; showTyped(r, "");
+  setupHear(r);
   r.t0 = performance.now();
 }
 
@@ -772,6 +900,12 @@ function answerStep(r, value, el) {
       keepFocus(r, had);
     } else nextNoteStep(r);
     ui.feedback.textContent = q.steps[r.step].prompt || ""; ui.feedback.className = "feedback";
+    // Hör-Aufgabe (Welle 14): Klingt der neue Schritt anders (eigenes hear, Stufe 9), spielt er von selbst – als erster
+    // Klang des Schritts mit Hörsperre; sonst steht „Nochmal anhören“ da
+    if (hearNow(r) && hearChanged(q, r.step - 1, r.step)) {
+      r.heard = false;
+      if (!isMuted() && running()) playHear(r); else hearLabel(r);
+    }
   };
   // Schritt 1 richtig: kurz weiter. Daneben: kein Zeitgeber, „Weiter zu Schritt 2“ (Knopf, Enter, Leertaste)
   if (ok) { later(r, toNextStep, DELAY_STEP_OK); return; }
@@ -802,7 +936,8 @@ function keepFocus(r, had) {
 }
 
 function answer(r, value, el) {
-  if (run !== r || r.locked || r.guarded) return;
+  // Hörsperre (Welle 14): bis der erste Klang verklungen ist, zählt keine Antwort – derselbe Weg wie r.guarded
+  if (run !== r || r.locked || r.guarded || r.hearLock) return;
   const q = r.items[r.idx];
   if (q.steps) return answerStep(r, value, el);
   const ok = !!cur(r).check(q, value);
@@ -824,7 +959,9 @@ function finishQuestion(r, ok, text, part = false) {
   // vom Erscheinen bis zur letzten Antwort, mit zwei Antworten, neuem Fragetext und der Pause DELAY_STEP_OK – an der
   // Grenze für eine Antwort (adapt.LANGSAM_SEK) hieße das oft „langsam“. Richtig/daneben zählt weiter; „langsam“
   // entsteht nur aus einschrittigen Antworten (wie im Blitz, der gar keine Zeit einträgt).
-  countAnswer(hooks.state, q, ok, q.steps ? undefined : sec);
+  // Hör-Aufgaben (Welle 14) tragen ebenfalls keine Zeit ein: Die Dauer des Hörens verfälschte „langsam“.
+  const hearing = hearNow(r);
+  countAnswer(hooks.state, q, ok, q.steps || hearing ? undefined : sec);
   hooks.save();
   // q.revealSvg (optional): SVG, das nach der Antwort statt q.svg erscheint, bei richtiger und falscher
   // Antwort, z. B. der vollständige Takt mit dem fehlenden Wert in der Lücke. Ohne revealSvg bleibt q.svg
@@ -837,7 +974,13 @@ function finishQuestion(r, ok, text, part = false) {
   if (svg && rc) svg.classList.add(rc);
   setFeedback(ui.feedback, text, ok ? null : feedbackParts(q, text));
   ui.feedback.className = "feedback " + (part ? "part" : ok ? "ok" : "bad");
-  if (playMode(q) === "together") playChord(notesToPlay(q));
+  // Hör-Aufgaben und Aufgaben mit Grundschlag (q.pulse, Welle 14): q.play über die Planung (audio.schedule), damit
+  // „Nächste Aufgabe“, Ansichtswechsel und Ton aus den Klang beenden; sonst wie bisher
+  if (hearing || q.pulse) {
+    stopSound(r); releaseLock(r);
+    sound(r, hearEvents(q, r.step, { play: true }), false);
+    if (hearing) { r.heard = true; hearLabel(r); }
+  } else if (playMode(q) === "together") playChord(notesToPlay(q));
   else playSchedule(q).forEach(({ note, at, dur }) => {
     if (!note) return; // Pause
     const go = () => (dur === null ? play(note) : play(note, undefined, dur / 1000));
@@ -850,6 +993,7 @@ function finishQuestion(r, ok, text, part = false) {
     if (run !== r) return;
     r.advance = null; r.waiting = false; r.demo = null;
     silenceTones(r);
+    stopSound(r);
     if (ui.next) ui.next.hidden = true;
     r.locked = false; r.idx++;
     if (r.idx >= r.items.length) finish(r); else showQuestion(r);
@@ -884,6 +1028,7 @@ function openDemo(r) {
   if (r.mixed || !r.answered || !r.advance || r.demo || !r.level.demo || !body) return;
   if (r.advanceId) { clearTimeout(r.advanceId); r.timers.delete(r.advanceId); }
   silenceTones(r);
+  stopSound(r);
   r.waiting = true;
   const had = focusWithin(body);
   const box = body.querySelector(".help-demo");
@@ -955,6 +1100,100 @@ function showStaff(el) {
   if (el.getBoundingClientRect().top < margin) el.scrollIntoView({ block: "start" });
 }
 
+/* ---------- Hören im Ablauf (Welle 14) ---------- */
+
+// Klang der Runde beenden (ohne onstop: ein gewolltes Ende löst die Hörsperre nicht aus)
+function stopSound(r) {
+  const s = r && r.sound;
+  if (!s) return;
+  r.sound = null; s.onstop = null; s.stop();
+}
+// Hörsperre: aria-disabled="true" an Antwortbereich, Knöpfen und Klaviatur (die Knöpfe sehen gleich aus)
+function lockAria(r, on) {
+  const { answers, piano } = r.ui;
+  for (const el of [answers, piano].concat(all(answers, ".btn"))) {
+    if (!el || typeof el.setAttribute !== "function") continue;
+    if (on) el.setAttribute("aria-disabled", "true"); else el.removeAttribute("aria-disabled");
+  }
+}
+function releaseLock(r) {
+  if (r.hearLockId) { clearTimeout(r.hearLockId); r.timers.delete(r.hearLockId); r.hearLockId = null; }
+  if (r.hearLock) { r.hearLock = false; lockAria(r, false); }
+}
+// Klang planen; lock: Hörsperre bis zu seinem Ende (eine laufende Sperre wird bis dahin verlängert). Ton aus beendet
+// den Klang (audio.setMuted) und damit auch die Sperre: Antworten bleiben möglich.
+function sound(r, events, lock) {
+  stopSound(r);
+  const h = schedule(events);
+  if (!h.length) return h;
+  r.sound = h;
+  h.onstop = () => { if (r.sound === h) r.sound = null; if (run === r && r.hearLockBy === h) releaseLock(r); };
+  if (lock) {
+    if (r.hearLockId) { clearTimeout(r.hearLockId); r.timers.delete(r.hearLockId); }
+    r.hearLock = true; r.hearLockBy = h;
+    lockAria(r, true);
+    r.hearLockId = later(r, () => { r.hearLockId = null; releaseLock(r); }, toMs(h.length));
+  }
+  return h;
+}
+// Aufschrift von ui.hear: vor dem ersten Klang „▶ Anhören“, danach „▶ Nochmal anhören“
+function hearLabel(r) {
+  const b = r.ui.hear;
+  if (!b) return;
+  b.textContent = r.heard ? HEAR_AGAIN : HEAR_FIRST;
+  if (typeof b.setAttribute === "function") b.setAttribute("aria-label", r.heard ? HEAR_AGAIN_ARIA : HEAR_FIRST_ARIA);
+}
+// Klang der Aufgabe spielen: vor der Antwort hearEvents(q, step), danach die Töne der Auflösung (q.play). Der erste
+// Klang eines Schritts (und jeder während der Sperre) sperrt die Antworten bis zu seinem Ende.
+function playHear(r) {
+  const q = r.items[r.idx];
+  const events = r.answered ? hearEvents(q, r.step, { play: true }) : hearEvents(q, r.step);
+  const h = sound(r, events, !r.answered && (!r.heard || !!r.hearLock));
+  if (h.length) r.heard = true;
+  hearLabel(r);
+}
+// „Nochmal anhören“ (Knopf, Taste W): beliebig oft, ohne Abzug; bei Ton aus der Satz in der Rückmeldezeile
+function hearAgain(r) {
+  if (isMuted()) { r.ui.feedback.textContent = MUTED_TEXT; r.ui.feedback.className = "feedback"; return; }
+  unlock();
+  playHear(r);
+}
+// Neue Aufgabe: Klang und Sperre der vorigen weg; in Hör-Aufgaben ui.hear zeigen und den Klang von selbst starten,
+// wenn der AudioContext läuft (seit dem Klick auf den Start), sonst „▶ Anhören“
+function setupHear(r) {
+  const { ui } = r, on = hearNow(r);
+  stopSound(r); releaseLock(r);
+  r.heard = false;
+  if (ui.hear) {
+    // Lag der Fokus auf dem Knopf und verschwindet er (gemischte Runde), geht er auf den Antwortbereich
+    if (!on && !ui.hear.hidden && focusWithin(ui.hear)) focusEl(ui.answers, { preventScroll: true });
+    ui.hear.hidden = !on;
+  }
+  if (!on) return;
+  if (!isMuted() && running()) playHear(r); else hearLabel(r);
+}
+// Abspielknopf (data-play) in Hilfen und Lerntafeln: spielt über audio.schedule und liefert den Klang (oder null).
+// Bei Ton aus steht statt des Klangs direkt hinter dem Knopf der Satz MUTED_TEXT (role="status").
+export function playButton(b) {
+  const p = parsePlayAttr(b && b.dataset);
+  if (!p) return null;
+  const note = b.nextElementSibling && b.nextElementSibling.classList && b.nextElementSibling.classList.contains("hr-bk-muted") ? b.nextElementSibling : null;
+  if (isMuted()) {
+    if (!note && b.ownerDocument) {
+      const n = b.ownerDocument.createElement("span");
+      n.className = "hr-bk-muted small"; n.setAttribute("role", "status"); n.textContent = MUTED_TEXT;
+      b.after(n);
+    }
+    return null;
+  }
+  if (note) note.remove();
+  unlock();
+  return schedule(hearEvents(playAttrQuestion(p)));
+}
+
+// Für Tests und die Browserprüfung: läuft gerade die Hörsperre?
+export const isHearLocked = () => !!(run && run.hearLock);
+
 // Für Tests und die Browserprüfung: wartet die Runde gerade auf „Nächste Aufgabe“?
 export const isWaiting = () => !!(run && run.waiting);
 // Für die Browserprüfung (docs/screens/spiel.mjs): läuft gerade die Sperre nach dem Weitergehen (SWITCH_GUARD)?
@@ -993,6 +1232,8 @@ function letterButton(root, a) {
 export function handleKey(e) {
   if (!run) return false;
   const r = run;
+  // Taste W = „Nochmal anhören“ (nur in Hör-Aufgaben, auch während der Hörsperre und nach der Antwort; Welle 14)
+  if (hearNow(r) && isHearKey(e)) { e.preventDefault(); hearAgain(r); return true; }
   // Wartet die Runde auf „Nächste Aufgabe“: Enter oder Leertaste gehen weiter (ein fokussierter Knopf der
   // Vorführung bleibt bei seiner eigenen Taste)
   if (r.waiting) {
@@ -1003,11 +1244,12 @@ export function handleKey(e) {
     resume(r);
     return true;
   }
-  if (run.locked || run.guarded) return false;
+  if (run.locked || run.guarded || run.hearLock) return false;
   const kind = kindNow(r);
   if (kind === "choices") {
-    // Ziffern bei Knopfsätzen mit digits (Prime … Oktave); in einem Auswahl-Schritt zählt kein Buchstabe
-    const set = choiceSet(r.items[r.idx], r.step), i = digitAction(e, set);
+    // Ziffern bei Knopfsätzen mit digits (Prime … Oktave); in einem Auswahl-Schritt zählt kein Buchstabe. In
+    // Hör-Aufgaben (Welle 14) wählen die Ziffern immer die Knöpfe (Hinweis der Startkarte „1 … 4 wählen“)
+    const set = choiceSet(r.items[r.idx], r.step), i = digitAction(e, hearNow(r) ? { ...set, digits: true } : set);
     if (i === null) return false;
     e.preventDefault();
     answer(r, set.choices[i], all(r.ui.answers, ".btn[data-choice]")[i]);
