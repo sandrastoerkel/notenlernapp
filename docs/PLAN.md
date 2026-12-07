@@ -6927,12 +6927,16 @@ Frage: Wie sollen Hilfen und Rückmeldungen Dur und Moll beschreiben?
 
 ### Geprüft M1 (AP 1 + 2, 07.12.2026, unabhängiger Opus-Agent, Zweig `m1-pruefung`)
 
-- Urteil: **bestanden nach Korrektur**. Kein A-Befund; zwei B-Befunde korrigiert, Bericht `/tmp/w14/berichte/M1_pruefung.md`.
+- Urteil: **bestanden nach Korrektur**. Kein A-Befund; drei B-Befunde korrigiert, Bericht `/tmp/w14/berichte/M1_pruefung.md`.
   - B1 (8b74944): Bei Ton aus ersetzte „Der Ton ist aus. …“ die Rückmeldezeile (Frage, Frage von Schritt 2, Auflösung samt
     Farbe verschwanden). Jetzt eigene Zeile `span.hr-bk-muted` zusätzlich, höchstens einmal.
   - B2 (28e554f): Ohne Web Audio sperrte die Karte „Auf diesem Gerät …“ die ganze Runde „Wiederholen“, auch für die anderen
     Pakete. Jetzt `reviewPlan(state, packs, heute, { sound: false })` lässt Hörstufen aus wie bei Ton aus (Startseite und
     Runde geben `audio.available()` mit).
+  - B3 (siehe Commit „Listen über PACKS“): Drei Schleifen über alle `PACKS` in den AP-1-Tests (`test/engine.test.js`
+    „isHearKey …“, `test/views/practice.test.js` „hearGate …“ und „Startkarte der Hörstufe …“) verlangten „keine
+    Stufe ist eine Hörstufe“ und wären mit dem Paket aus AP 3 gescheitert; sie stehen in keiner Dateiliste von AP 3.
+    Jetzt über alle Pakete außer `hoeren`.
   - Testlücken aus Gegenproben geschlossen (fe0437f: `hearStartCard`, `hearStartAction`, Hörbeispiel der Hilfen, Aufschrift
     nach der Antwort); Zufallsfehler im Test „Stufe 10 bis 13“ (Tonleitern) behoben (c115aa8, Testfehler).
 - `npm test` 831 grün (3 Läufe); `vergleich.mjs d0c2357` 512 Runden ohne Unterschied (auch `--fokus`); Browser 420/320 px

@@ -570,8 +570,9 @@ test("hearGate: nur mit Hörstufe; ohne Web Audio kein Start, bei Ton aus erst e
   assert.equal(hearGate([HEAR_LEVEL], { muted: false, available: true }), null);
   // gemischte Runde: eine Hör-Aufgabe genügt
   assert.equal(hearGate([other, HEAR_LEVEL], { muted: true, available: true }).kind, "muted");
-  // keine Stufe der App ist eine Hörstufe: alle Startkarten unverändert
-  for (const p of PACKS) for (const l of p.levels) assert.equal(hearGate([l], { muted: true, available: false }), null, l.id);
+  // keine Stufe außerhalb des Pakets „Hören“ ist eine Hörstufe: ihre Startkarten unverändert (Prüfung M1: gilt auch mit
+  // dem Paket aus AP 3)
+  for (const p of PACKS.filter((x) => x.id !== "hoeren")) for (const l of p.levels) assert.equal(hearGate([l], { muted: true, available: false }), null, l.id);
 });
 
 test("Startkarte der Hörstufe: erste Zeile Kopfhörer-Hinweis, Tastatur-Hinweis mit Ziffern und W", () => {
@@ -589,8 +590,8 @@ test("Startkarte der Hörstufe: erste Zeile Kopfhörer-Hinweis, Tastatur-Hinweis
   assert.equal(hearChoices({}), 0);
   // level.keysHint (Paket) hat Vorrang
   assert.equal(keysHint({ ...HEAR_LEVEL, keysHint: "eigen" }), "eigen");
-  // vorhandene Stufen ohne hear: Hinweise wie bisher
-  for (const p of PACKS) for (const l of p.levels) assert.ok(!startHint(l, { state: fresh() }).includes(HEAR_NOTE), l.id);
+  // vorhandene Stufen ohne hear (alle außerhalb des Pakets „Hören“): Hinweise wie bisher
+  for (const p of PACKS.filter((x) => x.id !== "hoeren")) for (const l of p.levels) assert.ok(!startHint(l, { state: fresh() }).includes(HEAR_NOTE), l.id);
 });
 
 test("Quelltext: Startkarte, Start und gemischte Runden prüfen den Ton; #pHear über den Antworten in #pPlay", () => {

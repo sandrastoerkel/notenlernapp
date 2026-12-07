@@ -2443,8 +2443,9 @@ test("isHearKey: W und w ohne Strg/Alt/Cmd; isHear nur mit level.hear", () => {
   assert.equal(isHearKey(key("w", { ctrlKey: true })), false); assert.equal(isHearKey(key("w", { metaKey: true })), false);
   assert.equal(isHearKey(key("w", { altKey: true })), false); assert.equal(isHearKey(key("e")), false); assert.equal(isHearKey(null), false);
   assert.equal(isHear({ hear: true }), true); assert.equal(isHear({}), false); assert.equal(isHear(null), false);
-  // keine Stufe der App ist schon eine Hörstufe (AP 3 bringt das Paket); keine hat q.hear
-  for (const p of PACKS) for (const l of p.levels) assert.equal(isHear(l), false, l.id);
+  // keine Stufe außerhalb des Pakets „Hören“ ist eine Hörstufe (Prüfung M1: über die Paket-ID, damit der Test mit dem
+  // Paket aus AP 3 weiter gilt)
+  for (const p of PACKS.filter((x) => x.id !== "hoeren")) for (const l of p.levels) assert.equal(isHear(l), false, l.id);
 });
 
 // Ersatz-AudioContext für den Ablauf: protokolliert jeden Oszillator (Frequenz, Start, Ende)
