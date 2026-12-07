@@ -6554,7 +6554,7 @@ den anderen Paketen nie auf eine Hörstufe verwiesen.
 | `hoeren-1` | `tonleitern-3` | – | Titel |
 | `hoeren-2` | `tonleitern-3` | – | „Ganz- und Halbtonschritt hören“; `guess` |
 | `hoeren-3` | `notenwerte-5` | `[[], ["notenwerte-5"]]` | Titel |
-| `hoeren-4` | `notenwerte-5` | – | „Rhythmus hören“ |
+| `hoeren-4` | `notenwerte-5`, `notenwerte-7` (Korrektur M4) | – | „Rhythmus hören“ |
 | `hoeren-5` | `hoeren-2`, `intervall-2` | – | Titel |
 | `hoeren-6` | `hoeren-2`, `intervall-2` | – | „Intervalle bis zur Quinte hören“ |
 | `hoeren-7` | `hoeren-6`, `intervall-4` | `[["hoeren-6"], ["intervall-4"]]` | Titel |
@@ -6563,7 +6563,7 @@ den anderen Paketen nie auf eine Hörstufe verwiesen.
 | `hoeren-10` | `hoeren-8`, `dreiklang-2` | – | „Dur und Moll hören“; `guess` |
 
 `notenwerte-5` („Dauer in Schlägen ohne Hilfen“) statt `-9` („Takt füllen“), weil Jahrgang 5 beides hat und der
-Rhythmus nur das Lesen der Werte braucht [Entscheidung des Plans]. Fehlermuster (ab drei Fehlern desselben Schritts,
+Rhythmus nur das Lesen der Werte braucht [Entscheidung des Plans]. Stufe 4 hat punktierte Viertel: dazu `notenwerte-7` („Punktierungen ohne Hilfen“; Notenwerte 5 hat keine punktierte Note – Korrektur M4, Lehrkraft B1). Fehlermuster (ab drei Fehlern desselben Schritts,
 `gapText`): Stufe 3 Schritt 2 → Notenwerte 5; Stufe 7 Schritt 1 → Hören 6, Schritt 2 → Intervalle 4; Stufe 9 Schritt 1
 → Hören 8, Schritt 2 → Dreiklänge 2; Schritte mit `[]` ohne Muster. Die Tabelle der Voraussetzungen (74 Stufen) wird
 als Ganzes getestet.

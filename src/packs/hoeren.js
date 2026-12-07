@@ -174,7 +174,9 @@ const VORAUSSETZUNGEN = {
   3: { needs: ["notenwerte-5"], stepNeeds: [[], ["notenwerte-5"]] },
   // skill nur an Stufen, auf die eine Kante zeigt (Architektur, Test in repeat.test.js); der Plan nennt in Abschnitt 7
   // auch „Rhythmus hören“ (4) und „Dur und Moll hören“ (10) – keine Stufe verweist dorthin, [OFFEN] im Bericht
-  4: { needs: ["notenwerte-5"] },
+  // Punktierte Viertel in Stufe 4 (Korrektur M4, Lehrkraft B1): Punktierungen übt erst Notenwerte 7 („Punktierungen
+  // ohne Hilfen“), Notenwerte 5 hat keine punktierte Note
+  4: { needs: ["notenwerte-5", "notenwerte-7"] },
   5: { needs: ["hoeren-2", "intervall-2"] },
   6: { needs: ["hoeren-2", "intervall-2"], skill: "Intervalle bis zur Quinte hören" },
   7: { needs: ["hoeren-6", "intervall-4"], stepNeeds: [["hoeren-6"], ["intervall-4"]] },

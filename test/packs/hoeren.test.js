@@ -771,7 +771,7 @@ test("gewichtete Auswahl: eine unsichere Gruppe kommt öfter; ohne notes gleichv
 
 test("Voraussetzungen wie Abschnitt 7; keine Kante aus einem anderen Paket zeigt auf „Hören“", () => {
   assert.deepEqual(L.map((l) => needsOf(PACKS, l.id)), [
-    ["tonleitern-3"], ["tonleitern-3"], ["notenwerte-5"], ["notenwerte-5"], ["hoeren-2", "intervall-2"], ["hoeren-2", "intervall-2"],
+    ["tonleitern-3"], ["tonleitern-3"], ["notenwerte-5"], ["notenwerte-5", "notenwerte-7"], ["hoeren-2", "intervall-2"], ["hoeren-2", "intervall-2"],
     ["hoeren-6", "intervall-4"], ["hoeren-6", "intervall-4"], ["hoeren-8", "dreiklang-2"], ["hoeren-8", "dreiklang-2"],
   ]);
   assert.deepEqual(L.map((l) => l.stepNeeds || null), [null, null, [[], ["notenwerte-5"]], null, null, null,
@@ -784,6 +784,22 @@ test("Voraussetzungen wie Abschnitt 7; keine Kante aus einem anderen Paket zeigt
   }
   // Ziele ohne Hilfen
   for (const l of L) for (const id of needsOf(PACKS, l.id)) assert.ok(inBox(PACKS.flatMap((p) => p.levels).find((x) => x.id === id)), `${l.id} → ${id}`);
+});
+
+// Korrektur M4 (Lehrkraft B1): Hat ein Rhythmus-Vorrat punktierte Noten, verweist die Stufe auf eine Stufe aus
+// „Notenwerte“, deren Aufgaben Punktierungen üben (Notenwerte 5 hat keine punktierte Note)
+test("Rhythmus-Stufen mit punktierten Noten verweisen auf eine Stufe, die Punktierungen übt", () => {
+  const nwLevels = PACKS.find((p) => p.id === "notenwerte").levels;
+  const uebtPunkt = (id) => { const l = nwLevels.find((x) => x.id === id); return !!l && (l.items || []).some((it) => it.dot === true || (it.el && it.el.dot === true)); };
+  assert.equal(uebtPunkt("notenwerte-5"), false, "Notenwerte 5 ohne Punktierung");
+  let geprueft = 0;
+  for (const no of [3, 4]) {
+    const punkt = vorrat(no).some((it) => parseBar(it.bar).some((e) => e.dot));
+    if (!punkt) continue;
+    geprueft++;
+    assert.ok(needsOf(PACKS, lv(no).id).some(uebtPunkt), `hoeren-${no}: Grundlage für Punktierungen`);
+  }
+  assert.ok(geprueft >= 1, "Stufe 4 hat punktierte Noten");
 });
 
 /* ---------- CSS, PRECACHE, Reiter, längster Link ---------- */

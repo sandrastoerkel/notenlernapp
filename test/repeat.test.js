@@ -380,7 +380,7 @@ const NEEDS = {
   "dreiklang-13": ["dreiklang-12", "tonleitern-9"], "dreiklang-14": ["dreiklang-12", "tonleitern-9"],
   "dreiklang-15": ["dreiklang-12", "dreiklang-8"], "dreiklang-16": ["dreiklang-12", "dreiklang-8"],
   // Welle 14 (PLAN Welle 14, Abschnitt 7)
-  "hoeren-1": ["tonleitern-3"], "hoeren-2": ["tonleitern-3"], "hoeren-3": ["notenwerte-5"], "hoeren-4": ["notenwerte-5"],
+  "hoeren-1": ["tonleitern-3"], "hoeren-2": ["tonleitern-3"], "hoeren-3": ["notenwerte-5"], "hoeren-4": ["notenwerte-5", "notenwerte-7"],
   "hoeren-5": ["hoeren-2", "intervall-2"], "hoeren-6": ["hoeren-2", "intervall-2"],
   "hoeren-7": ["hoeren-6", "intervall-4"], "hoeren-8": ["hoeren-6", "intervall-4"],
   "hoeren-9": ["hoeren-8", "dreiklang-2"], "hoeren-10": ["hoeren-8", "dreiklang-2"],
