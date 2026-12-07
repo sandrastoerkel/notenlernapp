@@ -104,8 +104,9 @@ test("Skripte: keine hingeschriebene ID von „Dreiklänge“; alte IDs von „a
   assert.match(u, /const DK = packById\(NEUE_PAKET_ID\);/);
   assert.match(u, /const START_CARDS = \[[^\]]*DK_CARD,\s*\.\.\.DK\.levels\.filter\(hasHelps\)\.map\(\(l\) => l\.id\)\];/);
   assert.match(u, /const FIRST_SCREEN = \[[^\]]*\.\.\.DK\.levels\.map\(\(l\) => l\.id\)\];/);
-  // pruefung.mjs schreibt nach /tmp/notenheld-pruefung-w13/
-  assert.match(src("pruefung.mjs"), /process\.env\.OUT \|\| "\/tmp\/notenheld-pruefung-w13\/"/);
+  // pruefung.mjs schreibt nach /tmp/notenheld-pruefung-w14/ (seit Prüfung M3 der Welle 14; vorher -w13)
+  assert.match(src("pruefung.mjs"), /process\.env\.OUT \|\| "\/tmp\/notenheld-pruefung-w14\/"/);
+  assert.match(src("pruefung.mjs"), /Bildschirmfotos für die Prüfung \(Welle 14\)/);
 });
 
 /* ---------- Welle 14, AP 6: Hörprobe (spiel.mjs) ohne Browser ---------- */
