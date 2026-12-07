@@ -6915,6 +6915,29 @@ Technische Festlegungen (keine Musiktheorie, keine neuen Texte); übernommen aus
 - **Tonhöhe:** Rhythmus **auf h' spielen** (passend zum Notenbild auf der Mittellinie); die Angabe „a', 440 Hz“ in §2 ist damit ersetzt.
 - Umsetzung in AP 4 (`hoeren-kern.js` gehört in dieser Phase AP 4; AP 5 liest nur). Neue Vorrats-Zahlen rechnet AP 4 nach, hält sie im Test fest und trägt sie in die Untertitel 3/4 ein (Regel „mindestens drei Takte je Tonzahl“ bleibt).
 
+
+### Umgesetzt AP 6 (Grundschlag, Statistik, Browser-Skripte, 07.12.2026, Opus, Zweig `wt-14-6`)
+
+- `src/packs/notenwerte.js`: `pulse: true` in `barBase` (alle Aufgaben „Takt füllen“ der Stufen 8 und 9, damit die
+  Takt-Aufgaben in 10). Nur Klang nach der Antwort; `answerDelay` unverändert (Test: die Planung samt Vorlauf endet
+  spätestens mit dem Takt, 2400 ms; Wartezeit mit und ohne `pulse` gleich 2700 ms). Endet ein Takt mit einer Pause,
+  klingen die Klicks in die Pause hinein (bis zum Taktende).
+- `test/engine.test.js` (nur der Test „Ablauf Notenwerte Stufe 8: sofort „Nächste Aufgabe“ …“, mit Erlaubnis des
+  Koordinators; stand in keiner Dateiliste): mit `pulse` plant die Engine den ganzen Takt (8 Oszillatoren) – jetzt
+  zwei Fälle, (a) ohne `pulse` wie bisher, (b) mit `pulse` bekommt jeder offene Oszillator beim Weitergehen `stop(0)`.
+- `src/views/stats.js` unverändert: alle Einträge „(gehört)“ einzeln bei 320 und 420 px ohne Überlauf (Zahlen im
+  Bericht `/tmp/w14/berichte/AP6_bericht.md`; bei 320 px zwei bis drei Zeilen je Name).
+- `docs/screens/spiel.mjs`: „Hörprobe“ (`HOERPROBE`/`hoerprobe(ctx)`: Ersatz-`AudioContext`, protokolliert jeden
+  geplanten Ton und Klick je Aufgabe); `answerQuestion` wartet in Hörstufen das Ende der Hörsperre ab und prüft vor
+  jeder Antwort genau `hearEvents(q, Schritt)` (Schritt 0 und Schritte mit `hearChanged`), nach der letzten Antwort
+  (Hörstufen, `q.pulse`) genau `hearEvents(q, Schritt, { play: true })`; Zähler `HOERPROBE_STAND`.
+- `ueberlauf.mjs`: Hörprobe; vierte Runde „Wiederholen“ (zwei Hörstufen im Kasten + Stufe mit Grundschlag, aus
+  PACKS); Messung „(gehört)“ je Breite (`alleStatKeys`); `NUR=<RegExp>` für begrenzte Läufe. `pruefung.mjs`: Hörprobe,
+  Szenen „hoeren“, „hoeren-ohne-ton“, „notenwerte-grundschlag“ am Ende; Hörstufen in „stufen“ starten über „Ton
+  einschalten und starten“. `screenshots.mjs`: Hörprobe, Abbruch bei einer Hörstufe im Bild „Üben“.
+- `vergleich.mjs d0c2357` (auch `--fokus`): 512 Runden, kein Unterschied; nur im neuen Stand `hoeren-1` … `-10`. Der
+  Grundschlag ist dort nicht sichtbar (die Spur läuft mit Ton aus) – belegt durch die Tests und die Hörprobe.
+
 ---
 
 ## Fragen an Sandra
