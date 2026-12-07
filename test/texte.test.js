@@ -36,3 +36,8 @@ test("kein „Rahmenintervall“ und kein „G G H“ in UI-Texten", () => {
   assert.ok(!/Rahmen|rahmen/.test(iv), "Intervalle: kein „Rahmen“");
   for (const doc of ["README.md", "docs/ARCHITEKTUR.md"]) assert.ok(!/rahmenintervall/i.test(readFileSync(join(ROOT, doc), "utf8")), doc);
 });
+
+// Korrektur M4 (Vor-Push C2): Die Doku bleibt nach dem Push wahr – kein „noch nicht auf `main`“ in README und CLAUDE.md
+test("README und CLAUDE.md: keine Aussage „noch nicht auf main“, die nach dem Push falsch wird", () => {
+  for (const doc of ["README.md", "CLAUDE.md"]) assert.ok(!/noch nicht auf `?main`?/i.test(readFileSync(join(ROOT, doc), "utf8")), doc);
+});
