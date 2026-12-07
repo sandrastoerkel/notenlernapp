@@ -188,15 +188,15 @@ test("AP 5: „So hörst du Dur und Moll“ – Sätze nachgerechnet, nur die Te
     assert.equal(semi === 4, typ === "dur", it.key);
     assert.equal(d.frames[0].text, "Dur oder Moll?");
     assert.equal(d.frames[1].text, `${helm(g)}–${helm(t)}: ${terz}`);
-    assert.equal(d.frames[2].text, `${terz[0].toUpperCase()}${terz.slice(1)} unten (Grundstellung): ${name}`);
+    assert.equal(d.frames[2].text, `In Grundstellung: ${`${terz} unten → ${name}`.replace(/ /g, "\u00a0")}`, "Regel mit geschützten Leerzeichen");
     assert.equal(d.frames[3].result.title, `${triadName(it.root, typ)}-Dreiklang`);
     assert.deepEqual(d.frames[3].result.chips.map((c) => c.text), [terz, name]);
     const alles = d.frames.map((f) => (f.text || "") + JSON.stringify(f.result || "")).join(" ");
     assert.ok(!/hell|fröhlich|traurig|dunkel/i.test(alles));
   }
   const [dur, moll] = BEISPIEL_DREIKLAENGE.map(durMollDemo);
-  assert.deepEqual([dur.frames[1].text, dur.frames[2].text, dur.frames[3].result.title], ["c'–e': große Terz", "Große Terz unten (Grundstellung): Dur", "C-Dur-Dreiklang"]); // Korrektur M4
-  assert.deepEqual([moll.frames[1].text, moll.frames[2].text, moll.frames[3].result.title], ["c'–es': kleine Terz", "Kleine Terz unten (Grundstellung): Moll", "c-Moll-Dreiklang"]);
+  assert.deepEqual([dur.frames[1].text, dur.frames[2].text, dur.frames[3].result.title], ["c'–e': große Terz", "In Grundstellung: große\u00a0Terz\u00a0unten\u00a0→\u00a0Dur", "C-Dur-Dreiklang"]); // Nachprüfung: Wortlaut Sandra 07.12.
+  assert.deepEqual([moll.frames[1].text, moll.frames[2].text, moll.frames[3].result.title], ["c'–es': kleine Terz", "In Grundstellung: kleine\u00a0Terz\u00a0unten\u00a0→\u00a0Moll", "c-Moll-Dreiklang"]);
 });
 
 // AP 7 geändert (Prüfung M3 C 3, PLAN Abschnitt 4): Frage „zusammen, dann nacheinander“ statt nur zusammen

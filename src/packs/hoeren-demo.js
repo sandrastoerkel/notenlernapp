@@ -43,7 +43,6 @@ const zusammen = (notes) => ({ tones: notes.slice(), together: true, planned: tr
 const nacheinanderZusammen = (notes) => ({ ...nacheinander(notes), chord: "after" });
 const zusammenNacheinander = (notes) => ({ ...nacheinander(notes), chord: "before", chordBeats: HEAR_CHORD_MS / BEAT_MS });
 const chips = (a, b) => [{ step: 1, text: a }, { step: 2, text: b }];
-const cap = (t) => t[0].toUpperCase() + t.slice(1);
 const und = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} und ${xs[xs.length - 1]}`);
 
 /* ---------- 1. „So hörst du ein Intervall“ (Stufe 7): Abstand → groß oder klein ---------- */
@@ -99,7 +98,9 @@ export function durMollDemo(item) {
   const frames = [
     { step: 0, text: "Dur oder Moll?", ...zusammenNacheinander(item.notes), body: staffBox(leereZeile()) },
     { step: 1, text: `${paarText(g, t)}: ${terz}`, ...nacheinander([g, t]), body: zeile(akkord(item.notes) + klammer(item.notes, g, t, 1)) },
-    { step: 2, text: `${cap(terz)} unten (Grundstellung): ${item.type}`, ...nacheinander(item.notes), body: zeile(akkord(item.notes, 2) + klammer(item.notes, g, t, 1)) },
+    // Wortlaut Sandra 07.12.2026 (Nachprüfung): „In Grundstellung: große Terz unten → Dur“; die Regel mit geschützten
+    // Leerzeichen, bei 320 px also „In Grundstellung:“ / „große Terz unten → Dur“ (sonst „… große Terz“ / „unten → Dur“)
+    { step: 2, text: `In Grundstellung: ${`${terz} unten → ${item.type}`.replace(/ /g, "\u00a0")}`, ...nacheinander(item.notes), body: zeile(akkord(item.notes, 2) + klammer(item.notes, g, t, 1)) },
     { step: 3, ...zusammen(item.notes), result: { title: name, chips: chips(terz, item.type) }, body: zeile(akkord(item.notes) + klammer(item.notes, g, t, 1)) },
   ];
   return { steps: SCHRITTE.dreiklang.slice(), frames };
