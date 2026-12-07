@@ -6908,6 +6908,15 @@ Technische Festlegungen (keine Musiktheorie, keine neuen Texte); übernommen aus
 - Offen für Sandra (Zahlen im Bericht): Halbe bzw. punktierte Viertel über die Taktmitte (Stufe 3: 4 von 27 Takten,
   ohne sie 21; Stufe 4: 18 von 137, ohne sie 119); Rhythmus-Bild auf h', Klang a'.
 
+### Entscheidungen Sandra vor AP 4 (07.12.2026, per Knöpfe, aus M2 Punkt 4/5 und C5)
+
+- **Taktmitte:** Rhythmus-Takte mit Halber oder punktierter Viertel über die Taktmitte (Schlag 2 → 3) **rausnehmen** – in Stufe 3 und 4 (wie „Takt füllen“ in Notenwerte).
+- **Pausen:** In Stufe 4 Takte mit zwei Viertelpausen auf 1–2 bzw. 3–4 **und** Takte mit nur einem Ton **rausnehmen**.
+- **Tonhöhe:** Rhythmus **auf h' spielen** (passend zum Notenbild auf der Mittellinie); die Angabe „a', 440 Hz“ in §2 ist damit ersetzt.
+- Umsetzung in AP 4 (`hoeren-kern.js` gehört in dieser Phase AP 4; AP 5 liest nur). Neue Vorrats-Zahlen rechnet AP 4 nach, hält sie im Test fest und trägt sie in die Untertitel 3/4 ein (Regel „mindestens drei Takte je Tonzahl“ bleibt).
+
+---
+
 ## Fragen an Sandra
 
 ### F1 Umfang
