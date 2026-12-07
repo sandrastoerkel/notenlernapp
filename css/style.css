@@ -849,6 +849,12 @@ svg.ok .beam { fill: var(--ok); } svg.bad .beam { fill: var(--bad); }
 .hr-hilfe-tab tbody th { font-weight: 800; white-space: nowrap; }
 .hr-hilfe-tab td { font-variant-numeric: tabular-nums; text-align: center; }
 .hr-hilfe-tab .hr-hilfe-play { padding: 4px 8px; white-space: nowrap; }
+/* 320 px: vier Spalten (Stufe 5) passen nur mit engeren Zellen; der Name darf in zwei Zeilen stehen („große / Sekunde“) */
+@media (max-width: 380px) {
+  .hr-hilfe-tab th, .hr-hilfe-tab td { padding: 3px 3px; }
+  .hr-hilfe-tab tbody th { white-space: normal; }
+  .hr-hilfe-tab .hr-hilfe-play { padding: 4px 6px; }
+}
 
 /* ===== Hören: Vorführung (Welle 14, AP 5; nur Klassen mit dem Vorsatz hr-demo-) ===== */
 /* Vorführungen (src/packs/hoeren-demo.js): Färbung über Tokens wie bei „Dreiklänge“ – hr-demo-s1/-s2 färbt einen ganzen
@@ -858,7 +864,7 @@ svg.ok .beam { fill: var(--ok); } svg.bad .beam { fill: var(--bad); }
    contents, LESSONS). */
 .hr-demo-s1 { --ink: var(--step1); }
 .hr-demo-s2 { --ink: var(--step2); }
-.hr-demo-klammer { fill: none; stroke-width: 1.8; }
+.hr-demo-klammer { fill: none; stroke-width: 2.6; }
 .hr-demo-ring { fill: none; stroke-width: 2.2; }
 .hr-demo-rahmen { fill: none; stroke-width: 2.4; }
 .hr-demo-ring.hr-demo-t1, .hr-demo-klammer.hr-demo-t1, .hr-demo-rahmen.hr-demo-t1 { stroke: var(--step1); }
@@ -880,6 +886,10 @@ svg.ok .beam { fill: var(--ok); } svg.bad .beam { fill: var(--bad); }
 .hr-demo-tab tbody tr:last-child th, .hr-demo-tab tbody tr:last-child td { border-bottom: 0; }
 .hr-demo-tab tbody th { white-space: nowrap; }
 .hr-demo-tab td { white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (max-width: 380px) {
+  .hr-demo-tab th, .hr-demo-tab td { padding: 3px 3px; }
+  .hr-demo-tab tbody th { white-space: normal; }
+}
 
 /* ===== Lehrkräfte: Tonarten (Welle 13, Schritt 1; nur Klassen mit dem Vorsatz lk-vz-) ===== */
 /* Auswahl „Tonarten bei Stufendreiklängen und Dominantseptakkord“ unter den Paketen der Karte „Was ist dran?“: durch

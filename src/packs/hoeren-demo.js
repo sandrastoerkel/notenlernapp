@@ -74,7 +74,7 @@ export function klammerX(notes, x = CHORD_X) {
 }
 function klammer(notes, a, b, step) {
   const x = klammerX(notes), ya = yOf(a), yb = yOf(b), y0 = Math.max(ya, yb) + 3, y1 = Math.min(ya, yb) - 3;
-  return `<path class="hr-demo-klammer hr-demo-t${step}" data-von="${helm(a)}" data-bis="${helm(b)}" d="M${x - 5} ${y0}H${x}V${y1}H${x - 5}"/>`;
+  return `<path class="hr-demo-klammer hr-demo-t${step}" data-von="${helm(a)}" data-bis="${helm(b)}" d="M${x - 7} ${y0}H${x}V${y1}H${x - 7}"/>`;
 }
 // Akkord in der Zeile; step: ganzer Akkord in der Farbe des Schritts (über --ink)
 const akkord = (notes, step = 0) => {
