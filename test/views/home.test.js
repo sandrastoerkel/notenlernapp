@@ -248,7 +248,8 @@ test("todayCard: Ton aus und nur Hörstufen fällig – Zeile „Hörstufen wart
   const gemischt = todayCard(st(f(["hoeren-2", "noten-5"]), { muted: true }), P, T);
   assert.equal(gemischt.review, REVIEW_START);
   assert.equal(gemischt.line, `10 Aufgaben aus Noten lesen 5`);
-  assert.equal(gemischt.small, "");
+  // Entscheidung Sandra 07.12.2026 (M1 C 2): die Zeile steht auch, wenn andere Stufen mit fällig sind
+  assert.equal(gemischt.small, HEAR_WAIT_TEXT);
   // Ton aus, nichts fällig (Hörstufe erst morgen): wie bisher „Nächste Wiederholung: morgen“
   const morgen = todayCard(st(f(["hoeren-2"], "2026-11-26"), { muted: true }), P, T);
   assert.equal(morgen.small, "Nächste Wiederholung: morgen");
@@ -259,9 +260,11 @@ test("todayCard: Ton aus und nur Hörstufen fällig – Zeile „Hörstufen wart
   for (let m = 0; m < 32; m++) for (const andere of [[], ["noten-5"]]) for (const muted of [true, false]) {
     const ids = [...hoer.filter((_, i) => m & (1 << i)), ...andere];
     const card = todayCard(st(f(ids), { muted }), P, T);
-    const soll = muted && andere.length === 0 && ids.length > 0;
+    const nurHoer = muted && andere.length === 0 && ids.length > 0;
+    // seit der Entscheidung Sandra 07.12.2026 (M1 C 2): die Zeile, sobald bei Ton aus eine Hörstufe fällig ist
+    const soll = muted && ids.some((id) => id.startsWith("hoeren-"));
     assert.equal(card.small === HEAR_WAIT_TEXT, soll, `${ids} ${muted}`);
-    assert.equal(card.review === null, soll || ids.length === 0, `${ids} ${muted}`);
+    assert.equal(card.review === null, nurHoer || ids.length === 0, `${ids} ${muted}`);
   }
 });
 
@@ -284,4 +287,39 @@ test("todayCard ohne Web Audio (sound: false): Runde ohne die Hörstufen; nur H�
   const practice = readFileSync(new URL("../../src/views/practice.js", import.meta.url), "utf8");
   assert.equal((practice.match(/reviewPlan\(ctx\.state, ctx\.packs, today\(\), \{ sound: audio\.available\(\) \}\)/g) || []).length, 2);
   assert.ok(!/reviewPlan\(ctx\.state, ctx\.packs, today\(\)\)/.test(practice));
+});
+
+/* ---------- Entscheidungen Sandra 07.12.2026 (M1 C 1 und C 2), Welle 14, AP 3 ---------- */
+import { HEAR_NONE_TEXT } from "../../src/views/home.js";
+
+test("todayCard ohne Web Audio bzw. Ton aus: Zeile zu den Hörstufen auch neben anderen fälligen Stufen (Entscheidungen Sandra 07.12.2026)", () => {
+  assert.equal(HEAR_NONE_TEXT, "Auf diesem Gerät kann die App keinen Ton spielen. Hörstufen werden ausgelassen.");
+  const P = mitHoeren(PACKS);
+  const f = (ids, day = T) => Object.fromEntries(ids.map((id) => [id, { fach: 1, faellig: day, zuletzt: null }]));
+  // C 1: nur Hörstufen fällig, kein Web Audio – statt „Nächste Wiederholung: heute“
+  const nur = todayCard(st(f(["hoeren-2", "hoeren-6"])), P, T, { sound: false });
+  assert.equal(nur.small, HEAR_NONE_TEXT);
+  assert.equal(nur.review, null);
+  // auch bei zusätzlich Ton aus: der Satz ohne Web Audio (Einschalten hülfe nicht)
+  assert.equal(todayCard(st(f(["hoeren-2"]), { muted: true }), P, T, { sound: false }).small, HEAR_NONE_TEXT);
+  // C 2: gemischt – Runde wie bisher plus die Zeile
+  const gem = todayCard(st(f(["hoeren-2", "noten-5"])), P, T, { sound: false });
+  assert.equal(gem.review, REVIEW_START);
+  assert.equal(gem.line, "10 Aufgaben aus Noten lesen 5");
+  assert.equal(gem.small, HEAR_NONE_TEXT);
+  // Hörstufe erst morgen fällig: keine Zeile, wie bisher
+  assert.equal(todayCard(st(f(["hoeren-2"], "2026-11-26")), P, T, { sound: false }).small, "Nächste Wiederholung: morgen");
+  assert.equal(todayCard(st(f(["noten-5"])), P, T, { sound: false }).small, "");
+  // über alle Teilmengen der Hörstufen × anderes fällig × Ton × Web Audio
+  const hoer = ["hoeren-2", "hoeren-4", "hoeren-6", "hoeren-8", "hoeren-10"];
+  for (let m = 0; m < 32; m++) for (const andere of [[], ["noten-5"]]) for (const muted of [true, false]) for (const sound of [true, false]) {
+    const ids = [...hoer.filter((_, i) => m & (1 << i)), ...andere];
+    const card = todayCard(st(f(ids), { muted }), P, T, { sound });
+    const h = ids.length > andere.length, skip = muted || !sound;
+    const want = h && !sound ? HEAR_NONE_TEXT : h && muted ? HEAR_WAIT_TEXT : null;
+    if (want) assert.equal(card.small, want, `${ids} ${muted} ${sound}`);
+    else assert.ok(card.small !== HEAR_NONE_TEXT && card.small !== HEAR_WAIT_TEXT, `${ids} ${muted} ${sound}`);
+    // Knopf „Wiederholung starten“ genau dann, wenn die Runde etwas nehmen kann
+    assert.equal(card.review === null, ids.length === 0 || (andere.length === 0 && skip), `${ids} ${muted} ${sound}`);
+  }
 });

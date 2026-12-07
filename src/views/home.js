@@ -1,7 +1,7 @@
 // Startseite: Karte „Heute“ (Wiederholung über Tage, Weiter üben), Pakete mit ihren Stufen
 import { isUnlocked, unlockedBy, today, dayDiff, addDays } from "../store.js";
 import { findLevel, starsHtml, keepStufe, keepTogether, textOf } from "../engine.js";
-import { due, nextDue, reviewPlan, dueText, hearOnlyWaiting } from "../repeat.js";
+import { due, nextDue, reviewPlan, dueText, isHearLevel } from "../repeat.js";
 import { available } from "../audio.js";
 import { learnTabOf } from "./learn.js";
 import { countUnsure } from "../adapt.js";
@@ -105,21 +105,28 @@ export const BOX_EMPTY_TEXT = "Was du ohne Hilfen mit mindestens 8 von 10 schaff
 export const REVIEW_START = "Wiederholung starten";
 // Ton aus und nur Hörstufen fällig (Welle 14, PLAN Abschnitt 8; Wortlaut von Sandra freigegeben)
 export const HEAR_WAIT_TEXT = "Hörstufen warten, bis du den Ton einschaltest.";
+// Ohne Web Audio (Entscheidung Sandra 07.12.2026, M1 C 1; Wortlaut freigegeben): statt HEAR_WAIT_TEXT – den Ton
+// einzuschalten hilft dort nicht
+export const HEAR_NONE_TEXT = "Auf diesem Gerät kann die App keinen Ton spielen. Hörstufen werden ausgelassen.";
 
 // Inhalt der Karte „Heute“ ganz oben auf der Startseite: { title, line, review, cont, small }.
 // review: Beschriftung des Hauptknopfs „Wiederholung starten“ oder null (nichts fällig); cont: „Weiter üben: …“
 // (Hauptknopf, wenn nichts fällig ist, sonst der zweite Knopf); small: kleine Zeile darunter oder "".
 // Nichts fällig, Kasten nicht leer: „Nächste Wiederholung: morgen“; Kasten leer: wie der Kasten sich füllt.
 // Kein Zähler für Versäumtes: Auch nach langer Pause nennt die Karte nur die nächste Runde.
-// Ton aus und nur Hörstufen fällig (repeat.hearOnlyWaiting): small ist HEAR_WAIT_TEXT (die Runde ließe sie aus).
 // opts.sound (Prüfung M1): false ohne Web Audio – „Wiederholen“ lässt die Hörstufen dann aus wie bei Ton aus.
+// Sind Hörstufen fällig und lässt die Runde sie aus (Ton aus oder kein Web Audio), sagt small das – ob nur Hörstufen
+// fällig sind oder auch andere (Entscheidungen Sandra 07.12.2026, M1 C 1 und C 2): ohne Web Audio HEAR_NONE_TEXT,
+// sonst HEAR_WAIT_TEXT.
 export function todayCard(state, packs, heute, opts = {}) {
   const cont = continueText(state, packs);
   const plan = reviewPlan(state, packs, heute, opts);
-  if (plan.length) return { title: "Wiederholen", line: reviewListText(packs, plan), review: REVIEW_START, cont, small: "" };
-  if (hearOnlyWaiting(state, packs, heute)) {
-    return { title: "Bereit für eine Runde?", line: streakText(state, heute), review: null, cont, small: HEAR_WAIT_TEXT };
-  }
+  const noSound = !!opts && opts.sound === false;
+  const skips = noSound || (!!state && state.muted === true);
+  const hearDue = skips && due(state, packs, heute).some((id) => packs.some((p) => p.levels.some((l) => l.id === id && isHearLevel(l))));
+  const wait = hearDue ? (noSound ? HEAR_NONE_TEXT : HEAR_WAIT_TEXT) : "";
+  if (plan.length) return { title: "Wiederholen", line: reviewListText(packs, plan), review: REVIEW_START, cont, small: wait };
+  if (wait) return { title: "Bereit für eine Runde?", line: streakText(state, heute), review: null, cont, small: wait };
   const next = nextDue(state, heute);
   return {
     title: "Bereit für eine Runde?", line: streakText(state, heute), review: null, cont,
