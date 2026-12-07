@@ -6,8 +6,13 @@ import {
 } from "../src/klasse.js";
 import { fresh, isUnlocked, setKlasse, clearKlasse, reset, recordRound, save, load, KEY_V2, klasseOffenBis,
   migrateKlasseOffen } from "../src/store.js";
-import { PACKS } from "../src/packs/index.js";
+import { PACKS as ECHTE_PACKS } from "../src/packs/index.js";
 import * as STORE from "../src/store.js";
+import { mitHoeren } from "./hoeren-stummel.js";
+
+// Welle 14, AP 2: Die Tabelle nennt „hoeren“; bis AP 3 das Paket einträgt, laufen die Tests mit dem Stummel des Pakets
+// (test/hoeren-stummel.js), danach von selbst mit dem echten Paket
+const PACKS = mitHoeren(ECHTE_PACKS);
 
 const BASE = "https://sandrastoerkel.github.io/notenlernapp/";
 const IDS = PACKS.map((p) => p.id);
@@ -50,9 +55,10 @@ test("Tabelle: Jahrgänge 5 bis 13, je Paket eine Zahl 0 … Stufenzahl", () => 
 });
 
 test("Tabelle wie im PLAN (Welle 11, Abschnitt 4; Noten lesen 1–15 seit Welle 12)", () => {
-  assert.deepEqual(dranFor(5), { noten: 15, notenwerte: 10, intervalle: 2, tonleitern: 9, dreiklang: 0 });
-  assert.deepEqual(dranFor(6), { noten: 15, notenwerte: 10, intervalle: 4, tonleitern: 13, dreiklang: 8 });
-  for (const j of [7, 8, 9, 10, 11, 12, 13]) assert.deepEqual(dranFor(j), { noten: 15, notenwerte: 10, intervalle: 4, tonleitern: 13, dreiklang: 14 }, `${j}`);
+  // Hören (Welle 14, PLAN Abschnitt 9): Jahrgang 5 bis Stufe 4, ab Jahrgang 6 alle zehn Stufen
+  assert.deepEqual(dranFor(5), { noten: 15, notenwerte: 10, intervalle: 2, tonleitern: 9, dreiklang: 0, hoeren: 4 });
+  assert.deepEqual(dranFor(6), { noten: 15, notenwerte: 10, intervalle: 4, tonleitern: 13, dreiklang: 8, hoeren: 10 });
+  for (const j of [7, 8, 9, 10, 11, 12, 13]) assert.deepEqual(dranFor(j), { noten: 15, notenwerte: 10, intervalle: 4, tonleitern: 13, dreiklang: 14, hoeren: 10 }, `${j}`);
   // Musisches Gymnasium: ab Jahrgang 6 verminderte und übermäßige Intervalle (Intervalle bis 10), ab Jahrgang 7 auch die
   // Umkehrungen des Dominantseptakkords (Dreiklänge bis 16, Welle 13, Entscheidung 3), sonst gleich
   assert.deepEqual(dranFor(5, "mug"), dranFor(5));
@@ -195,9 +201,10 @@ test("setKlasse / clearKlasse: nur klasse und die Marke ändern sich; unbrauchba
   const t = setKlasse(clone(s), parseLink("#klasse=6", PACKS));
   assert.deepEqual({ ...t, klasse: null, klasseOffen: {} }, { ...before, klasse: null, klasseOffen: {} });
   assert.deepEqual(t.klasse, { jahrgang: 6, zweig: null, dran: dranFor(6) });
-  assert.deepEqual(t.klasseOffen, { noten: 15, notenwerte: 10, intervalle: 4, tonleitern: 13, dreiklang: 8 });
+  // Marke auch für „Hören“ (Welle 14, PLAN Abschnitt 9, Hochwassermarke klasseOffen.hoeren)
+  assert.deepEqual(t.klasseOffen, { noten: 15, notenwerte: 10, intervalle: 4, tonleitern: 13, dreiklang: 8, hoeren: 10 });
   assert.deepEqual(clearKlasse(t).klasse, null);
-  assert.deepEqual(t.klasseOffen, { noten: 15, notenwerte: 10, intervalle: 4, tonleitern: 13, dreiklang: 8 });
+  assert.deepEqual(t.klasseOffen, { noten: 15, notenwerte: 10, intervalle: 4, tonleitern: 13, dreiklang: 8, hoeren: 10 });
   for (const bad of [null, { keine: true }, { jahrgang: 4, zweig: null, dran: {} }, { jahrgang: 6, zweig: "x", dran: {} },
     { jahrgang: 6, zweig: null }, { jahrgang: 6, zweig: null, dran: { noten: -1 } }, { jahrgang: 6, zweig: null, dran: { noten: 1.5 } }]) {
     const u = clone(s);
