@@ -6925,6 +6925,22 @@ Frage: Wie sollen Hilfen und Rückmeldungen Dur und Moll beschreiben?
   Hör-Aufgaben immer die Knöpfe; vor dem ersten Klang `aria-label` „Anhören (Taste W)“; CSS-Abschnitt vor den
   Abschnitten der Welle 13 (Test verlangt diese als letzte). Bericht: `/tmp/w14/berichte/AP1_bericht.md`.
 
+### Geprüft M1 (AP 1 + 2, 07.12.2026, unabhängiger Opus-Agent, Zweig `m1-pruefung`)
+
+- Urteil: **bestanden nach Korrektur**. Kein A-Befund; zwei B-Befunde korrigiert, Bericht `/tmp/w14/berichte/M1_pruefung.md`.
+  - B1 (8b74944): Bei Ton aus ersetzte „Der Ton ist aus. …“ die Rückmeldezeile (Frage, Frage von Schritt 2, Auflösung samt
+    Farbe verschwanden). Jetzt eigene Zeile `span.hr-bk-muted` zusätzlich, höchstens einmal.
+  - B2 (28e554f): Ohne Web Audio sperrte die Karte „Auf diesem Gerät …“ die ganze Runde „Wiederholen“, auch für die anderen
+    Pakete. Jetzt `reviewPlan(state, packs, heute, { sound: false })` lässt Hörstufen aus wie bei Ton aus (Startseite und
+    Runde geben `audio.available()` mit).
+  - Testlücken aus Gegenproben geschlossen (fe0437f: `hearStartCard`, `hearStartAction`, Hörbeispiel der Hilfen, Aufschrift
+    nach der Antwort); Zufallsfehler im Test „Stufe 10 bis 13“ (Tonleitern) behoben (c115aa8, Testfehler).
+- `npm test` 831 grün (3 Läufe); `vergleich.mjs d0c2357` 512 Runden ohne Unterschied (auch `--fokus`); Browser 420/320 px
+  hell/dunkel mit Stummel `hoeren` und Ersatz-Audio 140 Prüfungen grün.
+- Vorgaben für AP 3–5: CSS-Abschnitte „Hören: …“ als Block direkt vor „Lehrkräfte: Tonarten“ in der Reihenfolge der
+  Tabelle (Baukasten, Schritte, Hilfen, Vorführung); `test/css.test.js` bleibt. Feld für „nacheinander, dann zusammen“
+  nach der Antwort: Vorschlag `q.playMode` im Bericht (vor AP 3/4 im Plan festlegen).
+
 ## Später (nicht geplant, nur notiert)
 
 - Altschlüssel für Bratsche als Stufen in „Noten lesen“.
