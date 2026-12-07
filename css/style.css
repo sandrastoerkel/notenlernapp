@@ -886,6 +886,9 @@ svg.hr-schritt-wahl .hr-schritt-abc { font-size: 20px; }
 .hr-demo-keys svg { width: 100%; max-width: 220px; height: auto; display: block; }
 .hr-demo-zeile svg { width: 100%; max-width: 420px; height: auto; display: block; }
 .hr-demo-knoepfe { display: flex; flex-wrap: wrap; gap: 6px; }
+/* Abspielknöpfe der Lerntafeln mindestens 44 × 44 px zum Tippen (Korrektur M4, Prüfung Jugendliche C5; vorher 34 px
+   hoch, die ▶ der Tabelle 35 px breit). Über [data-play], nicht über die Klasse der Hilfen (Vorsatz je Abschnitt). */
+.hr-demo-tafel [data-play] { min-height: 44px; min-width: 44px; }
 .hr-demo-tab { border-collapse: collapse; font-size: .85rem; max-width: 100%; }
 .hr-demo-tab th, .hr-demo-tab td { padding: 3px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
 .hr-demo-tab thead th { font-size: .78rem; color: var(--muted); }

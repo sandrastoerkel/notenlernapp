@@ -822,6 +822,17 @@ const klassenIn = (body) => {
 };
 const HR_ABSCHNITTE = [["Hören: Baukasten", "hr-bk-"], ["Hören: Schritte", "hr-schritt-"], ["Hören: Hilfen", "hr-hilfe-"], ["Hören: Vorführung", "hr-demo-"]];
 
+// Korrektur M4 (Jugendliche C5): Abspielknöpfe der Lerntafeln mindestens 44 × 44 px
+test("CSS: Abspielknöpfe der Lerntafeln „Hören“ mindestens 44 px hoch und breit", () => {
+  const body = abschnitte(css).find(([x]) => x === "Hören: Vorführung")[1].replace(/\/\*[\s\S]*?\*\//g, "");
+  const m = body.match(/\.hr-demo-tafel \[data-play\] \{([^}]*)\}/);
+  assert.ok(m, "Regel .hr-demo-tafel [data-play]");
+  for (const p of ["min-height", "min-width"]) {
+    const v = m[1].match(new RegExp(`${p}:\\s*(\\d+)px`));
+    assert.ok(v && +v[1] >= 44, `${p}: ${v && v[1]}`);
+  }
+});
+
 test("CSS: die vier Abschnitte „Hören: …“ als Block direkt vor „Lehrkräfte: Tonarten“, je nur Klassen mit dem eigenen Vorsatz", () => {
   const a = abschnitte(css), titel = a.map(([t]) => t);
   const i = titel.indexOf("Hören: Baukasten");
