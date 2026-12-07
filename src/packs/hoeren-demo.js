@@ -99,7 +99,7 @@ export function durMollDemo(item) {
   const frames = [
     { step: 0, text: "Dur oder Moll?", ...zusammenNacheinander(item.notes), body: staffBox(leereZeile()) },
     { step: 1, text: `${paarText(g, t)}: ${terz}`, ...nacheinander([g, t]), body: zeile(akkord(item.notes) + klammer(item.notes, g, t, 1)) },
-    { step: 2, text: `${cap(terz)} unten: ${item.type}`, ...nacheinander(item.notes), body: zeile(akkord(item.notes, 2) + klammer(item.notes, g, t, 1)) },
+    { step: 2, text: `${cap(terz)} unten (Grundstellung): ${item.type}`, ...nacheinander(item.notes), body: zeile(akkord(item.notes, 2) + klammer(item.notes, g, t, 1)) },
     { step: 3, ...zusammen(item.notes), result: { title: name, chips: chips(terz, item.type) }, body: zeile(akkord(item.notes) + klammer(item.notes, g, t, 1)) },
   ];
   return { steps: SCHRITTE.dreiklang.slice(), frames };

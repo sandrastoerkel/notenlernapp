@@ -157,7 +157,7 @@ const H = {
   3: { helpsTitle: "Hilfen: Grundschlag und Zählen", helpText: "Zähle beim Hören mit. Jeder Ton, der neu anfängt, zählt – auch zwei gleiche hintereinander.", demo: (q) => rhythmusDemo(q.item, q.takte) },
   5: { helpsTitle: "Hilfen: Hörbeispiele", helpText: "Vergleiche mit den Beispielen. Je weiter der zweite Ton springt, desto größer das Intervall." },
   7: { helpsTitle: "Hilfen: Hörbeispiele", helpText: "Erst der Abstand, dann klein oder groß. Die kleine Form ist einen Halbton enger.", demo: (q) => intervallDemo(q.item) },
-  9: { helpsTitle: "Hilfen: Hörbeispiele", helpText: "Dur: unten die große Terz (4 Halbtöne). Moll: unten die kleine Terz (3 Halbtöne).", demo: (q) => durMollDemo(q.item) },
+  9: { helpsTitle: "Hilfen: Hörbeispiele", helpText: "Dreiklang in Grundstellung: Dur hat unten die große Terz (4 Halbtöne), Moll die kleine Terz (3 Halbtöne).", demo: (q) => durMollDemo(q.item) },
 };
 // Hilfen: Bereich aus hoeren-hilfen.js („tabelle“); Stufe 1 dazu die Klaviatur (PLAN Abschnitt 3: „Klaviatur (nach der
 // Antwort markiert)“). In Hörstufen zeigt die Engine sie vor der Antwort ohne Marken und ohne Ausschnitt und markiert
@@ -212,7 +212,8 @@ const RAW = [
   { title: "Dur oder Moll", subtitle: "Dreiklänge · zwei Schritte · mit Hilfen", make: () => durMollAufgabe(9),
     hint: "Erst klingen Grundton und Terz, dann der ganze Dreiklang. Hör auf die untere Terz: groß → Dur, klein → Moll." },
   { title: "Dur oder Moll ohne Hilfen", subtitle: "Dreiklänge in Grundstellung", make: () => durMollAufgabe(10),
-    hint: "Dur oder Moll? Die untere Terz entscheidet." },
+    // „In Grundstellung“: in einer Umkehrung liegt unten eine andere Terz (Entscheidung Sandra 07.12.2026, Korrektur M4)
+    hint: "Dur oder Moll? In Grundstellung entscheidet die untere Terz." },
 ];
 
 const checkChoice = (q, value) => value === q.answer;

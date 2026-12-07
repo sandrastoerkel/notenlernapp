@@ -82,7 +82,7 @@ test("Titel, Untertitel (mit den nachgezählten Zahlen) und Hinweise wie Abschni
     "Erst der Abstand, dann genauer: Sekunden und Terzen gibt es klein und groß, Quarte und Quinte sind rein.",
     "Sechs Intervalle bis zur Quinte. Erst hören, dann wählen.",
     "Erst klingen Grundton und Terz, dann der ganze Dreiklang. Hör auf die untere Terz: groß → Dur, klein → Moll.", // AP 7: Entscheidung Sandra nach M3
-    "Dur oder Moll? Die untere Terz entscheidet.",
+    "Dur oder Moll? In Grundstellung entscheidet die untere Terz.", // Korrektur M4: Entscheidung Sandra 07.12.
   ]);
   // Untertitel mit Zahl: die Zahl ist die Länge des Vorrats
   for (const no of [1, 2, 3, 4]) assert.ok(lv(no).subtitle.includes(` ${vorrat(no).length} Aufgaben`), `Stufe ${no}`);
@@ -93,7 +93,7 @@ test("Titel, Untertitel (mit den nachgezählten Zahlen) und Hinweise wie Abschni
     "Zähle beim Hören mit. Jeder Ton, der neu anfängt, zählt – auch zwei gleiche hintereinander.",
     "Vergleiche mit den Beispielen. Je weiter der zweite Ton springt, desto größer das Intervall.",
     "Erst der Abstand, dann klein oder groß. Die kleine Form ist einen Halbton enger.",
-    "Dur: unten die große Terz (4 Halbtöne). Moll: unten die kleine Terz (3 Halbtöne).",
+    "Dreiklang in Grundstellung: Dur hat unten die große Terz (4 Halbtöne), Moll die kleine Terz (3 Halbtöne).", // Korrektur M4
   ]);
 });
 

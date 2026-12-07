@@ -225,5 +225,5 @@ test("AP 5: Hilfen der Stufen – Aufgabe aus ctx.q (Anfangston), Überschrift u
   }
   assert.deepEqual(HILFE_STUFEN.map((no) => hoeren.levels[no - 1].helpsTitle),
     ["Hilfen: Hörbeispiele", "Hilfen: Grundschlag und Zählen", "Hilfen: Hörbeispiele", "Hilfen: Hörbeispiele", "Hilfen: Hörbeispiele"]);
-  assert.equal(hoeren.levels[8].helpText, "Dur: unten die große Terz (4 Halbtöne). Moll: unten die kleine Terz (3 Halbtöne).");
+  assert.equal(hoeren.levels[8].helpText, "Dreiklang in Grundstellung: Dur hat unten die große Terz (4 Halbtöne), Moll die kleine Terz (3 Halbtöne)."); // Korrektur M4
 });
