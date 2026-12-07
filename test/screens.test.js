@@ -186,6 +186,29 @@ test("Hörprobe: HOERCHECK – jede Hörstufe aus PACKS: genau hearEvents(q) vor
   });
 });
 
+// Prüfung M3 (Gegenprobe am Quelltext: HOERCHECK ohne hearChanged blieb grün): Schritte mit eigenem Klang (Stufe 9,
+// Schritt 2: der Dreiklang nach Grundton und Terz) erwarten beim Schrittwechsel genau eine neue Planung hearEvents(q, s)
+test("Hörprobe: HOERCHECK – Schritt mit eigenem Klang (hearChanged, aus PACKS): genau eine neue Planung, fehlt sie, wird es gemeldet", async () => {
+  const mit = HEAR_LEVELS.filter((l) => { const q = l.question(null); return q.steps && q.steps.length > 1 && engineMod.hearChanged(q, 0, 1); });
+  assert.deepEqual(mit.map((l) => l.id), ["hoeren-9"]);
+  await probe(async ({ set, tick }) => {
+    for (const l of mit) {
+      const q = l.question(null);
+      set(q, l);
+      audioMod.schedule(engineMod.hearEvents(q, 0)); await tick();
+      assert.deepEqual((await HOERCHECK(["vor", 0])).errs, [], l.id);
+      // Wechsel zu Schritt 2 ohne neuen Klang: gemeldet
+      assert.match((await HOERCHECK(["vor", 1])).errs.join(), /0 Planungen statt 1/, l.id);
+      // mit dem Klang des Schritts (der Dreiklang): in Ordnung; der Klang von Schritt 1 an seiner Stelle: gemeldet
+      audioMod.schedule(engineMod.hearEvents(q, 1)); await tick();
+      const r = await HOERCHECK(["vor", 1]);
+      assert.deepEqual(r.errs, [], l.id); assert.equal(r.n, 1);
+      audioMod.schedule(engineMod.hearEvents(q, 0)); await tick();
+      assert.match((await HOERCHECK(["vor", 1])).errs.join(), /geplant .* – erwartet/, l.id);
+    }
+  });
+});
+
 test("Hörprobe: HOERCHECK – Grundschlag nach der Antwort (Stufen mit q.pulse aus PACKS), ohne Klicks gemeldet; Stufen ohne Klang übersprungen", async () => {
   assert.deepEqual(PULSE_LEVELS.map((l) => l.id), ["notenwerte-8", "notenwerte-9", "notenwerte-10"]);
   await probe(async ({ set, tick }) => {
