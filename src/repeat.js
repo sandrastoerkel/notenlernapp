@@ -98,8 +98,12 @@ const split = (total, k) => Array.from({ length: k }, (_, i) => Math.floor(total
 // (zwei oder drei Ratestufen: 4 + 4 + 2 ließe einer Stufe nur zwei Aufgaben), kommen nur die ersten zwei Stufen
 // in die Runde (5 + 5); die dritte bleibt fällig und kommt in der nächsten Runde. Leer, wenn nichts fällig ist.
 // guess: true steht nur an Ratestufen (für das strengere Urteil in passed, Korrektur W-B1).
+// Ohne Ton (state.muted, Welle 14, PLAN Abschnitt 8): Hörstufen (level.hear) kommen nicht in den Plan. Sie bleiben
+// fällig und behalten ihr Fach (nichts hier schreibt state.rep); mit Ton nimmt die Runde sie wie jede andere Stufe.
+export const isHearLevel = (level) => !!level && level.hear === true;
+const skipsHear = (state) => !!state && state.muted === true;
 export function reviewPlan(state, packs, heute) {
-  let ids = due(state, packs, heute).slice(0, MAX_STUFEN);
+  let ids = due(state, packs, heute).filter((id) => !(skipsHear(state) && isHearLevel(levelOf(packs, id)))).slice(0, MAX_STUFEN);
   const isGuess = (id) => (levelOf(packs, id) || {}).guess === true;
   const fits = (list) => {
     const shares = split(RUNDE_WIEDERHOLEN, list.length);
@@ -183,6 +187,14 @@ export function afterRound(state, level, correct, heute) {
     return { id: level.id, n: RUNDE_WIEDERHOLEN, richtig: correct, sitzt: false, fach, inTagen: dayDiff(heute, faellig), faellig, vorgezogen: true };
   }
   return applyReview(state, [{ id: level.id, n: RUNDE_WIEDERHOLEN, ok: correct, guess: level.guess === true }], heute)[0];
+}
+
+// Warten heute nur Hörstufen auf die Wiederholung, weil der Ton aus ist? (fällig sind nur Hörstufen, state.muted;
+// für die Zeile „Hörstufen warten, bis du den Ton einschaltest.“ auf der Karte „Heute“)
+export function hearOnlyWaiting(state, packs, heute) {
+  if (!skipsHear(state)) return false;
+  const ids = due(state, packs, heute);
+  return ids.length > 0 && ids.every((id) => isHearLevel(levelOf(packs, id)));
 }
 
 /* ---------- Voraussetzungen (Welle 11, Schritt 5) ----------

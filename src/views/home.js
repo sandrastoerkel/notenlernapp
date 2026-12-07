@@ -1,7 +1,7 @@
 // Startseite: Karte „Heute“ (Wiederholung über Tage, Weiter üben), Pakete mit ihren Stufen
 import { isUnlocked, unlockedBy, today, dayDiff, addDays } from "../store.js";
 import { findLevel, starsHtml, keepStufe, keepTogether, textOf } from "../engine.js";
-import { due, nextDue, reviewPlan, dueText } from "../repeat.js";
+import { due, nextDue, reviewPlan, dueText, hearOnlyWaiting } from "../repeat.js";
 import { learnTabOf } from "./learn.js";
 import { countUnsure } from "../adapt.js";
 import { NOTE_KEYS } from "../packs/noten.js";
@@ -102,16 +102,22 @@ export function streakText(s, heute) {
 // Kasten leer (W-B8, Korrektur nach der Prüfung Welle 11): nur Stufen ohne Hilfen kommen in den Kasten, ab 8 von 10
 export const BOX_EMPTY_TEXT = "Was du ohne Hilfen mit mindestens 8 von 10 schaffst, kommt am nächsten Tag zum Wiederholen wieder.";
 export const REVIEW_START = "Wiederholung starten";
+// Ton aus und nur Hörstufen fällig (Welle 14, PLAN Abschnitt 8; Wortlaut von Sandra freigegeben)
+export const HEAR_WAIT_TEXT = "Hörstufen warten, bis du den Ton einschaltest.";
 
 // Inhalt der Karte „Heute“ ganz oben auf der Startseite: { title, line, review, cont, small }.
 // review: Beschriftung des Hauptknopfs „Wiederholung starten“ oder null (nichts fällig); cont: „Weiter üben: …“
 // (Hauptknopf, wenn nichts fällig ist, sonst der zweite Knopf); small: kleine Zeile darunter oder "".
 // Nichts fällig, Kasten nicht leer: „Nächste Wiederholung: morgen“; Kasten leer: wie der Kasten sich füllt.
 // Kein Zähler für Versäumtes: Auch nach langer Pause nennt die Karte nur die nächste Runde.
+// Ton aus und nur Hörstufen fällig (repeat.hearOnlyWaiting): small ist HEAR_WAIT_TEXT (die Runde ließe sie aus).
 export function todayCard(state, packs, heute) {
   const cont = continueText(state, packs);
   const plan = reviewPlan(state, packs, heute);
   if (plan.length) return { title: "Wiederholen", line: reviewListText(packs, plan), review: REVIEW_START, cont, small: "" };
+  if (hearOnlyWaiting(state, packs, heute)) {
+    return { title: "Bereit für eine Runde?", line: streakText(state, heute), review: null, cont, small: HEAR_WAIT_TEXT };
+  }
   const next = nextDue(state, heute);
   return {
     title: "Bereit für eine Runde?", line: streakText(state, heute), review: null, cont,

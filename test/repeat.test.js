@@ -768,3 +768,48 @@ test("gapsOf: nur Einträge der Stufe, richtige zählen nicht, leeres Protokoll"
   log.push(entry("intervall-4", [false, false]));
   assert.deepEqual(gapsOf(PACKS, lv, log), [{ need: "intervall-2", count: 3, step: 0 }]);
 });
+
+/* ---------- Welle 14, AP 2: „Wiederholen“ ohne Ton (PLAN Welle 14, Abschnitt 8) ---------- */
+import { isHearLevel, hearOnlyWaiting } from "../src/repeat.js";
+
+// Kleine Pakete: Hörstufen nur über level.hear erkannt (auch in einem anderen Paket, nicht über die ID)
+const HEAR_FAKE = [
+  { id: "a", levels: [{ id: "a-1" }, { id: "a-2", hear: true }, { id: "a-3" }] },
+  { id: "hoeren", levels: [{ id: "hoeren-1", helps: ["h"], hear: true }, { id: "hoeren-2", hear: true, guess: true }, { id: "hoeren-3" }, { id: "hoeren-4", hear: true }] },
+];
+
+test("reviewPlan ohne Ton: Stufen mit level.hear fehlen, die anderen rücken nach; mit Ton wie bisher", () => {
+  const s = dueOn(["hoeren-2", "a-2", "a-1", "hoeren-4", "hoeren-3", "a-3"]);
+  assert.deepEqual(reviewPlan(s, HEAR_FAKE, T), [{ id: "a-1", n: 4 }, { id: "a-2", n: 3 }, { id: "a-3", n: 3 }]);
+  const stumm = { ...s, muted: true };
+  assert.deepEqual(reviewPlan(stumm, HEAR_FAKE, T), [{ id: "a-1", n: 4 }, { id: "a-3", n: 3 }, { id: "hoeren-3", n: 3 }]);
+  // nur Hörstufen fällig: leer ohne Ton, mit Ton die Hörstufen (Ratestufe mit mindestens vier Aufgaben)
+  const nurHoeren = dueOn(["hoeren-2", "hoeren-4"]);
+  assert.deepEqual(reviewPlan({ ...nurHoeren, muted: true }, HEAR_FAKE, T), []);
+  assert.deepEqual(reviewPlan(nurHoeren, HEAR_FAKE, T), [{ id: "hoeren-2", n: 5, guess: true }, { id: "hoeren-4", n: 5 }]);
+  // nur muted === true zählt als „Ton aus“
+  for (const muted of [false, undefined, null, 0, "ja"]) assert.deepEqual(reviewPlan({ ...nurHoeren, muted }, HEAR_FAKE, T), reviewPlan(nurHoeren, HEAR_FAKE, T));
+  // erkannt nur über level.hear: hoeren-3 (ohne hear) bleibt, a-2 (hear, anderes Paket) fällt weg
+  assert.equal(isHearLevel({ id: "hoeren-3" }), false);
+  assert.equal(isHearLevel({ id: "x", hear: true }), true);
+  assert.equal(isHearLevel({ id: "x", hear: "ja" }), false);
+  assert.equal(isHearLevel(null), false);
+});
+
+test("reviewPlan ohne Ton liest nur: Fach und Fälligkeit der Hörstufen bleiben, due nennt sie weiter", () => {
+  const s = { ...withRep({ "hoeren-2": { fach: 3, faellig: "2026-11-20", zuletzt: "2026-11-13" }, "a-1": { fach: 2, faellig: T, zuletzt: "2026-11-22" } }), muted: true };
+  const vorher = JSON.stringify(s);
+  const plan = reviewPlan(s, HEAR_FAKE, T);
+  assert.deepEqual(plan, [{ id: "a-1", n: 10 }]);
+  applyReview(s, [{ id: "a-1", n: 10, ok: 10 }], T);
+  assert.deepEqual(s.rep["hoeren-2"], JSON.parse(vorher).rep["hoeren-2"]);
+  assert.deepEqual(due(s, HEAR_FAKE, T), ["hoeren-2"]);
+  assert.equal(hearOnlyWaiting(s, HEAR_FAKE, T), true);
+  assert.equal(hearOnlyWaiting({ ...s, muted: false }, HEAR_FAKE, T), false);
+  assert.equal(hearOnlyWaiting({ ...s, rep: {} }, HEAR_FAKE, T), false);
+  assert.equal(hearOnlyWaiting({ ...s, rep: { ...s.rep, "a-3": { fach: 1, faellig: T, zuletzt: null } } }, HEAR_FAKE, T), false);
+  // die echten Pakete ohne „Hören“: nichts ändert sich mit Ton aus
+  const echt = dueOn(["tonleitern-5", "intervall-2", "noten-5", "noten-12", "dreiklang-2"]);
+  assert.deepEqual(reviewPlan({ ...echt, muted: true }, PACKS, T), reviewPlan(echt, PACKS, T));
+  assert.equal(hearOnlyWaiting({ ...echt, muted: true }, PACKS, T), false);
+});

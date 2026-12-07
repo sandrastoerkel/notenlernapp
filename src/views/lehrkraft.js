@@ -47,6 +47,14 @@ export function isPreset(form, packs) {
 }
 export const presetLabel = (jahrgang) => `Voreinstellung für Jahrgang ${jahrgang}`;
 
+// Satz unter den Paketen (Welle 14, PLAN Abschnitt 9; Wortlaut von Sandra freigegeben). Nur, wenn es das Paket „Hören“
+// gibt: „diese Stufen“ meint seine Zeile darüber. Die Zusage „nichts anderes hängt davon ab“ halten die Tests in
+// test/hoeren-jahrgang.test.js (keine Kante auf hoeren-*, keine fremde Stufe öffnet sich über „Hören“).
+export const HOEREN_PAKET_ID = "hoeren";
+export const HOEREN_HINWEIS = "Hören braucht Ton – am besten mit Kopfhörern. Wer nicht hören kann, überspringt diese Stufen; nichts anderes hängt davon ab.";
+export const dranNoteHtml = (packs) => ((packs || []).some((p) => p.id === HOEREN_PAKET_ID)
+  ? `<p class="small muted">${HOEREN_HINWEIS}</p>` : "");
+
 // Sprechende Beschriftung des Codes für Screenreader: „QR-Code für Jahrgang 6“ (mit Zweig und „eigene Auswahl“
 // wie in der Bestätigung auf dem Gerät des Kindes)
 export const qrLabel = (form) => `QR-Code für ${klasseText(klasseOf(form))}`;
@@ -75,7 +83,8 @@ export function init(c) {
   ctx = c;
   $("#tJahrgang").innerHTML = JAHRGAENGE.map((j) => `<option value="${j}">${j}</option>`).join("");
   $("#tDran").innerHTML = ctx.packs.map((p) => `<label class="dran-row"><span class="dran-pack">${p.title}</span>
-      <select data-pack="${p.id}">${optionsFor(p).map((o) => `<option value="${o.value}">${esc(o.label)}</option>`).join("")}</select></label>`).join("");
+      <select data-pack="${p.id}">${optionsFor(p).map((o) => `<option value="${o.value}">${esc(o.label)}</option>`).join("")}</select></label>`).join("")
+    + dranNoteHtml(ctx.packs);
   $("#tVz").innerHTML = vzOptions().map((o) => `<option value="${o.value}">${esc(o.label)}</option>`).join("");
   // Jahrgang oder Zweig gewechselt: Auswahl folgt der Voreinstellung (auch die Tonarten: zurück auf 4)
   $("#tJahrgang").addEventListener("change", () => { form = presetForm(+$("#tJahrgang").value, form.mug); update(); });

@@ -2,7 +2,7 @@
 // Alle Funktionen außer load und save sind rein bis auf das Verändern des übergebenen
 // Zustands; nur load und save greifen auf localStorage zu.
 import { FENSTER, ZEIT_DECKEL } from "./adapt.js";
-import { VZ_MIN, VZ_MAX, VZ_STANDARD, DRAN_AKKORDE } from "./klasse.js";
+import { VZ_MIN, VZ_MAX, VZ_STANDARD, DRAN_AKKORDE, dranBis, NEU_SEIT_W14 } from "./klasse.js";
 
 export const KEY_V1 = "notenheld.v1";
 export const KEY_V2 = "notenheld.v2";
@@ -481,10 +481,11 @@ export function isUnlocked(s, pack, levelId) {
   return ((s.levels[by.id] || {}).best || 0) >= 8;
 }
 
-// „dran bis Stufe n“ eines Pakets aus der Einstellung der Lehrkraft (0 ohne Einstellung oder bei unbrauchbarem Wert)
+// „dran bis Stufe n“ eines Pakets aus der Einstellung der Lehrkraft (0 ohne Einstellung oder bei unbrauchbarem Wert;
+// fehlt dran.hoeren in einer Einstellung von vor Welle 14, die Voreinstellung des Jahrgangs) – gelesen nur über
+// klasse.dranBis
 export function klasseDran(s, packId) {
-  const n = s && s.klasse && s.klasse.dran && typeof s.klasse.dran === "object" ? s.klasse.dran[packId] : 0;
-  return Number.isInteger(n) && n > 0 ? n : 0;
+  return dranBis(s && s.klasse, packId);
 }
 
 // Hochwassermarke eines Pakets (W-A1): das höchste je übernommene „dran“ (0 ohne Marke oder bei unbrauchbarem Wert)
@@ -496,6 +497,16 @@ export function klasseMarke(s, packId) {
 // Bis zu welcher Stufe der Jahrgang ein Paket öffnet: das Größere aus Marke und aktueller Einstellung (die Marke
 // trägt die aktuelle Einstellung schon, das Maximum hält auch einen Stand ohne Marke richtig)
 export const klasseOffenBis = (s, packId) => Math.max(klasseMarke(s, packId), klasseDran(s, packId));
+
+// dran einer Einstellung mit den Werten, die dranBis für die Pakete aus NEU_SEIT_W14 liest (fehlt dran.hoeren in einer
+// Einstellung von vor Welle 14: die Voreinstellung des Jahrgangs). Nur für die Marke in setKlasse/clearKlasse, damit
+// ein Wechsel oder das Entfernen des Jahrgangs keine Stufe von „Hören“ schließt; gespeichert wird k.dran unverändert,
+// und beim Laden (migrateKlasseOffen) kommt nichts dazu.
+const dranMitNeuen = (k) => {
+  const d = k && k.dran && typeof k.dran === "object" && !Array.isArray(k.dran) ? { ...k.dran } : {};
+  for (const id of NEU_SEIT_W14) d[id] = dranBis(k, id);
+  return d;
+};
 
 // Marke je Paket auf das Maximum aus Marke und dran heben (nur gültige ganze Zahlen ≥ 0; die Marke sinkt nie)
 function raiseKlasseOffen(s, dran) {
@@ -525,15 +536,15 @@ export function setKlasse(s, k) {
     && Object.values(k.dran).every((n) => Number.isInteger(n) && n >= 0)
     && (k.vz === undefined || k.vz === null || (Number.isInteger(k.vz) && k.vz >= VZ_MIN && k.vz <= VZ_MAX));
   if (!ok) throw new Error("Ungültige Einstellung für den Jahrgang");
-  if (s.klasse && s.klasse.dran && typeof s.klasse.dran === "object") raiseKlasseOffen(s, s.klasse.dran);
-  raiseKlasseOffen(s, k.dran);
+  if (s.klasse && s.klasse.dran && typeof s.klasse.dran === "object") raiseKlasseOffen(s, dranMitNeuen(s.klasse));
+  raiseKlasseOffen(s, dranMitNeuen(k));
   const vz = k.vz ?? VZ_STANDARD;
   s.klasse = { jahrgang: k.jahrgang, zweig: k.zweig ?? null, dran: { ...k.dran }, ...(vz !== VZ_STANDARD ? { vz } : {}) };
   return s;
 }
 
 export function clearKlasse(s) {
-  if (s.klasse && s.klasse.dran && typeof s.klasse.dran === "object") raiseKlasseOffen(s, s.klasse.dran);
+  if (s.klasse && s.klasse.dran && typeof s.klasse.dran === "object") raiseKlasseOffen(s, dranMitNeuen(s.klasse));
   s.klasse = null;
   return s;
 }

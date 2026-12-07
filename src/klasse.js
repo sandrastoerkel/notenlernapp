@@ -43,10 +43,17 @@ export const vzOf = (state) => vzVon(state && state.klasse);
 // - 8 bis 13 (Mu8 bis Mu13): keine weiteren Inhalte aus dem Umfang der App; alles ist Wiederholung (der
 //   Dominantseptakkord bleibt „Schon dran gewesen“, Entscheidung 6). Intervalle 5–10 bleiben außerhalb des MuG
 //   „Darüber hinaus“ [OFFEN Sandra].
-const D5 = { noten: 15, notenwerte: 10, intervalle: 2, tonleitern: 9, dreiklang: 0 };
-const D6 = { noten: 15, notenwerte: 10, intervalle: 4, tonleitern: 13, dreiklang: 8 };
-const D7 = { noten: 15, notenwerte: 10, intervalle: 4, tonleitern: 13, dreiklang: 14 };
-// Musisches Gymnasium: ab Jahrgang 6 alle zehn Stufen der Intervalle, ab Jahrgang 7 alle 16 Stufen der Dreiklänge
+// - Hören (hoeren, seit Welle 14; LehrplanPLUS wie oben, Lernbereich 4, abgerufen am 04.12.2026, Zitate in
+//   docs/PLAN.md, Welle 14, Abschnitt 9): 5 → 4 (Mu5 Inhalt „Ganz- und Halbtonschritt“ → 1–2, Hören dort nicht
+//   wörtlich; MuG Mu5 „erfassen kurze rhythmische Folgen hörend“, für alle angelehnt an „Melodie- und
+//   Rhythmusverläufe … praktisch nach[vollziehen]“ → 3–4); ab 6 → 10 (Mu6 „bestimmen Intervalle bis zur Quinte sowie
+//   Dreiklangsformen in Dur und Moll nach dem Höreindruck“ → 5–10), danach Wiederholung. MuG wie die anderen (die
+//   MuG-Inhalte zum Hören, Tonfolgen notieren, sind nicht in Welle 14).
+const D5 = { noten: 15, notenwerte: 10, intervalle: 2, tonleitern: 9, dreiklang: 0, hoeren: 4 };
+const D6 = { noten: 15, notenwerte: 10, intervalle: 4, tonleitern: 13, dreiklang: 8, hoeren: 10 };
+const D7 = { noten: 15, notenwerte: 10, intervalle: 4, tonleitern: 13, dreiklang: 14, hoeren: 10 };
+// Musisches Gymnasium: ab Jahrgang 6 alle zehn Stufen der Intervalle, ab Jahrgang 7 alle 16 Stufen der Dreiklänge;
+// Hören wie ohne Zweig
 const mug = (d, j) => ({ ...d, ...(j >= 6 ? { intervalle: 10 } : {}), ...(j >= 7 ? { dreiklang: 16 } : {}) });
 
 // Alte Links (bis Welle 12) nennen das frühere Paket „Dreiklänge und Quintenzirkel“ als dran=akkorde:m (m von 0 bis 6).
@@ -135,8 +142,9 @@ export function parseLink(hash, packs) {
       dran[id] = n;
     }
   }
-  // nur Pakete, die es gibt (die Tabelle nennt alle fünf)
-  for (const id of Object.keys(dran)) if (!packs.some((p) => p.id === id)) delete dran[id];
+  // nur Pakete, die es gibt (die Tabelle nennt alle sechs); die Voreinstellung der Pakete aus NEU_SEIT_W14 bleibt
+  // auch ohne das Paket stehen (so ist das Ergebnis vor und nach dem Eintragen des Pakets „Hören“ dasselbe)
+  for (const id of Object.keys(dran)) if (!packs.some((p) => p.id === id) && !NEU_SEIT_W14.includes(id)) delete dran[id];
   if (!("vz" in params)) return { jahrgang, zweig, dran };
   const vz = strictInt(params.vz);
   if (!validVz(vz)) return null;
@@ -166,21 +174,44 @@ export function buildLink(base, k, packs) {
     + (vz !== VZ_STANDARD ? `&vz=${vz}` : "");
 }
 
-// Gleiche Einstellung? (null bzw. undefined gelten als „keine“; ein fehlendes vz zählt als 4)
+// Pakete, die nach dem Start der Jahrgänge dazukamen (Welle 14, PLAN Abschnitt 9). Fehlt ihr Schlüssel in einem
+// gespeicherten oder verlinkten dran (Einstellung von vor Welle 14), gilt die Voreinstellung des Jahrgangs und Zweigs –
+// kanonische Form wie vz: Es wird nichts umgestellt und nichts gespeichert. Für die fünf alten Pakete bleibt
+// „fehlt = 0“.
+export const NEU_SEIT_W14 = Object.freeze(["hoeren"]);
+
+// „dran bis Stufe n“ eines Pakets aus einer Einstellung k ({ jahrgang, zweig, dran }) – die einzige Stelle, die
+// k.dran liest (dranOf, sameKlasse, eigen; store.klasseDran). Ganze Zahl ≥ 0 aus k.dran[packId]; fehlt der Schlüssel
+// und steht packId in NEU_SEIT_W14, die Voreinstellung (dranFor(k.jahrgang, k.zweig)[packId], 0 ohne gültigen
+// Jahrgang); ein vorhandener, unbrauchbarer Wert (keine ganze Zahl ≥ 0) und alles andere: 0.
+export function dranBis(k, packId) {
+  if (!k || typeof k !== "object") return 0;
+  const d = k.dran && typeof k.dran === "object" && !Array.isArray(k.dran) ? k.dran : {};
+  if (!Object.prototype.hasOwnProperty.call(d, packId)) {
+    if (!NEU_SEIT_W14.includes(packId)) return 0;
+    const def = dranFor(k.jahrgang, k.zweig ?? null);
+    return def && Number.isInteger(def[packId]) ? def[packId] : 0;
+  }
+  const n = d[packId];
+  return Number.isInteger(n) && n >= 0 ? n : 0;
+}
+
+// Paket-IDs aus den dran der Einstellungen (fehlt ein Schlüssel in beiden, liefert dranBis für beide dasselbe)
+const dranIds = (...ks) => new Set(ks.flatMap((k) => Object.keys((k && k.dran) || {})));
+
+// Gleiche Einstellung? (null bzw. undefined gelten als „keine“; ein fehlendes vz zählt als 4; ein fehlendes
+// dran.hoeren zählt als Voreinstellung, dranBis – ein schon bestätigter Link von vor Welle 14 fragt nicht noch einmal)
 export function sameKlasse(a, b) {
   if (!a || !b) return !a && !b;
   if (a.jahrgang !== b.jahrgang || (a.zweig ?? null) !== (b.zweig ?? null)) return false;
   if (vzVon(a) !== vzVon(b)) return false;
-  const da = a.dran || {}, db = b.dran || {};
-  const keys = new Set([...Object.keys(da), ...Object.keys(db)]);
-  return [...keys].every((id) => (da[id] || 0) === (db[id] || 0));
+  return [...dranIds(a, b)].every((id) => dranBis(a, id) === dranBis(b, id));
 }
 
-// Weicht dran von der Voreinstellung des Jahrgangs ab?
+// Weicht dran von der Voreinstellung des Jahrgangs ab? (über dranBis: ein fehlendes dran.hoeren ist keine Abweichung)
 const eigen = (k) => {
   const def = dranFor(k.jahrgang, k.zweig ?? null) || {};
-  const d = k.dran || {};
-  return [...new Set([...Object.keys(def), ...Object.keys(d)])].some((id) => (d[id] || 0) !== (def[id] || 0));
+  return [...new Set([...Object.keys(def), ...dranIds(k)])].some((id) => dranBis(k, id) !== (def[id] || 0));
 };
 
 // „Jahrgang 6“ / „Jahrgang 6, Musisches Gymnasium“ / „Jahrgang 6, eigene Auswahl“ (beides: „…, Musisches
@@ -194,11 +225,9 @@ export function klasseText(k) {
     .filter(Boolean).join(", ");
 }
 
-// „dran bis“ eines Pakets aus einer Einstellung (0, wenn nichts oder unbrauchbar)
-export const dranOf = (k, packId) => {
-  const n = k && k.dran ? k.dran[packId] : 0;
-  return Number.isInteger(n) && n > 0 ? n : 0;
-};
+// „dran bis“ eines Pakets aus einer Einstellung (0, wenn nichts oder unbrauchbar; fehlendes dran.hoeren:
+// Voreinstellung, dranBis)
+export const dranOf = (k, packId) => dranBis(k, packId);
 
 const geschafft = (state, id) => (((state.levels || {})[id] || {}).best || 0) >= 8;
 
