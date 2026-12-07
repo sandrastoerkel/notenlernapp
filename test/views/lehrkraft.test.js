@@ -219,3 +219,44 @@ test("Seite „Für Lehrkräfte“: Auswahl #tVz in der Karte „Was ist dran?�
   const classes = [...card.matchAll(/class="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/));
   for (const c of classes) assert.ok(c.startsWith("lk-vz-") || ["dran-row", "dran-pack", "small", "muted", "card", "stack", "row", "btn", "ghost"].includes(c), c);
 });
+
+/* ---------- Welle 14, AP 2: Satz zum Hören unter den Paketen (PLAN Welle 14, Abschnitt 9) ---------- */
+import { HOEREN_HINWEIS, dranNoteHtml, init as initLehrkraft } from "../../src/views/lehrkraft.js";
+import { mitHoeren, HOEREN_STUMMEL } from "../hoeren-stummel.js";
+
+test("Satz „Hören braucht Ton …“: Wortlaut, nur mit dem Paket „Hören“", () => {
+  assert.equal(HOEREN_HINWEIS, "Hören braucht Ton – am besten mit Kopfhörern. Wer nicht hören kann, überspringt diese Stufen; nichts anderes hängt davon ab.");
+  const ohne = PACKS.filter((p) => p.id !== "hoeren");
+  assert.equal(dranNoteHtml(ohne), "");
+  assert.equal(dranNoteHtml([]), "");
+  assert.equal(dranNoteHtml(undefined), "");
+  assert.equal(dranNoteHtml([...ohne, HOEREN_STUMMEL]), `<p class="small muted">${HOEREN_HINWEIS}</p>`);
+});
+
+// kleines Ersatz-DOM: je Selektor ein Element mit innerHTML und addEventListener
+function fakeDom() {
+  const els = new Map();
+  const el = () => ({ innerHTML: "", textContent: "", value: "", hidden: false, disabled: false, checked: false,
+    addEventListener() {}, querySelectorAll: () => [], focus() {}, showModal() {}, close() {} });
+  globalThis.document = { querySelector: (s) => { if (!els.has(s)) els.set(s, el()); return els.get(s); } };
+  return els;
+}
+
+test("Seite „Für Lehrkräfte“: der Satz steht unter den Zeilen der Pakete in #tDran, nur mit „Hören“", () => {
+  const alt = globalThis.document;
+  try {
+    for (const packs of [mitHoeren(PACKS), PACKS.filter((p) => p.id !== "hoeren")]) {
+      const els = fakeDom();
+      initLehrkraft({ packs, show() {}, renderTop() {} });
+      const h = els.get("#tDran").innerHTML;
+      const mit = packs.some((p) => p.id === "hoeren");
+      assert.equal(h.includes(HOEREN_HINWEIS), mit);
+      assert.equal(h.split(HOEREN_HINWEIS).length - 1, mit ? 1 : 0);
+      if (mit) {
+        assert.ok(h.lastIndexOf('class="dran-row"') < h.indexOf(HOEREN_HINWEIS), "unter den Paketen");
+        assert.ok(h.indexOf('data-pack="hoeren"') < h.indexOf(HOEREN_HINWEIS));
+        assert.ok(h.trimEnd().endsWith(`${HOEREN_HINWEIS}</p>`));
+      }
+    }
+  } finally { globalThis.document = alt; }
+});
