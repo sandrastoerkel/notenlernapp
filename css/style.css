@@ -833,6 +833,7 @@ svg.ok .beam { fill: var(--ok); } svg.bad .beam { fill: var(--bad); }
    einem Abspielknopf. */
 .hr-bk-hear { font-weight: 700; }
 .hr-bk-need { margin: 0; font-weight: 700; color: var(--fg); }
+.hr-bk-silent { margin: 0; }
 .hr-bk-muted, .hr-bk-wait { display: block; margin-top: 4px; font-size: .85rem; color: var(--muted); overflow-wrap: anywhere; }
 
 /* ===== Hören: Schritte (Welle 14, AP 4; nur Klassen mit dem Vorsatz hr-schritt-) ===== */

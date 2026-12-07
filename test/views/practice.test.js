@@ -658,3 +658,22 @@ test("Quelltext: Startkarte und Startknopf benutzen hearStartCard bzw. hearStart
   assert.match(src, /function renderHearGate\(level\) \{[\s\S]*?hearStartCard\(level, \{ muted: ctx\.state\.muted, available: audio\.available\(\) \}\)[\s\S]*?start\.hidden = card\.hideStart;/);
   assert.match(src, /function startRound\(\) \{[\s\S]*?hearStartAction\(level, [\s\S]*?if \(act === "none"\) return;\s*if \(act === "render"\) return render\(\);\s*if \(act === "unmute"\)/);
 });
+
+// Korrektur M4 (Entscheidung Sandra 07.12.2026): Satz zum Stummmodus auf der Startkarte jeder Hörstufe, unter den
+// „Runde starten“; nicht bei anderen Stufen, nicht ohne Web Audio
+import { hearSilent, HEAR_SILENT } from "../../src/views/practice.js";
+import { PACKS as ALLE_PACKS } from "../../src/packs/index.js";
+test("Startkarte: Satz zum Stummmodus in jeder Hörstufe, sonst nicht; ohne Web Audio nicht", () => {
+  assert.equal(HEAR_SILENT, "Hörst du nichts? Prüfe am iPhone, ob der Stummmodus aus ist.");
+  let hoer = 0;
+  for (const p of ALLE_PACKS) for (const l of p.levels) {
+    assert.equal(hearSilent(l), l.hear ? HEAR_SILENT : "", l.id);
+    assert.equal(hearSilent(l, { available: false }), "", l.id);
+    if (l.hear) hoer++;
+  }
+  assert.equal(hoer, 10);
+  const src = readFileSync(new URL("../../src/views/practice.js", import.meta.url), "utf8");
+  // direkt unter „Runde starten“, nicht im Hinweis (der Hinweis bleibt, wie er ist)
+  assert.match(src, /start\.after\(silent\);\s*silent\.textContent = hearSilent\(level, \{ available: audio\.available\(\) \}\);\s*silent\.hidden = !silent\.textContent;/);
+  assert.ok(!startHint(ALLE_PACKS.find((p) => p.id === "hoeren").levels[0], { state: {} }).includes("Stummmodus"));
+});

@@ -40,6 +40,11 @@ export const HEAR_NOTE = "Du hörst zuerst, dann antwortest du. Am besten mit Ko
 export const HEAR_NEED = "Für diese Stufe brauchst du Ton.";
 export const HEAR_ON_START = "Ton einschalten und starten";
 export const HEAR_NONE = "Auf diesem Gerät kann die App keinen Ton spielen.";
+// Satz zum Stummmodus (Entscheidung Sandra 07.12.2026, Korrektur M4): klein unter „Runde starten“ jeder Hörstufe, damit
+// die Knöpfe auf dem ersten Bildschirm bleiben (320 × 640, mit und ohne Empfehlung gemessen); nicht ohne Web Audio
+// (dort hilft der Schalter nicht). Rein, getestet.
+export const HEAR_SILENT = "Hörst du nichts? Prüfe am iPhone, ob der Stummmodus aus ist.";
+export const hearSilent = (level, { available = true } = {}) => (level && level.hear && available ? HEAR_SILENT : "");
 // Darf eine Runde mit diesen Stufen starten? (rein, getestet) null = ja (keine Hörstufe dabei oder Ton an);
 // { kind: "muted", text, button } = erst den Ton einschalten (Knopf schaltet ein und startet);
 // { kind: "none", text, button: null } = kein Web Audio, kein Startknopf (nichts anderes hängt an „Hören“)
@@ -241,6 +246,17 @@ function renderHearGate(level) {
   need.hidden = !card.need;
   start.hidden = card.hideStart;
   if (card.label) start.textContent = card.label;
+  // Satz zum Stummmodus direkt unter „Runde starten“ (Korrektur M4; ohne Empfehlung also über „Grundlagen wiederholen“,
+  // mit Empfehlung unter beiden Knöpfen)
+  let silent = $("#pHearSilent");
+  if (!silent) {
+    silent = document.createElement("p");
+    silent.id = "pHearSilent"; silent.className = "small muted hr-bk-silent";
+    silent.hidden = true;
+  }
+  start.after(silent);
+  silent.textContent = hearSilent(level, { available: audio.available() });
+  silent.hidden = !silent.textContent;
 }
 
 /* ---------- „Grundlagen wiederholen“ (Welle 11, Schritt 7) ---------- */
