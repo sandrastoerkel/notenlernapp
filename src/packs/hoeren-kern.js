@@ -162,10 +162,12 @@ export function ablenker(item, rand = Math.random, no) {
   if (out.length < 2) throw new Error("Keine zwei Ablenker zu " + item.bar);
   return out;
 }
-// Knöpfe „Wie viele Töne?“: vier aufeinanderfolgende Zahlen, die richtige an zufälliger Stelle, nie unter 2
-export function tonZahlKnoepfe(n, rand = Math.random) {
-  const lo = Math.max(2, n - 3), start = lo + Math.min(n - lo, Math.floor(rand() * (n - lo + 1)));
-  return Array.from({ length: 4 }, (_, i) => String(start + i));
+// Knöpfe „Wie viele Töne?“ (Stufe 3): fest die Tonzahlen des Vorrats, aufsteigend – „4 · 5 · 6 · 7“ (Entscheidung
+// Sandra 07.12.2026, Korrektur M4; vorher vier Zahlen um die richtige an zufälliger Stelle: „7 · 8 · 9 · 10“ verriet 7,
+// Raten aus den Knöpfen 43 % statt 25 %, Prüfung M4 Wissenschaft B1). Dieselbe Reihe bei jeder Aufgabe.
+export function tonZahlKnoepfe(pool) {
+  const zahlen = pool.map((it) => it.toene), lo = Math.min(...zahlen), hi = Math.max(...zahlen);
+  return Array.from({ length: hi - lo + 1 }, (_, i) => String(lo + i));
 }
 // Zählsilben der Einsätze: 0 → „1“, 1,5 → „2 +“ (für „Einsätze auf 1, 2, 2 + und 3“)
 export const einsatzText = (b) => (Number.isInteger(b) ? String(b + 1) : `${Math.floor(b) + 1} +`);

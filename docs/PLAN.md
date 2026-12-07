@@ -6517,8 +6517,9 @@ von Schritt 2 nennt das Ergebnis von Schritt 1 (Entscheidung 27.11.2026). Knöpf
 Aufgabe).
 - **1/2:** Frage „Ganztonschritt oder Halbtonschritt?“ · `display` „Halbtonschritt (e'–f', 1 Halbton)“ · `reveal`
   „Richtig wäre: Ganztonschritt (f'–g', 2 Halbtöne).“
-- **3:** Schritt 1 „Wie viele Töne hörst du?“ Knöpfe: vier aufeinanderfolgende Zahlen, die richtige an zufälliger
-  Stelle, nie unter 2 („3 · 4 · 5 · 6“). Danach „Richtig: 4 Töne.“ / „Nicht ganz: Es waren 4 Töne.“ Schritt 2
+- **3:** Schritt 1 „Wie viele Töne hörst du?“ Knöpfe: ~~vier aufeinanderfolgende Zahlen, die richtige an zufälliger
+  Stelle, nie unter 2 („3 · 4 · 5 · 6“)~~ – **seit der Korrektur M4 fest „4 · 5 · 6 · 7“** (die Tonzahlen des Vorrats;
+  Entscheidung Sandra 07.12.2026 nach Prüfung M4 Wissenschaft B1: die wandernde Reihe verriet die Zahl, Raten 43 %). Danach „Richtig: 4 Töne.“ / „Nicht ganz: Es waren 4 Töne.“ Schritt 2
   „4 Töne – welcher Rhythmus war es?“ A · B · C. `display` „4 Töne → Rhythmus B: Viertel, zwei Achtel, Halbe“;
   `reveal` „Richtig wäre: B – Viertel, zwei Achtel, Halbe. Einsätze auf 1, 2, 2 + und 3.“; `partial` „Das Bild
   stimmt, die Zahl nicht: Es waren 4 Töne.“

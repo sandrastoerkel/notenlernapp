@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { N, LETTERS, SEMI, midi, gName, helm, intervalName, intervalNumber, INTERVAL_NAMES } from "../../src/music.js";
 import { PACKS } from "../../src/packs/index.js";
-import hoeren, { pick } from "../../src/packs/hoeren.js";
+import hoeren, { pick, TONZAHL_KNOEPFE } from "../../src/packs/hoeren.js";
 import {
   vorrat, IV, IV_KEYS, GROB, ALLE_TAKTE, ablenker, ueberMitte, zweiPausen, RHYTHMUS_TON, KNAPP_OBEN, KNAPP_H, TAKT_TINTE, tonZahlKnoepfe, hearOf, playOf, klangKey, statOf, alleStatKeys,
   leereZeile, revealOf, taktWahlSvg, SCHRITTE, einsaetzeOf, LEER_LABEL, RHYTHMUS_LABEL, rhythmusName, einsatzText,
@@ -294,18 +294,14 @@ test("Ablenker: je Rhythmus-Aufgabe zwei Takte mit gleich vielen Tönen und ande
   assert.deepEqual([...plaetze].sort(), ["A", "B", "C"]);
 });
 
-test("tonZahlKnoepfe: vier aufeinanderfolgende Zahlen, die richtige dabei an jeder Stelle, nie unter 2", () => {
-  for (let n = 2; n <= 8; n++) {
-    const pos = new Set();
-    for (let i = 0; i < 40; i++) {
-      const k = tonZahlKnoepfe(n, () => i / 40).map(Number);
-      assert.equal(k.length, 4);
-      for (let j = 1; j < 4; j++) assert.equal(k[j], k[0] + j);
-      assert.ok(k.includes(n) && k[0] >= 2, `${n}: ${k}`);
-      pos.add(k.indexOf(n));
-    }
-    assert.equal(pos.size, Math.min(4, n - 1), `${n}: Plätze`);
-  }
+// Entscheidung Sandra 07.12.2026 (Korrektur M4, Prüfung M4 Wissenschaft B1): fest „4 · 5 · 6 · 7“ – die Tonzahlen des
+// Vorrats; die Reihe verrät nichts (dieselbe bei jeder Aufgabe)
+test("tonZahlKnoepfe: die Tonzahlen des Vorrats aufsteigend; Stufe 3 fest „4 · 5 · 6 · 7“", () => {
+  const zahlen = [...new Set(vorrat(3).map((it) => it.toene))].sort((a, b) => a - b);
+  assert.deepEqual(zahlen, [4, 5, 6, 7], "Vorrat der Stufe 3: 4 bis 7 Töne");
+  assert.deepEqual(tonZahlKnoepfe(vorrat(3)), ["4", "5", "6", "7"]);
+  assert.deepEqual(tonZahlKnoepfe([{ toene: 3 }, { toene: 5 }]), ["3", "4", "5"]);
+  assert.deepEqual(TONZAHL_KNOEPFE, ["4", "5", "6", "7"]);
 });
 
 /* ---------- Aufgaben und Felder (Abschnitt 12) ---------- */
@@ -500,16 +496,15 @@ test("zweischrittig genau die Stufen 3, 7, 9 (twoSteps); 7 bei Quarte und Quinte
   }
 });
 
-test("Stufe 3: Töne zählen → Rhythmus; jeder Satz aus der eigenen Schlagrechnung; Knöpfe vier Zahlen aufsteigend, A · B · C", () => {
+test("Stufe 3: Töne zählen → Rhythmus; jeder Satz aus der eigenen Schlagrechnung; Knöpfe fest 4 · 5 · 6 · 7, A · B · C", () => {
   for (const q of alleFragen(3)) {
     const it = q.item, n = teileVon(it.bar).filter(([, , r]) => !r).length, L3 = q.answer, w = rhythmusWorte(it.bar);
     assert.equal(it.toene, n);
     const [s1, s2] = q.steps;
     assert.equal(s1.prompt, "Wie viele Töne hörst du?");
-    const k = s1.choices.map(Number);
-    assert.equal(k.length, 4);
-    for (let j = 1; j < 4; j++) assert.equal(k[j], k[0] + j, "aufsteigend, ohne Lücke");
-    assert.ok(k[0] >= 2 && k.includes(n));
+    // fest „4 · 5 · 6 · 7“ bei jeder Aufgabe (Entscheidung Sandra 07.12.2026, Korrektur M4)
+    assert.deepEqual(s1.choices, ["4", "5", "6", "7"]);
+    assert.ok(s1.choices.includes(String(n)));
     assert.equal(s1.answer, String(n));
     assert.equal(s1.ok, `Richtig: ${toene(n)}.`);
     assert.equal(s1.bad, `Nicht ganz: Es waren ${toene(n)}.`);

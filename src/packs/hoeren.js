@@ -78,9 +78,11 @@ const schrittAufgabe = (no) => (it) => {
 };
 
 // Stufen 3, 4: drei Takte A, B, C (der gehörte und zwei Ablenker in zufälliger Reihenfolge, Knöpfe immer A · B · C).
-// Stufe 3 in zwei Schritten: Töne zählen (vier aufeinanderfolgende Zahlen) → Rhythmus wählen. In Schritt 1 bleibt die
+// Stufe 3 in zwei Schritten: Töne zählen (fest „4 · 5 · 6 · 7“, die Tonzahlen des Vorrats) → Rhythmus wählen. In Schritt 1 bleibt die
 // Zeile leer – die drei Takte haben gleich viele Töne und verrieten die Zahl –, ab Schritt 2 stehen sie da
 // (q.steps[1].svg). Kein eigenes hear in den Schritten: „Nochmal anhören“ spielt den Takt (Festlegungen vor AP 3, C 6).
+// Knöpfe „Wie viele Töne?“ der Stufe 3: die Tonzahlen des Vorrats (4 bis 7)
+export const TONZAHL_KNOEPFE = tonZahlKnoepfe(vorrat(3));
 export const toeneText = (n) => `${n} ${n === 1 ? "Ton" : "Töne"}`;
 const rhythmusAufgabe = (no, rand) => (it) => {
   const takte = shuffle([it, ...ablenker(it, rand, no)], rand), L = ABC[takte.indexOf(it)], name = rhythmusName(it.bar);
@@ -91,7 +93,7 @@ const rhythmusAufgabe = (no, rand) => (it) => {
       display: `Rhythmus ${L}: ${name}`, reveal };
   }
   const n = it.toene, zahl = String(n), tz = toeneText(n);
-  const s1 = { prompt: "Wie viele Töne hörst du?", choices: tonZahlKnoepfe(n, rand), answer: zahl,
+  const s1 = { prompt: "Wie viele Töne hörst du?", choices: TONZAHL_KNOEPFE.slice(), answer: zahl,
     ok: `Richtig: ${tz}.`, bad: `Nicht ganz: Es waren ${tz}.` };
   return { ...base(no, it), takte, prompt: s1.prompt, answer: L, choices: ABC.slice(),
     steps: [s1, { prompt: `${tz} – welcher Rhythmus war es?`, choices: ABC.slice(), answer: L, svg: wahl }],
