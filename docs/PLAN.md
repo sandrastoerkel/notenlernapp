@@ -6933,7 +6933,7 @@ Frage: Wie sollen Hilfen und Rückmeldungen Dur und Moll beschreiben?
   - B2 (28e554f): Ohne Web Audio sperrte die Karte „Auf diesem Gerät …“ die ganze Runde „Wiederholen“, auch für die anderen
     Pakete. Jetzt `reviewPlan(state, packs, heute, { sound: false })` lässt Hörstufen aus wie bei Ton aus (Startseite und
     Runde geben `audio.available()` mit).
-  - B3 (siehe Commit „Listen über PACKS“): Drei Schleifen über alle `PACKS` in den AP-1-Tests (`test/engine.test.js`
+  - B3 (65000e5): Drei Schleifen über alle `PACKS` in den AP-1-Tests (`test/engine.test.js`
     „isHearKey …“, `test/views/practice.test.js` „hearGate …“ und „Startkarte der Hörstufe …“) verlangten „keine
     Stufe ist eine Hörstufe“ und wären mit dem Paket aus AP 3 gescheitert; sie stehen in keiner Dateiliste von AP 3.
     Jetzt über alle Pakete außer `hoeren`.
