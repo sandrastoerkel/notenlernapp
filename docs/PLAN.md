@@ -7131,6 +7131,48 @@ Technische Festlegungen (keine Musiktheorie, keine neuen Texte); übernommen aus
     16 / 192), übernommen (c18f83a); die anderen acht Bilder pixelgleich.
   - `node docs/screens/vergleich.mjs d0c2357`: 512 Runden, **kein Unterschied**; nur im neuen Stand `hoeren-1` … `-10`.
 
+### Korrektur M4 (07.12.2026, Opus, Zweig `korrektur-14` von `hoerstufen-14` 715ae48)
+
+**Entscheidungen Sandra (07.12.2026, abends, zu den Berichten M4 in `/tmp/w14-pruefung/`):**
+- Hörsperre: Ein Antwortversuch (Knopf, Ziffer, Klaviatur, Buchstabe, Name) zeigt in der Rückmeldezeile genau „Erst zu
+  Ende hören, dann antworten.“ – neutral, zählt nicht, einmal je Sperre, verschwindet mit dem Ende der Sperre bzw. mit der
+  normalen Rückmeldung (Jugendliche B2).
+- Stufe 3, Schritt 1: Knöpfe fest „4 · 5 · 6 · 7“ (Wissenschaft B1; Abschnitt 6 nachgetragen).
+- Dur/Moll-Regel überall, wo sie als Regel steht, mit „in Grundstellung“ (Lehrkraft C1); Hinweis Stufe 10 „Dur oder Moll?
+  In Grundstellung entscheidet die untere Terz.“; Hinweis Stufe 9 (Sandras Wortlaut) bleibt.
+- Startkarte der Hörstufen mit „Hörst du nichts? Prüfe am iPhone, ob der Stummmodus aus ist.“ (Ort nach Messung).
+
+**Umgesetzt (je Befund ein kleiner Commit mit Test, der ohne die Änderung scheitert):**
+- Lehrkraft B1 (51d7201): `hoeren-4` braucht `["notenwerte-5", "notenwerte-7"]` (Punktierungen übt erst Notenwerte 7
+  „Punktierungen ohne Hilfen“; Notenwerte 5 hat keine punktierte Note); Abschnitt 7, `test/repeat.test.js`, Test über die
+  Vorräte 3/4.
+- Jugendliche B1 / Lehrkraft C4 (2d6dc67): keine Durchschnittszeit für Hör-Aufgaben – `r.times` trägt bei Hör-Aufgaben
+  `null` ein, `avg` nur über Aufgaben mit Zeit (nur Hören: `null`), `resultLine` dann nur „+80 XP“. Gemischte Runden zeigen
+  ohnehin nur die XP; ihr `avg` zählt nur die Aufgaben ohne Hören. Andere Pakete unverändert (zweischrittige Stufen
+  dort: später, Lehrkraft C4).
+- Jugendliche B3 (98436f7): „(wie e–⁠f)“, „(wie f–⁠g)“ mit Wortverbinder U+2060; Test: kein Tonpaar „x–y“ ohne Wortverbinder
+  in Hinweisen und Hilfetexten.
+- Lehrkraft C6 (9079f72): „sooft du willst“.
+- Vor-Push C2 (a3ef946): README und CLAUDE.md ohne „noch nicht auf `main`“ (Test in `test/texte.test.js`).
+- Wissenschaft B1 (80aac67): `tonZahlKnoepfe(pool)` = Tonzahlen des Vorrats (Stufe 3: 4 bis 7, geprüft),
+  `TONZAHL_KNOEPFE`; Raten aus den Knöpfen vorher 43,3 %, nachher 25,4 % (Zufall 25 %; `leaks.mjs`).
+- Lehrkraft C1 (eb1df11): „in Grundstellung“ – Hinweis 10, Hilfetext 9 „Dreiklang in Grundstellung: Dur hat unten die große
+  Terz (4 Halbtöne), Moll die kleine Terz (3 Halbtöne).“, Vorführung Bild 3 „Große/Kleine Terz unten (Grundstellung):
+  Dur/Moll“, KONZEPT.
+- Jugendliche B2 (db7ff73): `WAIT_TEXT`, `span.hr-bk-wait` (wie der Satz bei Ton aus), gesetzt in `answer` und `handleKey`
+  vor der unveränderten Sperr-Prüfung (`answerKey`: nur Tasten, die eine Antwort wären). Am Ende der Sperre wird der Satz zu
+  einem geschützten Leerzeichen (`aria-hidden`), die Zeile bleibt bis zur Antwort stehen: Sonst sprängen die Knöpfe
+  (+21 bis +24 px) genau beim nächsten Tippen zurück.
+- Satz zum Stummmodus (c328aef): `HEAR_SILENT`, `hearSilent(level, { available })`, `p#pHearSilent` klein direkt unter
+  „Runde starten“ (nicht im Hinweis: Stufe 2 hat bei 320 × 640 mit Empfehlung nur 9 px Luft); nicht ohne Web Audio.
+- Jugendliche C5 (47ae4d9): Abspielknöpfe der Lerntafeln mindestens 44 × 44 px (vorher 33,7 px hoch, ▶ 35,2 px breit).
+- Nicht geändert, nur berichtet: Jugendliche C1/C3 (bei Ton aus bzw. „Runde starten“ mit Empfehlung unter der
+  Tab-Leiste – erreichbar durch Rollen, der erste Knopf steht im Bild; den Satz nach oben zu stellen, schöbe „Grundlagen
+  wiederholen“ der Stufe 2 auf 602 > 580); Jugendliche C4 (Satz zum Fehlermuster: Muster aus Welle 11 für alle Pakete,
+  kein freigegebener anderer Wortlaut → [OFFEN Sandra]). Später: Hörvergleich der eigenen Antwort (Lehrkraft C3), neue
+  Hörstrategie in „So hörst du ein Intervall“ (C2), Wissenschaft C1–C5, Abspielknöpfe der Hilfen in den Stufen (28–34 px).
+- Bericht: `/tmp/w14/berichte/Korrektur_M4.md` (Sätze alt → neu, Messungen, Läufe, Gegenproben).
+
 ---
 
 ## Fragen an Sandra
