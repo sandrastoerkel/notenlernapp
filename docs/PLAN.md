@@ -7112,7 +7112,23 @@ Technische Festlegungen (keine Musiktheorie, keine neuen Texte); übernommen aus
 - Gegenproben am Quelltext (Kopie `/tmp/ap7-gp`, `/tmp/ap7-tools/mut.py`): 21 Veränderungen, alle scheitern.
 - Nicht geändert (nur notiert): `repeat.hearOnlyWaiting` ohne Nutzer in der App (M2 C 3; mit Tests, wirkungslos) – für
   M4.
-- Läufe: siehe Nachtrag unten (eigener Commit).
+- Läufe (Nachtrag, Stand 85034b4 … c1e6361; Code seit 7d66ea2 unverändert, Server je Lauf auf eigenem Port):
+  - `npm test`: 923 Tests grün (vorher 918); die geänderten Testdateien einzeln grün.
+  - `ueberlauf.mjs` `BREITEN=320` und `BREITEN=420` (zwei Läufe im Hintergrund): je **0 Treffer** (0 Überlappung),
+    **0 Konsolenfehler**; Hörprobe je 51 Klänge vor / 59 nach der Antwort (23 mit Grundschlag), 406 bzw. 399 Töne und
+    180 Klicks; „(gehört)“ 16 Einträge (320 px 2–3 Zeilen, 420 px 1–2 Zeilen).
+  - Startkarten der Hörstufen (eigenes Messskript, hell und dunkel gleich; Unterkante, Grenze 580): mit Empfehlung
+    320 × 640 erster Knopf 492 (Stufe 10) bis 571 (Stufe 2), 420 × 640 487 bis 557 (Stufe 3); ohne Empfehlung „Runde
+    starten“ 320 × 640 425 bis 503, 420 × 640 440 bis 509. Stufe 9 neu: 562/494 bzw. 534/486.
+  - `uhr40.mjs` Kuala Lumpur und Berlin: je **wie erwartet** (Runden an den Tagen 1, 4, 5, 8, 11, 27; Fächer 5/4/5; 119
+    Prüfungen; 111 s bzw. 110 s); Hörprobe 0 Planungen, wie erwartet.
+  - `pruefung.mjs` (ganz, nach `/tmp/notenheld-pruefung-w14/`): 1180 Bilder (590 Ansichten × 2) und 437 Teilbilder,
+    ohne Fehler (1594 s); Hörprobe 36 Klänge vor / 38 nach der Antwort (12 mit Grundschlag), 278 Töne, 96 Klicks.
+    Angesehen: Stufe 3, Teilerfolg mit Antwort C, Vorführung Bild 3 zeigt dieselben Takte, Rahmen und „Nur C setzt auf
+    …“ (320 px dunkel).
+  - `screenshots.mjs` (Probeordner, Pixelvergleich): nur `statistik-hell/-dunkel.png` anders (Sterne 16 / 222 statt
+    16 / 192), übernommen (c18f83a); die anderen acht Bilder pixelgleich.
+  - `node docs/screens/vergleich.mjs d0c2357`: 512 Runden, **kein Unterschied**; nur im neuen Stand `hoeren-1` … `-10`.
 
 ---
 
