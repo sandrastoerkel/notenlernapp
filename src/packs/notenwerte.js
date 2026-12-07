@@ -414,11 +414,15 @@ export const fillWay = (ans) => `${countWay(beatsOf(ans))} → ${nameOf(ans)}`;
 const barItems = (prefix, make) => BARS.flatMap((bar, b) => parseBar(bar).map((ans, gap) => ({ key: `${prefix}:${b}:${gap}`, bar, gap, make: () => make(parseBar(bar), gap, ans) })));
 // Gemeinsam für Stufe 8 und 9: Takt mit Lücke, nach der Antwort gefüllt und mit den Zählzeiten unter den
 // Zeichen (vorher nicht: hinter der Lücke verrieten sie den fehlenden Wert), Rhythmus des ganzen Takts
+// Seit Welle 14 (AP 6) läuft beim Rhythmus nach der Antwort der Grundschlag leise mit (q.pulse: je Schlag ein Klick,
+// Schlag 1 betont; engine.hearEvents). Nur Klang: Die Klicks enden vor dem Ende des Takts, die Wartezeit answerDelay
+// bleibt dieselbe (Test in test/packs/notenwerte.test.js).
 const barBase = (els, gap) => ({
   svg: barSvg(els, gap),
   // nach der Antwort: derselbe Takt, die Lücke mit dem richtigen Wert gefüllt
   revealSvg: barSvg(els, gap, true, { counts: true }),
   play: rhythmOf(els),
+  pulse: true,
   bar: els, gap,
 });
 

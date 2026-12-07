@@ -1135,3 +1135,82 @@ test("Dauer in Schlägen: kein Text nennt „Schläge im 4/4“, jede Frage nach
   assert.ok(ALL(L[7]).every((q) => q.prompt === "Wie viele Schläge fehlen bis 4?"));
   assert.ok(L[8].hint.startsWith("Ein 4/4-Takt hat vier Schläge."));
 });
+
+/* ---------- Welle 14, AP 6: Grundschlag nach der Antwort in „Takt füllen“ (q.pulse) ---------- */
+
+// Alle Aufgaben einer Stufe; Stufe 10 über ihre Einträge (ITEMS_10 = 3, 5, 7, 9)
+const RHYTHM_LEVELS = [8, 9, 10];
+const beatClicks = (ev) => ev.filter((e) => e.click);
+
+test("Grundschlag: genau die Aufgaben mit Rhythmus (Takt füllen, Stufen 8, 9 und 10) tragen pulse: true", async () => {
+  const { hearEvents } = await import("../../src/engine.js");
+  let mit = 0;
+  for (const l of L) for (const q of ALL(l)) {
+    const rhythm = Array.isArray(q.play) && q.play.some((p) => typeof p.beats === "number");
+    // pulse genau bei Aufgaben mit Rhythmus – und die gibt es nur in 8, 9 und 10
+    assert.equal(q.pulse === true, rhythm, `${l.id} ${q.key}`);
+    if (!rhythm) { assert.equal(q.pulse, undefined, `${l.id} ${q.key}: kein Feld pulse ohne Rhythmus`); continue; }
+    assert.ok(RHYTHM_LEVELS.includes(l.no), `${l.id}: Rhythmus außerhalb von 8–10`);
+    mit++;
+    // vor der Antwort klingt nichts (keine Hörstufe): kein q.hear, kein Vorzähler
+    assert.equal(q.hear, undefined); assert.equal(q.countIn, undefined);
+    assert.equal(l.hear, undefined, `${l.id} ist keine Hörstufe`);
+    assert.deepEqual(hearEvents(q), [], `${l.id} ${q.key}: vor der Antwort keine Planung`);
+  }
+  // 8 und 9 ganz, 10 mit den Aufgaben aus 9
+  const n8 = L[7].items.length, n9 = L[8].items.length;
+  assert.equal(mit, n8 + n9 + n9);
+  assert.ok(ALL(L[7]).every((q) => q.pulse === true) && ALL(L[8]).every((q) => q.pulse === true));
+  assert.equal(ALL(L[9]).filter((q) => q.pulse).length, n9);
+  // auch über question() (so kommt die Aufgabe in die Runde)
+  for (const l of [L[7], L[8]]) for (let i = 0; i < 30; i++) assert.equal(l.question(null).pulse, true, l.id);
+});
+
+test("Grundschlag: vier Klicks je Takt, Schlag 1 betont, auf den Schlägen 1–4 zusammen mit den Tönen des Rhythmus", async () => {
+  const { hearEvents, BEAT_MS } = await import("../../src/engine.js");
+  const beat = BEAT_MS / 1000;
+  for (const it of ITEMS_8) {
+    const q = it.make();
+    const ev = hearEvents(q, q.steps.length - 1, { play: true });
+    const clicks = beatClicks(ev);
+    assert.deepEqual(clicks.map((c) => +c.at.toFixed(6)), [0, 1, 2, 3].map((k) => +(k * beat).toFixed(6)), it.key);
+    assert.deepEqual(clicks.map((c) => c.accent), [true, false, false, false], it.key);
+    // Töne: jeder Wert ohne Pause an seinem Einsatz, mit seiner Dauer, auf h' (PITCH)
+    let at = 0;
+    const want = [];
+    for (const p of q.play) { if (!p.rest) want.push({ at: +at.toFixed(6), dur: +(p.beats * beat).toFixed(6), note: PITCH }); at += p.beats * beat; }
+    assert.deepEqual(ev.filter((e) => !e.click).map((e) => ({ at: +e.at.toFixed(6), dur: +e.dur.toFixed(6), note: e.note })), want, it.key);
+  }
+});
+
+// Wartezeit unverändert: answerDelay rechnet mit rhythmEnd (Ende des Takts); die Klicks enden davor, die ganze Planung
+// (mit Vorlauf und Ausklingen) spätestens mit dem Takt – also nie nach dem Weitergehen
+test("Grundschlag: läuft nie über das Ende des Takts – answerDelay bleibt gleich (mit und ohne pulse)", async () => {
+  const { hearEvents, answerDelay, rhythmEnd, RHYTHM_TAIL } = await import("../../src/engine.js");
+  const { scheduleLength, eventEnd } = await import("../../src/audio.js");
+  let n = 0, lang = 0;
+  for (const l of RHYTHM_LEVELS.map((no) => L[no - 1])) for (const q of ALL(l)) {
+    if (!q.pulse) continue;
+    n++;
+    const ohne = { ...q }; delete ohne.pulse;
+    const last = q.steps ? q.steps.length - 1 : 0;
+    const ev = hearEvents(q, last, { play: true });
+    const endTakt = rhythmEnd(q) / 1000;
+    assert.equal(rhythmEnd(q), 2400, `${l.id} ${q.key}: vier Schläge zu 600 ms`);
+    // der letzte Klick ist verklungen, bevor der Takt endet
+    assert.ok(Math.max(...beatClicks(ev).map(eventEnd)) < endTakt, `${l.id} ${q.key}`);
+    // die ganze Planung (Vorlauf + letzter Ton) endet spätestens mit dem Takt
+    assert.ok(scheduleLength(ev) <= endTakt + 1e-9, `${l.id} ${q.key}: ${scheduleLength(ev)} > ${endTakt}`);
+    // endet der Takt mit einer Pause, klingt der Grundschlag in die Pause hinein (länger als die Töne allein), aber
+    // nie über den Takt hinaus (oben)
+    assert.ok(scheduleLength(ev) >= scheduleLength(hearEvents(ohne, last, { play: true })), `${l.id} ${q.key}`);
+    if (q.play.at(-1).rest) lang++;
+    // Wartezeit gleich mit und ohne pulse, und länger als die Planung
+    for (const muted of [false, true]) assert.equal(answerDelay(q, muted), answerDelay(ohne, muted), `${l.id} ${q.key}`);
+    assert.equal(answerDelay(q), 2400 + RHYTHM_TAIL);
+    assert.ok(scheduleLength(ev) * 1000 < answerDelay(q));
+  }
+  assert.equal(n, L[7].items.length + 2 * L[8].items.length);
+  // es gibt Takte mit einer Pause am Ende (dort zählt der Grundschlag die Pause mit)
+  assert.ok(lang > 0);
+});

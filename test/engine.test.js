@@ -969,10 +969,19 @@ test("silenceTones: löscht die noch offenen Töne, auch aus r.timers", () => {
   assert.match(src, /function openDemo\(r\) \{[\s\S]*?silenceTones\(r\)[\s\S]*?\n\}/);
 });
 
+// Welle 14, AP 6: Seit Notenwerte 8–10 nach der Antwort den Grundschlag spielen (q.pulse), plant die Engine dort den
+// ganzen Takt auf einmal über audio.schedule; „Nächste Aufgabe“ beendet ihn über stop(). Der Test prüft beide Wege:
+// (a) Aufgabe ohne pulse – der alte Weg über setTimeout wie bisher; (b) mit pulse – jeder noch nicht verklungene
+// Oszillator bekommt beim Weitergehen stop(0), danach beginnt nichts mehr.
 test("Ablauf Notenwerte Stufe 8: sofort „Nächste Aufgabe“ – der Rest des Rhythmus klingt nicht weiter", () => {
   let started = 0;
+  const oscs = [];
   const node = () => ({ connect: () => node(), gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, frequency: {}, start() {}, stop() {} });
-  class FakeAudio { constructor() { this.state = "running"; this.currentTime = 0; this.destination = {}; } createOscillator() { started++; return node(); } createGain() { return node(); } resume() {} }
+  const osc = () => {
+    const o = { ...node(), startAt: null, endAt: null, stopNow: 0, start(t) { this.startAt = t; }, stop(t) { if (t === 0) this.stopNow++; else this.endAt = t; } };
+    oscs.push(o); return o;
+  };
+  class FakeAudio { constructor() { this.state = "running"; this.currentTime = 0; this.destination = {}; } createOscillator() { started++; return osc(); } createGain() { return node(); } resume() {} }
   const hadWindow = "window" in globalThis, oldWindow = globalThis.window;
   globalThis.window = { AudioContext: FakeAudio };
   setMuted(false);
@@ -980,9 +989,14 @@ test("Ablauf Notenwerte Stufe 8: sofort „Nächste Aufgabe“ – der Rest des 
   try {
     const level = notenwerte.levels[7];
     assert.equal(waitsForNext(level), true);
-    const mk = (bar, gap) => Object.assign(ITEMS_8.find((it) => it.bar === bar && it.gap === gap).make(), { key: `${bar}:${gap}` });
-    // vier Viertel: Töne bei 0, 600, 1200, 1800 ms
-    const r = runLevel(level, [mk("4 4 4 4", 3), mk("2 2", 0)]);
+    const mk = (bar, gap, pulse) => {
+      const q = Object.assign(ITEMS_8.find((it) => it.bar === bar && it.gap === gap).make(), { key: `${bar}:${gap}` });
+      assert.equal(q.pulse, true, "Stufe 8 spielt mit Grundschlag");
+      if (!pulse) delete q.pulse;
+      return q;
+    };
+    // (a) ohne pulse (alter Weg): vier Viertel, Töne bei 0, 600, 1200, 1800 ms
+    let r = runLevel(level, [mk("4 4 4 4", 3, false), mk("2 2", 0, false)]);
     r.click("1"); mock.timers.tick(DELAY_STEP_OK); r.click("Viertelnote");
     assert.equal(started, 1, "der erste Ton klingt sofort");
     r.next();
@@ -992,6 +1006,20 @@ test("Ablauf Notenwerte Stufe 8: sofort „Nächste Aufgabe“ – der Rest des 
     r.click("2"); mock.timers.tick(DELAY_STEP_OK); r.click("halbe Note");
     mock.timers.tick(5000);
     assert.equal(started, 3);
+    stop();
+    // (b) mit pulse: der ganze Takt ist geplant (4 Töne + 4 Klicks); „Nächste Aufgabe“ beendet jeden Oszillator, der
+    // noch nicht verklungen ist (die Uhr des Ersatz-Kontexts steht bei 0: alle), danach beginnt keiner mehr
+    started = 0; oscs.length = 0;
+    r = runLevel(level, [mk("4 4 4 4", 3, true), mk("2 2", 0, true)]);
+    r.click("1"); mock.timers.tick(DELAY_STEP_OK); r.click("Viertelnote");
+    assert.equal(started, 8, "Takt mit Grundschlag geplant");
+    const offen = oscs.filter((o) => o.endAt > 0);
+    assert.equal(offen.length, 8);
+    assert.ok(oscs.every((o) => o.stopNow === 0), "vor dem Weitergehen nichts beendet");
+    r.next();
+    assert.equal(offen.filter((o) => o.stopNow === 1).length, 8, "jeder offene Oszillator bekommt stop(0)");
+    mock.timers.tick(5000);
+    assert.equal(started, 8, "nach dem Weitergehen beginnt kein Ton und kein Klick mehr");
   } finally {
     stop(); mock.timers.reset(); setMuted(true);
     if (hadWindow) globalThis.window = oldWindow; else delete globalThis.window;
