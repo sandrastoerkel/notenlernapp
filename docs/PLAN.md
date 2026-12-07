@@ -6378,6 +6378,8 @@ entfallen.
   - 7: „Erst der Abstand, dann genauer: Sekunden und Terzen gibt es klein und groß, Quarte und Quinte sind rein.“
     · 8: „Sechs Intervalle bis zur Quinte. Erst hören, dann wählen.“
   - 9: „Ein Dreiklang klingt, erst zusammen, dann Ton für Ton. Hör auf die untere Terz: groß → Dur, klein → Moll.“
+    **Ersetzt** (Entscheidung Sandra nach M3, umgesetzt in AP 7): „Erst klingen Grundton und Terz, dann der ganze
+    Dreiklang. Hör auf die untere Terz: groß → Dur, klein → Moll.“
     · 10: „Dur oder Moll? Die untere Terz entscheidet.“
 - **Muster-Herkunft:** Knopfbeschriftungen „Ganztonschritt“/„Halbtonschritt“ wie „Tonleitern“ 1–3; Intervallnamen wie
   `music.js` (`intervalLabel`), Dreiklangsnamen wie „Dreiklänge“ (`triadLabel`).
@@ -6672,7 +6674,9 @@ als Ganzes getestet.
     Moll"], rhythmus: ["1 · Töne zählen", "2 · Rhythmus wählen"] }`, `statOf(no, item)`.
 - **Felder der Aufgabe, die parallele APs lesen** (AP 3 setzt sie schon): `q.item` (Eintrag des Vorrats,
   unverändert), `q.clef` (`"treble"`), `q.helpMarks` (Töne der Aufgabe, nur nach der Antwort markiert), `q.statKey`,
-  `q.hear`, `q.hearMode`, `q.countIn`, `q.pulse`. Vorführungen lesen nur `q.item`.
+  `q.hear`, `q.hearMode`, `q.countIn`, `q.pulse`. Vorführungen lesen nur `q.item` – **seit AP 7** (Entscheidung Sandra
+  nach M3) liest die Rhythmus-Vorführung nach der Antwort dazu `q.takte` (die drei Takte A, B, C der Aufgabe in ihrer
+  Reihenfolge, einer davon `q.item`; `rhythmusDemo(item, takte)`, `wahlOf`).
 - **Maße, auf die sich andere verlassen:** Die drei Takte in `taktWahlSvg` (AP 3) setzen ihre Höhe aus `barSvg`; die
   Vorführung „Rhythmus“ (AP 5) holt die x-Lage der Einsätze aus `layoutBar` (Notenwerte), nie aus festen Zahlen;
   Markierungen (Rahmen um Takt B, Punkte an Einsätzen) werden in einem Test gegen die Köpfe im SVG geprüft (LESSONS
@@ -6820,6 +6824,56 @@ eigene Frage, im Bericht nach dem Bau vorzulegen:
   Noten liefert Sandra, nichts wird aus dem Gedächtnis notiert.
 
 ---
+
+### Umgesetzt AP 1 (Hör-Baukasten, 07.12.2026, Opus, Zweig `wt-14-1`)
+
+- `audio.js`: `unlock()`, `available()`, `running()`, `schedule(events)` → `{ stop(), endsAt, length, onstop }`, Klick
+  (Sinus 1000/1600 Hz, 30 ms, `CLICK_VOL` 0,12 / `CLICK_ACCENT_VOL` 0,2), `HEAR_LEAD` 0,05, `stopAll()`; Ton aus beendet
+  Planungen. `BEAT_MS` liegt jetzt in `audio.js` (engine.js gibt ihn weiter; demo.js ohne Kreis-Import).
+- `engine.js`: `hearOf(q, step)`, `hearChanged`, `hearEvents(q, step, { play })`, `hearMs`, `parsePlayAttr`,
+  `playAttrQuestion`, `isHearKey`, `playButton`, `isHearLocked`; `HEAR_GAP` 900, `HEAR_DUR` 0,8, `HEAR_CHORD_MS` 1600.
+  Ablauf wie Abschnitt 6 (Ablauf 2–8); `q.play` nach der Antwort über die Planung bei Hör-Aufgaben und bei `q.pulse`.
+- `demo.js`: `frame.beats`, `frame.countIn`, `frame.pulse` (Ton `null` = Pause), solche Bilder über `schedule`.
+- Startkarte, `#pHear`, `data-play` in Hilfen und Lerntafeln, Ansichtswechsel stoppt Klänge; CSS „Hören: Baukasten“.
+- Entscheidungen ohne Rückfrage: Hörsperre nur, wenn wirklich ein Klang läuft (kein Klang → keine Sperre, nichts hängt
+  fest); „Nochmal anhören“ während der Sperre verlängert sie; nach der Antwort spielt es `q.play`; ein Schritt spielt
+  beim Wechsel von selbst, wenn sein Klang anders ist als der des vorigen (`hearChanged`); Ziffern wählen in
+  Hör-Aufgaben immer die Knöpfe; vor dem ersten Klang `aria-label` „Anhören (Taste W)“; CSS-Abschnitt vor den
+  Abschnitten der Welle 13 (Test verlangt diese als letzte). Bericht: `/tmp/w14/berichte/AP1_bericht.md`.
+
+### Umgesetzt AP 2 (07.12.2026, Zweig `wt-14-2`, Opus)
+- `klasse.js`: `hoeren` in D5 (4), D6/D7 (10), MuG gleich; `NEU_SEIT_W14`, `dranBis` (fehlt `hoeren` → Voreinstellung,
+  unbrauchbarer Wert → 0), benutzt von `dranOf`, `sameKlasse`, `eigen`, `store.klasseDran`. `parseLink` behält die
+  Voreinstellung von `hoeren` auch ohne das Paket (Ergebnis vor und nach AP 3 gleich). `setKlasse`/`clearKlasse` heben
+  die Marke `klasseOffen.hoeren` über `dranBis`; beim Laden kommt nichts dazu (Zusage 1, gegen 159b2f0 an 51 Ständen
+  verglichen: gleich).
+- `repeat.js`: `reviewPlan` lässt bei `state.muted === true` Stufen mit `level.hear === true` aus; `isHearLevel`,
+  `hearOnlyWaiting`. `home.js`: Zeile „Hörstufen warten, bis du den Ton einschaltest.“ (`HEAR_WAIT_TEXT`) in `small`.
+- `lehrkraft.js`: Satz „Hören braucht Ton …“ unter den Paketen in `#tDran`, **nur wenn es das Paket `hoeren` gibt**
+  (sonst meinte „diese Stufen“ nichts); kein CSS.
+- Tests: Stummel `test/hoeren-stummel.js` (`mitHoeren(PACKS)`: echtes Paket, sobald es in `PACKS` steht);
+  `test/klasse.test.js` läuft über `mitHoeren(PACKS)`, Erwartungen `dranFor` und Marke (+ `hoeren`); neu
+  `test/hoeren-jahrgang.test.js` (Zusagen 1–4). Längster Link mit sechs Paketen: 148 Zeichen, QR Version 8 (wie mit fünf).
+
+### Geprüft M1 (AP 1 + 2, 07.12.2026, unabhängiger Opus-Agent, Zweig `m1-pruefung`)
+
+- Urteil: **bestanden nach Korrektur**. Kein A-Befund; drei B-Befunde korrigiert, Bericht `/tmp/w14/berichte/M1_pruefung.md`.
+  - B1 (8b74944): Bei Ton aus ersetzte „Der Ton ist aus. …“ die Rückmeldezeile (Frage, Frage von Schritt 2, Auflösung samt
+    Farbe verschwanden). Jetzt eigene Zeile `span.hr-bk-muted` zusätzlich, höchstens einmal.
+  - B2 (28e554f): Ohne Web Audio sperrte die Karte „Auf diesem Gerät …“ die ganze Runde „Wiederholen“, auch für die anderen
+    Pakete. Jetzt `reviewPlan(state, packs, heute, { sound: false })` lässt Hörstufen aus wie bei Ton aus (Startseite und
+    Runde geben `audio.available()` mit).
+  - B3 (65000e5): Drei Schleifen über alle `PACKS` in den AP-1-Tests (`test/engine.test.js`
+    „isHearKey …“, `test/views/practice.test.js` „hearGate …“ und „Startkarte der Hörstufe …“) verlangten „keine
+    Stufe ist eine Hörstufe“ und wären mit dem Paket aus AP 3 gescheitert; sie stehen in keiner Dateiliste von AP 3.
+    Jetzt über alle Pakete außer `hoeren`.
+  - Testlücken aus Gegenproben geschlossen (fe0437f: `hearStartCard`, `hearStartAction`, Hörbeispiel der Hilfen, Aufschrift
+    nach der Antwort); Zufallsfehler im Test „Stufe 10 bis 13“ (Tonleitern) behoben (c115aa8, Testfehler).
+- `npm test` 831 grün (3 Läufe); `vergleich.mjs d0c2357` 512 Runden ohne Unterschied (auch `--fokus`); Browser 420/320 px
+  hell/dunkel mit Stummel `hoeren` und Ersatz-Audio 140 Prüfungen grün.
+- Vorgaben für AP 3–5: CSS-Abschnitte „Hören: …“ als Block direkt vor „Lehrkräfte: Tonarten“ in der Reihenfolge der
+  Tabelle (Baukasten, Schritte, Hilfen, Vorführung); `test/css.test.js` bleibt. Feld für „nacheinander, dann zusammen“
+  nach der Antwort: Vorschlag `q.playMode` im Bericht (vor AP 3/4 im Plan festlegen).
 
 ### Festlegungen vor AP 3 (Koordinator, 07.12.2026, aus der Prüfung M1)
 
@@ -7029,6 +7083,37 @@ Technische Festlegungen (keine Musiktheorie, keine neuen Texte); übernommen aus
 - Rhythmus-Vorführung nach der Antwort zeigt **die A/B/C der eben gelösten Aufgabe** (nicht eigene Ablenker); als Lerntafel ohne Aufgabe bleibt das feste Beispiel. Umsetzung AP 7.
 - Hinweis der Startkarte Stufe 9 neu: **„Erst klingen Grundton und Terz, dann der ganze Dreiklang. Hör auf die untere Terz: groß → Dur, klein → Moll.“** (ersetzt den Satz aus §2). Umsetzung AP 7, bei 320 × 640 messen.
 
+### Umgesetzt AP 7 (Zusammenführen, Doku, Cache, Läufe, 07.12.2026, Opus, Zweig `wt-14-7`)
+
+- **Rhythmus-Vorführung mit den A/B/C der Aufgabe** (Entscheidung Sandra nach M3; 0e6f430): `rhythmusDemo(item, takte)`
+  liest die drei Takte der eben gelösten Aufgabe (`q.takte`, Reihenfolge wie in der Aufgabe) und deren Buchstaben
+  (`wahlOf`): Wahlbild, Rahmen, Satz „Nur … setzt auf … ein.“, Ergebnis „Rhythmus …“. Ohne Aufgabe (Lerntafel) bzw. mit
+  ungültigen Takten das feste Beispiel mit B (`demoTakte`). Die Regel „Vorführungen lesen nur `q.item`“ (Abschnitt 12)
+  gilt damit für die Rhythmus-Vorführung nicht mehr (dort nachgetragen); Gerüst-Test angepasst (Stufe 3 liest
+  `q.item` und `q.takte`). Prüfung M3 C 2: `ueberMitte` kommt aus `hoeren-kern.js`, `TAKTMITTE` entfällt.
+- **Startkarte Stufe 9** (d8de3cd): „Erst klingen Grundton und Terz, dann der ganze Dreiklang. Hör auf die untere Terz:
+  groß → Dur, klein → Moll.“ Gemessen (Unterkante, Grenze 580; hell und dunkel gleich): 320 × 640 erster Knopf
+  „Grundlagen wiederholen“ mit Empfehlung 562, „Runde starten“ ohne Empfehlung 494; 420 × 640: 534 bzw. 486.
+- **Prüfung M3 C 3** (50cf54c): „So hörst du ein Intervall“ klingt im Ergebnis nacheinander, dann zusammen; Bild 1 „So
+  hörst du Dur und Moll“ zusammen, dann nacheinander (§4). Neu in `demo.js`: `frame.chord` `"after"` | `"before"` (mit
+  `chordBeats`) für geplante Bilder (`FRAME_CHORDS`); ohne das Feld bleibt jedes Bild wie vorher. Test: dieselben
+  Einsätze, Töne und Lautstärken wie `hearEvents` mit „sequence-together“ bzw. „both“. Zwei AP-5-Tests geändert
+  (alte Erwartung „nur zusammen“).
+- **Prüfung M3 C 6** (85034b4): `uhr40.mjs` mit Hörprobe in jedem Kontext; A, B, C ohne Hören und Grundschlag – jede
+  geprüfte Planung wäre eine Abweichung. M3 C 4 (Startkarte `hoeren-2` bei 320 px knapp): als Regel in CLAUDE.md
+  („nach jeder Textänderung neu messen“).
+- **Cache** (7d66ea2): `notenheld-v0.2.0-17`, Test „mindestens -17“ mit den vier Dateien von „Hören“.
+- **Doku**: ARCHITEKTUR (4e6553b; Paket „Hören“, alle neuen Felder, Hör-Baukasten, `audio`, `demo` mit `planned`,
+  `chord`, `frameMs`, `hush`, Vertrag der Hilfen `ctx.q`, `dranBis`, Tests, Browser-Skripte, 74 Stufen / 222 Sterne /
+  Kasten 37), KONZEPT und README (Abschnitt „Hören“, Welle 13 auf `main` d0c2357, Taste W, Hörprobe, Prüfpfad -w14),
+  CLAUDE.md (Stand Welle 14, Entscheidungen 04.12. und 07.12., veralteter Satz zu Welle 13 korrigiert, Prüfpfad -w14).
+  PLAN: „Umgesetzt AP 1/AP 2“ und „Geprüft M1“ aus dem Teil hinter „Fragen an Sandra“ hierher verschoben. Jede Zusage
+  der Doku gegen den Code geprüft (Bericht).
+- Gegenproben am Quelltext (Kopie `/tmp/ap7-gp`, `/tmp/ap7-tools/mut.py`): 21 Veränderungen, alle scheitern.
+- Nicht geändert (nur notiert): `repeat.hearOnlyWaiting` ohne Nutzer in der App (M2 C 3; mit Tests, wirkungslos) – für
+  M4.
+- Läufe: siehe Nachtrag unten (eigener Commit).
+
 ---
 
 ## Fragen an Sandra
@@ -7103,57 +7188,6 @@ Frage: Wie sollen Hilfen und Rückmeldungen Dur und Moll beschreiben?
 - A (empfohlen): Nur die Terz-Regel – „große Terz unten → Dur, kleine → Moll“.
 - B: Dazu „hell“ und „dunkel“ – als Höreindruck, ausdrücklich nicht als Regel.
 - C: Dazu „fröhlich“ und „traurig“ – wie in vielen Schulbüchern.
-
-### Umgesetzt AP 2 (07.12.2026, Zweig `wt-14-2`, Opus)
-- `klasse.js`: `hoeren` in D5 (4), D6/D7 (10), MuG gleich; `NEU_SEIT_W14`, `dranBis` (fehlt `hoeren` → Voreinstellung,
-  unbrauchbarer Wert → 0), benutzt von `dranOf`, `sameKlasse`, `eigen`, `store.klasseDran`. `parseLink` behält die
-  Voreinstellung von `hoeren` auch ohne das Paket (Ergebnis vor und nach AP 3 gleich). `setKlasse`/`clearKlasse` heben
-  die Marke `klasseOffen.hoeren` über `dranBis`; beim Laden kommt nichts dazu (Zusage 1, gegen 159b2f0 an 51 Ständen
-  verglichen: gleich).
-- `repeat.js`: `reviewPlan` lässt bei `state.muted === true` Stufen mit `level.hear === true` aus; `isHearLevel`,
-  `hearOnlyWaiting`. `home.js`: Zeile „Hörstufen warten, bis du den Ton einschaltest.“ (`HEAR_WAIT_TEXT`) in `small`.
-- `lehrkraft.js`: Satz „Hören braucht Ton …“ unter den Paketen in `#tDran`, **nur wenn es das Paket `hoeren` gibt**
-  (sonst meinte „diese Stufen“ nichts); kein CSS.
-- Tests: Stummel `test/hoeren-stummel.js` (`mitHoeren(PACKS)`: echtes Paket, sobald es in `PACKS` steht);
-  `test/klasse.test.js` läuft über `mitHoeren(PACKS)`, Erwartungen `dranFor` und Marke (+ `hoeren`); neu
-  `test/hoeren-jahrgang.test.js` (Zusagen 1–4). Längster Link mit sechs Paketen: 148 Zeichen, QR Version 8 (wie mit fünf).
-
-
-### Umgesetzt AP 1 (Hör-Baukasten, 07.12.2026, Opus, Zweig `wt-14-1`)
-
-- `audio.js`: `unlock()`, `available()`, `running()`, `schedule(events)` → `{ stop(), endsAt, length, onstop }`, Klick
-  (Sinus 1000/1600 Hz, 30 ms, `CLICK_VOL` 0,12 / `CLICK_ACCENT_VOL` 0,2), `HEAR_LEAD` 0,05, `stopAll()`; Ton aus beendet
-  Planungen. `BEAT_MS` liegt jetzt in `audio.js` (engine.js gibt ihn weiter; demo.js ohne Kreis-Import).
-- `engine.js`: `hearOf(q, step)`, `hearChanged`, `hearEvents(q, step, { play })`, `hearMs`, `parsePlayAttr`,
-  `playAttrQuestion`, `isHearKey`, `playButton`, `isHearLocked`; `HEAR_GAP` 900, `HEAR_DUR` 0,8, `HEAR_CHORD_MS` 1600.
-  Ablauf wie Abschnitt 6 (Ablauf 2–8); `q.play` nach der Antwort über die Planung bei Hör-Aufgaben und bei `q.pulse`.
-- `demo.js`: `frame.beats`, `frame.countIn`, `frame.pulse` (Ton `null` = Pause), solche Bilder über `schedule`.
-- Startkarte, `#pHear`, `data-play` in Hilfen und Lerntafeln, Ansichtswechsel stoppt Klänge; CSS „Hören: Baukasten“.
-- Entscheidungen ohne Rückfrage: Hörsperre nur, wenn wirklich ein Klang läuft (kein Klang → keine Sperre, nichts hängt
-  fest); „Nochmal anhören“ während der Sperre verlängert sie; nach der Antwort spielt es `q.play`; ein Schritt spielt
-  beim Wechsel von selbst, wenn sein Klang anders ist als der des vorigen (`hearChanged`); Ziffern wählen in
-  Hör-Aufgaben immer die Knöpfe; vor dem ersten Klang `aria-label` „Anhören (Taste W)“; CSS-Abschnitt vor den
-  Abschnitten der Welle 13 (Test verlangt diese als letzte). Bericht: `/tmp/w14/berichte/AP1_bericht.md`.
-
-### Geprüft M1 (AP 1 + 2, 07.12.2026, unabhängiger Opus-Agent, Zweig `m1-pruefung`)
-
-- Urteil: **bestanden nach Korrektur**. Kein A-Befund; drei B-Befunde korrigiert, Bericht `/tmp/w14/berichte/M1_pruefung.md`.
-  - B1 (8b74944): Bei Ton aus ersetzte „Der Ton ist aus. …“ die Rückmeldezeile (Frage, Frage von Schritt 2, Auflösung samt
-    Farbe verschwanden). Jetzt eigene Zeile `span.hr-bk-muted` zusätzlich, höchstens einmal.
-  - B2 (28e554f): Ohne Web Audio sperrte die Karte „Auf diesem Gerät …“ die ganze Runde „Wiederholen“, auch für die anderen
-    Pakete. Jetzt `reviewPlan(state, packs, heute, { sound: false })` lässt Hörstufen aus wie bei Ton aus (Startseite und
-    Runde geben `audio.available()` mit).
-  - B3 (65000e5): Drei Schleifen über alle `PACKS` in den AP-1-Tests (`test/engine.test.js`
-    „isHearKey …“, `test/views/practice.test.js` „hearGate …“ und „Startkarte der Hörstufe …“) verlangten „keine
-    Stufe ist eine Hörstufe“ und wären mit dem Paket aus AP 3 gescheitert; sie stehen in keiner Dateiliste von AP 3.
-    Jetzt über alle Pakete außer `hoeren`.
-  - Testlücken aus Gegenproben geschlossen (fe0437f: `hearStartCard`, `hearStartAction`, Hörbeispiel der Hilfen, Aufschrift
-    nach der Antwort); Zufallsfehler im Test „Stufe 10 bis 13“ (Tonleitern) behoben (c115aa8, Testfehler).
-- `npm test` 831 grün (3 Läufe); `vergleich.mjs d0c2357` 512 Runden ohne Unterschied (auch `--fokus`); Browser 420/320 px
-  hell/dunkel mit Stummel `hoeren` und Ersatz-Audio 140 Prüfungen grün.
-- Vorgaben für AP 3–5: CSS-Abschnitte „Hören: …“ als Block direkt vor „Lehrkräfte: Tonarten“ in der Reihenfolge der
-  Tabelle (Baukasten, Schritte, Hilfen, Vorführung); `test/css.test.js` bleibt. Feld für „nacheinander, dann zusammen“
-  nach der Antwort: Vorschlag `q.playMode` im Bericht (vor AP 3/4 im Plan festlegen).
 
 ## Später (nicht geplant, nur notiert)
 
