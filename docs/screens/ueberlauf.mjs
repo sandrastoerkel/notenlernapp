@@ -35,12 +35,21 @@
 // 640 px hohen Fenster (startCards, J-B1; Welle 12: aus PACKS, dazu Noten lesen 4, 12, 13) und auf
 // Startkarten mit Zusatz zum Aufklappen (Tonleitern 10) auch der aufgeklappte Zusatz.
 //
+// Welle 14, AP 6: Hörprobe (spiel.mjs: Ersatz-AudioContext, vor jeder Antwort das Ende der Hörsperre abwarten und prüfen,
+// dass genau hearEvents(q) geplant wurde, nach der letzten Antwort hearEvents(q, s, { play: true }) – in den Hörstufen
+// und in den Aufgaben mit Grundschlag, Notenwerte 8–10); die Hörstufen kommen über die Startseite aus PACKS. Dazu eine
+// Runde „Wiederholen“ mit zwei Hörstufen und einer Stufe mit Grundschlag (aus PACKS: level.hear bzw. q.pulse) und die
+// Messung jedes Eintrags „(gehört)“ einzeln in „Schwache Stellen“ (alleStatKeys, je Eintrag ein Spielstand; LESSONS
+// 04.12.2026) in jeder Breite. NUR=<RegExp> (Stufen-IDs): nur diese Stufen und Startkarten, die Runden „Wiederholen“
+// mit einer passenden Stufe und die Messung „(gehört)“ – zum Belegen einzelner Stufen, kein vollständiger Lauf.
+//
 // Playwright ist KEINE Abhängigkeit der App (siehe spiel.mjs). Aufruf bei laufendem Server:
 //   python3 -m http.server 8080 &
 //   node docs/screens/ueberlauf.mjs              (oder: BASE=… BREITEN=320,360,420 RUNDEN=4 node …)
 //   node docs/screens/ueberlauf.mjs --selftest   (nur der Selbsttest der Überlappungs-Prüfung)
 // Ende mit Code 1, wenn es Treffer oder Konsolenfehler gibt. Läuft nicht in `npm test` (braucht einen Browser).
-import { loadPlaywright, launch, BASE, KEY, vis, answerQuestion, goOn, want, renamed, openLevel, packById, VZ_PROBE, SET_KLASSE } from "./spiel.mjs";
+import { loadPlaywright, launch, BASE, KEY, vis, answerQuestion, goOn, want, renamed, openLevel, packById, VZ_PROBE, SET_KLASSE, hoerprobe, hoerprobeText } from "./spiel.mjs";
+import { alleStatKeys } from "../../src/packs/hoeren-kern.js";
 import { PACKS } from "../../src/packs/index.js";
 import { inBox, needsOf } from "../../src/repeat.js";
 import { usesNames, hasHelps } from "../../src/engine.js";
@@ -53,6 +62,7 @@ const playwright = loadPlaywright();
 const WIDTHS = (process.env.BREITEN || "320,420").split(",").map(Number);
 const ROUNDS = +(process.env.RUNDEN || 4);
 const SELFTEST_ONLY = process.argv.includes("--selftest");
+const NUR = process.env.NUR ? new RegExp(process.env.NUR) : null;
 
 // läuft in der Seite: Liste der Treffer
 const FIND = (rootSel) => {
@@ -245,12 +255,16 @@ const MIXED = [
   // Dreiklänge: die Stufe gleichen Inhalts wie früher akkorde-6 „Stufenakkorde in Dur“ (lange Auswahltexte)
   { ids: [NOTEN_LETTERS, "intervall-9", renamed("ueberlauf.mjs", RENAMED_AKKORDE, "akkorde-6", { box: true, input: "choices" }, "gemischte Runde")] },
   { ids: [NOTEN_LETTERS, "intervall-4", "intervall-9"], input: "keys" },
+  // Welle 14, AP 6: zwei Hörstufen im Kasten und eine Stufe im Kasten, deren Aufgaben den Grundschlag spielen (aus PACKS)
+  { ids: [...PACKS.flatMap((p) => p.levels).filter((l) => l.hear && inBox(l)).slice(0, 2).map((l) => l.id),
+    PACKS.flatMap((p) => p.levels).find((l) => !l.hear && inBox(l) && Array.from({ length: 20 }, () => l.question(null)).every((q) => q.pulse === true)).id] },
 ];
 MIXED.forEach((m) => m.ids.forEach((id) => BOX(id)));
+if (MIXED.at(-1).ids.filter((id) => LEVEL[id].hear).length !== 2) throw new Error(`ueberlauf.mjs: Runde mit Hörstufen hat ${MIXED.at(-1).ids.join(", ")}`);
 // Runde ganz richtig mit „Geschafft – kommt morgen …“: die erste Stufe von „Noten lesen“ ohne Hilfen und ohne
 // Namensraster, die nach der letzten Runde „Wiederholen“ nicht im Kasten ist (früher noten-1; seit Welle 12 hat
 // Stufe 1 Hilfen und kommt nie in den Kasten)
-const NOTEN_FIRST_BOX = NOTEN.find((l) => inBox(l) && !usesNames(l) && ![...MIXED.at(-1).ids, NOTEN_LATER].includes(l.id));
+const NOTEN_FIRST_BOX = NOTEN.find((l) => inBox(l) && !usesNames(l) && ![...MIXED.flatMap((m) => m.ids), NOTEN_LATER].includes(l.id));
 if (!NOTEN_FIRST_BOX) throw new Error("ueberlauf.mjs: keine Stufe für „Geschafft“");
 // läuft in der Seite: Karteikasten im gespeicherten Stand so setzen, dass genau ids fällig sind (am längsten fällig
 // zuerst; die erste mit zuletzt: null wie nach der Umstellung) und later (NOTEN_LATER) erst in drei Tagen; Eingabe input
@@ -361,7 +375,7 @@ const DK = packById(NEUE_PAKET_ID);
 const DK_CARD = renamed("ueberlauf.mjs", RENAMED_AKKORDE, "akkorde-1", { box: true, guess: true, needs: true }, "Startkarte mit Empfehlung");
 const START_CARDS = ["intervall-3", "tonleitern-10", "tonleitern-12", "noten-4", "noten-12", "noten-13", "notenwerte-6", DK_CARD,
   ...DK.levels.filter(hasHelps).map((l) => l.id)];
-const ALL_CARDS = Object.keys(LEVEL);
+const ALL_CARDS = Object.keys(LEVEL).filter((id) => !NUR || NUR.test(id));
 [...START_CARDS].forEach((id) => { if (!LEVEL[id]) throw new Error(`ueberlauf.mjs: Startkarte ${id} gibt es nicht`); });
 const FIRST_SCREEN = ["notenwerte-6", ...DK.levels.map((l) => l.id)];
 // Stufen von „Dreiklänge“ mit Tonarten-Auswahl (Untertitel als Funktion, PLAN Abschnitt 6) – Eigenschaft geprüft
@@ -411,7 +425,7 @@ async function startCards(browser, width, scheme) {
         if (!mit && start.bottom > lim) errs.push(`${where}: „Runde starten“ nicht ganz im ersten Bildschirm (${start.bottom} > ${lim})`);
       }
       if (width === 320 && FIRST_SCREEN_320.includes(id) && parts[first].top >= lim) errs.push(`${where}: erster Knopf beginnt nicht im ersten Bildschirm (${parts[first].top} ≥ ${lim})`);
-      if (START_CARDS.includes(id)) row.push(`${id} ${parts[first].top}${parts[first].id === "pStart" ? "" : `/${start.top}`}`);
+      if (START_CARDS.includes(id) || NUR) row.push(`${id} ${parts[first].top}${parts[first].id === "pStart" ? "" : `/${start.top}`}`);
     }
     lines.push(`  Startkarten ${width} × 640 ${mit ? "mit" : "ohne"} Empfehlung (oberer Rand erster Knopf[/„Runde starten“], erster Bildschirm bis 580 px): ${row.join(", ")}`);
   }
@@ -421,6 +435,7 @@ async function startCards(browser, width, scheme) {
 
 async function run(browser, width, scheme) {
   const ctx = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: scheme, serviceWorkers: "block" });
+  await hoerprobe(ctx);
   const pg = await ctx.newPage();
   const errs = [], all = new Map();
   pg.on("console", (m) => { if (m.type() === "error") errs.push(m.text()); });
@@ -464,7 +479,7 @@ async function run(browser, width, scheme) {
   const levels = await pg.evaluate("[...document.querySelectorAll('.level[data-id]')].map((e) => e.dataset.id)");
   // jede Stufe aus PACKS steht auf der Startseite (sonst fehlte sie still in der Prüfung)
   if (levels.join() !== Object.keys(LEVEL).join()) errs.push(`Startseite: Stufen ${levels.length} statt ${Object.keys(LEVEL).length} (fehlen: ${Object.keys(LEVEL).filter((id) => !levels.includes(id)).join(", ") || "keine"})`);
-  for (const lid of levels) {
+  for (const lid of levels.filter((id) => !NUR || NUR.test(id))) {
     await pg.click('.tab[data-view="home"]'); await pg.waitForTimeout(120);
     await pg.click(`.level[data-id="${lid}"]`); await pg.waitForTimeout(200); await chk(`${lid} Startkarte`);
     // Zusatz zum Aufklappen unter dem Hinweis (Tonleitern 10, Sandra 26.11.2026): zu Beginn zu, aufgeklappt ohne
@@ -487,6 +502,7 @@ async function run(browser, width, scheme) {
   }
   // Runden „Wiederholen“ über die Karte „Heute“ (Welle 11, Schritt 8): jede Aufgabe, abwechselnd richtig und daneben
   for (const [k, { ids, input = "letters" }] of MIXED.entries()) {
+    if (NUR && !ids.some((id) => NUR.test(id))) continue;
     await pg.evaluate(SETREP, [ids, input, NOTEN_LATER]); await pg.reload(); await pg.waitForTimeout(600);
     if (!(await visible("#homeReview"))) errs.push(`Wiederholen ${k + 1}: kein Knopf „Wiederholung starten“`);
     const again = await pg.locator("#levelList .again").count();
@@ -516,6 +532,8 @@ async function run(browser, width, scheme) {
     if (!/^Nächste Wiederholung: /.test(await pg.locator("#homeSmall").textContent())) errs.push(`Wiederholen ${k + 1}: keine Zeile „Nächste Wiederholung“`);
     await chk(`Wiederholen ${k + 1} Startseite „Heute“ nicht fällig`);
   }
+  // NUR: nur Stufen, Startkarten und Runden „Wiederholen“ (oben), kein vollständiger Lauf
+  if (NUR) { await ctx.close(); return { hits: [...all.values()], errs }; }
   // wieder Buchstaben für den Rest des Laufs
   await pg.evaluate(() => { const s = JSON.parse(localStorage.getItem("notenheld.v2")); s.input = "letters"; localStorage.setItem("notenheld.v2", JSON.stringify(s)); });
   await pg.reload(); await pg.waitForTimeout(600);
@@ -705,6 +723,48 @@ async function run(browser, width, scheme) {
   return { hits: [...all.values()], errs };
 }
 
+// „Schwache Stellen“ mit jedem Eintrag „(gehört)“ einzeln (Welle 14, AP 6; PLAN Welle 14, Abschnitt 11; LESSONS
+// 04.12.2026): je Eintrag ein Spielstand mit nur diesem Eintrag (3× daneben), Statistik in der Breite width; geprüft
+// mit FIND und OVERLAP (wie oben), dazu ob der Eintrag dasteht. Die Breite des Namens und die Zahl seiner Zeilen stehen
+// in der Ausgabe.
+const SET_WEAK = async (key) => {
+  const st = await import("./src/store.js");
+  const s = JSON.parse(localStorage.getItem(st.KEY_V2) || "null") || st.fresh();
+  s.notes = { [key]: { ok: 2, bad: 3 } };
+  localStorage.setItem(st.KEY_V2, JSON.stringify(s));
+};
+const WEAK_ROW = () => {
+  const row = document.querySelector("#sWeak .list-row"), b = row && row.querySelector("b");
+  if (!b) return null;
+  const lh = parseFloat(getComputedStyle(b).lineHeight) || 20;
+  const rg = document.createRange(); rg.selectNodeContents(b);
+  const lines = new Set([...rg.getClientRects()].map((r) => Math.round(r.top))).size;
+  return { text: b.textContent, w: +b.getBoundingClientRect().width.toFixed(1), row: +row.getBoundingClientRect().width.toFixed(1),
+    lines, lh, rowScroll: row.scrollWidth > row.clientWidth + 1 };
+};
+async function weakKeys(browser, width, scheme) {
+  const ctx = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: scheme, serviceWorkers: "block" });
+  const pg = await ctx.newPage();
+  const errs = [], lines = [];
+  pg.on("pageerror", (e) => errs.push(String(e)));
+  await pg.goto(BASE); await pg.waitForTimeout(500);
+  const keys = alleStatKeys();
+  if (!keys.length || keys.some((k) => !k.endsWith(" (gehört)"))) errs.push(`Einträge „(gehört)“: ${keys.join("; ")}`);
+  for (const key of keys) {
+    await pg.evaluate(SET_WEAK, key); await pg.reload(); await pg.waitForTimeout(250);
+    await pg.click('.tab[data-view="stats"]'); await pg.waitForTimeout(250);
+    const r = await pg.evaluate(WEAK_ROW);
+    if (!r || r.text.replace(/\u00ad/g, "") !== key) { errs.push(`Schwache Stellen ${width} px: „${key}“ steht nicht da (${r && r.text})`); continue; }
+    const hits = [...await pg.evaluate(FIND, "#sWeak"), ...(await pg.evaluate(OVERLAP)).filter((h) => /sWeak/.test(h.el + h.frame))];
+    if (await pg.evaluate("document.documentElement.scrollWidth > innerWidth")) hits.push({ kind: "waagrechter Überlauf der Seite", el: "html", rechts: 0, links: 0 });
+    if (r.rowScroll) hits.push({ kind: "Zeile breiter als ihr Kasten", el: "#sWeak .list-row", rechts: 0, links: 0 });
+    hits.forEach((h) => errs.push(`Schwache Stellen ${width} px „${key}“: ${h.kind} ${h.el} (rechts ${h.rechts} px, links ${h.links} px)`));
+    lines.push(`${key}: ${r.w} px, ${r.lines} Zeile${r.lines > 1 ? "n" : ""}${hits.length ? `, ${hits.length} Treffer` : ""}`);
+  }
+  await ctx.close();
+  return { errs, lines: [`  Schwache Stellen ${width} px, ${keys.length} Einträge „(gehört)“ einzeln (Breite des Namens, Zeilen): ${lines.join(" · ")}`] };
+}
+
 const browser = await launch(playwright);
 let bad = 0;
 const fails = await selftest(browser);
@@ -717,6 +777,8 @@ if (!SELFTEST_ONLY) {
     const { hits, errs } = await run(browser, width, scheme);
     const sc = await startCards(browser, width, scheme);
     errs.push(...sc.errs);
+    const wk = await weakKeys(browser, width, scheme);
+    errs.push(...wk.errs); sc.lines.push(...wk.lines);
     bad += hits.length + errs.length;
     const over = hits.filter((h) => h.kind === "Überlappung").length;
     console.log(`${width} px (${scheme === "dark" ? "dunkel" : "hell"}): ${hits.length} Treffer (davon ${over} Überlappung), ${errs.length} Konsolenfehler`);
@@ -728,4 +790,5 @@ if (!SELFTEST_ONLY) {
   }
 }
 await browser.close();
+if (!SELFTEST_ONLY) console.log(hoerprobeText());
 process.exit(bad ? 1 : 0);

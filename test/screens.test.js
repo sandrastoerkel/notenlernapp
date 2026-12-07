@@ -107,3 +107,143 @@ test("Skripte: keine hingeschriebene ID von „Dreiklänge“; alte IDs von „a
   // pruefung.mjs schreibt nach /tmp/notenheld-pruefung-w13/
   assert.match(src("pruefung.mjs"), /process\.env\.OUT \|\| "\/tmp\/notenheld-pruefung-w13\/"/);
 });
+
+/* ---------- Welle 14, AP 6: Hörprobe (spiel.mjs) ohne Browser ---------- */
+
+import { HOERPROBE, HOERCHECK, HOERPROBE_STAND, hoerprobeText } from "../docs/screens/spiel.mjs";
+import * as engineMod from "../src/engine.js";
+import * as audioMod from "../src/audio.js";
+import * as musicMod from "../src/music.js";
+import { alleStatKeys } from "../src/packs/hoeren-kern.js";
+
+// Ersatz-Fenster mit HOERPROBE; Planungen über das echte audio.schedule. q, l: Aufgabe und Stufe für HOERCHECK.
+async function probe(fn) {
+  const hadW = "window" in globalThis, oldW = globalThis.window, hadAdd = "addEventListener" in globalThis, oldAdd = globalThis.addEventListener;
+  globalThis.window = {};
+  if (!hadAdd) globalThis.addEventListener = () => {};
+  HOERPROBE();
+  audioMod.setMuted(false);
+  const tick = () => new Promise((r) => setTimeout(r, 0));
+  const set = (q, l) => { window.__e = { ...engineMod, currentQuestion: () => q }; window.__lv = l; window.__hpE = window.__e; window.__hpA = audioMod; window.__hpM = musicMod; };
+  try { await fn({ set, tick, log: () => window.__hp }); } finally {
+    audioMod.stopAll(); audioMod.setMuted(true);
+    if (hadW) globalThis.window = oldW; else delete globalThis.window;
+    if (!hadAdd) delete globalThis.addEventListener; else globalThis.addEventListener = oldAdd;
+  }
+}
+const HEAR_LEVELS = PACKS.flatMap((p) => p.levels).filter((l) => l.hear);
+const PULSE_LEVELS = PACKS.flatMap((p) => p.levels).filter((l) => !l.hear && l.items && Array.from({ length: 20 }, () => l.question(null)).some((q) => q.pulse));
+
+test("Hörprobe: HOERPROBE protokolliert je Planung Art, Frequenz und Beginn jedes Oszillators", async () => {
+  await probe(async ({ set, tick, log }) => {
+    const l = HEAR_LEVELS[0], q = l.question(null);
+    set(q, l);
+    const h = audioMod.schedule(engineMod.hearEvents(q));
+    await tick();
+    assert.ok(h.length > 0);
+    assert.equal(log().length, 1);
+    assert.equal(log()[0].q, q, "Planung kennt ihre Aufgabe");
+    assert.equal(log()[0].oscs.length, engineMod.hearEvents(q).length);
+    assert.ok(log()[0].oscs.every((o) => typeof o.at === "number" && o.frequency.value > 0));
+    // zwei Planungen in zwei Durchläufen = zwei Einträge; stop() markiert die Oszillatoren
+    audioMod.schedule(engineMod.hearEvents(q)).stop();
+    await tick();
+    assert.equal(log().length, 2);
+    assert.ok(log()[1].oscs.every((o) => o.cut));
+  });
+});
+
+test("Hörprobe: HOERCHECK – jede Hörstufe aus PACKS: genau hearEvents(q) vor der Antwort, play nach der Antwort; Abweichungen werden gemeldet", async () => {
+  assert.ok(HEAR_LEVELS.length >= 10, "Paket Hören aus PACKS");
+  await probe(async ({ set, tick, log }) => {
+    for (const l of HEAR_LEVELS) {
+      const q = l.question(null);
+      set(q, l);
+      // vor der Antwort: eine Planung wie hearEvents(q, 0)
+      audioMod.schedule(engineMod.hearEvents(q, 0)); await tick();
+      let r = await HOERCHECK(["vor", 0]);
+      assert.deepEqual(r.errs, [], l.id); assert.equal(r.n, 1);
+      // nichts Neues: keine Planung erwartet in einem Schritt ohne anderen Klang, schon geprüfte zählen nicht noch einmal
+      if (q.steps && q.steps.length > 1 && !engineMod.hearChanged(q, 0, 1)) { r = await HOERCHECK(["vor", 1]); assert.deepEqual(r.errs, [], l.id); }
+      // nach der Antwort: q.play über die Planung
+      const last = q.steps ? q.steps.length - 1 : 0;
+      audioMod.schedule(engineMod.hearEvents(q, last, { play: true })); await tick();
+      r = await HOERCHECK(["nach", last]);
+      assert.deepEqual(r.errs, [], l.id);
+      // Gegenproben: fehlender Klang, ein Ton zu wenig, falsche Tonhöhe, zwei Planungen
+      r = await HOERCHECK(["vor", 0]);
+      assert.match(r.errs.join(), /0 Planungen statt 1/, l.id);
+      const ev = engineMod.hearEvents(q, 0);
+      audioMod.schedule(ev.slice(1)); await tick();
+      assert.match((await HOERCHECK(["vor", 0])).errs.join(), /geplant .* – erwartet/, l.id);
+      audioMod.schedule(ev.map((x) => (x.note ? { ...x, note: typeof x.note === "number" ? x.note + 1 : { ...x.note, acc: (x.note.acc || 0) + 1 } } : x))); await tick();
+      assert.match((await HOERCHECK(["vor", 0])).errs.join(), /geplant .* – erwartet/, l.id);
+      audioMod.schedule(ev); await tick(); audioMod.schedule(ev); await tick();
+      assert.match((await HOERCHECK(["vor", 0])).errs.join(), /2 Planungen statt 1/, l.id);
+    }
+    assert.equal(log().filter((b) => !b.checked).length, 0);
+  });
+});
+
+test("Hörprobe: HOERCHECK – Grundschlag nach der Antwort (Stufen mit q.pulse aus PACKS), ohne Klicks gemeldet; Stufen ohne Klang übersprungen", async () => {
+  assert.deepEqual(PULSE_LEVELS.map((l) => l.id), ["notenwerte-8", "notenwerte-9", "notenwerte-10"]);
+  await probe(async ({ set, tick }) => {
+    for (const l of PULSE_LEVELS) {
+      let q; do q = l.question(null); while (!q.pulse);
+      set(q, l);
+      assert.deepEqual((await HOERCHECK(["vor", 0])).skip, "keine Hörstufe");
+      const last = q.steps ? q.steps.length - 1 : 0, ev = engineMod.hearEvents(q, last, { play: true });
+      audioMod.schedule(ev); await tick();
+      const r = await HOERCHECK(["nach", last]);
+      assert.deepEqual(r.errs, [], l.id); assert.equal(r.clicks, 4); assert.equal(r.pulse, true);
+      // der Takt ohne Grundschlag gilt als Fehler
+      audioMod.schedule(ev.filter((x) => !x.click)); await tick();
+      assert.match((await HOERCHECK(["nach", last])).errs.join(), /geplant .* – erwartet .*Klick/, l.id);
+    }
+    // Aufgabe ohne Klang über die Planung (z. B. Noten lesen): übersprungen
+    const l = PACKS[0].levels[0]; set(l.question(null), l);
+    assert.ok((await HOERCHECK(["nach", 0])).skip);
+    // Ton aus: vor der Antwort wird nichts erwartet
+    const h = HEAR_LEVELS[0], q = h.question(null); set(q, h);
+    audioMod.setMuted(true);
+    assert.deepEqual((await HOERCHECK(["vor", 0])).errs, []);
+    audioMod.setMuted(false);
+  });
+  // ohne Ersatz-AudioContext: nur übersprungen
+  const old = globalThis.window; globalThis.window = {};
+  try { assert.deepEqual(await HOERCHECK(["vor", 0]), { skip: "ohne" }); } finally { if (old === undefined) delete globalThis.window; else globalThis.window = old; }
+  assert.match(hoerprobeText(), /^Hörprobe: \d+ Klänge vor der Antwort/);
+  assert.equal(typeof HOERPROBE_STAND.ohne, "number");
+});
+
+test("Skripte: Hörprobe in jedem Browser-Kontext von ueberlauf, pruefung und screenshots; answerQuestion wartet die Hörsperre ab und prüft vor und nach der Antwort", () => {
+  for (const f of ["ueberlauf.mjs", "pruefung.mjs", "screenshots.mjs"]) {
+    const c = code(src(f));
+    // jeder newContext, dessen Seite die App lädt, bekommt die Hörprobe (pruefung: bewusst ohne Web Audio über audio: false)
+    const ctxs = [...c.matchAll(/const (\w+) = await browser\.newContext\(/g)].map((m) => m[1]);
+    assert.ok(ctxs.length, f);
+    const mitProbe = ctxs.filter((v) => new RegExp(`hoerprobe\\(${v}\\)`).test(c));
+    if (f === "ueberlauf.mjs") {
+      // run() spielt; startCards, selftest und weakKeys spielen keine Runde
+      assert.match(c, /async function run\(browser, width, scheme\) \{\n\s*const ctx = await browser\.newContext\([^\n]*\);\n\s*await hoerprobe\(ctx\);/);
+    } else assert.equal(mitProbe.length, ctxs.length, `${f}: ${ctxs.join()}`);
+  }
+  const sp = code(src("spiel.mjs"));
+  const aq = sp.slice(sp.indexOf("export async function answerQuestion"), sp.indexOf("const GO_STATE"));
+  assert.match(aq, /if \(info\.hear\) await pg\.waitForFunction\(HEAR_FREE/);
+  assert.ok(aq.indexOf("HEAR_FREE") < aq.indexOf('hoerCheck(pg, "vor"') && aq.indexOf('hoerCheck(pg, "vor"') < aq.indexOf("before(s, want, info)"), "erst Sperre, dann Hörprobe, dann before/Klick");
+  assert.ok(aq.indexOf(".click()") < aq.indexOf('hoerCheck(pg, "nach"'));
+  // Hörstufen und Grundschlag aus PACKS, nie von Hand
+  for (const f of SCRIPTS) assert.doesNotMatch(code(src(f)), /["'`]hoeren-\d+/, `${f}: ID von „Hören“ von Hand`);
+});
+
+test("ueberlauf.mjs: Runde „Wiederholen“ mit zwei Hörstufen und der Stufe mit Grundschlag; jeder Eintrag „(gehört)“ einzeln gemessen", () => {
+  const u = code(src("ueberlauf.mjs"));
+  assert.match(u, /filter\(\(l\) => l\.hear && inBox\(l\)\)\.slice\(0, 2\)/);
+  assert.match(u, /every\(\(q\) => q\.pulse === true\)/);
+  assert.match(u, /const keys = alleStatKeys\(\);/);
+  assert.match(u, /const wk = await weakKeys\(browser, width, scheme\);/);
+  // die Einträge, die gemessen werden: alle mit „(gehört)“ (Zahl und Rhythmus-Einträge hängen vom Vorrat ab, AP 4)
+  const keys = alleStatKeys();
+  assert.ok(keys.length > 0 && keys.every((k) => k.endsWith(" (gehört)")));
+});

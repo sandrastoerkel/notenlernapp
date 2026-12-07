@@ -16,9 +16,12 @@
 // Kasten; fällig sind deshalb Noten lesen 3 und Notenwerte 3 (Stufen ohne Hilfen, geprüft gegen PACKS).
 // Seit Welle 13, Schritt 7 (Regel in CLAUDE.md): die Stufen kommen aus PACKS (die ersten vier von „Noten lesen“, die
 // ersten drei von „Notenwerte“), fällig ist je Paket die erste davon ohne Hilfen – keine IDs von Hand.
+// Seit Welle 14, AP 6: Hörprobe (Ersatz-AudioContext aus spiel.mjs, es klingt nichts); der Stand hat den Ton aus, die
+// Stufe im Bild „Üben“ darf deshalb keine Hörstufe sein (geprüft über level.hear, sonst Abbruch), und der Stand
+// enthält keine Hörstufe im Kasten (die Runde „Wiederholen“ ließe sie bei Ton aus weg).
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadPlaywright, launch, BASE, KEY, SEED_STATE, SEED_RANDOM, packById } from "./spiel.mjs";
+import { loadPlaywright, launch, BASE, KEY, SEED_STATE, SEED_RANDOM, packById, hoerprobe } from "./spiel.mjs";
 import { fresh, addDays, starsFor } from "../../src/store.js";
 import { dranFor } from "../../src/klasse.js";
 import { PACKS } from "../../src/packs/index.js";
@@ -62,6 +65,8 @@ const STATE = {
 const LEVEL = Object.fromEntries(PACKS.flatMap((p) => p.levels.map((l) => [l.id, l])));
 for (const id of [...Object.keys(STATE.levels), STATE.current]) if (!LEVEL[id]) throw new Error(`screenshots.mjs: Stufe ${id} gibt es nicht`);
 for (const id of Object.keys(STATE.rep)) if (!inBox(LEVEL[id])) throw new Error(`screenshots.mjs: ${id} hat Hilfen und gehört nicht in den Kasten`);
+// Bild „Üben“ startet die Runde von STATE.current bei Ton aus: eine Hörstufe zeigte dort nur „Ton einschalten und starten“
+for (const id of [STATE.current, ...Object.keys(STATE.rep)]) if (LEVEL[id].hear) throw new Error(`screenshots.mjs: ${id} ist eine Hörstufe (Stand mit Ton aus)`);
 
 // Je Bereich: Tab anklicken, dann optional weitere Schritte
 const SHOTS = [
@@ -79,6 +84,7 @@ for (const [scheme, suffix] of [["light", "hell"], ["dark", "dunkel"]]) {
     serviceWorkers: "block", locale: "de-DE", timezoneId: "Europe/Berlin",
   });
   await context.addInitScript(SEED_RANDOM, 3);
+  await hoerprobe(context);
   await context.addInitScript(SEED_STATE, { key: KEY, state: JSON.stringify(STATE) });
   const page = await context.newPage();
   await page.clock.setFixedTime(UHR);
