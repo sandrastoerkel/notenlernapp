@@ -594,6 +594,10 @@ test("Stufe 9: untere Terz → Dur oder Moll; Schritt 1 klingt nur Grundton und 
     assert.deepEqual(e1.filter((e) => e.at > 0).map((e) => midi(e.note)), [midi(g), midi(t)], "dann nacheinander aufwärts");
     assert.deepEqual([...new Set(e2.map((e) => midi(e.note)))].sort((a, b) => a - b), it.notes.map(midi));
     assert.deepEqual(e2.filter((e) => e.at === 0).map((e) => midi(e.note)), it.notes.map(midi));
+    // eigener Klang je Schritt (q.steps[i].hear, Festlegung des Plans), Schritt 2 wieder der Dreiklang
+    assert.deepEqual(s1.hear, [g, t]);
+    assert.deepEqual(s2.hear, it.notes);
+    assert.equal(s2.hearMode, "both");
     // die Engine spielt beim Wechsel zu Schritt 2 von selbst (Klang des Schritts anders)
     assert.equal(hearChanged(q, 0, 1), true);
     // nach der Antwort klingt der Dreiklang zusammen
