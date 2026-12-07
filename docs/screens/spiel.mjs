@@ -3,6 +3,11 @@
 // zur nächsten Aufgabe weitergehen. Seit Welle 13, Schritt 7 auch: Stufen aus den Listen im Code holen und ihre
 // Eigenschaften prüfen (want, renamed; Regel in CLAUDE.md), eine Stufe auf der Startseite öffnen, auch wenn sie im
 // zugeklappten Abschnitt „Darüber hinaus“ steht (openLevel), Tonarten-Auswahl vz (VZ_PROBE, SET_KLASSE).
+// Seit Welle 14, AP 6 die „Hörprobe“: ein Ersatz-AudioContext (HOERPROBE, per addInitScript über hoerprobe(ctx)), der
+// jeden geplanten Ton und Klick protokolliert; answerQuestion wartet in Hörstufen vor jeder Antwort das Ende der
+// Hörsperre ab (engine.isHearLocked) und prüft, dass vor der Antwort genau hearEvents(q, Schritt) geplant wurde und nach
+// der letzten Antwort (Hörstufen und Aufgaben mit q.pulse) genau hearEvents(q, Schritt, { play: true }). Die Zähler
+// stehen in HOERPROBE_STAND (für die Ausgabe der Skripte). Ohne Ersatz-AudioContext entfällt nur die Prüfung.
 //
 // Playwright ist KEINE Abhängigkeit der App (package.json bleibt ohne dependencies); es muss nur für diese Skripte
 // da sein, z. B. global installiert (siehe screenshots.mjs). Ein eigener Browser geht über CHROME=/pfad/zum/browser.
@@ -80,7 +85,7 @@ export const CUR = async () => {
   window.__q = q; window.__lv = l; window.__e = e;
   // Art des Antwortbereichs je Schritt ("choices" | "letters" | "names", engine.stepInput) – für die Ausgabe
   const n = q.steps ? q.steps.length : 1;
-  return { id: l.id, steps: n, kinds: Array.from({ length: n }, (_, i) => e.stepInput(q, i, l)) };
+  return { id: l.id, steps: n, kinds: Array.from({ length: n }, (_, i) => e.stepInput(q, i, l)), hear: e.isHear(l), pulse: !!q.pulse };
 };
 
 // läuft in der Seite: Ziel einer richtigen (right = true) bzw. falschen Antwort im aktuellen Knopfsatz (Schritt s) –
@@ -112,6 +117,105 @@ export const PICK = ([right, s]) => {
 const STEP_READY = () => !document.querySelector("#pAnswers .btn.ok, #pAnswers .btn.bad, #pPiano .ok, #pPiano .bad")
   && !/\b(ok|bad)\b/.test(document.querySelector("#pFeedback").className);
 
+/* ---------- Hörprobe (Welle 14, AP 6; PLAN Welle 14, Abschnitt 12, AP 6) ---------- */
+
+// Für addInitScript: Ersatz-AudioContext. Läuft immer („running“, wie nach einem Klick), die Uhr ist performance.now.
+// Jeder createOscillator-Aufruf landet in window.__hp: Oszillatoren, die im selben Durchlauf entstehen (eine Planung
+// von audio.schedule, ein Akkord von playChord), bilden einen Eintrag { q, oscs }; q ist die Aufgabe, die die Engine in
+// dem Moment zeigt (engine.currentQuestion). Jeder Oszillator merkt sich Art (sine = Klick, triangle = Ton), Frequenz,
+// Beginn (start) und ob er vorzeitig beendet wurde (stop(0)). Es klingt nichts.
+export const HOERPROBE = () => {
+  const log = [];
+  let open = null;
+  const clock = performance.now.bind(performance);
+  const param = () => ({ value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {}, linearRampToValueAtTime() {} });
+  class HoerprobeContext {
+    constructor() { this.state = "running"; this.t0 = clock(); this.destination = {}; }
+    get currentTime() { return (clock() - this.t0) / 1000; }
+    resume() { this.state = "running"; return Promise.resolve(); }
+    suspend() { return Promise.resolve(); }
+    close() { return Promise.resolve(); }
+    createGain() { return { gain: param(), connect: (x) => x, disconnect() {} }; }
+    createOscillator() {
+      if (!open) {
+        open = { q: window.__hpE ? window.__hpE.currentQuestion() : undefined, oscs: [], checked: false };
+        log.push(open);
+        queueMicrotask(() => { open = null; });
+      }
+      const o = { type: "sine", frequency: param(), at: null, cut: false, connect: (x) => x, disconnect() {},
+        start(t) { this.at = t; }, stop(t) { if (t === 0) this.cut = true; } };
+      open.oscs.push(o);
+      return o;
+    }
+  }
+  window.AudioContext = HoerprobeContext;
+  window.webkitAudioContext = HoerprobeContext;
+  window.__hp = log;
+  // die Engine früh holen (gleiches Modul wie in der App), damit schon die erste Planung ihre Aufgabe kennt
+  addEventListener("DOMContentLoaded", () => { import("./src/engine.js").then((e) => { window.__hpE = e; }).catch(() => {}); });
+};
+// Hörprobe in einem Browser-Kontext einschalten (vor dem ersten Laden einer Seite)
+export const hoerprobe = (ctx) => ctx.addInitScript(HOERPROBE);
+
+// Zähler der Hörprobe über den ganzen Lauf (für die Ausgabe der Skripte)
+export const HOERPROBE_STAND = { vor: 0, nach: 0, puls: 0, klicks: 0, toene: 0, ohne: 0 };
+export const hoerprobeText = () => {
+  const h = HOERPROBE_STAND;
+  return `Hörprobe: ${h.vor} Klänge vor der Antwort und ${h.nach} nach der Antwort (davon ${h.puls} mit Grundschlag) gegen hearEvents geprüft, zusammen ${h.toene} Töne und ${h.klicks} Klicks${h.ohne ? `; ${h.ohne} Hör-Aufgaben ohne Ersatz-AudioContext nicht geprüft` : ""}`;
+};
+
+// läuft in der Seite: vergleicht die neuen Planungen der aktuellen Aufgabe mit hearEvents. phase "vor" (vor der Antwort
+// in Schritt s) bzw. "nach" (nach der letzten Antwort). Ergebnis { skip } oder { errs, n, clicks, tones, pulse }.
+// Vor der Antwort (nur Hörstufen; in der gemischten Runde die Herkunft q.from): In Schritt 0 und in jedem Schritt mit
+// anderem Klang (engine.hearChanged) genau eine neue Planung gleich hearEvents(q, s), sonst keine; bei Ton aus keine.
+// Nach der letzten Antwort (Hörstufen und Aufgaben mit q.pulse): genau eine neue Planung gleich
+// hearEvents(q, s, { play: true }). Verglichen werden Art, Frequenz (Klick 1000/1600 Hz, Ton aus der Note bzw.
+// MIDI-Nummer) und Beginn relativ zum ersten Ereignis (auf 1 µs).
+const HOERCHECK = async ([phase, s]) => {
+  if (!window.__hp) return { skip: "ohne" };
+  const e = window.__e || await import("./src/engine.js");
+  const a = await import("./src/audio.js"), m = await import("./src/music.js");
+  const q = e.currentQuestion(), l = window.__lv;
+  if (!q) return { skip: "keine Aufgabe" };
+  const hearing = e.isHear(l);
+  if (phase === "vor" && !hearing) return { skip: "keine Hörstufe" };
+  if (phase === "nach" && !hearing && !q.pulse) return { skip: "kein Klang über die Planung" };
+  const fresh = window.__hp.filter((b) => b.q === q && !b.checked);
+  fresh.forEach((b) => { b.checked = true; });
+  let want;
+  if (phase === "vor") {
+    const plays = !a.isMuted() && (s === 0 || e.hearChanged(q, s - 1, s));
+    want = plays ? [e.hearEvents(q, s)] : [];
+  } else want = a.isMuted() ? [] : [e.hearEvents(q, s, { play: true })];
+  want = want.filter((w) => w.length);
+  const errs = [];
+  const where = `${l && l.id} ${phase === "vor" ? `vor der Antwort in Schritt ${s + 1}` : "nach der Antwort"}`;
+  if (fresh.length !== want.length) errs.push(`${where}: ${fresh.length} Planungen statt ${want.length}`);
+  const freqOf = (n) => (typeof n === "number" ? 440 * Math.pow(2, (n - 69) / 12) : m.freq(n));
+  const sig = (list) => { const t0 = Math.min(...list.map((x) => x.at)); return list.map((x) => ({ ...x, at: +(x.at - t0).toFixed(6) }))
+    .sort((x, y) => x.at - y.at || x.f - y.f || x.k.localeCompare(y.k)); };
+  let clicks = 0, tones = 0;
+  for (let i = 0; i < Math.min(fresh.length, want.length); i++) {
+    const got = sig(fresh[i].oscs.map((o) => ({ at: o.at, k: o.type === "sine" ? "Klick" : "Ton", f: +o.frequency.value.toFixed(4) })));
+    const exp = sig(want[i].map((x) => ({ at: x.at, k: x.click ? "Klick" : "Ton", f: +(x.click ? (x.accent ? a.CLICK_ACCENT_FREQ : a.CLICK_FREQ) : freqOf(x.note)).toFixed(4) })));
+    const fmt = (v) => v.map((x) => `${x.k} ${x.f} Hz @${x.at}`).join(", ");
+    if (JSON.stringify(got) !== JSON.stringify(exp)) errs.push(`${where}: geplant ${fmt(got)} – erwartet ${fmt(exp)}`);
+    clicks += exp.filter((x) => x.k === "Klick").length; tones += exp.filter((x) => x.k === "Ton").length;
+  }
+  return { errs, n: want.length, clicks, tones, pulse: phase === "nach" && !!q.pulse && clicks > 0 };
+};
+// Hörprobe auswerten (Ergebnis von HOERCHECK in die Zähler und die Fehlerliste)
+async function hoerCheck(pg, phase, s, errs) {
+  const r = await pg.evaluate(HOERCHECK, [phase, s]);
+  if (r.skip) { if (r.skip === "ohne" && phase === "vor" && await pg.evaluate("!!(window.__lv && window.__lv.hear)")) HOERPROBE_STAND.ohne++; return; }
+  errs.push(...r.errs.map((x) => `Hörprobe ${x}`));
+  if (phase === "vor") HOERPROBE_STAND.vor += r.n; else HOERPROBE_STAND.nach += r.n;
+  if (r.pulse) HOERPROBE_STAND.puls++;
+  HOERPROBE_STAND.klicks += r.clicks; HOERPROBE_STAND.toene += r.tones;
+}
+// läuft in der Seite: Hörsperre der aktuellen Aufgabe abwarten (nur in Hörstufen; LESSONS Welle 14, AP 1)
+const HEAR_FREE = () => !window.__e || !window.__e.isHearLocked();
+
 // Eine Aufgabe beantworten, Schritt für Schritt. right: true/false für alle Schritte oder eine Liste je Schritt
 // (z. B. [false, true] für einen Teilerfolg). after(label, s) wird nach jedem Schritt aufgerufen (Prüfung, Foto),
 // before(s, want, info) davor (z. B. window.__hold setzen). Gibt die Stufe der Aufgabe zurück ({ id, steps }) oder
@@ -124,8 +228,12 @@ export async function answerQuestion(pg, right, after = null, errs = [], before 
     let p = await pg.evaluate(PICK, [want, s]);
     if (p.i < 0) p = await pg.evaluate(PICK, [!want, s]);
     if (p.i < 0) { errs.push(`${info.id}: kein Knopf gefunden`); break; }
+    // Hörstufen: erst das Ende der Hörsperre abwarten (sonst zählt die Antwort nicht), dann die Hörprobe
+    if (info.hear) await pg.waitForFunction(HEAR_FREE, null, { timeout: 20000 }).catch(() => errs.push(`${info.id}: Hörsperre in Schritt ${s + 1} endet nicht`));
+    await hoerCheck(pg, "vor", s, errs);
     if (before) await before(s, want, info);
     await pg.locator(p.sel).nth(p.i).click(); await pg.waitForTimeout(200);
+    if (s === info.steps - 1) await hoerCheck(pg, "nach", s, errs);
     if (after) await after(`nach Schritt ${s + 1} (${want ? "richtig" : "daneben"})`, s);
     if (s < info.steps - 1) {
       // Schritt 1 daneben: „Weiter zu Schritt 2“; richtig: die Runde geht nach kurzer Zeit selbst weiter
