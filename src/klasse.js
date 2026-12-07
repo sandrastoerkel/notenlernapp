@@ -196,8 +196,8 @@ export function dranBis(k, packId) {
   return Number.isInteger(n) && n >= 0 ? n : 0;
 }
 
-// Paket-IDs, die dranBis für k betrachtet: die Schlüssel aus k.dran und NEU_SEIT_W14
-const dranIds = (...ks) => new Set([...NEU_SEIT_W14, ...ks.flatMap((k) => Object.keys((k && k.dran) || {}))]);
+// Paket-IDs aus den dran der Einstellungen (fehlt ein Schlüssel in beiden, liefert dranBis für beide dasselbe)
+const dranIds = (...ks) => new Set(ks.flatMap((k) => Object.keys((k && k.dran) || {})));
 
 // Gleiche Einstellung? (null bzw. undefined gelten als „keine“; ein fehlendes vz zählt als 4; ein fehlendes
 // dran.hoeren zählt als Voreinstellung, dranBis – ein schon bestätigter Link von vor Welle 14 fragt nicht noch einmal)

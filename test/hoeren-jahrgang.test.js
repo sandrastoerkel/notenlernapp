@@ -144,6 +144,15 @@ test("Zusage 2: ein Wechsel des Jahrgangs (auch Entfernen) schließt keine Stufe
   assert.equal(n, EINSTELLUNGEN.length * (EINSTELLUNGEN.length + 1));
 });
 
+test("Zusage 2: setKlasse hebt die Marke für „Hören“ auch bei einer Einstellung ohne hoeren (Marke trägt die Einstellung)", () => {
+  for (const k of EINSTELLUNGEN) {
+    const s = setKlasse(fresh(), clone(k));
+    assert.equal(s.klasseOffen.hoeren ?? 0, bisVon(k), JSON.stringify(k));
+    // gespeichert wird die Einstellung, wie sie kam (kein hoeren dazu)
+    assert.deepEqual(s.klasse.dran, k.dran);
+  }
+});
+
 test("Zusage 2: gespeicherter alter Stand mit Jahrgang – nach dem Laden offen, nach „Jahrgang entfernen“ weiter offen", () => {
   for (const j of JAHRGAENGE) for (const zweig of ZWEIGE) {
     const dran = ohne(dranFor(j, zweig), "hoeren");
