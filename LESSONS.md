@@ -31,28 +31,28 @@
 
 ## Regelvorschläge
 
-- 2026-11-27 (offen, Sandra entscheidet) | Vorschlag: Der Plan legt für jedes neue Feld (Aufgabe, Link, Spielstand) die genaue Form fest, bevor gebaut wird – auch, ob es bei der Voreinstellung dasteht oder fehlt und über welche Funktion es gelesen wird; und er prüft diese Form gegen die Vorgabe „vorhandene Tests bleiben unverändert“.
-  Ort: CLAUDE.md, Abschnitt „Regeln“
-  Grund: Lehre mit Zähler 2 – Welle 12, Schritt 3 (`q.spruch` für die Vorführung) und Welle 13, Schritt 1 (`vz`: „liefert immer“ gegen „Tests nur anhängen“).
-
-- 2026-11-27 (offen, Sandra entscheidet) | Vorschlag: Der Plan ordnet vor parallelen Schritten jede Datei genau einem Schritt zu – auch Testdateien: Tests zu Gerüsten stehen von Anfang an in der Testdatei des späteren Besitzers, und jede Liste in einer fremden Testdatei, die ein Schritt zwingend ändert (aufgezählte Stufen, Tabellen je Stufe), steht mit Datei und Stelle in seiner Dateiliste. Der Prüfer des Schritts davor sucht danach (`grep -rn` nach den Stufen-IDs und nach Listen über `PACKS`).
-  Ort: CLAUDE.md, Abschnitt „Arbeitsweise“
-  Grund: Lehre mit Zähler 3 – Welle 12, Schritt 3 (Tests zu zweischrittigen Stufen scheiterten erst beim Zusammenführen), Welle 13, Schritt 1 (`vz`), Welle 13, Schritt 2 (Tests der Gerüste von Hilfen und Vorführungen lagen in der Datei von Schritt 3).
-- 2026-11-27 (offen, Sandra entscheidet) | Vorschlag: Prüfer belegen „Verhalten unverändert“ mit `node docs/screens/vergleich.mjs <Basis-Commit>` und prüfen neue Tests mit einzelnen Veränderungen am echten Quelltext – in einer Kopie des Repos, nie im Arbeitsbaum. Jede Veränderung, die grün bleibt, wird zu einem Test.
-  Ort: CLAUDE.md, Abschnitt „Regeln“ (bei den Browser-Skripten)
-  Grund: Zwei Lehren mit Zähler 2 – Vergleich alt gegen neu (Welle 13, Schritt 0 und 2) und Gegenproben am Quelltext (Welle 13, Schritt 1 und 2: je Lauf fielen Testlücken auf, in Schritt 2 eine falsche Antwort-Prüfung in Stufe 12).
-- 2026-11-30 (offen, Sandra entscheidet) | Vorschlag: Die Regel zu den Prüf- und Fotoskripten in CLAUDE.md um einen Satz ergänzen: „Auch Probe-Spielstände werden geprüft: Das Skript rechnet vor dem Lauf mit den Funktionen der App nach, was der Stand bedeutet (was fällig ist, welche Stufen eine Runde nimmt), und vergleicht im Lauf, was die Beschreibung eines Bildes nennt, mit dem, was zu sehen ist; ein Bildname kommt nur einmal vor.“
-  Ort: CLAUDE.md, Abschnitt „Regeln“ (Regel vom 27.11.2026 zu den Prüf- und Fotoskripten)
-  Grund: Lehre mit Zähler 3 – Welle 12, Korrektur LOGIK und Nachprüfung (Stand ohne Marker wurde umgestellt) und Welle 13, Prüfung Schritt 7 (erfundene Fälligkeiten: seit Welle 12 zeigten die Bilder der Runden „Wiederholen“ andere Stufen als beschrieben, auch in der Prüfung aus drei Perspektiven von Welle 12).
-- 2026-11-30 (offen, Sandra entscheidet) | Vorschlag: Vor parallelen Schritten nennt der Plan, welcher Schritt sich auf Maße eines anderen verlässt (Lage der Köpfe, Höhe der Zeile, Platz über der Säule). Markierungen an Noten holen ihre Lage aus dem Notensatz, nicht aus festen Zahlen; nach dem Zusammenführen prüft ein Test jede Markierung gegen die Köpfe im SVG, und der Prüfer sieht die seltenen Säulen im Bild an.
-  Ort: CLAUDE.md, Abschnitt „Arbeitsweise“
-  Grund: Lehre mit Zähler 2 – Welle 12, Prüfung Schritt 3/4 (gleiche Klassennamen zweier paralleler Schritte) und Welle 13, Prüfung der Schritte 3 bis 6 (Ring und Marke passten nicht zum neuen Notensatz; alle Tests grün).
-- 2026-12-04 (offen, Sandra entscheidet) | Vorschlag: In CLAUDE.md, Abschnitt „Arbeitsweise“, ergänzen: „Jeder Eintrag in PLAN („Umgesetzt“, „Geprüft“) und LESSONS wird sofort committet, bevor lange Läufe starten; Zahlen aus späteren Läufen kommen als eigener Commit dazu.“
-  Ort: CLAUDE.md, Abschnitt „Arbeitsweise“
-  Grund: Lehre mit Zähler 2 – Welle 11, Schritt 12 (Korrekturen ungesichert beim Abbruch) und Welle 13, Schritt 8 (nicht committete Einträge in PLAN und LESSONS nach der Unterbrechung am 01.12. verloren).
+(keine offenen)
 
 ## Übernommene Regeln
 
+- 2026-11-27 (Sandra: ja, 04.12.2026) | Regel: Der Plan legt für jedes neue Feld (Aufgabe, Link, Spielstand) die genaue Form fest, bevor gebaut wird – auch, ob es bei der Voreinstellung dasteht oder fehlt und über welche Funktion es gelesen wird; und er prüft diese Form gegen die Vorgabe „vorhandene Tests bleiben unverändert“.
+  Ort: CLAUDE.md, Abschnitt „Regeln“
+  Grund: Lehre mit Zähler 2 – Welle 12, Schritt 3 (`q.spruch` für die Vorführung) und Welle 13, Schritt 1 (`vz`: „liefert immer“ gegen „Tests nur anhängen“).
+- 2026-11-27 (Sandra: ja, 04.12.2026) | Regel: Der Plan ordnet vor parallelen Schritten jede Datei genau einem Schritt zu – auch Testdateien: Tests zu Gerüsten stehen von Anfang an in der Testdatei des späteren Besitzers, und jede Liste in einer fremden Testdatei, die ein Schritt zwingend ändert (aufgezählte Stufen, Tabellen je Stufe), steht mit Datei und Stelle in seiner Dateiliste. Der Prüfer des Schritts davor sucht danach (`grep -rn` nach den Stufen-IDs und nach Listen über `PACKS`).
+  Ort: CLAUDE.md, Abschnitt „Arbeitsweise“
+  Grund: Lehre mit Zähler 3 – Welle 12, Schritt 3 (Tests zu zweischrittigen Stufen scheiterten erst beim Zusammenführen), Welle 13, Schritt 1 (`vz`), Welle 13, Schritt 2 (Tests der Gerüste von Hilfen und Vorführungen lagen in der Datei von Schritt 3).
+- 2026-11-27 (Sandra: ja, 04.12.2026) | Regel: Prüfer belegen „Verhalten unverändert“ mit `node docs/screens/vergleich.mjs <Basis-Commit>` und prüfen neue Tests mit einzelnen Veränderungen am echten Quelltext – in einer Kopie des Repos, nie im Arbeitsbaum. Jede Veränderung, die grün bleibt, wird zu einem Test.
+  Ort: CLAUDE.md, Abschnitt „Regeln“ (bei den Browser-Skripten)
+  Grund: Zwei Lehren mit Zähler 2 – Vergleich alt gegen neu (Welle 13, Schritt 0 und 2) und Gegenproben am Quelltext (Welle 13, Schritt 1 und 2: je Lauf fielen Testlücken auf, in Schritt 2 eine falsche Antwort-Prüfung in Stufe 12).
+- 2026-11-30 (Sandra: ja, 04.12.2026) | Regel: Die Regel zu den Prüf- und Fotoskripten in CLAUDE.md um einen Satz ergänzen: „Auch Probe-Spielstände werden geprüft: Das Skript rechnet vor dem Lauf mit den Funktionen der App nach, was der Stand bedeutet (was fällig ist, welche Stufen eine Runde nimmt), und vergleicht im Lauf, was die Beschreibung eines Bildes nennt, mit dem, was zu sehen ist; ein Bildname kommt nur einmal vor.“
+  Ort: CLAUDE.md, Abschnitt „Regeln“ (Regel vom 27.11.2026 zu den Prüf- und Fotoskripten)
+  Grund: Lehre mit Zähler 3 – Welle 12, Korrektur LOGIK und Nachprüfung (Stand ohne Marker wurde umgestellt) und Welle 13, Prüfung Schritt 7 (erfundene Fälligkeiten: seit Welle 12 zeigten die Bilder der Runden „Wiederholen“ andere Stufen als beschrieben, auch in der Prüfung aus drei Perspektiven von Welle 12).
+- 2026-11-30 (Sandra: ja, 04.12.2026) | Regel: Vor parallelen Schritten nennt der Plan, welcher Schritt sich auf Maße eines anderen verlässt (Lage der Köpfe, Höhe der Zeile, Platz über der Säule). Markierungen an Noten holen ihre Lage aus dem Notensatz, nicht aus festen Zahlen; nach dem Zusammenführen prüft ein Test jede Markierung gegen die Köpfe im SVG, und der Prüfer sieht die seltenen Säulen im Bild an.
+  Ort: CLAUDE.md, Abschnitt „Arbeitsweise“
+  Grund: Lehre mit Zähler 2 – Welle 12, Prüfung Schritt 3/4 (gleiche Klassennamen zweier paralleler Schritte) und Welle 13, Prüfung der Schritte 3 bis 6 (Ring und Marke passten nicht zum neuen Notensatz; alle Tests grün).
+- 2026-12-04 (Sandra: ja, 04.12.2026) | Regel: In CLAUDE.md, Abschnitt „Arbeitsweise“, ergänzen: „Jeder Eintrag in PLAN („Umgesetzt“, „Geprüft“) und LESSONS wird sofort committet, bevor lange Läufe starten; Zahlen aus späteren Läufen kommen als eigener Commit dazu.“
+  Ort: CLAUDE.md, Abschnitt „Arbeitsweise“
+  Grund: Lehre mit Zähler 2 – Welle 11, Schritt 12 (Korrekturen ungesichert beim Abbruch) und Welle 13, Schritt 8 (nicht committete Einträge in PLAN und LESSONS nach der Unterbrechung am 01.12. verloren).
 - 2026-11-26 (Sandra: ja) | Regel: Jede Zusage an Lernende oder Lehrkräfte in UI-Texten und Doku (z. B. „nichts wird gesperrt“, „nichts verlässt das Gerät“) bekommt einen Test, der sie über alle Zustandsübergänge prüft; Prüfer gleichen solche Sätze ausdrücklich mit dem Code ab.
   Ort: CLAUDE.md, Abschnitt „Regeln“
   Grund: Lehre mit Zähler 2 – Schritt 13a (Schutz des Links zu stark beschrieben) und W-A1 (Dialog versprach „es schließt sich nichts“, 20–36 Stufen schlossen sich; Schritt-11-Test prüfte nur gespielte Stufen).
