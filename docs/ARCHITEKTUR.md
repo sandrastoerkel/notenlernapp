@@ -18,7 +18,8 @@ css/style.css           alle Styles, Farb- und Schrift-Tokens auf :root
 src/
   music.js              Notenmodell, reine Funktionen (keine DOM-Zugriffe)
   staff.js              SVG-Zeichner für Notenzeile, Noten, Pausen, Vorzeichen, Klaviatur (liefert Strings)
-  audio.js              Töne per Web Audio
+  audio.js              Töne per Web Audio; seit Welle 14 auch Planung auf der Uhr des AudioContext (schedule), Klick,
+                        Entsperren aus einem Klick (unlock)
   store.js              Fortschritt: Zustand, Freischaltung, Serie, Persistenz
   adapt.js              adaptive Auswahl: Zustand je Note (neu, unsicher, langsam, sicher), Gewichte (seit Paket G)
   engine.js             generischer Rundenablauf (10 Aufgaben, Feedback, Sterne, XP; seit Welle 11 auch gemischte Runden)
@@ -33,7 +34,8 @@ src/
   chord.js              Notensatz eines Akkords als Säule ganzer Noten (auch Vierklänge), Akkordsymbol über der Zeile
                         (rein, seit Welle 13; vorher Teil von packs/akkorde.js)
   packs/index.js        Registry aller Themenpakete (PACKS; ihre Reihenfolge gilt für Startseite, Lernen, Statistik:
-                        Noten lesen, Notenwerte, Intervalle, Tonleitern, Dreiklänge; Intervalle vor Tonleitern seit Welle 11)
+                        Noten lesen, Notenwerte, Intervalle, Tonleitern, Dreiklänge, Hören; Intervalle vor Tonleitern
+                        seit Welle 11, Hören als sechstes Paket seit Welle 14)
   packs/noten.js        Paket „Noten lesen“ (seit Welle 12: 15 Stufen, erst mit Hilfen, dann ohne; Vorzeichen in beiden
                         Schlüsseln; Aufgaben, Rückmeldungen, Hinweise)
   packs/noten-lage.js   Rechenkern „Noten lesen“: Lage, Bezugston, Stammton, Namen und Lage als Text (rein, seit Welle 12)
@@ -49,6 +51,12 @@ src/
                         Dominantseptakkord, Akkordsymbol, statKeys (rein, seit Welle 13)
   packs/dreiklang-hilfen.js Hilfen „Dreiklänge“: Terzen, Typen, Stellungen, Terzenreihe, Stufen, Akkordsymbole (rein)
   packs/dreiklang-demo.js   Vorführungen und Lerntafeln „Dreiklänge“ (Bilder rein; seit Welle 13)
+  packs/hoeren.js       Paket „Hören“ (seit Welle 14: 10 Stufen, erst hören, dann antworten; Ganz-/Halbtonschritt,
+                        Rhythmus, Intervalle bis zur Quinte, groß/klein/rein, Dur oder Moll; erst mit Hilfen, dann ohne)
+  packs/hoeren-kern.js  Rechenkern „Hören“: Vorräte, Intervalle (IV), Takte und Ablenker, Klang (hearOf/playOf),
+                        Notenbilder, statKeys (rein, seit Welle 14)
+  packs/hoeren-hilfen.js    Hilfen „Hören“: Hörbeispiele (Knöpfe mit data-play), Tabellen (rein, seit Welle 14)
+  packs/hoeren-demo.js  Vorführungen und Lerntafeln „Hören“ (Bilder rein; seit Welle 14)
   views/home.js         Startseite: Karte „Heute“ (seit Welle 11), Pakete und Stufen, mit Jahrgang in drei Abschnitten
   views/practice.js     Üben (nutzt engine.js): Startkarte, Runde, Ergebniskarte; Runden „Wiederholen“ und
                         „Grundlagen wiederholen“
@@ -365,6 +373,7 @@ Eine Stufe:
   stepNeeds: [["intervall-2"], []], // optional (seit Welle 11): Voraussetzung je Denkschritt (für die Fehlermuster)
   skill: "Vorzeichen im Violinschlüssel", // optional (seit Welle 11): was man hier kann, für „Dafür brauchst du: …“ (sonst title)
   guess: true,                 // optional (seit Welle 11): nur zwei Antwortknöpfe (Raten) → mehr Aufgaben in „Wiederholen“
+  hear: true,                  // optional (seit Welle 14): Hörstufe – die Aufgabe klingt vor der Antwort, siehe „Hören“ unter Engine
   learnTab: "takt",            // optional (seit Welle 11): Reiter in „Lernen“, den „Erst anschauen“ öffnet (sonst die id des Pakets)
   demo(q) { return { steps, frames }; }, // optional (seit 20.11.2026): Vorführung der Aufgabe q für den Knopf „Vorführen“ in den Hilfen (src/demo.js)
   items: [ /* … */ ],          // optional, Vorrat der Aufgaben (nur für Tests und Blitz)
@@ -392,6 +401,8 @@ Eine Stufe:
       note: N("G", 4),         // optional, die gefragte Note (Ton im Blitz, Feedback ohne Oktave)
       clef: "treble",          // optional, Schlüssel der Aufgabe (damit prev nicht wiederholt wird)
       statKey: "G (g', Violin)", // optional, Eintrag in state.notes („Schwache Stellen“, Notenkarte)
+      // seit Welle 14 (Hören, Einzelheiten unter Engine): hear, hearMode, countIn, pulse, playMode, steps[i].hear,
+      // steps[i].hearMode; im Paket „Hören“ dazu item (Eintrag des Vorrats) und in Stufe 3/4 takte (die drei Takte A, B, C)
     };
   },
   check(q, value) { return value === q.answer; }, // value ist bei "letters" {letter, acc}, bei "keys" eine Halbtonzahl, bei "choices" der Knopftext
@@ -508,14 +519,15 @@ Regeln für Pakete:
 Voraussetzungen (seit Welle 11, Schritt 5): Jedes Paket hat eine Tabelle `VORAUSSETZUNGEN` (Stufennummer →
 `{ needs, stepNeeds, skill, guess }`), die beim Bau der Stufen eingemischt wird. Die Werte folgen der Tabelle in
 `docs/PLAN.md` (Welle 11, Abschnitt 1, an den Aufgabenvorräten nachgeprüft; für „Noten lesen“ und die Kanten der
-anderen Pakete dorthin seit Welle 12: PLAN, Welle 12, Abschnitt 7); `test/repeat.test.js` prüft alle
-64 Stufen als Ganzes (seit Welle 13; vorher 54). Regeln: Ohne `needs` gilt die Voreinstellung, die nächste frühere Stufe **ohne Hilfen** im
+anderen Pakete dorthin seit Welle 12: PLAN, Welle 12, Abschnitt 7; für „Hören“ PLAN, Welle 14, Abschnitt 7);
+`test/repeat.test.js` prüft alle 74 Stufen als Ganzes (seit Welle 14; vorher 64, davor 54). Keine Kante eines
+anderen Pakets zeigt auf „Hören“ (Test in `test/hoeren-jahrgang.test.js`). Regeln: Ohne `needs` gilt die Voreinstellung, die nächste frühere Stufe **ohne Hilfen** im
 selben Paket (gibt es keine: keine Voraussetzung); ein gesetztes `needs` ersetzt sie ganz (`needs: []` = keine)
 und steht nur dort, wo die Voreinstellung etwas anderes ergäbe. Jedes Ziel gibt es, es ist eine Stufe ohne
 Hilfen und liegt weiter vorn im selben Paket oder in einem früheren Paket (Reihenfolge `PACKS`); der Graph hat
 damit keinen Kreis. `stepNeeds[i]` nennt die Grundlage des Denkschritts `i` (`[]` = keine), eine Aufgabe darf
 sie mit `q.steps[i].needs` überschreiben (genutzt wird das derzeit nicht). `skill` tragen genau die Stufen, die
-Ziel einer Kante sind; `guess` genau die Stufen mit nur zwei Knöpfen (Tonleitern 1–3, Dreiklänge 2; Dreiklänge 1 ist zweischrittig mit
+Ziel einer Kante sind; `guess` genau die Stufen mit nur zwei Knöpfen (Tonleitern 1–3, Dreiklänge 2, Hören 1, 2 und 10; Dreiklänge 1 ist zweischrittig mit
 Hilfen und kommt nicht in den Kasten). Gelesen
 wird alles nur über `src/repeat.js` (`needsOf`, `stepNeedsOf`, `skillOf`, `needsText`). Nichts davon sperrt
 eine Stufe: Voraussetzungen ordnen und bieten an.
@@ -528,7 +540,9 @@ Pakete eine Funktion, die den `statKey` einer Aufgabe aus dem Vorrat liefert (In
 `ctx.notes`, `ctx.heute` (sonst `today()`) und `ctx.rand` (nur Tests, fester Zufall). In „Intervalle“ wird die
 Gruppe (Zahl bzw. Intervall) gewichtet, der Zug in der Gruppe bleibt gleichverteilt. Seit Welle 13 auch
 „Dreiklänge“ (`statOf(no, item)` in `dreiklang-kern.js`; die Gruppe wird gewichtet, der Zug in der Gruppe bleibt
-gleichverteilt; Stufe mit und ohne Hilfen teilen sich den Eintrag). „Notenwerte und Pausen“ schreibt keine
+gleichverteilt; Stufe mit und ohne Hilfen teilen sich den Eintrag). Seit Welle 14 auch „Hören“ (`statOf(no, item)`
+in `hoeren-kern.js`, Einträge mit dem Zusatz „(gehört)“, z. B. „große Terz (gehört)“, „Rhythmus mit 4 Tönen
+(gehört)“; 16 Einträge, `alleStatKeys()`). „Notenwerte und Pausen“ schreibt keine
 `statKey`s und wählt weiter gleichverteilt.
 
 Lerntafel (optional, erscheint im Tab „Lernen“ als Karte):
@@ -576,6 +590,16 @@ Noten lesen → Dreiklänge).
   `[{ at, notes, chord }]`. `stopDemos()` hält alle an
   (`app.js` beim Wechsel der Ansicht, `learn.js` vor dem Neuaufbau, `engine.stop()`). Die Bilder baut das
   Paket als reine Funktion (testbar in node).
+  Seit Welle 14 (Hören) kann ein Bild über die Planung klingen (`audio.schedule`, Uhr des `AudioContext`):
+  `beats` (Dauer je Ton in Schlägen, `null` = Pause), `countIn` (Klicks Vorzähler), `pulse` (Grundschlag), `planned`
+  (Zusammenklang über die Planung, Prüfung M3) und `chord` (AP 7: `"after"` = nacheinander, dann zusammen, dort, wo
+  ein weiterer Ton käme; `"before"` mit `chordBeats` = erst zusammen, die Töne folgen nach `chordBeats` Schlägen –
+  wie `hearMode` „sequence-together“ bzw. „both“ der Hörstufen). Solche Bilder erkennt `timedFrame(frame)`;
+  `toneSteps` liefert dann auch Klicks und Dauern, `frameEvents(steps)` die Ereignisse für `schedule`. „Abspielen“
+  bleibt auf einem geplanten Bild, bis sein Klang zu Ende ist (`frameMs(frame)`, mindestens `FRAME_MS`); alle
+  übrigen Bilder (alle Vorführungen der anderen Pakete) bleiben genau `FRAME_MS` (Test über `PACKS`).
+  `mountDemo` liefert zusätzlich `hush()`: hält „Abspielen“ an und beendet den Klang, die Vorführung bleibt offen
+  (vor „Nochmal anhören“ der Aufgabe, Prüfung M3).
 - **Kästchentabelle** (`src/grid.js`): `tileTable({ head, rows: [{ label, cells: [null | { text, state }], hi }],
   family, split, cls })`: eine Zeile je Eintrag, Zahlen in Kästchen (`.tt-box`), leere Stellen als blasser
   Punkt (`.tt-dot`), Familien-Spalten hinterlegt (`.fam`), Zeile violett (`hi`), Treffer grün (`hit`), Bezug
@@ -737,6 +761,36 @@ Tafeln mit Vorführung tragen `data-dk-board`. CSS in vier Abschnitten „Dreikl
 Notensatz“ (`dk-schritt-`, `dk-hilfe-`, `dk-demo-`, `dk-satz-`; ein Test lässt in jedem Abschnitt nur seinen Vorsatz
 zu, im Notensatz dazu die vorhandenen Klassen `chord`, `ledger`, `acc`, `note`). Titel mit „Dominantseptakkord“ tragen ein weiches Trennzeichen (`Dominant\u00adseptakkord`): Texte, die einen
 Titel nennen, über `level.title` bilden, nie mit einem hingeschriebenen Wort vergleichen.
+
+**Hören (Welle 14).** Paket `hoeren`, 10 Stufen in fünf Paaren (mit Hilfen → ohne): 1/2 Ganz- oder Halbtonschritt (22
+Aufgaben), 3/4 Rhythmus hören (21 bzw. 99 Takte; ohne Noten über die Taktmitte, in Stufe 4 ohne zwei Viertelpausen
+auf 1–2 bzw. 3–4 und ohne Ein-Ton-Takte, Entscheidungen Sandra vor AP 4), 5/6 Intervalle bis zur Quinte (71), 7/8
+groß, klein, rein (71), 9/10 Dur oder Moll (23, Violinschlüssel-Vorrat von `dreiklang-1`). Alle Stufen `hear: true`,
+`input: "choices"`, `autoNext: false`; nur Violinschlüssel-Lage (tiefster Ton c' bis h'; Handy-Lautsprecher). Vor der
+Antwort zeigt die Zeile keine Noten (`leereZeile()`, Alt-Text „Notenzeile ohne Noten – hör zu“), nach der Antwort
+die Noten der Aufgabe (`revealOf`). Denkschritte: 3 Töne zählen → Rhythmus A · B · C (die drei Takte erst ab
+Schritt 2 über `steps[1].svg`, beschnitten mit `taktWahlSvg(items, { knapp: true })`), 7 Abstand → klein oder groß
+(Quarte/Quinte einschrittig mit „reine …“), 9 untere Terz (Knöpfe „kleine Terz · große Terz“, klingt nur Grundton
+und Terz) → Dur · Moll (klingt der Dreiklang). Rhythmus auf h' (`RHYTHMUS_TON` = `PITCH` der Notenwerte), Tempo 100
+(`BEAT_MS`), Vorzähler 4 Klicks, Grundschlag (`pulse`). Ablenker im Rhythmus: gleich viele Töne, andere Einsätze
+(`ablenker`), Reihenfolge A, B, C zufällig; die Aufgabe trägt die drei Takte in `q.takte` (der gehörte ist `q.item`,
+sein Buchstabe `q.answer`). Nie dieselbe Aufgabe direkt hintereinander, verglichen über das, was man hört
+(`klangKey`: Cis–Dis klingt wie Des–Es). Hilfen (`hoeren-hilfen.js`, Klassen `hr-hilfe-`): Hörbeispiele über c'
+(liegt die Aufgabe auf c', über g'; `beispielStart`), Stufe 1 dazu die Klaviatur (nach der Antwort markiert), 3
+Vorzähler und Grundschlag allein und die Zählleiste, 5/7 Tabellen mit Halbtönen und ▶, 9 große und kleine Terz,
+C-Dur und c-Moll und die Typen-Tabelle aus „Dreiklänge“. Wortlaut zu Dur und Moll: nur die Terz-Regel (kein „hell“,
+„fröhlich“; Test). Vorführungen (`hoeren-demo.js`, Klassen `hr-demo-`, je vier Bilder): `intervallDemo(item)`
+(Stufen gezählt, Halbtöne auf der Klaviatur, Ergebnis nacheinander, dann zusammen), `durMollDemo(item)` (Bild 1
+zusammen, dann nacheinander; Klammer um die untere Terz über `kopfX`), `rhythmusDemo(item, takte)` (Ringe an den
+Einsätzen über `layoutBar`/`elementCenter`, die drei Notenbilder mit Rahmen, Zählleiste im Ergebnis). Die Vorführungen
+lesen `q.item`; die Rhythmus-Vorführung nach der Antwort dazu `q.takte` und zeigt die A/B/C der eben gelösten Aufgabe
+mit deren Buchstaben (Entscheidung Sandra nach M3, `wahlOf`); als Lerntafel ohne Aufgabe ein festes Beispiel („4 8 8
+2“ als B, Ablenker aus dem Kern mit festem Zufall, `demoTakte`). Sieben Lerntafeln im Reiter „Hören“ (`TAFELN`,
+`boards()`): Ganz- und Halbtonschritt hören · Intervalle bis zur Quinte · So hörst du ein Intervall · Dur und Moll · So
+hörst du Dur und Moll · Grundschlag und Rhythmus · So hörst du einen Rhythmus. Voraussetzungen und Kasten wie überall
+(Kasten: die Stufen 2, 4, 6, 8, 10). CSS in vier Abschnitten „Hören: Baukasten / Schritte / Hilfen / Vorführung“
+(`hr-bk-`, `hr-schritt-`, `hr-hilfe-`, `hr-demo-`) als Block direkt vor „Lehrkräfte: Tonarten“. Zahlen der App
+seitdem: 74 Stufen, höchstens 222 Sterne, Karteikasten 37 Stufen.
 
 ## Merksprüche (`src/sprueche.js`, seit Welle 10)
 
@@ -957,6 +1011,61 @@ Stufen-ID.
 - `notesToPlay(q)` liefert nur die Noten aus `play` (ohne Pausen); damit
   bleibt `playMode` für Akkorde unverändert
 
+### Hören (seit Welle 14; PLAN, Welle 14, Abschnitt 6)
+
+Felder (fehlt ein Feld, gilt das Verhalten von vorher; `node docs/screens/vergleich.mjs d0c2357`: kein Unterschied in
+den fünf anderen Paketen):
+- `level.hear` (Boolean): Hörstufe. Nur dann klingt die Aufgabe **vor** der Antwort, es gibt „▶ Nochmal anhören“
+  (`ui.hear`, `#pHear`, Taste W), die Hörsperre, und es wird keine Antwortzeit eingetragen. In der gemischten Runde
+  je Aufgabe über `cur(r)` (Herkunft der Aufgabe).
+- `q.hear` (Array, Pflicht bei `level.hear`): was vor der Antwort erklingt, Einträge in der Form von `q.play`.
+- `q.hearMode`: `"sequence"` (Voreinstellung; Abstand `HEAR_GAP` = 900 ms, Dauer `HEAR_DUR` = 0,8 s) |
+  `"together"` | `"both"` (erst zusammen, nach `HEAR_CHORD_MS` = 1600 ms nacheinander) | `"sequence-together"`
+  (seit Prüfung M3: nacheinander, ein `HEAR_GAP` nach dem letzten Einsatz zusammen); Liste `HEAR_MODES`.
+- `q.countIn` (ganze Zahl, Voreinstellung 0): Klicks des Vorzählers (Schlag 1 betont). `q.pulse` (Boolean):
+  Grundschlag läuft leise mit, auch nach der Antwort – dort auch ohne `level.hear` (Notenwerte, „Takt füllen“,
+  Stufen 8 bis 10: nur Klang, die Wartezeit `answerDelay` bleibt gleich, Test).
+- `q.steps[i].hear`, `q.steps[i].hearMode`: eigener Klang ab Schritt i (Hören 9, Schritt 1: nur Grundton und Terz,
+  „nacheinander, dann zusammen“; Schritt 2: der Dreiklang, „both“). Gelesen nur über `hearOf(q, step)`;
+  `hearChanged(q, a, b)` sagt, ob ein Schritt anders klingt – dann spielt die Engine beim Schrittwechsel von selbst.
+- `q.playMode` (nach der Antwort; Festlegungen vor AP 3): `"sequence"` | `"together"` | `"sequence-together"`
+  (`PLAY_MODES`), gelesen nur über `playMode(q)`; fehlt es, gilt das Verhalten von vorher (`playTogether`). Die Form
+  „sequence-together“ wirkt nur über die Planung (bei `level.hear` oder `q.pulse`); keine Stufe ohne `hear` setzt
+  sie (Test). Hören: Intervalle (1/2, 5–8) „sequence-together“, Dreiklänge (9/10) `playTogether`, Rhythmus (3/4) mit
+  `pulse`.
+- Reine Funktion `hearEvents(q, step, { play })` → Ereignisse für `audio.schedule` (vor der Antwort aus
+  `hearOf(q, step)`, mit `play` die Töne nach der Antwort); `hearMs(events)` = Dauer der Hörsperre.
+
+Ablauf: Die Startkarte (`practice.js`) ruft beim Start `audio.unlock()`. Ist der Ton aus, startet keine Runde mit
+Hör-Aufgaben: Satz „Für diese Stufe brauchst du Ton.“ (`HEAR_NEED`) und Knopf „Ton einschalten und starten“
+(`HEAR_ON_START`); ohne Web Audio „Auf diesem Gerät kann die App keinen Ton spielen.“ (`HEAR_NONE`) und kein
+Startknopf (`hearGate`, `hearStartCard`, `hearStartAction`; dasselbe für „Grundlagen wiederholen“ und
+„Wiederholen“ mit Hör-Aufgaben). Erste Zeile jeder Startkarte einer Hörstufe: „Du hörst zuerst, dann antwortest
+du. Am besten mit Kopfhörern.“ (`HEAR_NOTE`); Tastatur-Hinweis `hearKeysHint` („1 … 4 wählen · W nochmal
+anhören“). In der Runde klingt jede Aufgabe von selbst (der Kontext läuft seit dem Klick; läuft er nicht, heißt der
+Knopf „▶ Anhören“, `HEAR_FIRST`). **Hörsperre:** Bis der Klang zu Ende ist, zählt keine Antwort – an jedem Eingang
+(Knöpfe, Ziffern, Klaviatur; Knöpfe mit `aria-disabled="true"`, `isHearLocked()`), nur wenn wirklich ein Klang
+läuft. „Nochmal anhören“ geht beliebig oft ohne Abzug (`isHearKey(e)`: Taste W ohne Strg/Alt/Cmd). Bei Ton aus
+steht in der Rückmeldezeile zusätzlich „Der Ton ist aus. Schalte ihn oben mit 🔊 ein.“ (`MUTED_TEXT`, eigene Zeile
+`span.hr-bk-muted`); Antworten bleiben möglich. Nach der Antwort spielt `q.play` über die Planung; „Nächste
+Aufgabe“, Wechsel der Ansicht und Ton aus beenden jeden Klang. Ist eine Vorführung offen, beendet W bzw. „Nochmal
+anhören“ deren Klang (`demo.hush()`), und die Knöpfe der Vorführung beenden den Klang der Aufgabe: Es klingt immer
+nur, was zuletzt gedrückt wurde.
+
+Abspielknöpfe in Hilfen und Lerntafeln: `data-play="60,64"` (MIDI-Nummern; `r` = Pause, nur mit `data-beats`),
+optional `data-together`, `data-beats="1,0.5,0.5,2"`, `data-count-in="4"`, `data-pulse`; gelesen mit der reinen
+Funktion `parsePlayAttr(dataset)` (ungültig → `null`, der Knopf spielt nichts), gespielt über `playButton(b)`
+(Delegation in der Engine für die Hilfen, in `learn.js` für die Lerntafeln); bei Ton aus steht direkt hinter dem
+Knopf `MUTED_TEXT` (`role="status"`).
+
+Hilfen der Hörstufen (Vertrag seit Prüfung M2): `helpText` und `helpTable` als Funktion bekommen `ctx = { state,
+q }` (`ctx.q` = die aktuelle Aufgabe; `hilfeHtml(no, ctx.q.item)` liest daraus den Anfangston der Hörbeispiele:
+c', liegt die Aufgabe auf c', dann g'). Mit `"klaviatur"` in `helps` zeigt die Klaviatur vor der Antwort **keine**
+Marken und keinen Ausschnitt; nach der letzten Antwort der Aufgabe (auch nach „daneben“) ersetzt die Engine sie
+durch die Klaviatur mit `q.helpMarks` (`helpKeysHtml(q, after)`).
+
+Für Browser-Skripte: `currentQuestion()` (aktuelle Aufgabe) und `isHearLocked()`.
+
 ## Töne (`src/audio.js`)
 
 `play(n, vol = 0.22, dur)` spielt eine Note (Dreieckswelle). Ohne `dur`
@@ -965,6 +1074,23 @@ klingt sie etwa 0,9 s aus; mit `dur` (Sekunden, für Rhythmen) klingt sie
 damit gleiche Töne hintereinander getrennt hörbar sind. `playChord(notes,
 vol)` startet mehrere Töne gleichzeitig. `setMuted(m)`, `isMuted()`. Der
 `AudioContext` entsteht erst beim ersten Ton.
+
+Seit Welle 14 (Hör-Baukasten, AP 1):
+- `available()`: gibt es Web Audio (`AudioContext` oder `webkitAudioContext`)? `running()`: läuft der Kontext?
+- `unlock()`: legt den Kontext an bzw. setzt ihn fort, **nur aus einem Klick heraus** aufgerufen (Start der Runde,
+  „Nochmal anhören“, „Nächste Aufgabe“, Abspielknöpfe); liefert `true`, wenn er läuft.
+- `schedule(events)`: plant Töne und Klicks auf der Uhr des `AudioContext` (genauer als `setTimeout`, wichtig für
+  Rhythmen), Ereignisse `{ at, note, dur?, vol? }` bzw. `{ at, click: true, accent }` in Sekunden (Note als
+  `{ letter, octave, acc }` oder MIDI-Nummer), Vorlauf `HEAR_LEAD` = 0,05 s; Ergebnis `{ stop(), endsAt, length,
+  onstop }`. `stop()` beendet alle noch nicht verklungenen Oszillatoren; `stopAll()` alle Planungen
+  (`setMuted(true)` ruft es auf). `scheduleLength(events)` und `eventEnd(e)` rechnen die Dauer rein.
+- Klick: kurzer Sinuston, `CLICK_FREQ` 1000 Hz bzw. betont `CLICK_ACCENT_FREQ` 1600 Hz, `CLICK_DECAY` 30 ms,
+  `CLICK_VOL` 0,12 bzw. `CLICK_ACCENT_VOL` 0,2; synthetisch, keine Samples. Dazu `TONE_VOL`, `TONE_RING`,
+  `CHORD_RING`, `PULSE_BAR` (4 Schläge je Takt) und `BEAT_MS` (600 ms; liegt seit Welle 14 hier, `engine.js` gibt ihn
+  weiter, damit `demo.js` ihn ohne Kreis-Import liest). Alle Werte sind Startwerte, nachzustellen nach Sandras
+  Hörprobe am Gerät.
+- `navigator.audioSession` wird nicht gesetzt: Der Stummschalter eines iPhones soll im Unterricht wirken (ob Web
+  Audio ihm dort folgt, ist am Gerät noch zu prüfen).
 
 Ein Wechsel des Tabs beendet eine laufende Runde (Üben und Blitz) ohne Eintrag.
 
@@ -1022,6 +1148,10 @@ Startseite (`src/views/home.js`, seit Welle 11, Schritt 8 und 12; reine Teile ge
   wieder.“, W-B8). Kein Zähler für Versäumtes. `continueText` („Weiter üben: Tonleitern, Stufe 6“ bzw.
   „Starten: …“), `continueId(state, packs)` = `klasse.nextUp` oder `state.current`; „Weiter üben“ und „Erst
   anschauen“ (Reiter aus `learn.learnTabOf`) nehmen diese Stufe.
+  Seit Welle 14: Sind Hörstufen fällig und lässt die Runde sie aus (Ton aus bzw. kein Web Audio, `reviewPlan` mit
+  `{ sound: audio.available() }`), steht klein „Hörstufen warten, bis du den Ton einschaltest.“ (`HEAR_WAIT_TEXT`)
+  bzw. ohne Web Audio „Auf diesem Gerät kann die App keinen Ton spielen. Hörstufen werden ausgelassen.“
+  (`HEAR_NONE_TEXT`) – auch, wenn daneben andere Stufen fällig sind (Entscheidungen Sandra 07.12.2026, M1 C 1/C 2).
 - Stufenkarten: `levelHtml(s, pack, l, dueSet, cur)` (Titel und Unterzeile über `engine.keepTogether`); fällige
   Stufen (`repeat.due`) tragen die Marke „↻ wieder dran“ (`againHtml`, das Zeichen ist `aria-hidden`); umrandet
   ist die Stufe von „Weiter üben“. Den Paketnamen trägt immer die Überschrift darüber, nie die Unterzeile.
@@ -1084,7 +1214,8 @@ Startseite (`src/views/home.js`, seit Welle 11, Schritt 8 und 12; reine Teile ge
 
 Lernen (`src/views/learn.js`, seit Welle 11, Schritt 2, W3; reine Teile getestet in `test/views/learn.test.js`):
 - Reiter je Inhalt `LEARN_TABS`: Tonhöhen (`noten`) · Notenwerte · Takt · Intervalle · Tonleitern · Dreiklänge
-  (`dreiklang`, seit Welle 13; vorher `akkorde`), Reihenfolge wie `PACKS`, „Takt“ hinter „Notenwerte“ (Test). Ein Reiter mit der `id` eines Pakets
+  (`dreiklang`, seit Welle 13; vorher `akkorde`) · Hören (`hoeren`, seit Welle 14: sieben Tafeln ohne Schlüssel,
+  Abspielknöpfe mit `data-play`, drei davon Vorführungen), Reihenfolge wie `PACKS`, „Takt“ hinter „Notenwerte“ (Test). Ein Reiter mit der `id` eines Pakets
   zeigt dessen Tafeln ohne eigenes `tab`; „Tonhöhen“ zeigt zusätzlich die Notenzeile zum Antippen und „Alle
   Namen zeigen“. `learnCardsHtml(packs, clef, c, tab)` und `mountCards(packs, clef, root, tab)` nehmen den
   Reiter.
@@ -1101,7 +1232,10 @@ Für Lehrkräfte (`src/views/lehrkraft.js`, seit Welle 11, Schritt 12; reine Tei
 `test/views/lehrkraft.test.js`): Anrede „Sie“. Die Seite setzt **nichts** auf dem Gerät (kein `ctx.state`, kein
 `ctx.save`, kein `localStorage`; Test), sie erzeugt nur Link und Code; jedes Öffnen beginnt mit Jahrgang 5 und
 seiner Voreinstellung. Auswahl Jahrgang 5 bis 13, Kästchen „Musisches Gymnasium“, je Paket „bis Stufe …“
-(`optionsFor(pack)`: 0 = „noch nichts“, sonst Nummer und Titel), seit Welle 13 darunter „Tonarten bei
+(`optionsFor(pack)`: 0 = „noch nichts“, sonst Nummer und Titel; seit Welle 14 darunter klein, nur wenn es das Paket
+„Hören“ gibt: „Hören braucht Ton – am besten mit Kopfhörern. Wer nicht hören kann, überspringt diese Stufen; nichts
+anderes hängt davon ab.“ (`HOEREN_HINWEIS`; die Zusage prüft `test/hoeren-jahrgang.test.js`: keine Kante auf
+`hoeren-*`, keine fremde Stufe öffnet sich über „Hören“)), seit Welle 13 darunter „Tonarten bei
 Stufendreiklängen und Dominantseptakkord“ (`#tVz`, `vzOptions()`: „bis 2 Vorzeichen“ … „bis 7 Vorzeichen“, Hinweis
 „Gilt für die Stufen 9 bis 16 von „Dreiklänge“.“); ein Wechsel von Jahrgang oder Zweig setzt die Auswahl auf die
 Voreinstellung (`presetForm`, Tonarten bis 4 Vorzeichen), der Knopf „Voreinstellung für Jahrgang n“ ist nur bei
@@ -1214,6 +1348,11 @@ Karteikasten nach Leitner (Schritte 4 und 8). Konstanten (Sandra, 24.11.2026, bz
   fälligen Stufen, zusammen 10 Aufgaben (10 / 5 + 5 / 4 + 3 + 3); Stufen mit `guess` bekommen den größten Anteil
   und mindestens 4 Aufgaben – reicht das bei drei Stufen nicht, kommen nur die ersten zwei (5 + 5), die dritte
   bleibt fällig. Leer, wenn nichts fällig ist. Nach langer Pause zeigt die App so immer nur die nächste Runde.
+  Seit Welle 14 `reviewPlan(state, packs, heute, opts)`: Bei `state.muted` bzw. `opts.sound === false` (kein Web
+  Audio) kommen Hörstufen (`isHearLevel(level)`: `level.hear === true`) nicht in den Plan; sie bleiben fällig und
+  behalten ihr Fach (nichts hier schreibt `state.rep`), mit Ton nimmt die Runde sie wie jede andere Stufe (Zusage 4
+  in `test/hoeren-jahrgang.test.js`). `hearOnlyWaiting(state, packs, heute)` wird seit der Entscheidung zu M1 C 2 von
+  der Startseite nicht mehr benutzt (bleibt mit Tests).
 - `passed(n, fehler, guess)`: „sitzt“ bei höchstens ⌊n / 5⌋ Fehlern (3 oder 4 Aufgaben: alle richtig; 5: einer
   daneben; 10: zwei, also 8 von 10); Ratestufen (`guess`, Korrektur W-B1) bei höchstens 2 · ⌊n / 10⌋ (4 und 5: alle
   richtig, 10: zwei), Raten besteht so höchstens in 6,3 %. `verdictOf(n, fehler, guess)` → `"sitzt"`, `"fast"`
@@ -1266,7 +1405,17 @@ Leitsatz: Der Jahrgang ordnet und öffnet, er sperrt nie etwas.
   Tonleitern 9, Dreiklänge 0; Jahrgang 6: Intervalle 4, Tonleitern 13, Dreiklänge 8; ab Jahrgang 7: Dreiklänge 14
   (bis zum Dominantseptakkord in Grundstellung; seit Welle 13, vorher 4 bzw. 6 Stufen des alten Pakets);
   Musisches Gymnasium ab Jahrgang 6 Intervalle 10, ab Jahrgang 7 Dreiklänge 16 (mit den Umkehrungen des
-  Dominantseptakkords). `dranFor(jahrgang, zweig)` gibt eine Kopie.
+  Dominantseptakkords). Seit Welle 14 „Hören“: Jahrgang 5 bis Stufe 4 (Ganz- und Halbtonschritt, Rhythmus), ab
+  Jahrgang 6 alle 10 (LehrplanPLUS Mu6: Intervalle bis zur Quinte und Dur/Moll „nach dem Höreindruck“), im
+  Musischen Gymnasium gleich. `dranFor(jahrgang, zweig)` gibt eine Kopie.
+- Ältere Einstellungen ohne `hoeren` (seit Welle 14, kanonische Form wie `vz`): Gelesen wird `dran` nur über
+  `dranBis(k, packId)`: ganze Zahl ≥ 0 aus `k.dran[packId]`; fehlt sie und steht `packId` in `NEU_SEIT_W14 =
+  ["hoeren"]`, die Voreinstellung des Jahrgangs und Zweigs; sonst 0 (für die fünf alten Pakete wie bisher). Benutzt
+  von `dranOf`, `sameKlasse`, `eigen` und `store.klasseDran`; beim Laden wird nichts umgestellt und nichts
+  gespeichert. Ein schon bestätigter Link von vor Welle 14 fragt nicht noch einmal (`sameKlasse` über `dranBis`),
+  ein alter Link ohne `hoeren` ergibt die Voreinstellung; `buildLink` nennt `hoeren` nur bei Abweichung. Die
+  Hochwassermarke `klasseOffen.hoeren` hebt `setKlasse`/`clearKlasse` über `dranBis`. Längster Link mit sechs
+  Paketen: 148 Zeichen, QR-Code Version 8.
 - Formen des Links (nur diese Angaben, keine Namen, keine Ergebnisse): `#klasse=6`, `#klasse=6&zweig=mug`,
   `#klasse=6&dran=intervalle:6,dreiklang:2` (nur die Pakete, die von der Voreinstellung abweichen; `n` von 0 bis
   zur Zahl der Stufen), seit Welle 13 jede dieser Formen auch mit `&vz=n` (Tonarten-Auswahl, siehe unten),
@@ -1327,7 +1476,8 @@ hell).
 `PRECACHE` stehen, die Liste genau den Dateibaum abdeckt (nichts fehlt, nichts zu viel; dazu ausdrücklich
 `src/repeat.js`, `src/klasse.js`, `src/qr.js` und `src/views/lehrkraft.js`, damit Seite und QR-Code auch offline
 erscheinen), jeder Eintrag als Datei existiert und die Cache-Version seit Welle 11 mindestens
-`notenheld-v0.2.0-14` ist, seit Welle 13 mindestens `-16` (Stand: `notenheld-v0.2.0-16`, seit Welle 13 mit
+`notenheld-v0.2.0-14` ist, seit Welle 13 mindestens `-16`, seit Welle 14 mindestens `-17` (Stand:
+`notenheld-v0.2.0-17`, seit Welle 14 mit den vier Dateien des Pakets „Hören“; seit Welle 13 mit
 `src/chord.js` und den vier Dateien des Pakets „Dreiklänge“, ohne `src/packs/akkorde.js`; seit Welle 12 mit
 `src/packs/noten-lage.js`, `noten-hilfen.js` und `noten-demo.js`). Beim Aktivieren löscht der Worker alte Caches
 der App und übernimmt die offenen Seiten (`clients.claim`).
@@ -1561,6 +1711,17 @@ importiert; aus den Ansichten nur reine Exporte wie `learnCardsHtml`
 Konzept nicht vorkommen sollen (Tonfall). Für Module, die den DOM brauchen, gibt es keine Tests; sie sollen
 deshalb so dünn wie möglich sein und ihre Logik in reine Module auslagern.
 
+Seit Welle 14: `test/audio.test.js` (Planung, Klick, Entsperren, `stop`, Ton aus – mit Ersatz-`AudioContext`),
+`test/hoeren-jahrgang.test.js` (Zusagen 1 bis 4 aus PLAN, Welle 14, Abschnitt 10 über alle Zustände: alter Stand
+bleibt gleich, fehlendes `dran.hoeren` = Voreinstellung, nichts anderes hängt an „Hören“, ohne Ton kein Nachteil;
+Stummel `test/hoeren-stummel.js`, solange das Paket fehlte), `test/packs/hoeren.test.js` (jeder Vorrat gezählt und
+Ton für Ton mit `music.js` nachgerechnet, Ablenker je Aufgabe, nie dieselbe Aufgabe nach dem, was man hört, beide
+Denkschritte, jeder Satz der Rückmeldung neu gebaut), `test/packs/hoeren-hilfen.test.js` (kein Hörbeispiel auf dem
+tiefsten Ton der Aufgabe, `parsePlayAttr` für jeden Knopf), `test/packs/hoeren-demo.test.js` (Bilderfolge jeder
+Vorführung für jede Aufgabe, Markierungen gegen die Köpfe im SVG, Klang wie die Planung der Aufgabe, A/B/C der
+gelösten Aufgabe in der Rhythmus-Vorführung); in `test/engine.test.js`, `test/demo.test.js`,
+`test/views/practice.test.js` angehängt: Hörsperre an jedem Eingang, `hearEvents` je Form, Startkarte ohne Ton.
+
 Seit Welle 13: `test/dreiklang-umstellung.test.js` (`migrateDreiklang`: Zusagen 1 bis 7 aus PLAN, Welle 13,
 Abschnitt 10 über alle Zustände, gegen einen Stummel des alten Pakets und über `load` mit dem echten Paket),
 `test/packs/dreiklang.test.js` (Vorräte je `vz`, die 15 Dominantseptakkorde Ton für Ton, beide Denkschritte über jede
@@ -1575,7 +1736,8 @@ Karteikasten, dieselben Zusagen mit dem echten Paket über `load`), `test/packs/
 `test/packs/noten-demo.test.js` (Bilderfolge jeder Vorführung für jede Note ihrer Stufen, Beispiele gegen
 `staffPos`).
 
-Seit Welle 11: `test/repeat.test.js` (Karteikasten, die Tabelle der Voreinstellungen aller 64 Stufen,
+Seit Welle 11: `test/repeat.test.js` (Karteikasten, die Tabelle der Voreinstellungen aller Stufen – seit Welle 14
+74 –,
 Graph ohne Kreis, „Grundlagen wiederholen“, Fehlermuster), `test/repeat.sim.test.js` (Lauf über 40 Tage mit
 verstellter Uhr, rein, mit echten Paketen und örtlichem Datum in Kuala Lumpur und Bayern; zu keinem Zeitpunkt
 schließt sich eine offene Stufe), `test/klasse.test.js` (Tabelle, `parseLink` mit fehlerhaften Links,
@@ -1606,7 +1768,9 @@ in `npm test`; Aufruf bei laufendem Server, Adresse über `BASE=…`, eigener Br
   „Dafür brauchst du“ mit und ohne Empfehlung (seit Welle 12 alle Startkarten; dazu je Breite die Lage der Knöpfe
   auf acht Startkarten bei 640 px Höhe, `START_CARDS`, `startCards`, J-B1; Startkarten mit Zusatz zum Aufklappen auch aufgeklappt), „Lernen“ je Reiter und Schlüssel, Blitz, Statistik (auch mit Jahrgang),
   Dialog und Hinweis zum Link der Lehrkraft und die Seite „Für Lehrkräfte“ samt „QR-Code groß zeigen“. Ende mit
-  Code 1 bei Treffern oder Konsolenfehlern; seit Welle 13 mit 64 Stufen und den Stufen 9 bis 16 von „Dreiklänge“
+  Code 1 bei Treffern oder Konsolenfehlern; seit Welle 14 mit 74 Stufen, Hörprobe (unten, `spiel.mjs`), einer
+  vierten Runde „Wiederholen“ mit zwei Hörstufen und einer Stufe mit Grundschlag, der Messung jedes Eintrags
+  „(gehört)“ in „Schwache Stellen“ und `NUR=<RegExp>` für begrenzte Läufe; seit Welle 13 mit den Stufen 9 bis 16 von „Dreiklänge“
   zusätzlich mit vz 2 und 7 je Breite etwa 15 Minuten – beide Breiten als zwei Läufe nebeneinander (`BREITEN=320`
   und `BREITEN=420`, im Hintergrund, Zeitlimit mindestens 30 Minuten). Seit Welle 13 auch: Dialoge mit `&vz=` und mit
   dem alten Link `dran=akkorde:1`, die Seite „Für Lehrkräfte“ mit jeder Tonarten-Auswahl und der Auswahl je Paket
@@ -1626,7 +1790,8 @@ in `npm test`; Aufruf bei laufendem Server, Adresse über `BASE=…`, eigener Br
   Aufgaben), vorbereitete Spielstände mit erfundenen Zahlen (Fälligkeit erfundener Kasten-Einträge höchstens im
   Abstand des Fachs, `kommt(fach, n)`; vor dem Lauf mit `due`/`reviewPlan` der App geprüft, nach jeder Runde
   „Wiederholen“ die gesehenen Stufen gegen den Plan; ein doppelter Bildname ist ein Fehler). Ausgabe nach `OUT`
-  (Vorgabe seit Welle 13 `/tmp/notenheld-pruefung-w13/`, nicht im Repo; Szenen „dreiklaenge“, „dreiklaenge-vz“
+  (Vorgabe seit Welle 14 `/tmp/notenheld-pruefung-w14/`, nicht im Repo; seit Welle 14 mit Hörprobe und den Szenen
+  „hoeren“, „hoeren-ohne-ton“, „notenwerte-grundschlag“; Hörstufen starten über „Ton einschalten und starten“; Szenen „dreiklaenge“, „dreiklaenge-vz“
   (Stufen 9 bis 16 mit vz 2, 4, 7), „umstellung-dreiklang“, „jahrgang-7-hinaus“, „lehrkraft-vz“) mit `index.md` (Commit, Nummer, Name und Inhalt jedes Bildes);
   `NUR=…` wählt einzelne Szenen. Ende mit Code 1, wenn eine erwartete Ansicht fehlt oder die Seite einen Fehler
   meldet.
@@ -1637,11 +1802,13 @@ in `npm test`; Aufruf bei laufendem Server, Adresse über `BASE=…`, eigener Br
   und Fälligkeiten im Speicher wie erwartet, zu keinem Zeitpunkt geht eine offene Stufe zu (Leitsatz 3). Ende mit
   Code 1 bei Abweichung; etwa 2 × 110 s. Seit Welle 13, Schritt 7 ohne IDs von Hand: die drei Stufen über
   `RENAMED_NOTEN`, `RENAMED_NOTENWERTE` bzw. die erste Stufe von „Intervalle“ im Kasten, mit Prüfung „ohne Hilfen“
-  (dieselben Stufen wie `test/repeat.sim.test.js`).
+  (dieselben Stufen wie `test/repeat.sim.test.js`). Seit Welle 14 (AP 7) mit Hörprobe in jedem Kontext: Die drei
+  Stufen haben weder Hören noch Grundschlag, jede geprüfte Planung wäre eine Abweichung.
 - `screenshots.mjs`: die Bilder im README (420 px, hell und dunkel); seit Welle 11 mit fester Uhr, festem Zufall
   und einem Beispiel-Spielstand (Jahrgang 6, zwei Stufen fällig; Zahlen erfunden). Seit Welle 13, Schritt 7 kommen
   die Stufen aus `PACKS` (die ersten vier von „Noten lesen“, die ersten drei von „Notenwerte“; fällig je Paket die
-  erste davon ohne Hilfen, Sterne über `starsFor`); `OUT=…` schreibt eine Probe in einen anderen Ordner, ohne die
+  erste davon ohne Hilfen, Sterne über `starsFor`; seit Welle 14 mit Hörprobe, Abbruch, wenn im Bild „Üben“ eine
+  Hörstufe stünde); `OUT=…` schreibt eine Probe in einen anderen Ordner, ohne die
   Bilder im Repo zu ersetzen.
 - `spiel.mjs` (seit Welle 11, Schritt 13): gemeinsame Bausteine – Playwright laden, Spielstand (`SEED_STATE`) und
   fester Zufall (`SEED_RANDOM`) per `addInitScript`, `HOLD_TIMERS` (hält das Weitergehen nach „Richtig!“ für ein
@@ -1651,7 +1818,12 @@ in `npm test`; Aufruf bei laufendem Server, Adresse über `BASE=…`, eigener Br
   (prüft die Eigenschaft, wegen der ein Skript eine Stufe braucht – Kasten, Hilfen, Namensraster, `guess`, `needs`,
   Eingabe, `twoSteps` – und bricht mit dem ab, was die Stufe wirklich ist), `renamed(script, table, oldId, props)`
   (Stufe früherer Bedeutung über `RENAMED_*`), `VZ_PROBE` (2, 4, 7 aus `VZ_WERTE`), `SET_KLASSE`, `openLevel(pg, id)`
-  (klappt „Darüber hinaus“ auf, wenn die Stufe dort steht). Getestet ohne Browser in `test/screens.test.js`.
+  (klappt „Darüber hinaus“ auf, wenn die Stufe dort steht). Seit Welle 14 die **Hörprobe**: `hoerprobe(ctx)` setzt per
+  `addInitScript` einen Ersatz-`AudioContext` (`HOERPROBE`), der jeden geplanten Ton und Klick je Aufgabe
+  protokolliert, ohne zu klingen; `answerQuestion` wartet in Hörstufen das Ende der Hörsperre ab und prüft vor jeder
+  Antwort (Schritt 0 und Schritte mit `hearChanged`) genau `hearEvents(q, s)`, nach der letzten Antwort (Hörstufen,
+  `q.pulse`) genau `hearEvents(q, s, { play: true })` (`HOERCHECK`, Zähler `HOERPROBE_STAND`, Text `hoerprobeText()`).
+  Die Hörprobe prüft nur, *was* geplant wird, nicht, wie es klingt. Getestet ohne Browser in `test/screens.test.js`.
 - `vergleich.mjs` (seit Welle 13, Prüfung Schritt 2; ohne Browser und ohne Server): `node docs/screens/vergleich.mjs
   <Basis-Commit> [--fokus]` legt den alten Stand als Arbeitsbaum daneben, spielt mit festem Zufall jede Stufe aus
   `PACKS` als ganze Runde im Ersatz-DOM (beide Eingabearten, zwei Zufallsfolgen, Antworten richtig und daneben) und
