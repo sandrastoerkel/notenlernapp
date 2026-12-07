@@ -6943,6 +6943,31 @@ Technische Festlegungen (keine Musiktheorie, keine neuen Texte); übernommen aus
   Marken, danach genau die zwei Töne (Test, Browser 320/420 hell/dunkel je 3 Aufgaben, 0 Fehler).
 - Bericht `/tmp/w14/berichte/AP4_bericht.md`.
 
+
+### Umgesetzt AP 5 (Hilfen, Vorführungen, Lerntafeln, 07.12.2026, Opus, Zweig `wt-14-5`)
+
+- `src/packs/hoeren-hilfen.js`: Hörbeispiele je Stufe mit Hilfen über c' bzw. g' (Aufgabe auf c'): 1 „▶ Halbtonschritt
+  c'–cis'“, „▶ Ganztonschritt c'–d'“; 3 „▶ Vorzähler und Grundschlag allein“ (vier Klicks, dann vier Schläge ohne Ton) und
+  die Zählleiste aus „Notenwerte“; 5 Tabelle „Intervall · Stufen · Halbtöne · ▶“ (große bzw. reine Form); 7 Tabelle
+  „Intervall · Halbtöne · ▶“ (sechs Intervalle); 9 „▶ große Terz“, „▶ kleine Terz“, „▶ C-Dur-Dreiklang“, „▶ c-Moll-Dreiklang“
+  und `typenTabelle(["dur", "moll"])`. Knöpfe `data-play` (MIDI), `aria-label` „Hörbeispiel … abspielen“; bei Ton aus
+  der Satz der Engine (`playButton`). Exporte für die Tafeln: `playBtn`, `ariaOf`, `bisText`, `halbtonOf`, `ganztonOf`, `ueber`.
+- `src/packs/hoeren-demo.js`: drei Vorführungen mit je vier Bildern (Frage → violett → grün → Ergebnis), Klang aus
+  `hearOf`/`playOf` des Kerns (Abstand `HEAR_GAP` über `beats`), Intervall mit Stufen- und Halbton-Bild aus „Intervalle“
+  (`demoStaffSvg`, `demoKeysSvg`, `COUNT_RULE`), Dur/Moll mit Klammer um die untere Terz (x über `kopfX`), Rhythmus mit
+  Ringen an den Einsätzen (`layoutBar`/`elementCenter`), drei Notenbildern (Ablenker aus `ablenker` mit festem Zufall je
+  Aufgabe, keiner über die Taktmitte; der gehörte Takt als B) und Zählleiste im Ergebnis. Sieben Lerntafeln im Reiter
+  „Hören“ (`section.hr-demo-tafel`; Vorführungen mit `mount`, Beispiele große Terz c'–e', C-Dur/c-Moll, „4 8 8 2“).
+- Tests: kein Hörbeispiel auf dem tiefsten Ton der Aufgabe (über den Klang, jede Aufgabe), jede Zeile und jeder Satz mit
+  `music.js` bzw. den Schlägen nachgerechnet, jede Markierung gegen die Köpfe im SVG, `order` je Teil der Bühne,
+  `parsePlayAttr` für jeden Knopf, Satz bei Ton aus. 44 Gegenproben am Quelltext, alle scheitern. Browser 320/420 px,
+  hell/dunkel: alle Hilfen, Vorführungen und Tafeln ohne Überlauf (nach Korrektur der Tabellen bei 320 px).
+- Fremde Testdatei: Liste der Tafeln mit `mount` in `test/views/learn.test.js` (+ drei Tafeln „Hören“), stand in keiner
+  Dateiliste. Bericht: `/tmp/w14/berichte/AP5_bericht.md`.
+- [OFFEN Koordinator] Klaviatur der Stufe 1: `helps` steht in `hoeren.js` (AP 4) noch auf `["tabelle"]`, nötig
+  `["klaviatur", "tabelle"]` für Stufe 1. C 3 (W bei offener Vorführung) braucht `engine.js`. `demo.js` kann je Bild nur
+  „nacheinander“ oder „zusammen“ und „Abspielen“ blättert jede Sekunde weiter (schneidet Takt und Intervall ab).
+
 ---
 
 ## Fragen an Sandra
