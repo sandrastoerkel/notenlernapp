@@ -982,7 +982,8 @@ function finishQuestion(r, ok, text, part = false) {
   const q = r.items[r.idx], { ui, hooks } = r;
   r.locked = true; r.answered = true;
   const sec = (performance.now() - r.t0) / 1000;
-  r.results.push(ok); r.marks.push(part ? "part" : ok); r.times.push(sec);
+  // Hör-Aufgaben (Welle 14, Korrektur M4): keine Zeit, auch nicht im Durchschnitt der Ergebniskarte (null statt sec)
+  r.results.push(ok); r.marks.push(part ? "part" : ok); r.times.push(hearNow(r) ? null : sec);
   r.log.push({ id: cur(r).id, ok, oks: q.steps ? r.oks.slice() : [ok] });
   if (ok) r.correct++;
   // Aufgaben mit Schritten (q.steps) tragen keine Zeit ein (Korrektur nach der Prüfung Welle 12, W-B2): Gemessen würde
@@ -1259,7 +1260,9 @@ export const currentQuestion = () => (run ? run.items[run.idx] || null : null);
 
 function finish(r) {
   const { hooks } = r;
-  const avg = r.times.reduce((a, b) => a + b, 0) / r.times.length;
+  // Durchschnitt nur über Aufgaben mit Zeit; nur Hör-Aufgaben: null (keine Zeitmessung, Korrektur M4)
+  const timed = r.times.filter((t) => t !== null);
+  const avg = timed.length ? timed.reduce((a, b) => a + b, 0) / timed.length : null;
   const log = r.log.map((e) => ({ ...e, oks: e.oks.slice() }));
   let result;
   if (r.mixed) {

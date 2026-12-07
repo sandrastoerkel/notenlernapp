@@ -20,7 +20,11 @@ export const TWO_STEPS_NOTE = "Beide Schritte müssen stimmen.";
 // Zeile der Ergebniskarte: „+12 XP · Ø 2,3 s pro Note“ (Dezimalkomma; „pro Note“ nur in „Noten lesen“,
 // sonst „pro Aufgabe“ – Welle 10, B15)
 export const avgText = (avg) => avg.toFixed(1).replace(".", ",");
-export const resultLine = (pack, gained, avg) => `+${gained} XP · Ø ${avgText(avg)} s pro ${pack && pack.id === "noten" ? "Note" : "Aufgabe"}`;
+// Ohne Durchschnitt (avg null: nur Hör-Aufgaben, dort keine Zeitmessung – Welle 14, Korrektur M4) nur „+80 XP“; in
+// gemischten Runden zählen nur die Aufgaben ohne Hören (engine.finish)
+export const resultLine = (pack, gained, avg) => (typeof avg === "number" && Number.isFinite(avg)
+  ? `+${gained} XP · Ø ${avgText(avg)} s pro ${pack && pack.id === "noten" ? "Note" : "Aufgabe"}`
+  : `+${gained} XP`);
 // level.hint darf eine Funktion (ctx) => Text sein (Merksprüche, Welle 10, Schritt 4); ctx: { state }.
 // Eingesetzt wird der Hinweis per textContent (eigene Sprüche bleiben Text).
 export const startHint = (level, ctx) => {

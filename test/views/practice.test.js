@@ -179,6 +179,12 @@ test("Welle 10, B5/B15: Tastaturhinweis ohne Klammerzusatz, Ergebniskarte mit Ko
   assert.equal(avgText(2.345), "2,3");
   assert.equal(resultLine({ id: "noten" }, 12, 2.34), "+12 XP · Ø 2,3 s pro Note");
   for (const id of ["notenwerte", "tonleitern", "intervalle", "dreiklang"]) assert.equal(resultLine({ id }, 5, 0.1), "+5 XP · Ø 0,1 s pro Aufgabe");
+  // Korrektur M4 (Welle 14): ohne Durchschnitt (nur Hör-Aufgaben, keine Zeitmessung) nur die Erfahrungspunkte
+  for (const id of ["noten", "notenwerte", "intervalle", "tonleitern", "dreiklang", "hoeren"]) {
+    assert.equal(resultLine({ id }, 80, null), "+80 XP");
+    assert.equal(resultLine({ id }, 80, undefined), "+80 XP");
+    assert.equal(resultLine({ id }, 80, NaN), "+80 XP");
+  }
   const src = readFileSync(new URL("../../src/views/practice.js", import.meta.url), "utf8");
   assert.ok(src.includes("${resultLine(pack, gained, avg)}") && !src.includes("s pro Note${"));
 });

@@ -2758,6 +2758,63 @@ test("Gemischte Runde: Hören je Aufgabe (cur(r).hear) – Knopf nur bei Hör-Au
   } finally { stop(); stopAll(); setMuted(true); mock.timers.reset(); if (hadWindow) globalThis.window = oldWindow; else delete globalThis.window; }
 }));
 
+// Korrektur M4 (Jugendliche B1, Lehrkraft C4): Hör-Aufgaben haben keine Zeitmessung – auch kein „Ø … s“ auf der
+// Ergebniskarte. Nur Hör-Aufgaben: avg null; gemischt: Durchschnitt nur über die Aufgaben ohne Hören.
+test("Ergebnis: Runde einer Hörstufe ohne Durchschnittszeit (avg null)", () => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  const oldNow = performance.now;
+  let clock = 0;
+  performance.now = () => clock;
+  const r = runHear(hearStub(), HEAR_ITEMS);
+  try {
+    for (let k = 0; k < 10; k++) {
+      const q = currentQuestion();
+      mock.timers.tick(hearMs(hearEvents(q)));
+      clock += 7000;
+      r.click(q.answer);
+      if (k < 9) r.next(); else r.ui.next.onclick();
+    }
+    assert.ok(r.done(), "Runde beendet");
+    assert.equal(r.done().avg, null);
+  } finally { r.restore(); performance.now = oldNow; mock.timers.reset(); }
+});
+
+test("Ergebnis: gemischte Runde – Durchschnittszeit nur über die Aufgaben ohne Hören", () => withDoc(() => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  const oldNow = performance.now;
+  let clock = 0;
+  performance.now = () => clock;
+  const A = hearAudio();
+  const hadWindow = "window" in globalThis, oldWindow = globalThis.window;
+  globalThis.window = { AudioContext: A.Ctx };
+  setMuted(false); unlock();
+  try {
+    let i = 0;
+    const hl = hearStub({ id: "hoer-probe-3", question: () => HEAR_ITEMS[i++ % HEAR_ITEMS.length] });
+    const packs = [{ id: "probe", title: "Probe", short: "Probe", levels: [hl] }, PACKS.find((p) => p.id === "intervalle")];
+    const items = makeMixed(packs, [{ id: "hoer-probe-3", n: 2 }, { id: "intervall-2", n: 2 }], { notes: {} }, () => 0);
+    const { ui } = noteDom();
+    ui.origin = { hidden: true, textContent: "" };
+    ui.hear = { hidden: true, textContent: "", setAttribute() {}, removeAttribute() {}, getAttribute: () => null, focus() {}, contains: () => false };
+    let res = null;
+    startMixed({ kind: "wiederholen", items }, ui, { state: fresh(), save() {}, onFinish(x) { res = x; } });
+    const seen = [];
+    for (let k = 0; k < items.length; k++) {
+      const q = currentQuestion(), hearing = !!q.from.hear;
+      seen.push(hearing);
+      if (hearing) mock.timers.tick(hearMs(hearEvents(q)));
+      clock += hearing ? 9000 : 2000;
+      const b = ui.answers.querySelectorAll(".btn").find((x) => x.textContent === (q.answer || q.steps[0].answer));
+      ui.answers.onclick({ target: b });
+      if (q.steps) { mock.timers.tick(DELAY_STEP_OK); ui.answers.onclick({ target: ui.answers.querySelectorAll(".btn").find((x) => x.textContent === q.steps[1].answer) }); }
+      if (isWaiting()) { ui.next.onclick(); mock.timers.tick(SWITCH_GUARD); } else mock.timers.tick(5000);
+    }
+    assert.deepEqual(seen, [true, false, true, false]);
+    assert.ok(res, "Runde beendet");
+    assert.equal(res.avg, 2, "nur die zwei Aufgaben ohne Hören (je 2 s)");
+  } finally { performance.now = oldNow; stop(); stopAll(); setMuted(true); mock.timers.reset(); if (hadWindow) globalThis.window = oldWindow; else delete globalThis.window; }
+}));
+
 test("Vorhandene Stufen: kein Knopf „Nochmal anhören“, Taste W ohne Wirkung, keine Planung, Zeit wie bisher", () => {
   mock.timers.enable({ apis: ["setTimeout"] });
   const l1 = intervalle.levels[0];
