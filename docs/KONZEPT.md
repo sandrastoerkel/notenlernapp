@@ -28,6 +28,14 @@ An den Stufen steht kein Jahrgang. Was in welchem Jahrgang „dran“ ist, lehnt
 
 Mit Jahrgang ordnet die Startseite in „Jetzt dran“, „Schon dran gewesen“ und „Darüber hinaus“. Alles bis „dran“ ist sofort offen, auch was auf diesem Gerät nie gespielt wurde: Eine Schülerin der 7. Klasse muss sich nicht durch „Noten lesen 1“ spielen, kann es aber jederzeit wiederholen. Der Jahrgang ordnet und öffnet, er sperrt nie etwas; Fortschritt, Sterne und Karteikasten bleiben, egal wie er gesetzt, geändert oder entfernt wird.
 
+## Hören (Sandra, 04.12.2026; gebaut in Welle 14)
+
+Das sechste Paket „Hören“ (10 Stufen) übt, was der LehrplanPLUS in Jahrgang 6 „nach dem Höreindruck“ verlangt – Intervalle bis zur Quinte und Dur- und Moll-Dreiklänge –, dazu Ganz- und Halbtonschritt und kurze Rhythmen (ein 4/4-Takt mit Vorzähler und leisem Grundschlag). Leitgedanke: **erst hören, dann benennen – und danach sehen, was du gehört hast.** Vor der Antwort zeigt die Zeile keine Noten; nach der Antwort erscheinen sie, und die Töne klingen noch einmal, damit Auge und Ohr zusammen lernen. „Nochmal anhören“ geht beliebig oft, ohne Abzug. Wie überall kommt Neues erst mit Hilfen (Hörbeispiele zum Vergleichen, Vorführungen) und in zwei Denkschritten, wo der erste Schritt eine echte Wahl hat (Rhythmus: Töne zählen → Notenbild wählen; Intervall: Abstand → klein oder groß; Dur oder Moll: untere Terz → Name); die Stufe danach festigt es ohne Hilfen. Dur und Moll beschreibt die App nur über die Terz-Regel (große Terz unten → Dur, kleine → Moll), nicht als „fröhlich“ oder „traurig“.
+
+Hören braucht Ton, am besten mit Kopfhörern. Ist der Ton aus, startet eine Hörstufe erst mit „Ton einschalten und starten“; kann das Gerät gar keinen Ton spielen, sagt die Startkarte das und bietet keinen Start an. Nichts anderes hängt an „Hören“: Keine Stufe eines anderen Pakets setzt eine Hörstufe voraus, und wer nicht hören kann oder keinen Ton hat, überspringt diese Stufen ohne Nachteil. Die Runde „Wiederholen“ lässt fällige Hörstufen ohne Ton aus; sie bleiben fällig und verlieren kein Fach. Mit Jahrgang ist „Hören“ in Jahrgang 5 bis Stufe 4 dran (Ganz- und Halbtonschritt, Rhythmus), ab Jahrgang 6 ganz.
+
+Die Klänge entstehen synthetisch im Gerät (keine Aufnahmen). Lautstärke, Klick und Tempo sind Startwerte; wie es auf einem Handy klingt, prüft Sandra am Gerät. Später (eigene Wellen): Auflösung des Dominantseptakkords und einfache Kadenz, Intervalle über die Quinte hinaus, Tonleitern hören, Noten hören und auf der Zeile setzen, Taktarten, Liedanfänge als Merkhilfe.
+
 ## Eingabe
 
 - Buchstaben C bis H (deutsche Namen, H statt B)
@@ -44,7 +52,7 @@ Die Grundmechanik (Aufgabe zeigen, antworten, Feedback, Sterne) bleibt gleich. D
 - Tonleitern und Vorzeichen der Tonarten, Quintenzirkel
 - Dreiklänge (Dur, Moll) erkennen (seit Welle 13 „Dreiklänge“ Schritt für Schritt bis zum Dominantseptakkord: ein Akkord ist ein Stapel aus Terzen; Dreiklangstypen, Umkehrungen, Grundton, Stufendreiklänge in Dur, Dominantseptakkord mit Akkordsymbol und Umkehrungen)
 - Altschlüssel für Bratsche
-- Gehörbildung: Note hören und auf der Zeile setzen
+- Gehörbildung: Note hören und auf der Zeile setzen (seit Welle 14 gibt es das Paket „Hören“ mit Intervallen, Dur und Moll und Rhythmus; das Setzen auf der Zeile kommt später)
 
 ## Mögliche technische Ausbaustufen
 

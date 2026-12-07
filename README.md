@@ -1,6 +1,6 @@
 # Notenheld – klassische Notenlernapp
 
-Noten lesen lernen im Violin- und Bassschlüssel, mit Notenwerten, Intervallen, Dur-Tonleitern und Dreiklängen, gedacht für Schülerinnen und Schüler am Gymnasium (Jahrgang 5 bis 13). Deutsche Notennamen (H, B, Fis, Es), Oktavschreibweise wie im Musikunterricht (c, c', c'').
+Noten lesen lernen im Violin- und Bassschlüssel, mit Notenwerten, Intervallen, Dur-Tonleitern, Dreiklängen und Hörstufen, gedacht für Schülerinnen und Schüler am Gymnasium (Jahrgang 5 bis 13). Deutsche Notennamen (H, B, Fis, Es), Oktavschreibweise wie im Musikunterricht (c, c', c'').
 
 Die App ist eine statische Web-App ohne Konto und ohne Tracking. Der Fortschritt wird nur im Browser des Geräts gespeichert.
 
@@ -36,17 +36,19 @@ Auf den Startbildschirm legen:
 
 Für Entwicklerinnen und Entwickler:
 
-- Die Cache-Version steht oben in `sw.js` (`const CACHE = "notenheld-v0.2.0-16"`). Bei jedem Release erhöhen, sonst behalten installierte Geräte die alten Dateien.
-- Stand 30.11.2026: Live ist `main` adc79cf (Welle 12, Cache `notenheld-v0.2.0-15`).
+- Die Cache-Version steht oben in `sw.js` (`const CACHE = "notenheld-v0.2.0-17"`). Bei jedem Release erhöhen, sonst behalten installierte Geräte die alten Dateien.
+- Stand 07.12.2026: Live ist `main` d0c2357 (Welle 13, Cache `notenheld-v0.2.0-16`). Welle 14 „Hören“ liegt auf dem Branch `hoerstufen-14` (Cache `notenheld-v0.2.0-17`), noch nicht auf `main`.
 - Welle 10 „Korrekturen aus der Prüfung“ (auf `main` 2f3dfe8): Warten nach „daneben“ und Teilerfolg, Auflösungszeichen, „Stellung“, Bauplan „1 1 ½ 1 1 1 ½“, „Grob- und Feinbestimmung“, sichtbare Freischalt-Regel, wählbare Merksprüche (Tab „Lernen“), Balken und Zählzeiten bei den Notenwerten, Fokus, Kontrast und Zeichen ✓/✗, bessere Lesbarkeit bei 320 px.
 - Welle 11 „Wiederholen“ (auf `main` bcd6e85, Cache `notenheld-v0.2.0-14`): Voraussetzungen je Stufe und „Grundlagen wiederholen“, Wiederholung über Tage (Karteikasten, Karte „Heute“, Runde „Wiederholen“), Jahrgang über den Lehrkraft-Link mit QR-Code, „Lernen“ mit Reitern, Intervalle vor Tonleitern, Notenwerte mit „Wie viele Schläge dauert diese Note? (1 Schlag = 1 Viertelnote)“.
 - Welle 12 „Noten lesen gehirngerecht“ (auf `main` adc79cf, Cache `notenheld-v0.2.0-15`): „Noten lesen“ mit 15 statt 8 Stufen, erst mit Hilfen und in zwei Denkschritten (Lage → Name, Bezugston → Zählen, Stammton → Vorzeichen), dann ohne; Vorzeichen auch im Bassschlüssel; Hilfen (Merkleiste mit dem gewählten Merkspruch, Namensleiste, Vorzeichen-Regel), drei Vorführungen als Lerntafeln im Reiter „Tonhöhen“; alte Spielstände werden einmal umgestellt (Sterne und Freischaltung bleiben).
-- Welle 13 „Dreiklänge Schritt für Schritt“ (Branch `dreiklaenge-13`, von `main` adc79cf, Cache `notenheld-v0.2.0-16`, noch nicht auf `main`): Paket „Dreiklänge“ mit 16 Stufen bis zum Dominantseptakkord statt „Dreiklänge und Quintenzirkel“ (6 Stufen), erst mit Hilfen und in zwei Denkschritten (Terzen → Name, Intervalle → Stellung, Terzen schichten → Grundton bzw. Stellung, Stufe → Dreiklang, V. Stufe → dritte Terz, Akkordsymbol → Tonart), dann ohne; Akkordsymbole mit deutschen Buchstaben (H7, B7); sieben Vorführungen und acht Lerntafeln je Schlüssel im Reiter „Dreiklänge“; Notensatz für Vierklänge (`src/chord.js`); Tonarten-Auswahl der Lehrkraft für die Stufen 9 bis 16; alte Spielstände und alte Links werden umgestellt (Sterne und Freischaltung bleiben, außer den Sternen der entfallenen Stufe „Quintenzirkel“; der Quintenzirkel wird in „Tonleitern“ geübt und bleibt als Lerntafel).
+- Welle 13 „Dreiklänge Schritt für Schritt“ (auf `main` d0c2357, Cache `notenheld-v0.2.0-16`): Paket „Dreiklänge“ mit 16 Stufen bis zum Dominantseptakkord statt „Dreiklänge und Quintenzirkel“ (6 Stufen), erst mit Hilfen und in zwei Denkschritten (Terzen → Name, Intervalle → Stellung, Terzen schichten → Grundton bzw. Stellung, Stufe → Dreiklang, V. Stufe → dritte Terz, Akkordsymbol → Tonart), dann ohne; Akkordsymbole mit deutschen Buchstaben (H7, B7); sieben Vorführungen und acht Lerntafeln je Schlüssel im Reiter „Dreiklänge“; Notensatz für Vierklänge (`src/chord.js`); Tonarten-Auswahl der Lehrkraft für die Stufen 9 bis 16; alte Spielstände und alte Links werden umgestellt (Sterne und Freischaltung bleiben, außer den Sternen der entfallenen Stufe „Quintenzirkel“; der Quintenzirkel wird in „Tonleitern“ geübt und bleibt als Lerntafel).
+- Welle 14 „Hören“ (Branch `hoerstufen-14`, von `main` d0c2357, Cache `notenheld-v0.2.0-17`, noch nicht auf `main`): neues Paket „Hören“ mit 10 Stufen – Ganz- oder Halbtonschritt, Rhythmus hören (ein 4/4-Takt mit Vorzähler und Grundschlag, drei Notenbilder zur Wahl), Intervalle bis zur Quinte, groß/klein/rein, Dur oder Moll; erst hören, dann antworten, danach erscheinen die Noten; „Nochmal anhören“ beliebig oft (Taste `W`); erst mit Hilfen (Hörbeispiele) und in zwei Denkschritten, dann ohne; drei Vorführungen und sieben Lerntafeln im Reiter „Hören“; ohne Ton startet eine Hörstufe erst mit „Ton einschalten und starten“, „Wiederholen“ lässt Hörstufen dann aus; Grundschlag auch nach der Antwort in „Takt füllen“ (Notenwerte 8 bis 10); Jahrgang 5 bis Stufe 4, ab Jahrgang 6 alle Stufen. Alte Spielstände und Links bleiben unverändert.
 - Neue Dateien unter `src/`, `css/`, `fonts/` oder `icons/` in die Liste `PRECACHE` in `sw.js` eintragen; `test/sw.test.js` vergleicht die Liste mit dem Dateibaum und schlägt sonst fehl.
 - Vor einem Release bei laufendem Server die Browser-Skripte in `docs/screens/` laufen lassen (brauchen Playwright wie die Screenshots, keine Abhängigkeit der App; Adresse über `BASE=…`, gemeinsame Bausteine in `spiel.mjs`):
   - `node docs/screens/ueberlauf.mjs` klickt bei 320 px und 420 px durch alle Stufen, Hilfen und Vorführungen, die Runden „Wiederholen“ (auch mit Klaviatur) und „Grundlagen wiederholen“, „Lernen“, Statistik und die Seite „Für Lehrkräfte“ (seit Welle 13 auch jede Tonarten-Auswahl und die Stufen 9 bis 16 von „Dreiklänge“ mit 2 und 7 Vorzeichen). Mit `BREITEN=320` bzw. `BREITEN=420` nur eine Breite (je etwa 15 Minuten; beide nebeneinander laufen lassen). Es meldet jedes Element, das über seinen Rahmen hinausragt, Texte und kleine Bildelemente, die sich in einer Zeile überlappen, und einen doppelten Knopf „Nächste Aufgabe“. Vorher zeigt ein Selbsttest, dass die Überlappungs-Prüfung greift (`--selftest` führt nur ihn aus).
   - `node docs/screens/uhr40.mjs` spielt 40 Tage mit gestellter Uhr (Kuala Lumpur und Berlin) und vergleicht Karte „Heute“, Runden und Fächer mit der Erwartung aus `test/repeat.sim.test.js`.
-  - `node docs/screens/pruefung.mjs` legt Bildschirmfotos aller Ansichten (420 px hell, 320 px dunkel) für eine Prüfung in `/tmp/notenheld-pruefung-w13/` ab, mit `index.md`. Die Spielstände darin sind vorbereitet, ihre Zahlen erfunden.
+  - `node docs/screens/pruefung.mjs` legt Bildschirmfotos aller Ansichten (420 px hell, 320 px dunkel) für eine Prüfung in `/tmp/notenheld-pruefung-w14/` ab, mit `index.md`.
+  - Die Browser-Skripte setzen seit Welle 14 die „Hörprobe“ ein: einen Ersatz für Web Audio, der jeden geplanten Ton und Klick mitschreibt und mit dem vergleicht, was die Aufgabe spielen soll. Wie es wirklich klingt (Lautstärke, Klick, Tempo, Handy-Lautsprecher), zeigt nur ein Test am Gerät. Die Spielstände darin sind vorbereitet, ihre Zahlen erfunden.
   - `node docs/screens/vergleich.mjs <Commit>` (ohne Browser und Server) spielt jede Stufe im alten und im neuen Stand mit festem Zufall durch und meldet jeden Unterschied – für Änderungen an gemeinsamem Code, die das Verhalten nicht ändern sollen.
 - Beim Entwickeln hilft in Chrome DevTools unter Application → Service Workers „Update on reload“, damit Änderungen sofort sichtbar sind.
 - Die Icons in `icons/` sind aus einem Bild im Aquarell-Stil erzeugt, das Sandra Störkel mit Apple Image Playground erstellt hat (KI-generiert) (Violinschlüssel auf Blau, Grün und Gelb). Beim maskierbaren Icon liegt der Schlüssel ganz im sicheren Kreis, der Rand ist mit den verwischten Farben des Bildes aufgefüllt. Nachweise: [THIRD_PARTY.md](THIRD_PARTY.md).
@@ -58,6 +60,8 @@ Jeder Push auf `main` veröffentlicht die App über GitHub Pages (Workflow in `.
 ## Für Lehrkräfte
 
 Unter https://sandrastoerkel.github.io/notenlernapp/#lehrkraft erzeugen Sie einen Link und einen QR-Code für Ihre Klasse (erreichbar auch über den Textlink „Für Lehrkräfte“ am Ende der Statistik). Sie wählen den Jahrgang (5 bis 13), wahlweise „Musisches Gymnasium“, je Paket, bis zu welcher Stufe es „dran“ ist, und die Tonarten für Stufendreiklänge und Dominantseptakkord (Stufen 9 bis 16 von „Dreiklänge“, „bis 2 Vorzeichen“ bis „bis 7 Vorzeichen“, vorbelegt „bis 4 Vorzeichen“); vorbelegt ist eine Voreinstellung angelehnt an den LehrplanPLUS (Gymnasium Bayern, Musik); einiges steht dort nicht wörtlich, die Auswahl lässt sich anpassen. Den QR-Code können Sie für Tafel oder Beamer groß zeigen. Die Schülerinnen und Schüler öffnen den Link oder scannen den Code und bestätigen einmal. Danach ordnet die Startseite in „Jetzt dran“, „Schon dran gewesen“ und „Darüber hinaus“, und alles bis „dran“ ist sofort offen; darüber hinaus gilt weiter „frei ab 8 von 10“. Es wird nichts gesperrt, der Fortschritt bleibt, und was einmal offen war, bleibt offen – auch wenn ein späterer Link den Jahrgang senkt oder entfernt. Ein zweiter Link samt QR-Code entfernt den Jahrgang wieder, ebenfalls nach einer Bestätigung. In der App selbst lässt sich der Jahrgang nicht ändern.
+
+Seit Welle 14 gibt es das Paket „Hören“ (vorbelegt: Jahrgang 5 bis Stufe 4, ab Jahrgang 6 alle zehn Stufen). Hören braucht Ton, am besten mit Kopfhörern. Wer nicht hören kann, überspringt diese Stufen; nichts anderes hängt davon ab. Ein schon bestätigter Link von vor diesem Update fragt nicht noch einmal nach; für „Hören“ gilt dann die Voreinstellung des Jahrgangs.
 
 Seit „Noten lesen“ 15 statt 8 Stufen hat (Welle 12): Wenn Sie vor diesem Update einen Link mit eigener Auswahl bei „Noten lesen“ erzeugt haben, erzeugen Sie bitte einen neuen. Der alte Link liest die Zahl nach den neuen Nummern und öffnet dort womöglich weniger Stufen als gemeint.
 
@@ -79,7 +83,7 @@ Smartphone-Breite (420 px), helles Farbschema. Die dunklen Fassungen liegen dane
 | ---------- | --------------------------------------------------------------------------------------- |
 | Start      | Karte „Heute“ (Wiederholung oder „Weiter üben“), Tagesserie, XP, Pakete und Stufen; mit Jahrgang „Jetzt dran“, „Schon dran gewesen“, „Darüber hinaus“ |
 | Üben       | Zehn Aufgaben pro Runde, Eingabe über Buchstaben, Namen, Auswahlknöpfe oder Klaviatur, Ton, Sterne; „Dafür brauchst du: …“ und „Grundlagen wiederholen“ (6 Aufgaben); Runde „Wiederholen“ (10 Aufgaben aus bis zu drei Stufen) |
-| Lernen     | Reiter je Inhalt (Tonhöhen, Notenwerte, Takt, Intervalle, Tonleitern, Dreiklänge), Notenzeile zum Antippen, Lerntafeln, Merksprüche (wählbar oder eigener Spruch) |
+| Lernen     | Reiter je Inhalt (Tonhöhen, Notenwerte, Takt, Intervalle, Tonleitern, Dreiklänge, Hören), Notenzeile zum Antippen, Lerntafeln, Merksprüche (wählbar oder eigener Spruch) |
 | Blitz      | 60 Sekunden, beide Schlüssel, Serienbonus, Rekord                                       |
 | Statistik  | Schwache Stellen, Notenkarte, Sterne und Fach im Wiederholungskasten je Stufe, Jahrgang, Fortschritt zurücksetzen, Textlink „Für Lehrkräfte“ |
 
@@ -108,6 +112,7 @@ Das sind die Stufen von „Noten lesen“ (seit Welle 12; vorher 8). Die Stufen 
 3. **Intervalle** (10 Stufen: erst nur die Zahl, dann Grob- und Feinbestimmung – rein/klein/groß und vermindert/übermäßig in zwei Schritten, abwärts, bauen, Fehler finden; Stufe 1, 3, 5 und 8 mit aufklappbaren Hilfen: Klaviatur und Tabelle)
 4. **Tonleitern** (13 Stufen: Ganz- und Halbtonschritte, welcher Ton fehlt, welcher Ton passt nicht, Vorzeichen, Tonart aus den Vorzeichen, parallele Molltonart; immer erst mit Hilfen – Klaviatur, Bauplan-Leiste bzw. Quintenzirkel – dann ohne; drei Vorführungen als Lerntafeln)
 5. **Dreiklänge** (16 Stufen, seit Welle 13: Dur oder Moll, vier Dreiklangstypen, Umkehrungen, Grundton bestimmen, Stufendreiklänge in Dur, Dominantseptakkord aufbauen, „Welcher Ton fehlt?“, Akkordsymbol und Tonart, Umkehrungen des Dominantseptakkords; immer erst mit Hilfen in zwei Schritten – Terzen, Terzenreihe, Stellungen, Stufen, Akkordsymbole – dann ohne; die Stufen 9 bis 16 in den Tonarten der Auswahl der Lehrkraft, ohne Auswahl bis 4 Vorzeichen; sieben Vorführungen und acht Lerntafeln je Schlüssel, dazu der Quintenzirkel)
+6. **Hören** (10 Stufen, seit Welle 14: Ganz- oder Halbtonschritt, Rhythmus hören, Intervalle bis zur Quinte, groß/klein/rein, Dur oder Moll; erst hören, dann antworten, danach erscheinen die Noten; immer erst mit Hilfen – Hörbeispiele, Zählleiste, Tabellen – und bei Rhythmus, Intervall und Dur/Moll in zwei Schritten, dann ohne; drei Vorführungen und sieben Lerntafeln; braucht Ton, am besten mit Kopfhörern – nichts anderes hängt davon ab)
 
 Seit Welle 11 stehen die Intervalle vor den Tonleitern.
 
@@ -115,7 +120,7 @@ Eine Stufe öffnet sich, sobald in der vorherigen mindestens 8 von 10 Aufgaben r
 
 ## Tastatur
 
-`C` `D` `E` `F` `G` `A` `H` antworten sofort. In „Noten lesen“ wählen `1` bis `5` die Linie bzw. `1` bis `4` den Zwischenraum. Bei der Grobbestimmung (Paket „Intervalle“) wählen `1` bis `8` Prime bis Oktave. In Stufen mit Vorzeichen tippst du den ganzen Namen (`fis`, `es`, `b` …) und bestätigst mit `Enter`; `Backspace` löscht ein Zeichen, `Esc` leert die Eingabe. Auf dem Bildschirm stehen dort alle 21 Namen von C bis B in drei Reihen.
+`C` `D` `E` `F` `G` `A` `H` antworten sofort. In „Noten lesen“ wählen `1` bis `5` die Linie bzw. `1` bis `4` den Zwischenraum. Bei der Grobbestimmung (Paket „Intervalle“) wählen `1` bis `8` Prime bis Oktave. In den Hörstufen wählen die Ziffern die Antwortknöpfe, `W` spielt die Aufgabe noch einmal. In Stufen mit Vorzeichen tippst du den ganzen Namen (`fis`, `es`, `b` …) und bestätigst mit `Enter`; `Backspace` löscht ein Zeichen, `Esc` leert die Eingabe. Auf dem Bildschirm stehen dort alle 21 Namen von C bis B in drei Reihen.
 
 ## Technik
 
@@ -131,5 +136,5 @@ Eine Stufe öffnet sich, sobald in der vorherigen mindestens 8 von 10 Aufgaben r
 
 - [docs/KONZEPT.md](docs/KONZEPT.md): Zielgruppe, Didaktik, Ausbau-Ideen
 - [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md): Zielstruktur in Modulen, Paket-Schnittstelle
-- [docs/PLAN.md](docs/PLAN.md): Arbeitspakete und Wellen (zuletzt Welle 13 „Dreiklänge Schritt für Schritt“) mit Feinplan, Umsetzung und Prüfung
+- [docs/PLAN.md](docs/PLAN.md): Arbeitspakete und Wellen (zuletzt Welle 14 „Hören“) mit Feinplan, Umsetzung und Prüfung
 - `CLAUDE.md`: Regeln für Claude Code im Projekt
