@@ -6895,6 +6895,22 @@ Frage: Wie sollen Hilfen und Rückmeldungen Dur und Moll beschreiben?
 - C: Dazu „fröhlich“ und „traurig“ – wie in vielen Schulbüchern.
 
 
+### Umgesetzt AP 1 (Hör-Baukasten, 07.12.2026, Opus, Zweig `wt-14-1`)
+
+- `audio.js`: `unlock()`, `available()`, `running()`, `schedule(events)` → `{ stop(), endsAt, length, onstop }`, Klick
+  (Sinus 1000/1600 Hz, 30 ms, `CLICK_VOL` 0,12 / `CLICK_ACCENT_VOL` 0,2), `HEAR_LEAD` 0,05, `stopAll()`; Ton aus beendet
+  Planungen. `BEAT_MS` liegt jetzt in `audio.js` (engine.js gibt ihn weiter; demo.js ohne Kreis-Import).
+- `engine.js`: `hearOf(q, step)`, `hearChanged`, `hearEvents(q, step, { play })`, `hearMs`, `parsePlayAttr`,
+  `playAttrQuestion`, `isHearKey`, `playButton`, `isHearLocked`; `HEAR_GAP` 900, `HEAR_DUR` 0,8, `HEAR_CHORD_MS` 1600.
+  Ablauf wie Abschnitt 6 (Ablauf 2–8); `q.play` nach der Antwort über die Planung bei Hör-Aufgaben und bei `q.pulse`.
+- `demo.js`: `frame.beats`, `frame.countIn`, `frame.pulse` (Ton `null` = Pause), solche Bilder über `schedule`.
+- Startkarte, `#pHear`, `data-play` in Hilfen und Lerntafeln, Ansichtswechsel stoppt Klänge; CSS „Hören: Baukasten“.
+- Entscheidungen ohne Rückfrage: Hörsperre nur, wenn wirklich ein Klang läuft (kein Klang → keine Sperre, nichts hängt
+  fest); „Nochmal anhören“ während der Sperre verlängert sie; nach der Antwort spielt es `q.play`; ein Schritt spielt
+  beim Wechsel von selbst, wenn sein Klang anders ist als der des vorigen (`hearChanged`); Ziffern wählen in
+  Hör-Aufgaben immer die Knöpfe; vor dem ersten Klang `aria-label` „Anhören (Taste W)“; CSS-Abschnitt vor den
+  Abschnitten der Welle 13 (Test verlangt diese als letzte). Bericht: `/tmp/w14/berichte/AP1_bericht.md`.
+
 ## Später (nicht geplant, nur notiert)
 
 - Altschlüssel für Bratsche als Stufen in „Noten lesen“.
