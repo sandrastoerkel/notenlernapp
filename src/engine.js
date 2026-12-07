@@ -467,8 +467,12 @@ export function answerDelay(q, muted = false) {
   const base = DELAY_OK, end = muted ? 0 : rhythmEnd(q);
   return end ? Math.max(base, end + RHYTHM_TAIL) : base;
 }
-// Abspielart: "together" (alle Töne gleichzeitig, bei q.playTogether und mehr als einem Ton), sonst "sequence"
-export const playMode = (q) => (q.playTogether && notesToPlay(q).length > 1 ? "together" : "sequence");
+// Abspielart: "together" (alle Töne gleichzeitig, bei q.playTogether und mehr als einem Ton), sonst "sequence".
+// Seit Welle 14 (Festlegungen vor AP 3) optional q.playMode aus PLAY_MODES; "sequence-together" (erst nacheinander,
+// dann zusammen) wirkt nur über die Planung (hearEvents(q, step, { play: true }), also bei level.hear oder q.pulse).
+// Fehlt q.playMode oder ist es unbekannt, gilt das Verhalten von vorher (keine vorhandene Aufgabe setzt es).
+export const PLAY_MODES = ["sequence", "together", "sequence-together"];
+export const playMode = (q) => (PLAY_MODES.includes(q.playMode) ? q.playMode : q.playTogether && notesToPlay(q).length > 1 ? "together" : "sequence");
 
 /* ---------- Hören (Welle 14, AP 1: Hör-Baukasten; PLAN Welle 14, Abschnitt 6) ---------- */
 // Felder (fehlt ein Feld, gilt das Verhalten von heute):
@@ -515,6 +519,8 @@ export const hearChanged = (q, a, b) => { const x = hearOf(q, a), y = hearOf(q, 
 //   Pausen klingen nicht;
 // - together: alle Noten zugleich (je Ton TONE_VOL / √n, CHORD_RING lang), wie playChord;
 // - both: erst zusammen, HEAR_CHORD_MS danach nacheinander;
+// - sequence-together (nur mit opts.play, q.playMode): nacheinander wie vor der Antwort, ein HEAR_GAP nach dem
+//   letzten Einsatz zusammen;
 // - countIn: n Klicks im Abstand BEAT_MS (Klick 1 betont), danach der Klang;
 // - pulse: ein Klick je Schlag der Einträge mit beats (bis zum Ende des Takts, nicht darüber hinaus), Schlag 1 jedes
 //   Takts (PULSE_BAR) betont.
@@ -527,6 +533,17 @@ export function hearEvents(q, step = 0, opts = {}) {
   const countIn = play ? 0 : h.countIn;
   for (let k = 0; k < countIn; k++) out.push({ at: k * beat, click: true, accent: k === 0 });
   const start = countIn * beat, notes = list.map(noteOf).filter((n) => n !== null && n !== undefined);
+  // q.playMode "sequence-together" (nur nach der Antwort): Töne bei k · HEAR_GAP mit HEAR_DUR (wie vor der Antwort
+  // gehört), danach der Zusammenklang bei n · HEAR_GAP mit CHORD_RING, je Ton TONE_VOL / √n
+  if (play && mode === "sequence-together") {
+    const g = HEAR_GAP / 1000;
+    notes.forEach((n, k) => out.push({ at: start + k * g, note: n, dur: HEAR_DUR }));
+    if (notes.length) {
+      const vol = TONE_VOL / Math.sqrt(notes.length);
+      notes.forEach((n) => out.push({ at: start + notes.length * g, note: n, dur: CHORD_RING, vol }));
+    }
+    return out;
+  }
   if ((mode === "together" || mode === "both") && notes.length) {
     const vol = TONE_VOL / Math.sqrt(notes.length);
     notes.forEach((n) => out.push({ at: start, note: n, dur: CHORD_RING, vol }));

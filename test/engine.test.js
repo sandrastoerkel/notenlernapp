@@ -2877,3 +2877,50 @@ test("Kontext ruht: nach der Antwort heißt der Knopf „▶ Nochmal anhören“
     assert.equal(r.ui.hear.textContent, HEAR_AGAIN); assert.equal(r.ui.hear.getAttribute("aria-label"), HEAR_AGAIN_ARIA);
   } finally { r.restore(); mock.timers.reset(); }
 });
+
+/* ---------- Welle 14, AP 3: q.playMode („nacheinander, dann zusammen“ nach der Antwort; Festlegungen vor AP 3) ---------- */
+import { PLAY_MODES } from "../src/engine.js";
+import { PACKS as PACKS_AP3 } from "../src/packs/index.js";
+
+test("playMode: q.playMode aus PLAY_MODES geht vor, sonst das Verhalten von vorher", () => {
+  assert.deepEqual(PLAY_MODES, ["sequence", "together", "sequence-together"]);
+  const n = N("C", 4);
+  assert.equal(playMode({ play: [n, n], playMode: "sequence-together" }), "sequence-together");
+  assert.equal(playMode({ play: [n, n], playTogether: true, playMode: "sequence" }), "sequence");
+  assert.equal(playMode({ play: [n, n], playMode: "together" }), "together");
+  // unbekannt oder fehlend: wie vorher
+  assert.equal(playMode({ play: [n, n], playTogether: true, playMode: "laut" }), "together");
+  assert.equal(playMode({ play: [n, n], playMode: "both" }), "sequence");
+  assert.equal(playMode({ play: [n, n] }), "sequence");
+});
+
+test("hearEvents mit opts.play und playMode sequence-together: nacheinander wie gehört, ein HEAR_GAP nach dem letzten Einsatz zusammen", () => {
+  const g = HEAR_GAP / 1000, v = TONE_VOL / Math.sqrt(2);
+  assert.deepEqual(hearEvents({ hear: [c4, e4], play: [c4, e4], playMode: "sequence-together" }, 0, { play: true }), [
+    { at: 0, note: c4, dur: HEAR_DUR }, { at: g, note: e4, dur: HEAR_DUR },
+    { at: 2 * g, note: c4, dur: CHORD_RING, vol: v }, { at: 2 * g, note: e4, dur: CHORD_RING, vol: v },
+  ]);
+  // drei Töne: Zusammenklang bei 3 · HEAR_GAP, Lautstärke TONE_VOL / √3
+  const ev = hearEvents({ play: [c4, e4, g4], playMode: "sequence-together" }, 0, { play: true });
+  assert.deepEqual(ev.map((e) => e.at), [0, g, 2 * g, 3 * g, 3 * g, 3 * g]);
+  near(ev[3].vol, TONE_VOL / Math.sqrt(3));
+  // ohne Töne nichts; vor der Antwort (ohne opts.play) zählt q.playMode nicht
+  assert.deepEqual(hearEvents({ play: [], playMode: "sequence-together" }, 0, { play: true }), []);
+  assert.deepEqual(hearEvents({ hear: [c4, e4], play: [c4, e4], playMode: "sequence-together" }),
+    [{ at: 0, note: c4, dur: HEAR_DUR }, { at: g, note: e4, dur: HEAR_DUR }]);
+  // die anderen Formen bleiben (together über playMode wie playTogether)
+  assert.deepEqual(hearEvents({ play: [c4, e4], playMode: "together" }, 0, { play: true }).map((e) => e.at), [0, 0]);
+});
+
+test("q.playMode setzen nur Aufgaben mit Planung (Hörstufe oder q.pulse); jede gesetzte Form steht in PLAY_MODES", () => {
+  for (const pack of PACKS_AP3) for (const level of pack.levels) {
+    let prev = null;
+    for (let i = 0; i < 60; i++) {
+      const q = level.question(prev, { notes: {}, round: [] });
+      prev = q;
+      if (q.playMode === undefined) continue;
+      assert.ok(PLAY_MODES.includes(q.playMode), `${level.id}: ${q.playMode}`);
+      assert.ok(level.hear === true || q.pulse === true, `${level.id} setzt playMode ohne Planung`);
+    }
+  }
+});
