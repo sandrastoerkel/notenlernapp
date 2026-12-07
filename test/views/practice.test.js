@@ -628,6 +628,23 @@ test("CSS: Abschnitt „Hören: Baukasten“ nur mit Klassen hr-bk-, Farben nur 
   assert.ok(!/#[0-9a-f]{3,6}\b|rgb\(/i.test(body), "keine festen Farben");
 });
 
+// Nachprüfung M4: „Erst zu Ende hören, dann antworten.“ liegt über der Frage (nimmt keinen Platz ein) – die
+// Antwortknöpfe rücken nicht (als eigene Zeile +21 bis +24 px, Stufe 4/8 teils unter der Tab-Leiste; gemessen im Browser)
+test("CSS: Satz der Hörsperre über der Frage, ohne eigene Zeile (Knöpfe rücken nicht)", () => {
+  const css = readFileSync(new URL("../../css/style.css", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const regeln = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].filter((m) => /\.hr-bk-wait\b/.test(m[1]));
+  const eigen = regeln.filter((m) => m[1].trim() === ".hr-bk-wait");
+  assert.equal(eigen.length, 1, "genau eine Regel .hr-bk-wait");
+  const d = eigen[0][2];
+  assert.match(d, /position:\s*absolute/); assert.match(d, /inset:\s*0/); assert.match(d, /background:\s*var\(--bg\)/);
+  assert.ok(!/margin|display:\s*block/.test(d), d);
+  // keine andere Regel gibt dem Satz Platz (eigene Zeile, Rand)
+  for (const m of regeln.filter((x) => x !== eigen[0])) assert.ok(!/display:\s*block|margin|position:\s*(static|relative)/.test(m[2]) || /:has\(/.test(m[1]), m[1]);
+  // die Rückmeldezeile ist der Bezug, nur solange der Satz da ist (alte Pakete unverändert)
+  assert.ok(regeln.some((m) => m[1].trim() === "#pFeedback:has(> .hr-bk-wait)" && /position:\s*relative/.test(m[2])));
+  assert.ok(!/(^|[},])\s*(\.feedback|#pFeedback)\s*\{[^}]*position/.test(css), "Rückmeldezeile sonst ohne position");
+});
+
 /* ---------- Prüfung M1 (Welle 14): Startkarte und Startknopf der Hörstufen ---------- */
 import { hearStartCard, hearStartAction, HEAR_NEED as M1_NEED, HEAR_NONE as M1_NONE, HEAR_ON_START as M1_ON } from "../../src/views/practice.js";
 

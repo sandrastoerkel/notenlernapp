@@ -834,7 +834,12 @@ svg.ok .beam { fill: var(--ok); } svg.bad .beam { fill: var(--bad); }
 .hr-bk-hear { font-weight: 700; }
 .hr-bk-need { margin: 0; font-weight: 700; color: var(--fg); }
 .hr-bk-silent { margin: 0; }
-.hr-bk-muted, .hr-bk-wait { display: block; margin-top: 4px; font-size: .85rem; color: var(--muted); overflow-wrap: anywhere; }
+.hr-bk-muted { display: block; margin-top: 4px; font-size: .85rem; color: var(--muted); overflow-wrap: anywhere; }
+/* Hörsperre (Nachprüfung M4): „Erst zu Ende hören, dann antworten.“ liegt über der Frage statt als eigene Zeile darunter
+   – die Antwortknöpfe rücken nicht (vorher +21 bis +24 px, Stufe 4 und 8 teils unter der Tab-Leiste). Nur in
+   Hör-Aufgaben (:has), alte Pakete unverändert. */
+#pFeedback:has(> .hr-bk-wait) { position: relative; }
+.hr-bk-wait { position: absolute; inset: 0; display: flex; align-items: center; background: var(--bg); font-size: .85rem; color: var(--muted); overflow-wrap: anywhere; }
 
 /* ===== Hören: Schritte (Welle 14, AP 4; nur Klassen mit dem Vorsatz hr-schritt-) ===== */
 /* Drei Takte zur Wahl (Stufe 3 ab Schritt 2, Stufe 4): höchstens so hoch, dass „Nochmal anhören“ und A · B · C bei

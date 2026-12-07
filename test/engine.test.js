@@ -2884,15 +2884,15 @@ function domFeedback(r) {
   fb.append = (n) => kids.push(n);
   fb.contains = (x) => x === fb || kids.includes(x);
   fb.kidsOf = () => kids.slice();
-  r.doc.createElement = (tag) => { const a = {}; return { tagName: tag.toUpperCase(), className: "", textContent: "", setAttribute: (k, v) => { a[k] = v; }, removeAttribute: (k) => { delete a[k]; }, getAttribute: (k) => (k in a ? a[k] : null) }; };
+  r.doc.createElement = (tag) => { const a = {}; const n = { tagName: tag.toUpperCase(), className: "", textContent: "", setAttribute: (k, v) => { a[k] = v; }, removeAttribute: (k) => { delete a[k]; }, getAttribute: (k) => (k in a ? a[k] : null), remove: () => { const i = kids.indexOf(n); if (i >= 0) kids.splice(i, 1); } }; return n; };
   return fb;
 }
 
 // Korrektur M4 (Entscheidung Sandra 07.12.2026, Prüfung M4 Jugendliche B2): Antwortversuch in der Hörsperre zeigt
 // „Erst zu Ende hören, dann antworten.“ in der Rückmeldezeile – neutral, zählt nicht, einmal je Sperre, weg mit dem
-// Ende der Sperre (die Zeile bleibt leer stehen, damit die Knöpfe nicht springen) bzw. mit der nächsten Rückmeldung;
-// an jedem Eingang (Knopf, Ziffer, Klaviatur, Buchstabe, Name)
-const LEER = "\u00a0";
+// Ende der Sperre (Nachprüfung: der Satz liegt über der Frage und wird entfernt, keine leere Zeile; dass die Knöpfe
+// nicht rücken, prüft test/views/practice.test.js am CSS) bzw. mit der nächsten Rückmeldung; an jedem Eingang (Knopf,
+// Ziffer, Klaviatur, Buchstabe, Name)
 test("Hörsperre: Antwortversuch zeigt „Erst zu Ende hören, dann antworten.“ – einmal, zählt nicht, weg mit dem Ende der Sperre", () => {
   assert.equal(WAIT_TEXT, "Erst zu Ende hören, dann antworten.");
   mock.timers.enable({ apis: ["setTimeout"] });
@@ -2916,10 +2916,10 @@ test("Hörsperre: Antwortversuch zeigt „Erst zu Ende hören, dann antworten.�
     // Taste, die keine Antwort ist (9 bei vier Knöpfen, x): kein zweiter Satz, nichts gezählt
     r.key("9"); r.key("x");
     assert.equal(fb.kidsOf().length, 1); assert.equal(r.state.answered, 0);
-    // Ende der Sperre: Satz weg, die Frage bleibt; die Zeile bleibt leer stehen (aria-hidden)
+    // Ende der Sperre: Satz weg (entfernt, keine leere Zeile), die Frage bleibt
     mock.timers.tick(hearMs(hearEvents(HEAR_ITEMS[0])));
     assert.equal(isHearLocked(), false);
-    assert.equal(fb.textContent, frage + LEER); assert.equal(fb.kidsOf()[0].getAttribute("aria-hidden"), "true");
+    assert.equal(fb.textContent, frage); assert.equal(fb.kidsOf().length, 0);
     // nach der Sperre: Antwort zählt, normale Rückmeldung ohne den Satz
     r.click("Terz");
     assert.equal(r.state.answered, 1);

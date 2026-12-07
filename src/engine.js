@@ -1162,13 +1162,13 @@ function releaseLock(r) {
   if (r.hearLock) { r.hearLock = false; lockAria(r, false); }
   dropWaitNote(r);
 }
-// Satz WAIT_TEXT als eigene Zeile (span.hr-bk-wait) in der Rückmeldezeile, zusätzlich zur Frage (wie mutedNote);
-// höchstens einmal je Sperre. Ohne DOM (Ersatz ohne createElement/append) nichts.
+// Satz WAIT_TEXT (span.hr-bk-wait) in der Rückmeldezeile; höchstens einmal je Sperre. Er liegt über der Frage
+// (css: position absolute, Hintergrund der Seite), nimmt also keinen Platz ein: Die Antwortknöpfe rücken nicht
+// (Nachprüfung M4; als eigene Zeile schob er sie um 21–24 px, in Stufe 4 und 8 teils unter die Tab-Leiste). Die Frage
+// bleibt im DOM (Bildschirmleser). Ohne DOM (Ersatz ohne createElement/append) nichts.
 function waitNote(r) {
   const fb = r.ui.feedback;
   if (!fb) return;
-  // schon da (auch als leere Zeile nach dem Ende der Sperre: eine zweite Sperre derselben Frage gibt es nicht – nach dem
-  // ersten Klang sperrt „Nochmal anhören“ nicht mehr)
   if (r.waitNote && typeof fb.contains === "function" && fb.contains(r.waitNote)) return;
   const doc = fb.ownerDocument;
   if (!doc || typeof doc.createElement !== "function" || typeof fb.append !== "function") return;
@@ -1177,14 +1177,14 @@ function waitNote(r) {
   fb.append(n);
   r.waitNote = n;
 }
-// Ende der Sperre: der Satz verschwindet, seine Zeile bleibt leer (geschütztes Leerzeichen, aria-hidden) bis zur
-// nächsten Rückmeldung – sonst sprängen die Antwortknöpfe (gemessen 21–24 px) genau dann zurück nach oben, wenn man
-// wieder tippt. Die Antwort bzw. die nächste Frage setzt die Zeile neu (ohne sie).
+// Ende der Sperre: der Satz verschwindet, die Frage ist wieder zu sehen (nichts verschiebt sich). Die Antwort bzw. die
+// nächste Frage setzt die Zeile ohnehin neu.
 function dropWaitNote(r) {
   const n = r.waitNote;
-  if (!n || n.textContent !== WAIT_TEXT) return;
-  n.textContent = "\u00a0";
-  if (typeof n.setAttribute === "function") n.setAttribute("aria-hidden", "true");
+  r.waitNote = null;
+  if (!n) return;
+  if (typeof n.remove === "function") n.remove();
+  else n.textContent = "";
 }
 // Wäre die Taste eine Antwort (Ziffer, Buchstabe, Name)? Rein, ohne Wirkung – für den Satz während der Hörsperre
 function answerKey(r, e) {

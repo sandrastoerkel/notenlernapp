@@ -782,7 +782,8 @@ Vorzähler und Grundschlag allein und die Zählleiste, 5/7 Tabellen mit Halbtön
 C-Dur und c-Moll und die Typen-Tabelle aus „Dreiklänge“. Wortlaut zu Dur und Moll: nur die Terz-Regel (kein „hell“,
 „fröhlich“; Test). Vorführungen (`hoeren-demo.js`, Klassen `hr-demo-`, je vier Bilder): `intervallDemo(item)`
 (Stufen gezählt, Halbtöne auf der Klaviatur, Ergebnis nacheinander, dann zusammen), `durMollDemo(item)` (Bild 1
-zusammen, dann nacheinander; Klammer um die untere Terz über `kopfX`), `rhythmusDemo(item, takte)` (Ringe an den
+zusammen, dann nacheinander; Klammer um die untere Terz über `kopfX`; Bild 3 „In Grundstellung: große Terz unten →
+Dur“ bzw. „… kleine Terz unten → Moll“, die Regel mit geschützten Leerzeichen), `rhythmusDemo(item, takte)` (Ringe an den
 Einsätzen über `layoutBar`/`elementCenter`, die drei Notenbilder mit Rahmen, Zählleiste im Ergebnis). Die Vorführungen
 lesen `q.item`; die Rhythmus-Vorführung nach der Antwort dazu `q.takte` und zeigt die A/B/C der eben gelösten Aufgabe
 mit deren Buchstaben (Entscheidung Sandra nach M3, `wahlOf`); als Lerntafel ohne Aufgabe ein festes Beispiel („4 8 8
@@ -1050,9 +1051,10 @@ anhören“); klein unter den Startknöpfen (vor „Dafür brauchst du“) „H�
 Knopf „▶ Anhören“, `HEAR_FIRST`). **Hörsperre:** Bis der Klang zu Ende ist, zählt keine Antwort – an jedem Eingang
 (Knöpfe, Ziffern, Klaviatur; Knöpfe mit `aria-disabled="true"`, `isHearLocked()`), nur wenn wirklich ein Klang
 läuft. Ein Antwortversuch in der Sperre (Knopf, Ziffer, Klaviatur, Buchstabe, Name; nicht W) setzt in die
-Rückmeldezeile einmal „Erst zu Ende hören, dann antworten.“ (`WAIT_TEXT`, `span.hr-bk-wait`); mit dem Ende der Sperre
-wird er zu einem geschützten Leerzeichen (`aria-hidden`), die Zeile bleibt bis zur nächsten Rückmeldung stehen, damit
-die Knöpfe nicht springen (Korrektur M4). „Nochmal anhören“ geht beliebig oft ohne Abzug (`isHearKey(e)`: Taste W ohne Strg/Alt/Cmd). Bei Ton aus
+Rückmeldezeile einmal „Erst zu Ende hören, dann antworten.“ (`WAIT_TEXT`, `span.hr-bk-wait`). Der Satz liegt über der
+Frage (`position: absolute` mit dem Hintergrund der Seite, Bezug `#pFeedback:has(> .hr-bk-wait)`), nimmt also keinen
+Platz ein – die Antwortknöpfe rücken nicht; mit dem Ende der Sperre wird er entfernt und die Frage ist wieder zu sehen
+(Korrektur M4, Nachprüfung; vorher eigene Zeile, Knöpfe +21 bis +24 px). „Nochmal anhören“ geht beliebig oft ohne Abzug (`isHearKey(e)`: Taste W ohne Strg/Alt/Cmd). Bei Ton aus
 steht in der Rückmeldezeile zusätzlich „Der Ton ist aus. Schalte ihn oben mit 🔊 ein.“ (`MUTED_TEXT`, eigene Zeile
 `span.hr-bk-muted`); Antworten bleiben möglich. Nach der Antwort spielt `q.play` über die Planung; „Nächste
 Aufgabe“, Wechsel der Ansicht und Ton aus beenden jeden Klang. Ist eine Vorführung offen, beendet W bzw. „Nochmal
