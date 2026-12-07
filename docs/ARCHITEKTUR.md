@@ -768,7 +768,8 @@ auf 1–2 bzw. 3–4 und ohne Ein-Ton-Takte, Entscheidungen Sandra vor AP 4), 5/
 groß, klein, rein (71), 9/10 Dur oder Moll (23, Violinschlüssel-Vorrat von `dreiklang-1`). Alle Stufen `hear: true`,
 `input: "choices"`, `autoNext: false`; nur Violinschlüssel-Lage (tiefster Ton c' bis h'; Handy-Lautsprecher). Vor der
 Antwort zeigt die Zeile keine Noten (`leereZeile()`, Alt-Text „Notenzeile ohne Noten – hör zu“), nach der Antwort
-die Noten der Aufgabe (`revealOf`). Denkschritte: 3 Töne zählen → Rhythmus A · B · C (die drei Takte erst ab
+die Noten der Aufgabe (`revealOf`). Denkschritte: 3 Töne zählen (Knöpfe fest „4 · 5 · 6 · 7“ =
+`TONZAHL_KNOEPFE` = `tonZahlKnoepfe(vorrat(3))`, die Tonzahlen des Vorrats; Korrektur M4) → Rhythmus A · B · C (die drei Takte erst ab
 Schritt 2 über `steps[1].svg`, beschnitten mit `taktWahlSvg(items, { knapp: true })`), 7 Abstand → klein oder groß
 (Quarte/Quinte einschrittig mit „reine …“), 9 untere Terz (Knöpfe „kleine Terz · große Terz“, klingt nur Grundton
 und Terz) → Dur · Moll (klingt der Dreiklang). Rhythmus auf h' (`RHYTHMUS_TON` = `PITCH` der Notenwerte), Tempo 100
@@ -969,7 +970,9 @@ Stufen-ID.
   Vorführung geht weiter (Zuklappen ohne Vorführung nicht). Die Antwortzeit ist da schon gezählt.
 - Startkarte und Ergebniskarte (`practice.js`): Hinweis per `startHint(level, { state })` als Text
   (`textContent`); Ergebniskarte mit eigener Zeile zur Freischaltung (`resultInfo`, siehe Fortschritt) und
-  „Ø 2,3 s pro Aufgabe“ (Dezimalkomma, „pro Note“ nur in „Noten lesen“; `resultLine`).
+  „Ø 2,3 s pro Aufgabe“ (Dezimalkomma, „pro Note“ nur in „Noten lesen“; `resultLine`). Hör-Aufgaben tragen keine Zeit
+  ein (`r.times` bekommt `null`), `avg` gilt nur über Aufgaben mit Zeit; eine Runde nur aus Hör-Aufgaben hat
+  `avg: null`, die Zeile heißt dann nur „+80 XP“ (Korrektur M4).
 - `hooks`: `{ state, save, onFinish(result) }`; `result` ist
   `{ correct, total, stars, gained, avg, results, log }`, in der gemischten Runde
   `{ kind, correct, total, gained, avg, results, perLevel, log }`
@@ -1042,10 +1045,14 @@ Hör-Aufgaben: Satz „Für diese Stufe brauchst du Ton.“ (`HEAR_NEED`) und Kn
 Startknopf (`hearGate`, `hearStartCard`, `hearStartAction`; dasselbe für „Grundlagen wiederholen“ und
 „Wiederholen“ mit Hör-Aufgaben). Erste Zeile jeder Startkarte einer Hörstufe: „Du hörst zuerst, dann antwortest
 du. Am besten mit Kopfhörern.“ (`HEAR_NOTE`); Tastatur-Hinweis `hearKeysHint` („1 … 4 wählen · W nochmal
-anhören“). In der Runde klingt jede Aufgabe von selbst (der Kontext läuft seit dem Klick; läuft er nicht, heißt der
+anhören“); klein direkt unter „Runde starten“ „Hörst du nichts? Prüfe am iPhone, ob der Stummmodus aus ist.“
+(`HEAR_SILENT`, `hearSilent(level, { available })`, `p#pHearSilent`; nicht ohne Web Audio; Korrektur M4). In der Runde klingt jede Aufgabe von selbst (der Kontext läuft seit dem Klick; läuft er nicht, heißt der
 Knopf „▶ Anhören“, `HEAR_FIRST`). **Hörsperre:** Bis der Klang zu Ende ist, zählt keine Antwort – an jedem Eingang
 (Knöpfe, Ziffern, Klaviatur; Knöpfe mit `aria-disabled="true"`, `isHearLocked()`), nur wenn wirklich ein Klang
-läuft. „Nochmal anhören“ geht beliebig oft ohne Abzug (`isHearKey(e)`: Taste W ohne Strg/Alt/Cmd). Bei Ton aus
+läuft. Ein Antwortversuch in der Sperre (Knopf, Ziffer, Klaviatur, Buchstabe, Name; nicht W) setzt in die
+Rückmeldezeile einmal „Erst zu Ende hören, dann antworten.“ (`WAIT_TEXT`, `span.hr-bk-wait`); mit dem Ende der Sperre
+wird er zu einem geschützten Leerzeichen (`aria-hidden`), die Zeile bleibt bis zur nächsten Rückmeldung stehen, damit
+die Knöpfe nicht springen (Korrektur M4). „Nochmal anhören“ geht beliebig oft ohne Abzug (`isHearKey(e)`: Taste W ohne Strg/Alt/Cmd). Bei Ton aus
 steht in der Rückmeldezeile zusätzlich „Der Ton ist aus. Schalte ihn oben mit 🔊 ein.“ (`MUTED_TEXT`, eigene Zeile
 `span.hr-bk-muted`); Antworten bleiben möglich. Nach der Antwort spielt `q.play` über die Planung; „Nächste
 Aufgabe“, Wechsel der Ansicht und Ton aus beenden jeden Klang. Ist eine Vorführung offen, beendet W bzw. „Nochmal
