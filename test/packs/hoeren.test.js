@@ -213,6 +213,14 @@ test("Rhythmus: jeder Takt hat 4 Schläge; Stufe 3 nur Halbe, Viertel, zwei Acht
   assert.ok(!vorrat(4).some((it) => it.bar === "r4 r4 r4 r4"));
   // jeder Takt der Stufe 3 steht auch in Stufe 4
   for (const it of vorrat(3)) assert.ok(vorrat(4).some((x) => x.bar === it.bar), it.bar);
+  // Regel des Vorrats: genau die Takte einer Tonzahl, zu der es mindestens drei verschiedene Einsatzfolgen gibt
+  // (unabhängig nachgerechnet über alle Takte aus den Bausteinen)
+  for (const no of [3, 4]) {
+    const alle = ALLE_TAKTE[no].map((bar) => ({ bar, e: einsaetzeOf(bar) })), sets = {};
+    for (const t of alle) (sets[t.e.length] ||= new Set()).add(t.e.join());
+    assert.deepEqual(vorrat(no).map((it) => it.bar), alle.filter((t) => sets[t.e.length].size >= 3).map((t) => t.bar));
+    assert.ok(Object.values(sets).every((x) => x.size === 1 || x.size >= 3), "Grenzfall 2 kommt nicht vor (Regel ≥ 3 und ≥ 2 gleichwertig)");
+  }
   // verschiedene Einsatzfolgen: Stufe 3 alle 27 verschieden, Stufe 4 107 verschiedene unter 137 Takten
   assert.equal(new Set(vorrat(3).map((it) => it.einsaetze.join())).size, 27);
   assert.equal(new Set(vorrat(4).map((it) => it.einsaetze.join())).size, 107);
