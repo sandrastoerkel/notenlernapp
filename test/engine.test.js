@@ -2943,6 +2943,23 @@ test("hearEvents mit opts.play und playMode sequence-together: nacheinander wie 
   assert.deepEqual(hearEvents({ play: [c4, e4], playMode: "together" }, 0, { play: true }).map((e) => e.at), [0, 0]);
 });
 
+test("hearMode sequence-together vor der Antwort (Prüfung M3): nacheinander im Abstand HEAR_GAP, ein Abstand danach zusammen; auch in steps[i]", () => {
+  const g = HEAR_GAP / 1000, v = TONE_VOL / Math.sqrt(2);
+  const want = [
+    { at: 0, note: c4, dur: HEAR_DUR }, { at: g, note: e4, dur: HEAR_DUR },
+    { at: 2 * g, note: c4, dur: CHORD_RING, vol: v }, { at: 2 * g, note: e4, dur: CHORD_RING, vol: v },
+  ];
+  assert.deepEqual(hearOf({ hear: [c4, e4], hearMode: "sequence-together" }).hearMode, "sequence-together");
+  assert.deepEqual(hearEvents({ hear: [c4, e4], hearMode: "sequence-together" }), want);
+  // eigener Klang eines Schritts (Stufe 9, Schritt 1), Schritt 2 wieder "both"
+  const q = { hear: [c4, e4, g4], hearMode: "both", steps: [{ hear: [c4, e4], hearMode: "sequence-together" }, {}] };
+  assert.deepEqual(hearEvents(q, 0), want);
+  assert.deepEqual(hearEvents(q, 1).filter((e) => e.at === 0).map((e) => e.note), [c4, e4, g4]);
+  assert.equal(hearChanged(q, 0, 1), true);
+  // die Hörsperre reicht bis zum Ende des Zusammenklangs
+  assert.ok(hearMs(want) >= Math.round((2 * g + CHORD_RING) * 1000));
+});
+
 test("q.playMode setzen nur Aufgaben mit Planung (Hörstufe oder q.pulse); jede gesetzte Form steht in PLAY_MODES", () => {
   for (const pack of PACKS_AP3) for (const level of pack.levels) {
     let prev = null;

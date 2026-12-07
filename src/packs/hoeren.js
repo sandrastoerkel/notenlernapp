@@ -130,8 +130,8 @@ const sechsAufgabe = (no) => (it) => {
     display: `${t.name} (${weg})`, reveal: `Richtig wäre: ${t.name} (${weg}).` };
 };
 
-// Stufen 9, 10: Dur oder Moll. Stufe 9 in zwei Schritten: untere Terz (klingt: nur Grundton und Terz, erst zusammen,
-// dann nacheinander wie der Dreiklang – q.steps[0].hear) → Dur oder Moll (klingt: der Dreiklang noch einmal,
+// Stufen 9, 10: Dur oder Moll. Stufe 9 in zwei Schritten: untere Terz (klingt: nur Grundton und Terz, nacheinander,
+// dann zusammen – PLAN Abschnitt 1; q.steps[0].hear, hearMode "sequence-together", Prüfung M3) → Dur oder Moll (klingt: der Dreiklang noch einmal,
 // q.steps[1].hear; die Engine spielt ihn beim Schrittwechsel von selbst). Knöpfe: kleine Terz · große Terz, Dur · Moll.
 export const TERZ_KNOEPFE = ["kleine Terz", "große Terz"];
 const durMollAufgabe = (no) => (it) => {
@@ -142,7 +142,7 @@ const durMollAufgabe = (no) => (it) => {
     reveal: `Richtig wäre: ${it.type}. Unten liegt eine ${terz} Terz (${paarText(g, t)}, ${halbtoeneText(n)}): ${label}.` };
   if (no !== 9) return q;
   const s1 = { prompt: "Hör auf die untere Terz: klein oder groß?", choices: TERZ_KNOEPFE.slice(), answer: `${terz} Terz`,
-    hear: [g, t], hearMode: h.hearMode, ok: `Richtig: unten eine ${terz} Terz.`, bad: `Nicht ganz: Unten liegt eine ${terz} Terz.` };
+    hear: [g, t], hearMode: "sequence-together", ok: `Richtig: unten eine ${terz} Terz.`, bad: `Nicht ganz: Unten liegt eine ${terz} Terz.` };
   return { ...q, prompt: s1.prompt,
     steps: [s1, { prompt: `${cap(terz)} Terz unten – Dur oder Moll?`, choices: ["Dur", "Moll"], answer: it.type, hear: h.hear.slice(), hearMode: h.hearMode }],
     partial: `Dur oder Moll stimmt, die Terz nicht: ${terz} Terz unten → ${it.type}.` };

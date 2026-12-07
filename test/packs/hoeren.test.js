@@ -13,7 +13,7 @@ import {
 } from "../../src/packs/hoeren-kern.js";
 import { vorrat as dreiklangVorrat, terzen } from "../../src/packs/dreiklang-kern.js";
 import { parseBar, beatsOf, onsetsOf } from "../../src/packs/notenwerte.js";
-import { hearEvents, playMode, PLAY_MODES, hearChanged, helpsHtml, helpKeysHtml } from "../../src/engine.js";
+import { hearEvents, HEAR_GAP, playMode, PLAY_MODES, hearChanged, helpsHtml, helpKeysHtml } from "../../src/engine.js";
 import { needsOf, stepNeedsOf, boxIds, inBox } from "../../src/repeat.js";
 import { fresh, isUnlocked } from "../../src/store.js";
 import { dranFor, JAHRGAENGE } from "../../src/klasse.js";
@@ -586,12 +586,15 @@ test("Stufe 9: untere Terz → Dur oder Moll; Schritt 1 klingt nur Grundton und 
     assert.equal(q.display, `${terz} Terz unten → ${typ} (${dreiklangName(it)})`);
     assert.equal(q.reveal, `Richtig wäre: ${typ}. Unten liegt eine ${terz} Terz (${paar(g, t)}, ${halb(g, t)}): ${dreiklangName(it)}.`);
     assert.equal(q.partial, `Dur oder Moll stimmt, die Terz nicht: ${terz} Terz unten → ${typ}.`);
-    // Klang: Schritt 1 nur Grundton und Terz (zusammen, dann nacheinander), Schritt 2 der ganze Dreiklang
-    const e1 = hearEvents(q, 0), e2 = hearEvents(q, 1);
+    // Klang: Schritt 1 nur Grundton und Terz, nacheinander, dann zusammen (PLAN Abschnitt 1; Prüfung M3: vorher erst
+    // zusammen, dann nacheinander), Schritt 2 der ganze Dreiklang
+    const e1 = hearEvents(q, 0), e2 = hearEvents(q, 1), gap = HEAR_GAP / 1000;
     assert.deepEqual([...new Set(e1.map((e) => midi(e.note)))].sort((a, b) => a - b), [midi(g), midi(t)], it.key);
     assert.ok(!e1.some((e) => midi(e.note) === midi(f)), `${it.key}: keine Quinte in Schritt 1`);
-    assert.deepEqual(e1.filter((e) => e.at === 0).map((e) => midi(e.note)), [midi(g), midi(t)], "zusammen");
-    assert.deepEqual(e1.filter((e) => e.at > 0).map((e) => midi(e.note)), [midi(g), midi(t)], "dann nacheinander aufwärts");
+    assert.equal(s1.hearMode, "sequence-together");
+    assert.deepEqual(e1.map((e) => [Math.round(e.at * 1000), midi(e.note)]),
+      [[0, midi(g)], [Math.round(gap * 1000), midi(t)], [Math.round(2 * gap * 1000), midi(g)], [Math.round(2 * gap * 1000), midi(t)]],
+      `${it.key}: Grundton, Terz im Abstand HEAR_GAP, ein Abstand danach zusammen`);
     assert.deepEqual([...new Set(e2.map((e) => midi(e.note)))].sort((a, b) => a - b), it.notes.map(midi));
     assert.deepEqual(e2.filter((e) => e.at === 0).map((e) => midi(e.note)), it.notes.map(midi));
     // eigener Klang je Schritt (q.steps[i].hear, Festlegung des Plans), Schritt 2 wieder der Dreiklang

@@ -491,7 +491,8 @@ export const playMode = (q) => (PLAY_MODES.includes(q.playMode) ? q.playMode : q
 // - q.hear (Array, Pflicht bei level.hear): was vor der Antwort erklingt, Einträge in der Form von q.play (Note
 //   { letter, octave, acc } bzw. MIDI-Nummer, oder { note, beats } / { rest: true, beats }).
 // - q.hearMode (optional): "sequence" (Voreinstellung) | "together" | "both" (erst zusammen, nach HEAR_CHORD_MS
-//   nacheinander).
+//   nacheinander) | "sequence-together" (seit Prüfung M3: erst nacheinander im Abstand HEAR_GAP, ein HEAR_GAP nach dem
+//   letzten Einsatz zusammen; Stufe 9, Schritt 1: Grundton und Terz „nacheinander, dann zusammen“, PLAN Abschnitt 1).
 // - q.countIn (ganze Zahl, optional, Voreinstellung 0): Klicks des Vorzählers vor q.hear (Schlag 1 betont).
 // - q.pulse (Boolean, optional): Grundschlag läuft leise mit (je BEAT_MS ein Klick, Schlag 1 jedes Takts betont), auch
 //   in q.play nach der Antwort – dort auch in Stufen ohne level.hear.
@@ -500,7 +501,7 @@ export const playMode = (q) => (PLAY_MODES.includes(q.playMode) ? q.playMode : q
 // Startwerte, nach Sandras Hörprobe nachstellen: Abstand zweier Töne (ms), Tondauer (s), Akkord und Pause bis zu den
 // Einzeltönen bei "both" (ms)
 export const HEAR_GAP = 900, HEAR_DUR = 0.8, HEAR_CHORD_MS = 1600;
-export const HEAR_MODES = ["sequence", "together", "both"];
+export const HEAR_MODES = ["sequence", "together", "both", "sequence-together"];
 // Hörstufe bzw. Hör-Aufgabe? (Stufe; in der gemischten Runde die Herkunft der Aufgabe)
 export const isHear = (level) => !!(level && level.hear);
 
@@ -529,8 +530,8 @@ export const hearChanged = (q, a, b) => { const x = hearOf(q, a), y = hearOf(q, 
 //   Pausen klingen nicht;
 // - together: alle Noten zugleich (je Ton TONE_VOL / √n, CHORD_RING lang), wie playChord;
 // - both: erst zusammen, HEAR_CHORD_MS danach nacheinander;
-// - sequence-together (nur mit opts.play, q.playMode): nacheinander wie vor der Antwort, ein HEAR_GAP nach dem
-//   letzten Einsatz zusammen;
+// - sequence-together (vor der Antwort über hearMode, seit Prüfung M3; nach der Antwort über q.playMode): Töne im
+//   Abstand HEAR_GAP mit HEAR_DUR, ein HEAR_GAP nach dem letzten Einsatz zusammen (ohne Grundschlag);
 // - countIn: n Klicks im Abstand BEAT_MS (Klick 1 betont), danach der Klang;
 // - pulse: ein Klick je Schlag der Einträge mit beats (bis zum Ende des Takts, nicht darüber hinaus), Schlag 1 jedes
 //   Takts (PULSE_BAR) betont.
@@ -543,9 +544,9 @@ export function hearEvents(q, step = 0, opts = {}) {
   const countIn = play ? 0 : h.countIn;
   for (let k = 0; k < countIn; k++) out.push({ at: k * beat, click: true, accent: k === 0 });
   const start = countIn * beat, notes = list.map(noteOf).filter((n) => n !== null && n !== undefined);
-  // q.playMode "sequence-together" (nur nach der Antwort): Töne bei k · HEAR_GAP mit HEAR_DUR (wie vor der Antwort
-  // gehört), danach der Zusammenklang bei n · HEAR_GAP mit CHORD_RING, je Ton TONE_VOL / √n
-  if (play && mode === "sequence-together") {
+  // "sequence-together" (nach der Antwort über q.playMode, vor der Antwort über hearMode): Töne bei k · HEAR_GAP mit
+  // HEAR_DUR, danach der Zusammenklang bei n · HEAR_GAP mit CHORD_RING, je Ton TONE_VOL / √n
+  if (mode === "sequence-together") {
     const g = HEAR_GAP / 1000;
     notes.forEach((n, k) => out.push({ at: start + k * g, note: n, dur: HEAR_DUR }));
     if (notes.length) {
