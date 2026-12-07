@@ -226,3 +226,41 @@ test("Stufenkarte: Untertitel als Text und als Funktion mit dem Spielstand", () 
   assert.ok(levelHtml(s, pack("noten"), { ...base, subtitle: undefined }).includes('<span class="small muted"></span>'));
   assert.ok(levelHtml(s, pack("noten"), { ...base, subtitle: () => "" }).includes('<span class="small muted"></span>'));
 });
+
+/* ---------- Welle 14, AP 2: Zeile „Hörstufen warten …“ auf der Karte „Heute“ (PLAN Welle 14, Abschnitt 8) ---------- */
+import { HEAR_WAIT_TEXT } from "../../src/views/home.js";
+import { mitHoeren } from "../hoeren-stummel.js";
+
+test("todayCard: Ton aus und nur Hörstufen fällig – Zeile „Hörstufen warten, bis du den Ton einschaltest.“, kein Knopf", () => {
+  assert.equal(HEAR_WAIT_TEXT, "Hörstufen warten, bis du den Ton einschaltest.");
+  const P = mitHoeren(PACKS);
+  const f = (ids, day = T) => Object.fromEntries(ids.map((id) => [id, { fach: 1, faellig: day, zuletzt: null }]));
+  // nur Hörstufen fällig, Ton aus
+  const c = todayCard(st(f(["hoeren-2", "hoeren-6"]), { muted: true }), P, T);
+  assert.equal(c.small, HEAR_WAIT_TEXT);
+  assert.equal(c.review, null);
+  assert.equal(c.title, "Bereit für eine Runde?");
+  // mit Ton: die Runde nimmt sie
+  const laut = todayCard(st(f(["hoeren-2", "hoeren-6"])), P, T);
+  assert.equal(laut.review, REVIEW_START);
+  assert.equal(laut.small, "");
+  // Ton aus, auch andere Stufen fällig: Runde mit den anderen, keine Zeile
+  const gemischt = todayCard(st(f(["hoeren-2", "noten-5"]), { muted: true }), P, T);
+  assert.equal(gemischt.review, REVIEW_START);
+  assert.equal(gemischt.line, `10 Aufgaben aus Noten lesen 5`);
+  assert.equal(gemischt.small, "");
+  // Ton aus, nichts fällig (Hörstufe erst morgen): wie bisher „Nächste Wiederholung: morgen“
+  const morgen = todayCard(st(f(["hoeren-2"], "2026-11-26"), { muted: true }), P, T);
+  assert.equal(morgen.small, "Nächste Wiederholung: morgen");
+  // Ton aus, Kasten leer: wie bisher
+  assert.equal(todayCard(st({}, { muted: true }), P, T).small, BOX_EMPTY_TEXT);
+  // die Zeile steht in keinem anderen Fall: über alle Teilmengen der Hörstufen im Kasten × anderes fällig × Ton
+  const hoer = ["hoeren-2", "hoeren-4", "hoeren-6", "hoeren-8", "hoeren-10"];
+  for (let m = 0; m < 32; m++) for (const andere of [[], ["noten-5"]]) for (const muted of [true, false]) {
+    const ids = [...hoer.filter((_, i) => m & (1 << i)), ...andere];
+    const card = todayCard(st(f(ids), { muted }), P, T);
+    const soll = muted && andere.length === 0 && ids.length > 0;
+    assert.equal(card.small === HEAR_WAIT_TEXT, soll, `${ids} ${muted}`);
+    assert.equal(card.review === null, soll || ids.length === 0, `${ids} ${muted}`);
+  }
+});
