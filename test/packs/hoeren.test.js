@@ -74,7 +74,7 @@ test("Titel, Untertitel (mit den nachgezählten Zahlen) und Hinweise wie Abschni
   ]);
   assert.deepEqual(L.map((l) => l.hint), [
     "Zwei Töne nacheinander. Liegen sie einen Halbton auseinander (wie e–\u2060f) oder einen Ganzton (wie f–\u2060g)?", // Korrektur M4: Wortverbinder
-    "Ganz oder halb? Hör genau hin – „Nochmal anhören“ geht so oft du willst.",
+    "Ganz oder halb? Hör genau hin – „Nochmal anhören“ geht sooft du willst.",
     "Erst zählt die App vor (vier Klicks), dann klingt ein Takt. Zähle die Töne, dann wähle das passende Notenbild.",
     "Jetzt auch mit Pausen und Punkten. Der leise Klick ist der Grundschlag.",
     "Zwei Töne nacheinander, aufwärts. Wie weit liegen sie auseinander: Sekunde, Terz, Quarte oder Quinte?",

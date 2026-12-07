@@ -193,7 +193,7 @@ const RAW = [
     // „e–\u2060f“: Wortverbinder nach dem Strich, kein Umbruch mitten im Tonpaar (Korrektur M4, Jugendliche B3)
     hint: "Zwei Töne nacheinander. Liegen sie einen Halbton auseinander (wie e–\u2060f) oder einen Ganzton (wie f–\u2060g)?" },
   { title: "Ganz- oder Halbtonschritt ohne Hilfen", subtitle: `Aufwärts · ${n(2)} Aufgaben`, make: () => schrittAufgabe(2),
-    hint: "Ganz oder halb? Hör genau hin – „Nochmal anhören“ geht so oft du willst." },
+    hint: "Ganz oder halb? Hör genau hin – „Nochmal anhören“ geht sooft du willst." },
   { title: "Rhythmus hören", subtitle: `4/4-Takt · ${n(3)} Aufgaben · zwei Schritte · mit Hilfen`, make: (rand) => rhythmusAufgabe(3, rand),
     hint: "Erst zählt die App vor (vier Klicks), dann klingt ein Takt. Zähle die Töne, dann wähle das passende Notenbild." },
   { title: "Rhythmus hören ohne Hilfen", subtitle: `4/4-Takt mit Pausen und Punkten · ${n(4)} Aufgaben`, make: (rand) => rhythmusAufgabe(4, rand),
