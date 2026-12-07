@@ -7010,8 +7010,10 @@ Technische Festlegungen (keine Musiktheorie, keine neuen Texte); übernommen aus
   C, bleibt.
 - `vergleich.mjs d0c2357` (auch `--fokus`): 512 Runden ohne Unterschied, neu nur `hoeren-1` … `-10`. 34 Gegenproben am
   Quelltext (Kopie), 32 scheitern, 2 gleichwertig. Browser (eigenes Skript, 320/420, hell/dunkel): alle Hilfen,
-  Vorführungen und Lerntafeln ohne Überlauf, 0 Konsolenfehler. Zahlen der Läufe `ueberlauf.mjs NUR=^hoeren-` und
-  `pruefung.mjs NUR=hoeren` im Bericht.
+  Vorführungen und Lerntafeln ohne Überlauf, 0 Konsolenfehler (300 Prüfungen). `ueberlauf.mjs NUR=^hoeren-` vor den
+  Korrekturen (320) und danach (320, 420): je 0 Treffer, 0 Konsolenfehler, Hörprobe 51 Klänge vor / 50 nach der Antwort
+  (14 mit Grundschlag); knappste Startkarte `hoeren-2` 320 px mit Empfehlung 579 (Grenze 580). `pruefung.mjs
+  NUR=hoeren`: 108 Bilder nach `/tmp/notenheld-pruefung-w14/`, Hörprobe 36/32 ohne Fehler.
 - Für Sandra (Optionen im Bericht): nach Muster gebildete Texte (AP 4 [OFFEN] 1, AP 5 Liste); Reihenfolge der
   Terz-Knöpfe in Stufe 9 (Abschnitt 2 gegen 6); Takte der Stufe 3 erst in Schritt 2; Rhythmus-Vorführung nach der
   Antwort mit dem gehörten Takt immer als B; Hinweis der Startkarte 9 („Ein Dreiklang klingt …“), obwohl Schritt 1 nur
