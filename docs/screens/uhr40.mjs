@@ -19,11 +19,14 @@
 // Tag 0 beginnt jeweils um 23:30 Uhr UTC am 24.11.2026 – örtlich ist es schon der 25.11. (Kuala Lumpur 7:30 Uhr,
 // Berlin 0:30 Uhr): Die App muss mit dem örtlichen Datum rechnen.
 //
+// Welle 14, AP 7: Hörprobe (spiel.mjs, Ersatz-AudioContext) in jedem Kontext. A, B und C sind keine Hörstufen und haben
+// keinen Grundschlag: Der Lauf erwartet keine Planung vor oder nach einer Antwort und keine Hör-Aufgabe ohne Probe.
+//
 // Playwright ist KEINE Abhängigkeit der App (siehe spiel.mjs). Aufruf bei laufendem Server:
 //   python3 -m http.server 8080 &
 //   node docs/screens/uhr40.mjs              (oder: BASE=… ZONEN=Asia/Kuala_Lumpur node …)
 // Ende mit Code 1 bei jeder Abweichung oder einem Fehler der Seite. Der reine Lauf bleibt Teil von `npm test`.
-import { loadPlaywright, launch, BASE, KEY, SEED_STATE, SEED_RANDOM, vis, CUR, answerQuestion, goOn, renamed, want, packById } from "./spiel.mjs";
+import { loadPlaywright, launch, BASE, KEY, SEED_STATE, SEED_RANDOM, vis, CUR, answerQuestion, goOn, renamed, want, packById, hoerprobe, hoerprobeText, HOERPROBE_STAND } from "./spiel.mjs";
 import { fresh, addDays, RENAMED_NOTEN, RENAMED_NOTENWERTE } from "../../src/store.js";
 import { inBox } from "../../src/repeat.js";
 import { PACKS } from "../../src/packs/index.js";
@@ -70,6 +73,7 @@ async function run(browser, zone) {
   const bad = [];
   const fail = (d, t) => bad.push(`Tag ${d}: ${t}`);
   const ctx = await browser.newContext({ viewport: { width: 420, height: 900 }, serviceWorkers: "block", locale: "de-DE", timezoneId: zone });
+  await hoerprobe(ctx);
   await ctx.addInitScript(SEED_RANDOM, 11);
   await ctx.addInitScript(SEED_STATE, { key: KEY, state: JSON.stringify(startState()) });
   const pg = await ctx.newPage();
@@ -239,4 +243,8 @@ for (const zone of ZONEN) {
   r.bad.slice(0, 30).forEach((b) => console.log(`  - ${b}`));
 }
 await browser.close();
+// Hörprobe: keine Hörstufe, kein Grundschlag im Lauf – also keine geprüfte Planung und keine Hör-Aufgabe ohne Probe
+console.log(hoerprobeText());
+const H = HOERPROBE_STAND;
+if (H.vor || H.nach || H.ohne) { errors++; console.log(`  - Hörprobe: erwartet keine Planung (A, B, C ohne Hören und Grundschlag), gefunden ${H.vor} vor / ${H.nach} nach der Antwort, ${H.ohne} ohne Probe`); }
 process.exit(errors ? 1 : 0);

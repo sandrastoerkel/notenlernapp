@@ -271,3 +271,14 @@ test("ueberlauf.mjs: Runde „Wiederholen“ mit zwei Hörstufen und der Stufe m
   const keys = alleStatKeys();
   assert.ok(keys.length > 0 && keys.every((k) => k.endsWith(" (gehört)")));
 });
+
+// Welle 14, AP 7 (Prüfung M3 C 6): auch uhr40.mjs mit Hörprobe in jedem Kontext; die drei Stufen des Laufs sind keine
+// Hörstufen und haben keinen Grundschlag (der Lauf erwartet deshalb keine Planung)
+test("Skripte: uhr40.mjs mit Hörprobe in jedem Browser-Kontext und ohne erwartete Planung", async () => {
+  const c = code(src("uhr40.mjs"));
+  const ctxs = [...c.matchAll(/const (\w+) = await browser\.newContext\(/g)].map((m) => m[1]);
+  assert.ok(ctxs.length);
+  for (const v of ctxs) assert.match(c, new RegExp(`const ${v} = await browser\\.newContext\\([^\\n]*\\);\\n\\s*await hoerprobe\\(${v}\\);`));
+  assert.match(c, /if \(H\.vor \|\| H\.nach \|\| H\.ohne\)/);
+  assert.doesNotMatch(c, /["'`]hoeren-\d+/);
+});
