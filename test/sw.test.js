@@ -144,3 +144,12 @@ test("Cache-Version seit Welle 13 (Dreiklänge Schritt für Schritt) mindestens 
     "./src/packs/dreiklang-demo.js"]) assert.ok(list.includes(f), f);
   assert.ok(!list.includes("./src/packs/akkorde.js"), "akkorde.js entfällt");
 });
+
+test("Cache-Version seit Welle 14 (Hören) mindestens -17", () => {
+  // neues Paket „Hören“ in vier Dateien, Hör-Baukasten in audio.js, engine.js und demo.js: installierte Geräte müssen
+  // neu laden
+  const n = +sw.match(/^const CACHE = "notenheld-v[\d.]+-(\d+)";$/m)[1];
+  assert.ok(n >= 17, String(n));
+  for (const f of ["./src/packs/hoeren.js", "./src/packs/hoeren-kern.js", "./src/packs/hoeren-hilfen.js", "./src/packs/hoeren-demo.js",
+    "./src/audio.js", "./src/demo.js"]) assert.ok(list.includes(f), f);
+});
