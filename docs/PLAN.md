@@ -6894,6 +6894,20 @@ Frage: Wie sollen Hilfen und Rückmeldungen Dur und Moll beschreiben?
 - B: Dazu „hell“ und „dunkel“ – als Höreindruck, ausdrücklich nicht als Regel.
 - C: Dazu „fröhlich“ und „traurig“ – wie in vielen Schulbüchern.
 
+### Umgesetzt AP 2 (07.12.2026, Zweig `wt-14-2`, Opus)
+- `klasse.js`: `hoeren` in D5 (4), D6/D7 (10), MuG gleich; `NEU_SEIT_W14`, `dranBis` (fehlt `hoeren` → Voreinstellung,
+  unbrauchbarer Wert → 0), benutzt von `dranOf`, `sameKlasse`, `eigen`, `store.klasseDran`. `parseLink` behält die
+  Voreinstellung von `hoeren` auch ohne das Paket (Ergebnis vor und nach AP 3 gleich). `setKlasse`/`clearKlasse` heben
+  die Marke `klasseOffen.hoeren` über `dranBis`; beim Laden kommt nichts dazu (Zusage 1, gegen 159b2f0 an 51 Ständen
+  verglichen: gleich).
+- `repeat.js`: `reviewPlan` lässt bei `state.muted === true` Stufen mit `level.hear === true` aus; `isHearLevel`,
+  `hearOnlyWaiting`. `home.js`: Zeile „Hörstufen warten, bis du den Ton einschaltest.“ (`HEAR_WAIT_TEXT`) in `small`.
+- `lehrkraft.js`: Satz „Hören braucht Ton …“ unter den Paketen in `#tDran`, **nur wenn es das Paket `hoeren` gibt**
+  (sonst meinte „diese Stufen“ nichts); kein CSS.
+- Tests: Stummel `test/hoeren-stummel.js` (`mitHoeren(PACKS)`: echtes Paket, sobald es in `PACKS` steht);
+  `test/klasse.test.js` läuft über `mitHoeren(PACKS)`, Erwartungen `dranFor` und Marke (+ `hoeren`); neu
+  `test/hoeren-jahrgang.test.js` (Zusagen 1–4). Längster Link mit sechs Paketen: 148 Zeichen, QR Version 8 (wie mit fünf).
+
 
 ## Später (nicht geplant, nur notiert)
 
