@@ -7021,6 +7021,16 @@ Technische Festlegungen (keine Musiktheorie, keine neuen Texte); übernommen aus
 
 ---
 
+### Entscheidungen Sandra nach M3 (07.12.2026, per Knöpfe)
+
+- Die nach Mustern gebildeten Texte (Liste in `M3_pruefung.md`, „Für Sandra“ Punkt 1) sind **freigegeben**.
+- Stufe 9, Schritt 1: Knöpfe **„kleine Terz · große Terz“** (wie gebaut, §6).
+- Stufe 3: die drei Notenbilder A/B/C **erst in Schritt 2** (wie gebaut).
+- Rhythmus-Vorführung nach der Antwort zeigt **die A/B/C der eben gelösten Aufgabe** (nicht eigene Ablenker); als Lerntafel ohne Aufgabe bleibt das feste Beispiel. Umsetzung AP 7.
+- Hinweis der Startkarte Stufe 9 neu: **„Erst klingen Grundton und Terz, dann der ganze Dreiklang. Hör auf die untere Terz: groß → Dur, klein → Moll.“** (ersetzt den Satz aus §2). Umsetzung AP 7, bei 320 × 640 messen.
+
+---
+
 ## Fragen an Sandra
 
 ### F1 Umfang
