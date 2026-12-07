@@ -6991,6 +6991,32 @@ Technische Festlegungen (keine Musiktheorie, keine neuen Texte); übernommen aus
 - `vergleich.mjs d0c2357` (auch `--fokus`): 512 Runden, kein Unterschied; nur im neuen Stand `hoeren-1` … `-10`. Der
   Grundschlag ist dort nicht sichtbar (die Spur läuft mit Ton aus) – belegt durch die Tests und die Hörprobe.
 
+### Geprüft M3 (AP 4–6 nach dem Zusammenführen, 07.12.2026, unabhängiger Opus-Agent, Zweig `m3-pruefung`)
+
+- Urteil: **bestanden nach Korrektur**. Kein A-Befund; fünf B-Befunde korrigiert (vier Entscheidungen des Koordinators
+  zu den [OFFEN]-Punkten, eine Testlücke), Bericht `/tmp/w14/berichte/M3_pruefung.md`.
+  - B1 (417068a, AP 4 [OFFEN] 2): Stufe 9, Schritt 1 klingt jetzt „nacheinander, dann zusammen“ (Abschnitt 1). Neu
+    `hearMode: "sequence-together"` vor der Antwort (`HEAR_MODES`; Töne im Abstand `HEAR_GAP` mit `HEAR_DUR`, ein Abstand
+    nach dem letzten Einsatz zusammen – dieselbe Planung wie `q.playMode` nach der Antwort). Schritt 2 bleibt `"both"`.
+  - B2 (87341b3, AP 5 [OFFEN] 3): „Abspielen“ der Vorführung blättert erst weiter, wenn der Klang des Bilds zu Ende ist
+    (`demo.frameMs`; neu `frame.planned` für Zusammenklänge über die Planung). Bilder ohne Planung (alle Vorführungen
+    der anderen Pakete) bleiben genau `FRAME_MS` (Test über alle).
+  - B3 (01d7d6c, AP 5 C 3): W bzw. „▶ Nochmal anhören“ bei offener Vorführung beendet deren Klang und hält „Abspielen“
+    an (`demo.hush()`, die Vorführung bleibt offen); die Knöpfe der Vorführung beenden den Klang der Aufgabe. Es klingt
+    immer nur, was zuletzt gedrückt wurde.
+  - B4 (8c85893, AP 6 [OFFEN] 1): `pruefung.mjs` schreibt nach `/tmp/notenheld-pruefung-w14/` (Test zieht mit).
+  - B5 (45b3438): Test der Hörprobe beim Schritt mit eigenem Klang (Gegenprobe ohne `hearChanged` blieb grün).
+- AP 4 [OFFEN] 4 (Rhythmus-Vorführung zeigt die drei Takte unbeschnitten): bei 320 px 254 × 291 px, kein Überlauf →
+  C, bleibt.
+- `vergleich.mjs d0c2357` (auch `--fokus`): 512 Runden ohne Unterschied, neu nur `hoeren-1` … `-10`. 34 Gegenproben am
+  Quelltext (Kopie), 32 scheitern, 2 gleichwertig. Browser (eigenes Skript, 320/420, hell/dunkel): alle Hilfen,
+  Vorführungen und Lerntafeln ohne Überlauf, 0 Konsolenfehler. Zahlen der Läufe `ueberlauf.mjs NUR=^hoeren-` und
+  `pruefung.mjs NUR=hoeren` im Bericht.
+- Für Sandra (Optionen im Bericht): nach Muster gebildete Texte (AP 4 [OFFEN] 1, AP 5 Liste); Reihenfolge der
+  Terz-Knöpfe in Stufe 9 (Abschnitt 2 gegen 6); Takte der Stufe 3 erst in Schritt 2; Rhythmus-Vorführung nach der
+  Antwort mit dem gehörten Takt immer als B; Hinweis der Startkarte 9 („Ein Dreiklang klingt …“), obwohl Schritt 1 nur
+  Grundton und Terz spielt.
+
 ---
 
 ## Fragen an Sandra
