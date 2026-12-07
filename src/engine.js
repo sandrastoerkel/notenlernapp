@@ -793,6 +793,8 @@ function begin(r) {
     // Abspielknöpfe der Hilfen (data-play, Welle 14): beenden den Klang der Aufgabe, die Hörsperre läuft weiter
     const pb = e.target.closest("[data-play]");
     if (pb) { stopSound(r); const h = playButton(pb); if (h) r.sound = h; return; }
+    // Knöpfe der offenen Vorführung (Zurück, Abspielen, Weiter; Prüfung M3): der Klang der Aufgabe endet
+    if (r.demo && e.target.closest(".help-demo [data-act]")) { stopSound(r); return; }
     if (e.target.closest("[data-demo-btn]")) openDemo(r);
     else if (e.target.closest("[data-demo-next]")) resume(r);
   };
@@ -1185,9 +1187,13 @@ function playHear(r) {
   if (h.length) r.heard = true;
   hearLabel(r);
 }
-// „Nochmal anhören“ (Knopf, Taste W): beliebig oft, ohne Abzug; bei Ton aus der Satz in der Rückmeldezeile
+// „Nochmal anhören“ (Knopf, Taste W): beliebig oft, ohne Abzug; bei Ton aus der Satz in der Rückmeldezeile. Bei
+// offener Vorführung (Prüfung M3, Welle 14): erst deren Klang beenden und „Abspielen“ anhalten (hush), die Vorführung
+// bleibt offen; umgekehrt beenden die Knöpfe der Vorführung den Klang der Aufgabe – es klingt immer nur, was zuletzt
+// gedrückt wurde.
 function hearAgain(r) {
   if (isMuted()) { mutedNote(r); return; }
+  if (r.demo && typeof r.demo.hush === "function") r.demo.hush();
   unlock();
   playHear(r);
 }

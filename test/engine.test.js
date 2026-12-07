@@ -3012,3 +3012,55 @@ test("Hörstufe mit Klaviatur-Hilfe: die Engine markiert erst nach der Antwort",
     assert.deepEqual(markedMidi(keys.innerHTML), [60, 64], "nach der Antwort c' und e' markiert");
   } finally { r.restore(); mock.timers.reset(); }
 });
+
+// Prüfung M3 (Welle 14, AP 5 [OFFEN] C 3): „Nochmal anhören“ (Taste W, Knopf) bei offener Vorführung beendet deren
+// Klang und hält „Abspielen“ an, die Vorführung bleibt offen; umgekehrt beenden die Knöpfe der Vorführung den Klang der
+// Aufgabe. Es klingt immer nur, was zuletzt gedrückt wurde.
+test("Prüfung M3: W bei offener Vorführung beendet deren Klang (sie bleibt offen), ihre Knöpfe beenden den Klang der Aufgabe", () => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  const A = hearAudio();
+  const hadWindow = "window" in globalThis, oldWindow = globalThis.window;
+  globalThis.window = { AudioContext: A.Ctx };
+  setMuted(false); unlock();
+  try {
+    const { ui, doc } = noteDom();
+    ui.helpsBody = anyEl(); ui.helps = fakeEl();
+    const attrs = {};
+    ui.hear = { hidden: true, textContent: "", ownerDocument: doc, getAttribute: (k) => (k in attrs ? attrs[k] : null), setAttribute: (k, v) => { attrs[k] = v; }, removeAttribute: (k) => { delete attrs[k]; }, focus() {}, contains() { return false; } };
+    const frames = [{ step: 0, body: "", text: "a", tones: [g4, g4], beats: [2, 2] }, { step: 1, body: "", text: "b", tones: [g4], beats: [4] }, { step: 2, body: "", result: { title: "c" } }];
+    let i = 0;
+    const lv = { ...hearStub({ helps: ["tabelle"], helpTable: "<p>T</p>", demo: () => ({ steps: ["1 · A"], frames }) }), question: () => HEAR_ITEMS[i++ % HEAR_ITEMS.length] };
+    startRound(lv, ui, { state: fresh(), save() {}, onFinish() {} });
+    mock.timers.tick(hearMs(hearEvents(HEAR_ITEMS[0])));
+    const b = ui.answers.querySelectorAll(".btn").find((x) => x.textContent === "Terz");
+    ui.answers.onclick({ target: b });
+    assert.equal(isWaiting(), true);
+    ui.helpsBody.onclick({ target: target("[data-demo-btn]") });
+    const root = ui.helpsBody.querySelector(".help-demo").querySelector("[data-demo-root]");
+    // „Abspielen“ der Vorführung: Bild 1 klingt (zwei Töne g')
+    let n = A.log.oscs.length;
+    root.onclick({ target: { closest: () => ({ dataset: { act: "play" } }) } });
+    const demoOscs = A.log.oscs.slice(n);
+    assert.deepEqual(demoOscs.map((o) => Math.round(o.frequency.value)), [392, 392]);
+    // Taste W: Klang der Vorführung beendet, Abspielen angehalten, die Aufgabe klingt (q.play: c', e' …)
+    n = A.log.oscs.length;
+    assert.equal(handleKey({ key: "w", preventDefault() {} }), true);
+    demoOscs.forEach((o) => assert.equal(o.stops[o.stops.length - 1], 0, "Klang der Vorführung beendet"));
+    const taskOscs = A.log.oscs.slice(n);
+    assert.ok(taskOscs.length > 0 && taskOscs.every((o) => Math.round(o.frequency.value) !== 392), "die Aufgabe klingt");
+    const count = root.querySelector(".demo-count");
+    const before = count.textContent;
+    mock.timers.tick(20000);
+    assert.equal(count.textContent, before, "„Abspielen“ angehalten, kein Weiterblättern");
+    assert.equal(ui.helpsBody.querySelector(".help-demo").hidden, false, "die Vorführung bleibt offen");
+    assert.equal(isWaiting(), true);
+    // noch einmal W, dann ein Knopf der Vorführung: der Klang der Aufgabe endet
+    n = A.log.oscs.length;
+    handleKey({ key: "w", preventDefault() {} });
+    const again = A.log.oscs.slice(n);
+    assert.ok(again.length > 0);
+    ui.helpsBody.onclick({ target: target(".help-demo [data-act]") });
+    again.forEach((o) => assert.equal(o.stops[o.stops.length - 1], 0, "Klang der Aufgabe beendet"));
+    assert.equal(isWaiting(), true, "die Runde wartet weiter");
+  } finally { stop(); stopAll(); setMuted(true); if (hadWindow) globalThis.window = oldWindow; else delete globalThis.window; mock.timers.reset(); }
+});

@@ -117,8 +117,10 @@ const active = new Set();
 // Alle laufenden Vorführungen anhalten (Wechsel der Ansicht, Ende der Runde)
 export function stopDemos() { [...active].forEach((h) => h.stop()); }
 
-// Vorführung in root zeigen. Ergebnis: { stop, show(i), index() }. Die Knöpfe bleiben stehen (der Fokus
-// bleibt beim gedrückten Knopf), nur Marken, Satz, Bühne und Zähler werden ersetzt.
+// Vorführung in root zeigen. Ergebnis: { stop, show(i), index(), hush() }. Die Knöpfe bleiben stehen (der Fokus
+// bleibt beim gedrückten Knopf), nur Marken, Satz, Bühne und Zähler werden ersetzt. hush() (seit Prüfung M3 der
+// Welle 14) hält „Abspielen“ an und beendet den Klang, die Vorführung bleibt offen und spielbar (z. B. vor „Nochmal
+// anhören“ der Aufgabe).
 export function mountDemo(root, demo) {
   let i = 0, timer = null, tones = [], planned = null;
   const last = demo.frames.length - 1;
@@ -161,6 +163,7 @@ export function mountDemo(root, demo) {
     update(); sound();
   }
   function stop() { pause(); silence(); active.delete(handle); if (root.isConnected) update(); }
+  function hush() { pause(); silence(); if (root.isConnected) update(); }
 
   root.onclick = (e) => {
     const b = e.target.closest("[data-act]");
@@ -169,7 +172,7 @@ export function mountDemo(root, demo) {
     pause();
     show(i + (b.dataset.act === "next" ? 1 : -1));
   };
-  const handle = { stop, show, index: () => i, root };
+  const handle = { stop, show, hush, index: () => i, root };
   active.add(handle);
   return handle;
 }

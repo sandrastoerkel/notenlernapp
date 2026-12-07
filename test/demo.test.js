@@ -217,6 +217,11 @@ test("mountDemo: „Abspielen“ wartet bei geplanten Bildern das Ende des Klang
     mock.timers.tick(1);
     assert.equal(h.index(), 3);
     assert.ok(frameMs(f0) > FRAME_MS && frameMs(f2) > FRAME_MS);
+    // hush: hält an, die Vorführung bleibt (kein Weiterblättern mehr)
+    h.show(0); root.onclick({ target: { closest: () => playBtn } });
+    h.hush();
+    mock.timers.tick(60000);
+    assert.equal(h.index(), 0);
     h.stop();
   } finally { stopDemos(); mock.timers.reset(); }
 });
