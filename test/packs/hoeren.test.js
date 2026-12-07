@@ -552,3 +552,21 @@ test("längster Link mit dem Paket „Hören“: Länge und QR-Version gemessen,
   assert.equal(max.len, 148, max.link);
   assert.equal(max.version, 8);
 });
+
+// Prüfung M2: Die Hilfen bekommen die Aufgabe (ctx.q) – Hörbeispiele beginnen auf g', wenn die Aufgabe auf c' liegt
+test("Hilfen: Anfangston der Hörbeispiele aus der Aufgabe (ctx.q.item), c' → g', sonst c'", async () => {
+  const { helpsHtml } = await import("../../src/engine.js");
+  const P = (await import("../../src/packs/hoeren.js")).default;
+  for (const l of P.levels.filter((x) => x.helps)) {
+    const seen = new Set();
+    let prev = null;
+    for (let i = 0; i < 400; i++) {
+      const q = l.question(prev); prev = q;
+      const low = q.item.art === "dreiklang" ? q.item.notes[0] : q.item.low;
+      const start = !low ? "C" : low.letter === "C" && low.acc === 0 && low.octave === 4 ? "G" : "C";
+      assert.ok(helpsHtml(l, q).includes(`data-start="${start}"`), `${l.id} ${q.key}`);
+      seen.add(start);
+    }
+    if (l.no !== 3) assert.deepEqual([...seen].sort(), ["C", "G"], `${l.id}: beide Fälle gesehen`);
+  }
+});

@@ -134,7 +134,8 @@ const H = {
 };
 // Gerüst (AP 3): nur „tabelle“ mit dem Bereich aus hoeren-hilfen.js. Die Klaviatur der Stufe 1 fehlt noch: Die Engine
 // markiert q.helpMarks schon vor der Antwort, das verriete die Aufgabe (PLAN Abschnitt 3: erst nach der Antwort).
-const helpsOf = (no) => (H[no] ? { helps: ["tabelle"], helpTable: () => hilfeHtml(no), ...H[no] } : {});
+// helpTable bekommt die Aufgabe als ctx.q (Engine seit Prüfung M2): Anfangston der Hörbeispiele c' bzw. g'
+const helpsOf = (no) => (H[no] ? { helps: ["tabelle"], helpTable: (ctx) => hilfeHtml(no, ctx && ctx.q ? ctx.q.item : undefined), ...H[no] } : {});
 
 /* ---------- Voraussetzungen (Abschnitt 7) ---------- */
 
