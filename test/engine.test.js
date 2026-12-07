@@ -2716,7 +2716,9 @@ test("Gemischte Runde: Hören je Aufgabe (cur(r).hear) – Knopf nur bei Hör-Au
       ui.answers.onclick({ target: b });
       if (q.steps) { mock.timers.tick(DELAY_STEP_OK); ui.answers.onclick({ target: ui.answers.querySelectorAll(".btn").find((x) => x.textContent === q.steps[1].answer) }); }
       if (isWaiting()) { ui.next.onclick(); mock.timers.tick(SWITCH_GUARD); } else mock.timers.tick(5000);
-      if (k + 1 < items.length && !currentQuestion().from.hear && hearing) assert.notEqual(doc.activeElement, doc.body, "Fokus nicht auf <body>");
+      // Knopf „Nochmal anhören“ verschwindet mit dem Fokus darauf: der Fokus geht auf den Antwortbereich (im Browser
+      // fiele er sonst auf <body>)
+      if (k + 1 < items.length && !currentQuestion().from.hear && hearing) assert.equal(doc.activeElement, ui.answers, "Fokus auf dem Antwortbereich");
     }
     assert.deepEqual(seen, [true, false, true, false]);
     assert.equal(state.answered, 4);
