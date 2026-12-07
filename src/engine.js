@@ -612,6 +612,9 @@ export const playAttrQuestion = (p) => ({
 export const HEAR_AGAIN = "▶ Nochmal anhören", HEAR_AGAIN_ARIA = "Nochmal anhören (Taste W)";
 export const HEAR_FIRST = "▶ Anhören", HEAR_FIRST_ARIA = "Anhören (Taste W)";
 export const MUTED_TEXT = "Der Ton ist aus. Schalte ihn oben mit 🔊 ein.";
+// Antwortversuch während der Hörsperre (Entscheidung Sandra 07.12.2026, Korrektur M4): neutraler Satz in der
+// Rückmeldezeile, zählt nicht; einmal je Sperre, weg mit dem Ende der Sperre bzw. mit der nächsten Rückmeldung
+export const WAIT_TEXT = "Erst zu Ende hören, dann antworten.";
 // Taste W = „Nochmal anhören“ (nur in Hör-Aufgaben; W ist kein Notenname), ohne Strg, Alt, Cmd (rein, getestet)
 export const isHearKey = (e) => !!e && !e.metaKey && !e.ctrlKey && !e.altKey && (e.key === "w" || e.key === "W");
 
@@ -966,6 +969,8 @@ function keepFocus(r, had) {
 }
 
 function answer(r, value, el) {
+  // Antwort während der Hörsperre (Knopf, Klaviatur): der Satz WAIT_TEXT (Korrektur M4); gezählt wird nichts
+  if (run === r && r.hearLock && !r.locked && !r.guarded) waitNote(r);
   // Hörsperre (Welle 14): bis der erste Klang verklungen ist, zählt keine Antwort – derselbe Weg wie r.guarded
   if (run !== r || r.locked || r.guarded || r.hearLock) return;
   const q = r.items[r.idx];
@@ -1155,6 +1160,38 @@ function lockAria(r, on) {
 function releaseLock(r) {
   if (r.hearLockId) { clearTimeout(r.hearLockId); r.timers.delete(r.hearLockId); r.hearLockId = null; }
   if (r.hearLock) { r.hearLock = false; lockAria(r, false); }
+  dropWaitNote(r);
+}
+// Satz WAIT_TEXT als eigene Zeile (span.hr-bk-wait) in der Rückmeldezeile, zusätzlich zur Frage (wie mutedNote);
+// höchstens einmal je Sperre. Ohne DOM (Ersatz ohne createElement/append) nichts.
+function waitNote(r) {
+  const fb = r.ui.feedback;
+  if (!fb) return;
+  // schon da (auch als leere Zeile nach dem Ende der Sperre: eine zweite Sperre derselben Frage gibt es nicht – nach dem
+  // ersten Klang sperrt „Nochmal anhören“ nicht mehr)
+  if (r.waitNote && typeof fb.contains === "function" && fb.contains(r.waitNote)) return;
+  const doc = fb.ownerDocument;
+  if (!doc || typeof doc.createElement !== "function" || typeof fb.append !== "function") return;
+  const n = doc.createElement("span");
+  n.className = "hr-bk-wait"; n.textContent = WAIT_TEXT;
+  fb.append(n);
+  r.waitNote = n;
+}
+// Ende der Sperre: der Satz verschwindet, seine Zeile bleibt leer (geschütztes Leerzeichen, aria-hidden) bis zur
+// nächsten Rückmeldung – sonst sprängen die Antwortknöpfe (gemessen 21–24 px) genau dann zurück nach oben, wenn man
+// wieder tippt. Die Antwort bzw. die nächste Frage setzt die Zeile neu (ohne sie).
+function dropWaitNote(r) {
+  const n = r.waitNote;
+  if (!n || n.textContent !== WAIT_TEXT) return;
+  n.textContent = "\u00a0";
+  if (typeof n.setAttribute === "function") n.setAttribute("aria-hidden", "true");
+}
+// Wäre die Taste eine Antwort (Ziffer, Buchstabe, Name)? Rein, ohne Wirkung – für den Satz während der Hörsperre
+function answerKey(r, e) {
+  const kind = kindNow(r);
+  if (kind === "choices") { const set = choiceSet(r.items[r.idx], r.step); return digitAction(e, hearNow(r) ? { ...set, digits: true } : set) !== null; }
+  if (kind === "names") return !!nameKey(r.buf, e);
+  return !!keyAction(e);
 }
 // Klang planen; lock: Hörsperre bis zu seinem Ende (eine laufende Sperre wird bis dahin verlängert). Ton aus beendet
 // den Klang (audio.setMuted) und damit auch die Sperre: Antworten bleiben möglich.
@@ -1303,6 +1340,8 @@ export function handleKey(e) {
     resume(r);
     return true;
   }
+  // Antwort-Taste während der Hörsperre: der Satz WAIT_TEXT (Korrektur M4); die Taste bleibt ohne Wirkung
+  if (r.hearLock && !r.locked && !r.guarded && answerKey(r, e)) waitNote(r);
   if (run.locked || run.guarded || run.hearLock) return false;
   const kind = kindNow(r);
   if (kind === "choices") {

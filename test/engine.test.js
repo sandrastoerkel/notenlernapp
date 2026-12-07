@@ -2353,7 +2353,7 @@ test("Hilfe-Klaviatur der Dreiklänge: jede Aufgabe der Stufen 1, 3, 11, 13 bei 
 
 /* ---------- Welle 14, AP 1: Hör-Baukasten (PLAN Welle 14, Abschnitt 6) ---------- */
 import { hearOf, hearEvents, hearChanged, hearMs, parsePlayAttr, playAttrQuestion, isHearKey, isHear, isHearLocked,
-  HEAR_GAP, HEAR_DUR, HEAR_CHORD_MS, HEAR_LEAD, HEAR_AGAIN, HEAR_AGAIN_ARIA, HEAR_FIRST, HEAR_FIRST_ARIA, MUTED_TEXT } from "../src/engine.js";
+  HEAR_GAP, HEAR_DUR, HEAR_CHORD_MS, HEAR_LEAD, HEAR_AGAIN, HEAR_AGAIN_ARIA, HEAR_FIRST, HEAR_FIRST_ARIA, MUTED_TEXT, WAIT_TEXT } from "../src/engine.js";
 import { unlock, activeCount, stopAll, CHORD_RING, TONE_VOL, PULSE_BAR, scheduleLength } from "../src/audio.js";
 
 const near = (a, b, msg) => assert.ok(Math.abs(a - b) < 1e-9, `${msg || ""} ${a} ≠ ${b}`);
@@ -2884,9 +2884,94 @@ function domFeedback(r) {
   fb.append = (n) => kids.push(n);
   fb.contains = (x) => x === fb || kids.includes(x);
   fb.kidsOf = () => kids.slice();
-  r.doc.createElement = (tag) => ({ tagName: tag.toUpperCase(), className: "", textContent: "" });
+  r.doc.createElement = (tag) => { const a = {}; return { tagName: tag.toUpperCase(), className: "", textContent: "", setAttribute: (k, v) => { a[k] = v; }, removeAttribute: (k) => { delete a[k]; }, getAttribute: (k) => (k in a ? a[k] : null) }; };
   return fb;
 }
+
+// Korrektur M4 (Entscheidung Sandra 07.12.2026, Prüfung M4 Jugendliche B2): Antwortversuch in der Hörsperre zeigt
+// „Erst zu Ende hören, dann antworten.“ in der Rückmeldezeile – neutral, zählt nicht, einmal je Sperre, weg mit dem
+// Ende der Sperre (die Zeile bleibt leer stehen, damit die Knöpfe nicht springen) bzw. mit der nächsten Rückmeldung;
+// an jedem Eingang (Knopf, Ziffer, Klaviatur, Buchstabe, Name)
+const LEER = "\u00a0";
+test("Hörsperre: Antwortversuch zeigt „Erst zu Ende hören, dann antworten.“ – einmal, zählt nicht, weg mit dem Ende der Sperre", () => {
+  assert.equal(WAIT_TEXT, "Erst zu Ende hören, dann antworten.");
+  mock.timers.enable({ apis: ["setTimeout"] });
+  let r = runHear(hearStub(), HEAR_ITEMS);
+  try {
+    const fb = domFeedback(r), frage = "Welches Intervall hörst du?";
+    assert.equal(fb.textContent, frage);
+    assert.equal(isHearLocked(), true);
+    // W (Nochmal anhören) ist keine Antwort: kein Satz
+    r.key("w");
+    assert.equal(fb.kidsOf().length, 0);
+    // Knopf: Satz als eigene Zeile, keine Wertung, keine Markierung
+    r.click("Terz");
+    assert.equal(fb.textContent, frage + WAIT_TEXT);
+    assert.equal(fb.kidsOf().length, 1); assert.equal(fb.kidsOf()[0].className, "hr-bk-wait");
+    assert.equal(r.state.answered, 0); assert.equal(r.btns().some((b) => b.classList.contains("ok") || b.classList.contains("bad")), false);
+    // Ziffer und noch ein Knopf: höchstens einmal
+    assert.equal(r.key("2"), false);
+    r.click("Quarte");
+    assert.equal(fb.kidsOf().length, 1, "einmal je Sperre");
+    // Taste, die keine Antwort ist (9 bei vier Knöpfen, x): kein zweiter Satz, nichts gezählt
+    r.key("9"); r.key("x");
+    assert.equal(fb.kidsOf().length, 1); assert.equal(r.state.answered, 0);
+    // Ende der Sperre: Satz weg, die Frage bleibt; die Zeile bleibt leer stehen (aria-hidden)
+    mock.timers.tick(hearMs(hearEvents(HEAR_ITEMS[0])));
+    assert.equal(isHearLocked(), false);
+    assert.equal(fb.textContent, frage + LEER); assert.equal(fb.kidsOf()[0].getAttribute("aria-hidden"), "true");
+    // nach der Sperre: Antwort zählt, normale Rückmeldung ohne den Satz
+    r.click("Terz");
+    assert.equal(r.state.answered, 1);
+    assert.ok(!fb.textContent.includes(WAIT_TEXT), fb.textContent);
+    // nächste Aufgabe, neue Sperre: nur Ziffer – der Satz kommt wieder (einmal je Sperre)
+    r.next();
+    assert.equal(isHearLocked(), true);
+    assert.equal(fb.kidsOf().length, 0);
+    // Tasten, die keine Antwort wären (9 bei vier Knöpfen, x, Enter): kein Satz
+    r.key("9"); r.key("x"); r.key("Enter");
+    assert.equal(fb.kidsOf().length, 0, "keine Antwort-Taste, kein Satz");
+    assert.equal(r.key("1"), false);
+    assert.equal(fb.kidsOf().length, 1); assert.equal(fb.kidsOf()[0].textContent, WAIT_TEXT);
+    // Ton aus beendet die Sperre: Satz weg
+    setMuted(true);
+    assert.equal(isHearLocked(), false); assert.ok(!fb.textContent.includes(WAIT_TEXT));
+    assert.equal(r.state.answered, 1);
+  } finally { r.restore(); mock.timers.reset(); }
+  // Klaviatur und Buchstabe (Stufe mit Buchstaben, Eingabe „Klaviatur“ bzw. „Buchstaben“), Name (Namensraster)
+  const q = { key: "c", prompt: "Welcher Ton?", answer: { letter: "C", acc: 0 }, note: c4, hear: [c4], svg: "<svg></svg>", display: "C" };
+  const lv = hearStub({ input: "letters", check: (qq, v) => (typeof v === "number" ? v % 12 === 0 : v.letter === "C") });
+  const wege = [["keys", (x) => x.ui.piano.onclick({ target: x.ui.piano.querySelectorAll("rect").find((k) => k.dataset.semi === "0") })], ["letters", (x) => x.key("c")]];
+  for (const [input, tippen] of wege) {
+    mock.timers.enable({ apis: ["setTimeout"] });
+    r = runHear(lv, [q], { input });
+    try {
+      const fb = domFeedback(r);
+      assert.equal(isHearLocked(), true);
+      tippen(r); tippen(r);
+      assert.equal(fb.kidsOf().length, 1, input); assert.equal(fb.kidsOf()[0].textContent, WAIT_TEXT);
+      assert.equal(r.state.answered, 0, input);
+      mock.timers.tick(hearMs(hearEvents(q)));
+      assert.ok(!fb.textContent.includes(WAIT_TEXT), input);
+      tippen(r);
+      assert.equal(r.state.answered, 1, input);
+    } finally { r.restore(); mock.timers.reset(); }
+  }
+  mock.timers.enable({ apis: ["setTimeout"] });
+  // Namensraster (input „letters“ mit acc): Name tippen
+  r = runHear(hearStub({ input: "letters", acc: true, check: (qq, v) => v.letter === "C" }), [q], { input: "letters" });
+  try {
+    const fb = domFeedback(r);
+    assert.equal(isHearLocked(), true);
+    assert.equal(r.ui.answers.classList.contains("names"), true, "Namensraster");
+    r.key("1");
+    assert.equal(fb.kidsOf().length, 0, "1 ist kein Name");
+    assert.equal(r.key("f"), false);
+    assert.equal(fb.kidsOf().length, 1, "names"); assert.equal(r.state.answered, 0);
+    mock.timers.tick(hearMs(hearEvents(q)));
+    assert.ok(!fb.textContent.includes(WAIT_TEXT));
+  } finally { r.restore(); mock.timers.reset(); }
+});
 
 test("Ton aus: „Nochmal anhören“ (Knopf, W) lässt Frage, Schritt-Frage und Auflösung samt Farbe stehen, der Satz kommt einmal dazu", () => {
   mock.timers.enable({ apis: ["setTimeout"] });
