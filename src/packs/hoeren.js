@@ -84,7 +84,7 @@ const schrittAufgabe = (no) => (it) => {
 export const toeneText = (n) => `${n} ${n === 1 ? "Ton" : "Töne"}`;
 const rhythmusAufgabe = (no, rand) => (it) => {
   const takte = shuffle([it, ...ablenker(it, rand, no)], rand), L = ABC[takte.indexOf(it)], name = rhythmusName(it.bar);
-  const einsaetze = andText(it.einsaetze.map(einsatzText)), wahl = taktWahlSvg(takte);
+  const einsaetze = andText(it.einsaetze.map(einsatzText)), wahl = taktWahlSvg(takte, { knapp: true });
   const reveal = `Richtig wäre: ${L} – ${name}. Einsätze auf ${einsaetze}.`;
   if (no !== 3) {
     return { ...base(no, it), svg: wahl, takte, prompt: "Welchen Rhythmus hörst du?", answer: L, choices: ABC.slice(),

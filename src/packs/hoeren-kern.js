@@ -201,12 +201,20 @@ export const rhythmusName = (bar) => teileOf(bar).map((x) => TEIL_NAME[x]).join(
 // Buchstaben der drei Takte zur Wahl
 export const ABC = ["A", "B", "C"];
 // Drei Takte untereinander, beschriftet A, B, C (das ist die Aufgabe der Stufen 3 und 4). Höhe je Takt aus barSvg.
-export function taktWahlSvg(items) {
+// opts.knapp (AP 4, die Aufgabe selbst): jede Zeile nur KNAPP_H hoch ab KNAPP_OBEN (viewBox der Zeile beschnitten), damit
+// die drei Takte mit „Nochmal anhören“ und A · B · C auf den ersten Bildschirm passen. Grenzen aus der Tinte gemessen
+// (Browser, Noto Music geladen, alle 99 Takte der Stufen 3/4 einzeln, 4-fach; oberste Farbe y 14,75, unterste y 102,
+// beides der Violinschlüssel; TAKT_TINTE). Ohne opts unverändert (Zeilen STAFF_H, wie in AP 3; Vorführung AP 5).
+export const TAKT_TINTE = Object.freeze({ oben: 14.75, unten: 102 });
+export const KNAPP_OBEN = 11, KNAPP_H = 94;
+export function taktWahlSvg(items, opts = {}) {
+  const top = opts.knapp ? KNAPP_OBEN : 0, row = opts.knapp ? KNAPP_H : STAFF_H;
   const rows = items.map((it, i) => barSvg(parseBar(it.bar))
-    .replace("<svg ", `<svg x="0" y="${i * STAFF_H}" width="${STAFF_W}" height="${STAFF_H}" `)
+    .replace(`<svg viewBox="0 0 ${STAFF_W} ${STAFF_H}" `, `<svg viewBox="0 ${top} ${STAFF_W} ${row}" `)
+    .replace("<svg ", `<svg x="0" y="${i * row}" width="${STAFF_W}" height="${row}" `)
     .replace('role="img" aria-label="Notenzeile"', `role="img" aria-label="Rhythmus ${ABC[i]}: ${rhythmusName(it.bar)}"`)
-    + `<text class="hr-schritt-abc" x="9" y="${i * STAFF_H + 62}" text-anchor="middle" font-size="16" font-weight="700" style="fill:var(--ink)">${ABC[i]}</text>`);
-  return `<svg viewBox="0 0 ${STAFF_W} ${items.length * STAFF_H}" role="group" aria-label="Drei Rhythmen zur Wahl">${rows.join("")}</svg>`;
+    + `<text class="hr-schritt-abc" x="9" y="${i * row + 62 - top}" text-anchor="middle" font-size="16" font-weight="700" style="fill:var(--ink)">${ABC[i]}</text>`);
+  return `<svg viewBox="0 0 ${STAFF_W} ${items.length * row}" role="group" aria-label="Drei Rhythmen zur Wahl"${opts.knapp ? ' class="hr-schritt-wahl"' : ""}>${rows.join("")}</svg>`;
 }
 
 /* ---------- Denkschritte, Rückmeldung, statKeys ---------- */

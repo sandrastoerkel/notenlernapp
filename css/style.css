@@ -836,6 +836,11 @@ svg.ok .beam { fill: var(--ok); } svg.bad .beam { fill: var(--bad); }
 .hr-bk-muted { display: block; margin-top: 4px; font-size: .85rem; color: var(--muted); overflow-wrap: anywhere; }
 
 /* ===== Hören: Schritte (Welle 14, AP 4; nur Klassen mit dem Vorsatz hr-schritt-) ===== */
+/* Drei Takte zur Wahl (Stufe 3 ab Schritt 2, Stufe 4): höchstens so hoch, dass „Nochmal anhören“ und A · B · C bei
+   320/420 × 640 noch auf den ersten Bildschirm passen (gemessen, AP 4); auf höheren Bildschirmen größer */
+svg.hr-schritt-wahl { max-height: 210px; max-height: max(210px, calc(100vh - 430px)); margin: 0 auto; }
+/* Buchstaben A, B, C: in der verkleinerten Zeile etwas größer (SVG-Einheiten) */
+svg.hr-schritt-wahl .hr-schritt-abc { font-size: 20px; }
 
 /* ===== Hören: Hilfen (Welle 14, AP 5; nur Klassen mit dem Vorsatz hr-hilfe-) ===== */
 

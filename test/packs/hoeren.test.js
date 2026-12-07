@@ -8,7 +8,7 @@ import { N, LETTERS, SEMI, midi, gName, helm, intervalName, intervalNumber, INTE
 import { PACKS } from "../../src/packs/index.js";
 import hoeren, { pick } from "../../src/packs/hoeren.js";
 import {
-  vorrat, IV, IV_KEYS, GROB, ALLE_TAKTE, ablenker, ueberMitte, zweiPausen, RHYTHMUS_TON, tonZahlKnoepfe, hearOf, playOf, klangKey, statOf, alleStatKeys,
+  vorrat, IV, IV_KEYS, GROB, ALLE_TAKTE, ablenker, ueberMitte, zweiPausen, RHYTHMUS_TON, KNAPP_OBEN, KNAPP_H, TAKT_TINTE, tonZahlKnoepfe, hearOf, playOf, klangKey, statOf, alleStatKeys,
   leereZeile, revealOf, taktWahlSvg, SCHRITTE, einsaetzeOf, LEER_LABEL, RHYTHMUS_LABEL, rhythmusName, einsatzText,
 } from "../../src/packs/hoeren-kern.js";
 import { vorrat as dreiklangVorrat, terzen } from "../../src/packs/dreiklang-kern.js";
@@ -286,8 +286,8 @@ test("Ablenker: je Rhythmus-Aufgabe zwei Takte mit gleich vielen Tönen und ande
     for (const t of q.takte) { assert.equal(t.toene, q.item.toene); assert.ok(vorrat(no).includes(t)); }
     // Stufe 4: die drei Takte sind die Zeile der Aufgabe; Stufe 3: erst ab Schritt 2 (in Schritt 1 verrieten sie die
     // Zahl der Töne), vorher die leere Zeile
-    if (no === 4) assert.equal(q.svg, taktWahlSvg(q.takte));
-    else { assert.equal(q.svg, leereZeile()); assert.equal(q.steps[0].svg, undefined); assert.equal(q.steps[1].svg, taktWahlSvg(q.takte)); }
+    if (no === 4) assert.equal(q.svg, taktWahlSvg(q.takte, { knapp: true }));
+    else { assert.equal(q.svg, leereZeile()); assert.equal(q.steps[0].svg, undefined); assert.equal(q.steps[1].svg, taktWahlSvg(q.takte, { knapp: true })); }
   }
   // der richtige Takt steht über die Aufgaben auf jedem Platz
   const plaetze = new Set(many(lv(4), 200).map((q) => q.answer));
@@ -522,7 +522,7 @@ test("Stufe 3: Töne zählen → Rhythmus; jeder Satz aus der eigenen Schlagrech
     for (const st of q.steps) assert.equal(st.hear, undefined);
     // Schritt 1 ohne Notenbild (leere Zeile), Schritt 2 die drei Takte mit Alt-Texten aus den Notenwerten
     assert.equal(q.svg, leereZeile());
-    assert.equal(s2.svg, taktWahlSvg(q.takte));
+    assert.equal(s2.svg, taktWahlSvg(q.takte, { knapp: true }));
     q.takte.forEach((t, i) => assert.ok(s2.svg.includes(`aria-label="Rhythmus ${"ABC"[i]}: ${rhythmusWorte(t.bar)}"`), t.bar));
   }
   // die richtige Zahl steht über die Aufgaben auf jedem der vier Plätze
@@ -537,7 +537,7 @@ test("Stufe 4: einschrittig, A · B · C; Auflösung aus der eigenen Schlagrechn
     assert.deepEqual(q.choices, ["A", "B", "C"]);
     assert.equal(q.display, `Rhythmus ${q.answer}: ${w}`);
     assert.equal(q.reveal, `Richtig wäre: ${q.answer} – ${w}. Einsätze auf ${einsaetzeSatz(q.item.bar)}.`);
-    assert.equal(q.svg, taktWahlSvg(q.takte));
+    assert.equal(q.svg, taktWahlSvg(q.takte, { knapp: true }));
     assert.ok(q.svg.includes('aria-label="Drei Rhythmen zur Wahl"'));
   }
 });
@@ -647,6 +647,28 @@ test("Knöpfe in fester Reihenfolge: in jeder Stufe und jedem Schritt unabhängi
       assert.equal(st.choices.join("·"), sets.get(key), `${l.id}, Schritt ${i + 1}`);
     }
   }
+});
+
+test("drei Takte zur Wahl in der Aufgabe beschnitten (knapp): Tinte und alle Linien, Balken und Hälse jedes Takts liegen in der Zeile", () => {
+  // gemessene Tinte (Violinschlüssel) mit mindestens 2 Einheiten Rand
+  assert.ok(KNAPP_OBEN <= TAKT_TINTE.oben - 2 && KNAPP_OBEN + KNAPP_H >= TAKT_TINTE.unten + 2);
+  const zahlen = (svg, re) => [...svg.matchAll(re)].map((m) => +m[1]);
+  for (const it of [...vorrat(3), ...vorrat(4)]) {
+    const one = taktWahlSvg([it, it, it], { knapp: true }).split("<svg x=")[1];
+    const ys = [...zahlen(one, / y[12]?="([\d.]+)"/g)].filter((y, i) => i > 0); // ohne das y der Zeile selbst
+    const rects = [...one.matchAll(/<rect[^>]* y="([\d.]+)"[^>]* height="([\d.]+)"/g)].map((m) => [+m[1], +m[1] + +m[2]]);
+    for (const y of ys) assert.ok(y >= KNAPP_OBEN && y <= KNAPP_OBEN + KNAPP_H, `${it.bar}: y ${y}`);
+    for (const [a, b] of rects) assert.ok(a >= KNAPP_OBEN && b <= KNAPP_OBEN + KNAPP_H, `${it.bar}: rect ${a}–${b}`);
+  }
+  const k = taktWahlSvg(vorrat(4).slice(0, 3), { knapp: true });
+  assert.ok(k.startsWith(`<svg viewBox="0 0 320 ${3 * KNAPP_H}" role="group" aria-label="Drei Rhythmen zur Wahl" class="hr-schritt-wahl">`));
+  assert.equal((k.match(new RegExp(`viewBox="0 ${KNAPP_OBEN} 320 ${KNAPP_H}"`, "g")) || []).length, 3);
+  // ohne knapp wie in AP 3 (Zeilen 122 hoch, für die Vorführung)
+  const v = taktWahlSvg(vorrat(4).slice(0, 3));
+  assert.ok(v.startsWith('<svg viewBox="0 0 320 366" role="group" aria-label="Drei Rhythmen zur Wahl">'));
+  assert.equal((v.match(/viewBox="0 0 320 122"/g) || []).length, 3);
+  // Buchstabe je Zeile an derselben Stelle zur Notenzeile
+  assert.deepEqual(zahlen(k, /class="hr-schritt-abc" x="9" y="([\d.]+)"/g), [0, 1, 2].map((i) => i * KNAPP_H + 62 - KNAPP_OBEN));
 });
 
 test("nie dieselbe Aufgabe direkt hintereinander – verglichen wird, was man hört (auch gleich klingend anders geschrieben)", () => {
