@@ -422,7 +422,7 @@ export function repeatNote(v) {
 
 function startReview() {
   hearRetry = { mode: "wiederholen" };
-  const plan = reviewPlan(ctx.state, ctx.packs, today());
+  const plan = reviewPlan(ctx.state, ctx.packs, today(), { sound: audio.available() });
   if (!plan.length) return ctx.show("home");
   return playMixed("wiederholen", plan, MIXED_HEAD.wiederholen, reviewTitle(plan), (res) => {
     // Urteil je Stufe in den Karteikasten (Fach weiter bzw. zurück); Sterne trägt die Runde bei keiner Stufe ein
@@ -506,7 +506,7 @@ function showBasicsResult(res, levelId, only, counted = []) {
 // „Noch eine Wiederholung“ nur, wenn weiter etwas fällig ist
 function showReviewResult(res, verdicts) {
   const stars = starsFor(res.correct);
-  const more = reviewPlan(ctx.state, ctx.packs, today()).length > 0;
+  const more = reviewPlan(ctx.state, ctx.packs, today(), { sound: audio.available() }).length > 0;
   const offers = reviewOffers(ctx.packs, verdicts);
   $("#pPlay").hidden = true; $("#pHelps").hidden = true; $("#pOrigin").hidden = true;
   $("#pResult").hidden = false;

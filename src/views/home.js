@@ -2,6 +2,7 @@
 import { isUnlocked, unlockedBy, today, dayDiff, addDays } from "../store.js";
 import { findLevel, starsHtml, keepStufe, keepTogether, textOf } from "../engine.js";
 import { due, nextDue, reviewPlan, dueText, hearOnlyWaiting } from "../repeat.js";
+import { available } from "../audio.js";
 import { learnTabOf } from "./learn.js";
 import { countUnsure } from "../adapt.js";
 import { NOTE_KEYS } from "../packs/noten.js";
@@ -111,9 +112,10 @@ export const HEAR_WAIT_TEXT = "Hörstufen warten, bis du den Ton einschaltest.";
 // Nichts fällig, Kasten nicht leer: „Nächste Wiederholung: morgen“; Kasten leer: wie der Kasten sich füllt.
 // Kein Zähler für Versäumtes: Auch nach langer Pause nennt die Karte nur die nächste Runde.
 // Ton aus und nur Hörstufen fällig (repeat.hearOnlyWaiting): small ist HEAR_WAIT_TEXT (die Runde ließe sie aus).
-export function todayCard(state, packs, heute) {
+// opts.sound (Prüfung M1): false ohne Web Audio – „Wiederholen“ lässt die Hörstufen dann aus wie bei Ton aus.
+export function todayCard(state, packs, heute, opts = {}) {
   const cont = continueText(state, packs);
-  const plan = reviewPlan(state, packs, heute);
+  const plan = reviewPlan(state, packs, heute, opts);
   if (plan.length) return { title: "Wiederholen", line: reviewListText(packs, plan), review: REVIEW_START, cont, small: "" };
   if (hearOnlyWaiting(state, packs, heute)) {
     return { title: "Bereit für eine Runde?", line: streakText(state, heute), review: null, cont, small: HEAR_WAIT_TEXT };
@@ -126,7 +128,7 @@ export function todayCard(state, packs, heute) {
 }
 
 function renderToday(s, heute) {
-  const c = todayCard(s, ctx.packs, heute);
+  const c = todayCard(s, ctx.packs, heute, { sound: available() });
   $("#homeTitle").textContent = c.title;
   $("#homeSub").textContent = c.line;
   $("#homeReview").hidden = !c.review;

@@ -100,10 +100,12 @@ const split = (total, k) => Array.from({ length: k }, (_, i) => Math.floor(total
 // guess: true steht nur an Ratestufen (für das strengere Urteil in passed, Korrektur W-B1).
 // Ohne Ton (state.muted, Welle 14, PLAN Abschnitt 8): Hörstufen (level.hear) kommen nicht in den Plan. Sie bleiben
 // fällig und behalten ihr Fach (nichts hier schreibt state.rep); mit Ton nimmt die Runde sie wie jede andere Stufe.
+// Ebenso ohne Web Audio (opts.sound === false, Prüfung M1): sonst sperrte die Startkarte „Auf diesem Gerät kann die
+// App keinen Ton spielen.“ die ganze Runde mit den fälligen Stufen der anderen Pakete („nichts anderes hängt davon ab“).
 export const isHearLevel = (level) => !!level && level.hear === true;
-const skipsHear = (state) => !!state && state.muted === true;
-export function reviewPlan(state, packs, heute) {
-  let ids = due(state, packs, heute).filter((id) => !(skipsHear(state) && isHearLevel(levelOf(packs, id)))).slice(0, MAX_STUFEN);
+const skipsHear = (state, opts) => (!!state && state.muted === true) || (!!opts && opts.sound === false);
+export function reviewPlan(state, packs, heute, opts = {}) {
+  let ids = due(state, packs, heute).filter((id) => !(skipsHear(state, opts) && isHearLevel(levelOf(packs, id)))).slice(0, MAX_STUFEN);
   const isGuess = (id) => (levelOf(packs, id) || {}).guess === true;
   const fits = (list) => {
     const shares = split(RUNDE_WIEDERHOLEN, list.length);

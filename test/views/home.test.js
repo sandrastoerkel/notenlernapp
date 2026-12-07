@@ -264,3 +264,24 @@ test("todayCard: Ton aus und nur Hörstufen fällig – Zeile „Hörstufen wart
     assert.equal(card.review === null, soll || ids.length === 0, `${ids} ${muted}`);
   }
 });
+
+/* ---------- Prüfung M1: ohne Web Audio ---------- */
+
+test("todayCard ohne Web Audio (sound: false): Runde ohne die Hörstufen; nur Hörstufen fällig → kein Knopf in eine Sackgasse", () => {
+  const P = mitHoeren(PACKS);
+  const f = (ids, day = T) => Object.fromEntries(ids.map((id) => [id, { fach: 1, faellig: day, zuletzt: null }]));
+  const gemischt = todayCard(st(f(["hoeren-2", "noten-5"])), P, T, { sound: false });
+  assert.equal(gemischt.review, REVIEW_START);
+  assert.equal(gemischt.line, todayCard(st(f(["hoeren-2", "noten-5"]), { muted: true }), P, T).line);
+  assert.ok(!gemischt.line.includes("Hören"));
+  const nur = todayCard(st(f(["hoeren-2", "hoeren-6"])), P, T, { sound: false });
+  assert.equal(nur.review, null);
+  // mit Web Audio wie bisher
+  assert.equal(todayCard(st(f(["hoeren-2", "hoeren-6"])), P, T, { sound: true }).review, REVIEW_START);
+  // Quelltext: Startseite und Runde „Wiederholen“ geben an, ob es Web Audio gibt
+  const home = readFileSync(new URL("../../src/views/home.js", import.meta.url), "utf8");
+  assert.match(home, /todayCard\(s, ctx\.packs, heute, \{ sound: available\(\) \}\)/);
+  const practice = readFileSync(new URL("../../src/views/practice.js", import.meta.url), "utf8");
+  assert.equal((practice.match(/reviewPlan\(ctx\.state, ctx\.packs, today\(\), \{ sound: audio\.available\(\) \}\)/g) || []).length, 2);
+  assert.ok(!/reviewPlan\(ctx\.state, ctx\.packs, today\(\)\)/.test(practice));
+});

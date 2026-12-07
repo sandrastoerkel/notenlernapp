@@ -342,3 +342,24 @@ test("hearOnlyWaiting: nur bei Ton aus und nur Hörstufen fällig", () => {
   assert.deepEqual(KASTEN_HOEREN, HOEREN.levels.filter(inBox).map((l) => l.id));
   assert.deepEqual(KASTEN_HOEREN.map((id) => HOEREN.levels.find((l) => l.id === id).no), [2, 4, 6, 8, 10]);
 });
+
+/* ---------- Prüfung M1: ohne Web Audio kein Nachteil (Zusage 4, „nichts anderes hängt davon ab“) ---------- */
+
+test("Zusage 4 ohne Web Audio: „Wiederholen“ lässt die Hörstufen aus wie bei Ton aus, die anderen Stufen kommen dran", () => {
+  let n = 0;
+  for (const s of kastenStaende()) for (const muted of [false, true]) {
+    const t = { ...s, muted };
+    const plan = reviewPlan(t, PACKS, HEUTE, { sound: false });
+    // genau der Plan bei Ton aus
+    assert.deepEqual(plan, reviewPlan({ ...s, muted: true }, PACKS, HEUTE));
+    for (const e of plan) assert.ok(!HOER_IDS.includes(e.id), e.id);
+    // sind andere Stufen fällig, kommen sie in die Runde (keine Sperre über „Hören“)
+    const andere = due(t, PACKS, HEUTE).filter((id) => !HOER_IDS.includes(id));
+    assert.equal(plan.length > 0, andere.length > 0);
+    // mit Web Audio (sound: true oder ohne Angabe) wie bisher
+    assert.deepEqual(reviewPlan(t, PACKS, HEUTE, { sound: true }), reviewPlan(t, PACKS, HEUTE));
+    assert.deepEqual(t.rep, s.rep);
+    n++;
+  }
+  assert.equal(n, 32 * 3 * 3 * 2);
+});
