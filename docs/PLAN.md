@@ -6821,6 +6821,37 @@ eigene Frage, im Bericht nach dem Bau vorzulegen:
 
 ---
 
+### Festlegungen vor AP 3 (Koordinator, 07.12.2026, aus der Prüfung M1)
+
+Technische Festlegungen (keine Musiktheorie, keine neuen Texte); übernommen aus `M1_pruefung.md`, Abschnitt „Vorschläge für AP 3–5“, wörtlich:
+
+- **CSS-Regel:** Alle Abschnitte „Hören: …“ als **zusammenhängender Block direkt vor „/* ===== Lehrkräfte: Tonarten“**, in
+  der Reihenfolge der Plan-Tabelle: Baukasten (steht schon), Schritte (AP 4), Hilfen (AP 5), Vorführung (AP 5). AP 3 legt
+  die drei leeren Abschnitte dort an. Tests lesen die Abschnitte über ihre Überschrift, nie über die Lage;
+  `test/css.test.js` (Z. 255, die fünf Abschnitte der Welle 13 als letzte) bleibt unverändert.
+- **Feld „nacheinander, dann zusammen“ nach der Antwort** (vor AP 3/4 im Plan festlegen):
+  - `q.playMode` (optional, String): `"sequence"` | `"together"` | `"sequence-together"`. **Fehlt es, gilt das heutige
+    Verhalten** (`q.playTogether` und mehr als ein Ton → together, sonst sequence); keine vorhandene Aufgabe setzt es
+    (Vergleich bleibt 0).
+  - Gelesen nur über die vorhandene Funktion `playMode(q)` in engine.js: liefert `q.playMode`, wenn es in
+    `PLAY_MODES = ["sequence", "together", "sequence-together"]` steht, sonst wie bisher.
+  - `"sequence-together"` nur über die Planung (`hearEvents(q, step, { play: true })`, also bei `level.hear` oder
+    `q.pulse`): Töne bei `k · HEAR_GAP` mit `HEAR_DUR` (wie vor der Antwort gehört), danach der Zusammenklang bei
+    `n · HEAR_GAP` (ein Abstand nach dem letzten Einsatz) mit `CHORD_RING`, Lautstärke `TONE_VOL / √n`. Ohne Planung
+    (alte Stufen) nicht erlaubt (Test: keine Stufe ohne `hear` setzt es).
+  - AP 4: Intervalle (Stufen 1/2, 5–8) `playMode: "sequence-together"`; Dreiklänge (9/10) `playTogether: true` (wie
+    heute); Rhythmus (3/4) ohne Feld, mit `pulse`. Tests: `hearEvents` je Form, `answerDelay` unberührt (alle
+    Hörstufen `autoNext: false`).
+- **Wer baut `q.playMode`:** AP 3 (läuft allein) ergänzt `playMode(q)`/`PLAY_MODES` und `hearEvents(…, { play: true })` in `src/engine.js` mit Tests; AP 4 setzt nur die Felder an den Aufgaben.
+- **AP 3:** `question` der Hörstufen ohne Nebenwirkung beim Probe-Aufruf (C 4); Stummel-Voraussetzungen (C 12);
+  die Listen aus B3 sind schon angepasst – AP 3 prüft in `test/packs/hoeren.test.js`, dass jede Stufe `hear: true` hat.
+- **AP 4:** kein eigenes `steps[i].hear` in Stufe 3 und 7 (C 6).
+- **AP 5:** W/„Nochmal anhören“ bei offener Vorführung (C 3).
+- **M3:** Hörstufen und `q.pulse` mit dem Hörprobe-Protokoll im Browser belegen (C 9).
+
+
+---
+
 ## Fragen an Sandra
 
 ### F1 Umfang
