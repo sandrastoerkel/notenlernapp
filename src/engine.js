@@ -377,8 +377,18 @@ export function okWaits(level, text) {
 export const textOf = (v, ctx) => (typeof v === "function" ? v(ctx || {}) : v);
 // ctx (optional): { state } für Hilfetexte als Funktion. Ein Hilfetext ist HTML; Pakete setzen eigene Texte
 // des Kindes darin mit esc ein.
+// Seit Welle 14 (Prüfung M2): helpText und helpTable als Funktion bekommen die Aufgabe als ctx.q (z. B. Anfangston
+// der Hörbeispiele, der vom tiefsten Ton der Aufgabe abhängt). In Hörstufen (level.hear) markiert die Klaviatur vor
+// der Antwort nichts (keine Marken, kein Ausschnitt aus q.helpMarks oder q.helpFit: beides verriete die Lösung);
+// nach der Antwort ersetzt die Engine die Klaviatur durch helpKeysHtml(q, true) (Marken aus q.helpMarks). Ohne
+// level.hear wie bisher.
+export function helpKeysHtml(q, show = true) {
+  const marks = show ? (q.helpMarks || []).map(midi) : [];
+  return pianoSvg({ from: helpFrom(q), octaves: helpOctaves(q), marks, interactive: false, fit: show ? helpFit(q, marks) : null });
+}
 export function helpsHtml(level, q, ctx) {
   if (!hasHelps(level)) return "";
+  ctx = { ...(ctx || {}), q };
   const ht = textOf(level.helpText, ctx);
   const text = ht ? `<p class="small help-text">${ht}</p>` : "";
   let out = level.demo
@@ -389,9 +399,9 @@ export function helpsHtml(level, q, ctx) {
     // Ab zwei markierten Tönen nur der nötige Ausschnitt der zwei Oktaven (fit, mindestens eine Oktave): größere
     // Tasten, lesbar bei 320 px. Mit einem Ton (Bauen, parallele Molltonart) bleiben beide Oktaven: Der gesuchte
     // Ton liegt dann außerhalb der Markierung, und ein Ausschnitt verriete die Richtung bzw. Lage.
-    const marks = (q.helpMarks || []).map(midi);
-    // Oktaven und Ausschnitt kann ein Paket selbst setzen (q.helpOctaves, q.helpFit; siehe oben).
-    grid += `<div class="help-keys">${pianoSvg({ from: helpFrom(q), octaves: helpOctaves(q), marks, interactive: false, fit: helpFit(q, marks) })}</div>`;
+    // Oktaven und Ausschnitt kann ein Paket selbst setzen (q.helpOctaves, q.helpFit; siehe oben). Hörstufen: vor der
+    // Antwort ohne Marken (helpKeysHtml(q, false)).
+    grid += `<div class="help-keys">${helpKeysHtml(q, !isHear(level))}</div>`;
   }
   // level.helpTable darf wie helpText eine Funktion (ctx) => HTML sein (Welle 12: Merkleiste mit dem gewählten Spruch)
   const table = level.helps.includes("tabelle") ? textOf(level.helpTable, ctx) : "";
@@ -1031,6 +1041,11 @@ function demoReady(r) {
   const body = r.ui.helpsBody;
   if (r.mixed) return;
   if (body) body.querySelectorAll("[data-after-answer]").forEach((e) => { e.hidden = false; });
+  // Hörstufen (Prüfung M2): die Töne der Aufgabe erst jetzt auf der Hilfe-Klaviatur markieren
+  if (body && isHear(r.level)) {
+    const keys = body.querySelector(".help-keys");
+    if (keys) keys.innerHTML = helpKeysHtml(r.items[r.idx], true);
+  }
   if (!body || !r.level.demo) return;
   const b = body.querySelector("[data-demo-btn]");
   if (b) { b.disabled = false; b.title = DEMO_READY; }

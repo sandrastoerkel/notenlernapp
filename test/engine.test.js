@@ -6,7 +6,7 @@ import {
   resultMessage, dotsHtml, markAnswer, clearMark, MARK_LABEL, lettersHtml, namesHtml, usesNames, nameKey, typedText, NAME_MAX,
   choicesHtml, choicesClass, choiceCols, keyAction, blitzPoints, notesToPlay,
   playMode, revealedSvg, svgResultClass, playSchedule, rhythmEnd, answerDelay, PLAY_GAP, BEAT_MS, RHYTHM_TAIL, DELAY_OK, AUTO_OK_MAX, waitsAfter, NEXT_STEP, DEMO_WAIT_SHORT, stepsResult,
-  choiceSet, setClass, stepsFeedback, digitAction, helpsHtml, hasHelps, HELP_FROM, helpFrom, helpsTitle, DELAY_STEP_OK,
+  choiceSet, setClass, stepsFeedback, digitAction, helpsHtml, helpKeysHtml, hasHelps, HELP_FROM, helpFrom, helpsTitle, DELAY_STEP_OK,
   startRound, stop, handleKey, ROUND_LENGTH, isWaiting, DEMO_LABEL, DEMO_WAIT, DEMO_READY, DEMO_NEXT, waitsForNext, silenceTones,
   makeMixed, startMixed, originText, perLevelOf, currentQuestion, RESULT_HEAD, ALL_RIGHT, keepTogether, SWITCH_GUARD, revealNext,
 } from "../src/engine.js";
@@ -2926,4 +2926,44 @@ test("q.playMode setzen nur Aufgaben mit Planung (Hörstufe oder q.pulse); jede 
       assert.ok(level.hear === true || q.pulse === true, `${level.id} setzt playMode ohne Planung`);
     }
   }
+});
+
+// Prüfung M2 (Welle 14): Hörstufen markieren die Töne der Aufgabe auf der Hilfe-Klaviatur erst nach der Antwort
+// (PLAN Welle 14, Abschnitt 3); helpText und helpTable als Funktion bekommen die Aufgabe als ctx.q.
+const markedMidi = (h) => [...h.matchAll(/class="[wb]key mark" data-midi="(\d+)"/g)].map((m) => +m[1]);
+test("Hilfen in Hörstufen: Klaviatur vor der Antwort ohne Marken und ohne Ausschnitt, ctx.q für helpTable/helpText", () => {
+  const q = { clef: "treble", helpMarks: [c4, e4], helpFit: [c4, e4] };
+  const plain = { helps: ["klaviatur", "tabelle"], helpTable: (ctx) => `<i>${ctx.q === q}</i>`, helpText: (ctx) => `T${ctx.q === q}` };
+  const hear = { ...plain, hear: true };
+  // ohne level.hear wie bisher: Marken und Ausschnitt sofort
+  assert.deepEqual(markedMidi(helpsHtml(plain, q)), [60, 64]);
+  // Hörstufe: keine Marke, ganze zwei Oktaven (kein Ausschnitt aus helpFit/helpMarks)
+  const h = helpsHtml(hear, q);
+  assert.deepEqual(markedMidi(h), []);
+  assert.ok(h.includes('data-id="w0"') && h.includes('data-id="w14"'), "zwei Oktaven, kein Ausschnitt");
+  assert.equal(h.includes(helpKeysHtml(q, false)), true);
+  // die Aufgabe als ctx.q (auch mit ctx.state)
+  assert.ok(h.includes("<i>true</i>") && h.includes("Ttrue"));
+  assert.ok(helpsHtml(hear, q, { state: { x: 1 } }).includes("<i>true</i>"));
+  // nach der Antwort: Marken wie ohne hear
+  assert.deepEqual(markedMidi(helpKeysHtml(q, true)), [60, 64]);
+  assert.equal(helpKeysHtml(q, true), helpsHtml(plain, q).match(/<div class="help-keys">(.*?)<\/div>/s)[1]);
+});
+
+test("Hörstufe mit Klaviatur-Hilfe: die Engine markiert erst nach der Antwort", () => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  const items = HEAR_ITEMS.map((x) => ({ ...x, clef: "treble", helpMarks: x.hear }));
+  const r = runHear(hearStub({ helps: ["klaviatur"] }), items);
+  try {
+    const keys = { innerHTML: null };
+    r.ui.helpsBody.querySelector = (sel) => (sel === ".help-keys" ? keys : null);
+    r.ui.helpsBody.querySelectorAll = () => [];
+    assert.deepEqual(markedMidi(r.ui.helpsBody.innerHTML), [], "vor der Antwort keine Marke");
+    assert.ok(r.ui.helpsBody.innerHTML.includes('class="help-keys"'));
+    mock.timers.tick(hearMs(hearEvents(items[0])));
+    assert.equal(keys.innerHTML, null, "vor der Antwort nicht ersetzt");
+    r.click("Terz");
+    assert.equal(r.state.answered, 1);
+    assert.deepEqual(markedMidi(keys.innerHTML), [60, 64], "nach der Antwort c' und e' markiert");
+  } finally { r.restore(); mock.timers.reset(); }
 });
