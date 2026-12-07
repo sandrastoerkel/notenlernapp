@@ -205,7 +205,7 @@ const RAW = [
   { title: "Groß, klein, rein ohne Hilfen", subtitle: "Sekunde bis Quinte · sechs Intervalle", make: () => sechsAufgabe(8),
     hint: "Sechs Intervalle bis zur Quinte. Erst hören, dann wählen." },
   { title: "Dur oder Moll", subtitle: "Dreiklänge · zwei Schritte · mit Hilfen", make: () => durMollAufgabe(9),
-    hint: "Ein Dreiklang klingt, erst zusammen, dann Ton für Ton. Hör auf die untere Terz: groß → Dur, klein → Moll." },
+    hint: "Erst klingen Grundton und Terz, dann der ganze Dreiklang. Hör auf die untere Terz: groß → Dur, klein → Moll." },
   { title: "Dur oder Moll ohne Hilfen", subtitle: "Dreiklänge in Grundstellung", make: () => durMollAufgabe(10),
     hint: "Dur oder Moll? Die untere Terz entscheidet." },
 ];

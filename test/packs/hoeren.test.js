@@ -81,7 +81,7 @@ test("Titel, Untertitel (mit den nachgezählten Zahlen) und Hinweise wie Abschni
     "Zwei Töne nacheinander. Wie weit liegen sie auseinander: Sekunde, Terz, Quarte oder Quinte?",
     "Erst der Abstand, dann genauer: Sekunden und Terzen gibt es klein und groß, Quarte und Quinte sind rein.",
     "Sechs Intervalle bis zur Quinte. Erst hören, dann wählen.",
-    "Ein Dreiklang klingt, erst zusammen, dann Ton für Ton. Hör auf die untere Terz: groß → Dur, klein → Moll.",
+    "Erst klingen Grundton und Terz, dann der ganze Dreiklang. Hör auf die untere Terz: groß → Dur, klein → Moll.", // AP 7: Entscheidung Sandra nach M3
     "Dur oder Moll? Die untere Terz entscheidet.",
   ]);
   // Untertitel mit Zahl: die Zahl ist die Länge des Vorrats
