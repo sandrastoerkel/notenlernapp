@@ -17,6 +17,9 @@
 //   planned (optional, seit Prüfung M3 der Welle 14): das Bild klingt über die Planung, auch ohne beats/countIn/pulse
 //   (z. B. ein Akkord der Hörstufen). Bei allen geplanten Bildern wartet „Abspielen“, bis ihr Klang zu Ende ist
 //   (frameMs); alle anderen Bilder bleiben wie bisher FRAME_MS lang stehen.
+//   chord (optional, seit Welle 14, AP 7; ein geplantes Bild): "after" – nach den Tönen klingen alle zusammen, dort, wo
+//   ein weiterer Ton käme (nacheinander, dann zusammen); "before" – erst alle zusammen, die Töne folgen nach chordBeats
+//   Schlägen (zusammen, dann nacheinander). Wie hearMode "sequence-together" bzw. "both" der Hörstufen.
 import { play, playChord, schedule, scheduleLength, BEAT_MS, PULSE_BAR, TONE_VOL, CHORD_RING } from "./audio.js";
 
 // Fester Satz zum Zählen (Welle 10, B6): in den Hilfen der Intervalle ab Stufe 3 und der parallelen
@@ -50,7 +53,8 @@ export const sayHtml = (frame) => (frame.result ? resultHtml(frame.result) : `<p
 // together alle zusammen als ein Akkord. Seit Welle 14 mit frame.beats, frame.countIn, frame.pulse (siehe oben):
 // Töne mit beats bekommen dur (ms) und rücken um beats · BEAT_MS weiter, Pausen klingen nicht; Klicks als
 // { at, click: true, accent }; nach at geordnet. Ohne diese Felder genau wie bisher.
-export const timedFrame = (frame) => Array.isArray(frame.beats) || (Number.isInteger(frame.countIn) && frame.countIn > 0) || !!frame.pulse || !!frame.planned;
+export const timedFrame = (frame) => Array.isArray(frame.beats) || (Number.isInteger(frame.countIn) && frame.countIn > 0) || !!frame.pulse || !!frame.planned || !!frame.chord;
+export const FRAME_CHORDS = ["after", "before"];
 export function toneSteps(frame) {
   const list = frame.tones || [];
   if (!timedFrame(frame)) {
@@ -65,12 +69,19 @@ export function toneSteps(frame) {
     const notes = list.filter(Boolean);
     if (notes.length) out.push({ at, notes, chord: true });
   } else {
+    // chord (AP 7): der Zusammenklang vor bzw. nach den Tönen
+    const chord = FRAME_CHORDS.includes(frame.chord) ? frame.chord : "", notes = list.filter(Boolean);
+    if (chord === "before" && notes.length) {
+      out.push({ at, notes, chord: true });
+      at += (frame.chordBeats > 0 ? frame.chordBeats : 0) * BEAT_MS;
+    }
     list.forEach((t, k) => {
       const b = Array.isArray(frame.beats) && frame.beats[k] > 0 ? frame.beats[k] : 0;
       if (t) out.push(b ? { at, notes: [t], chord: false, dur: b * BEAT_MS } : { at, notes: [t], chord: false });
       at += b ? b * BEAT_MS : TONE_GAP;
       beats += b;
     });
+    if (chord === "after" && notes.length) out.push({ at, notes, chord: true });
   }
   if (frame.pulse) for (let k = 0; k < Math.ceil(beats - 1e-9); k++) out.push({ at: start + k * BEAT_MS, click: true, accent: k % PULSE_BAR === 0 });
   return out.map((e, i) => [e, i]).sort((a, b) => a[0].at - b[0].at || a[1] - b[1]).map(([e]) => e);

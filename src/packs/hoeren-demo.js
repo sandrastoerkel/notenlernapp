@@ -13,7 +13,7 @@ import { staffSvg, pianoSvg, BOTTOM, S } from "../staff.js";
 import { chordSvg } from "../chord.js";
 import { demoHtml, mountDemo, COUNT_RULE } from "../demo.js";
 import { BEAT_MS } from "../audio.js";
-import { HEAR_GAP } from "../engine.js";
+import { HEAR_GAP, HEAR_CHORD_MS } from "../engine.js";
 import { demoStaffSvg, demoKeysSvg } from "./intervalle.js";
 import { parseBar, barSvg, layoutBar, elementCenter, countBarSvg, countLabels, syllableHtml, PITCH } from "./notenwerte.js";
 import { kopfX } from "./dreiklang-demo.js";
@@ -37,6 +37,11 @@ export const HEAR_BEATS = HEAR_GAP / BEAT_MS;
 const nacheinander = (notes) => ({ tones: notes.slice(), beats: notes.map(() => HEAR_BEATS) });
 // Zusammenklang über die Planung (planned): „Abspielen“ wartet, bis er ausgeklungen ist (demo.frameMs, Prüfung M3)
 const zusammen = (notes) => ({ tones: notes.slice(), together: true, planned: true });
+// AP 7 (Prüfung M3 C 3, PLAN Abschnitt 4): „nacheinander, dann zusammen“ (wie hearMode/playMode "sequence-together":
+// Zusammenklang ein HEAR_GAP nach dem letzten Einsatz) und „zusammen, dann nacheinander“ (wie "both": die Töne
+// HEAR_CHORD_MS nach dem Zusammenklang) über demo.js chord
+const nacheinanderZusammen = (notes) => ({ ...nacheinander(notes), chord: "after" });
+const zusammenNacheinander = (notes) => ({ ...nacheinander(notes), chord: "before", chordBeats: HEAR_CHORD_MS / BEAT_MS });
 const chips = (a, b) => [{ step: 1, text: a }, { step: 2, text: b }];
 const cap = (t) => t[0].toUpperCase() + t.slice(1);
 const und = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} und ${xs[xs.length - 1]}`);
@@ -49,7 +54,8 @@ export function stufenNoten(low, high) {
   return Array.from({ length: num }, (_, k) => (k === 0 ? low : k === num - 1 ? high : fromDia(dia(low) + k)));
 }
 // Bilder: Frage (leere Zeile, die Töne klingen) → violett die Stufen gezählt (Zeile aus „Intervalle“) → grün die
-// Halbtöne auf der Klaviatur (Starttaste, COUNT_RULE) → Ergebnis (die Töne zusammen). item: { low, high } aus dem Vorrat.
+// Halbtöne auf der Klaviatur (Starttaste, COUNT_RULE) → Ergebnis (die Töne nacheinander, dann zusammen, wie nach der
+// Antwort). item: { low, high } aus dem Vorrat.
 export function intervallDemo(item) {
   const { low, high } = item, num = intervalNumber(low, high), semi = intervalSemitones(low, high);
   const key = IV_KEYS.find((k) => IV[k].stufen === num && IV[k].halbtoene === semi), t = IV[key];
@@ -60,7 +66,7 @@ export function intervallDemo(item) {
     { step: 1, text: `${stufenNoten(low, high).map(helm).join(" – ")}: ${num} Stufen, eine ${t.grob}`, ...nacheinander([low, high]), body: zeile(num) },
     { step: 2, text: `${halbtoeneText(semi)}: ${t.name}`, ...nacheinander([low, high]),
       body: zeile(num) + demoKeysSvg(low, high, semi, true) + `<p class="small hr-demo-regel">${COUNT_RULE}</p>` },
-    { step: 3, ...zusammen([low, high]), result: { title: `${t.name} (${paarText(low, high)})`, chips: chips(t.grob, intervalQuality(low, high)) },
+    { step: 3, ...nacheinanderZusammen([low, high]), result: { title: `${t.name} (${paarText(low, high)})`, chips: chips(t.grob, intervalQuality(low, high)) },
       body: zeile(num) + demoKeysSvg(low, high, semi, false).replace('class="demo-keys dim"', 'class="demo-keys"') },
   ];
   return { steps: SCHRITTE.intervall.slice(), frames };
@@ -84,14 +90,14 @@ const akkord = (notes, step = 0) => {
   return step ? `<g class="hr-demo-s${step}">${c}</g>` : c;
 };
 const terzWort = (n) => (n === IV.g3.halbtoene ? "große" : "kleine");
-// Bilder: Frage (der Dreiklang klingt zusammen) → violett die untere Terz (Klammer; nur Grundton und Terz klingen) →
+// Bilder: Frage (der Dreiklang klingt zusammen, dann Ton für Ton – wie vor der Antwort in Stufe 10) → violett die untere Terz (Klammer; nur Grundton und Terz klingen) →
 // grün der Name (der Dreiklang Ton für Ton) → Ergebnis (zusammen). item: { notes, root, type: "Dur"|"Moll" }.
 export function durMollDemo(item) {
   const [g, t] = item.notes, n = midi(t) - midi(g), terz = `${terzWort(n)} Terz`;
   const zeile = (inner) => staffBox(staffSvg(CLEF, inner));
   const typ = item.type === "Dur" ? "dur" : "moll", name = triadLabel(item.root, typ);
   const frames = [
-    { step: 0, text: "Dur oder Moll?", ...zusammen(item.notes), body: staffBox(leereZeile()) },
+    { step: 0, text: "Dur oder Moll?", ...zusammenNacheinander(item.notes), body: staffBox(leereZeile()) },
     { step: 1, text: `${paarText(g, t)}: ${terz}`, ...nacheinander([g, t]), body: zeile(akkord(item.notes) + klammer(item.notes, g, t, 1)) },
     { step: 2, text: `${cap(terz)} unten: ${item.type}`, ...nacheinander(item.notes), body: zeile(akkord(item.notes, 2) + klammer(item.notes, g, t, 1)) },
     { step: 3, ...zusammen(item.notes), result: { title: name, chips: chips(terz, item.type) }, body: zeile(akkord(item.notes) + klammer(item.notes, g, t, 1)) },

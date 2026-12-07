@@ -13,7 +13,7 @@ import {
 import { vorrat, SCHRITTE, hearOf, playOf, LEER_LABEL, ABC, rhythmusName, taktWahlSvg, ueberMitte as kernUeberMitte } from "../../src/packs/hoeren-kern.js";
 import { demoHtml, toneSteps } from "../../src/demo.js";
 import { BEAT_MS } from "../../src/audio.js";
-import { parsePlayAttr, HEAR_GAP } from "../../src/engine.js";
+import { parsePlayAttr, HEAR_GAP, HEAR_CHORD_MS, hearEvents } from "../../src/engine.js";
 import { parseBar } from "../../src/packs/notenwerte.js";
 import hoeren from "../../src/packs/hoeren.js";
 
@@ -151,14 +151,16 @@ test("AP 5: „So hörst du ein Intervall“ – jeder Satz mit music.js nachger
   assert.deepEqual(d.frames[3].result.chips.map((c) => c.text), ["Terz", "groß"]);
 });
 
-test("AP 5: „So hörst du ein Intervall“ – Töne wie vor der Antwort (nacheinander im Abstand HEAR_GAP), im Ergebnis zusammen", () => {
+// AP 7 geändert (Prüfung M3 C 3, PLAN Abschnitt 4): im Ergebnis „nacheinander, dann zusammen“ statt nur zusammen
+test("AP 5: „So hörst du ein Intervall“ – Töne wie vor der Antwort (nacheinander im Abstand HEAR_GAP), im Ergebnis nacheinander, dann zusammen", () => {
   assert.equal(HEAR_BEATS * BEAT_MS, HEAR_GAP);
   for (const it of vorrat(7)) {
     const d = intervallDemo(it);
     for (const f of d.frames.slice(0, 3)) {
       assert.deepEqual(toneSteps(f).map((t) => [t.at, midi(t.notes[0])]), [[0, midi(it.low)], [HEAR_GAP, midi(it.high)]], it.key);
     }
-    assert.deepEqual(toneSteps(d.frames[3]).map((t) => [t.at, t.chord, t.notes.map(midi)]), [[0, true, [midi(it.low), midi(it.high)]]]);
+    assert.deepEqual(toneSteps(d.frames[3]).map((t) => [t.at, t.chord, t.notes.map(midi)]),
+      [[0, false, [midi(it.low)]], [HEAR_GAP, false, [midi(it.high)]], [2 * HEAR_GAP, true, [midi(it.low), midi(it.high)]]]);
   }
 });
 
@@ -197,11 +199,12 @@ test("AP 5: „So hörst du Dur und Moll“ – Sätze nachgerechnet, nur die Te
   assert.deepEqual([moll.frames[1].text, moll.frames[2].text, moll.frames[3].result.title], ["c'–es': kleine Terz", "Kleine Terz unten: Moll", "c-Moll-Dreiklang"]);
 });
 
-test("AP 5: „So hörst du Dur und Moll“ – Klang: Frage zusammen, Schritt 1 nur Grundton und Terz, Schritt 2 Ton für Ton, Ergebnis zusammen", () => {
+// AP 7 geändert (Prüfung M3 C 3, PLAN Abschnitt 4): Frage „zusammen, dann nacheinander“ statt nur zusammen
+test("AP 5: „So hörst du Dur und Moll“ – Klang: Frage zusammen, dann nacheinander, Schritt 1 nur Grundton und Terz, Schritt 2 Ton für Ton, Ergebnis zusammen", () => {
   for (const it of vorrat(9)) {
     const d = durMollDemo(it), m = it.notes.map(midi);
     const ts = d.frames.map((f) => toneSteps(f).map((t) => [t.at, t.chord, t.notes.map(midi)]));
-    assert.deepEqual(ts[0], [[0, true, m]]);
+    assert.deepEqual(ts[0], [[0, true, m], ...m.map((x, k) => [HEAR_CHORD_MS + k * HEAR_GAP, false, [x]])]);
     assert.deepEqual(ts[1], [[0, false, [m[0]]], [HEAR_GAP, false, [m[1]]]]);
     assert.deepEqual(ts[2], m.map((x, k) => [k * HEAR_GAP, false, [x]]));
     assert.deepEqual(ts[3], [[0, true, m]]);
@@ -480,4 +483,27 @@ const mitRahmen = (svg, i) => svg.replace(/<\/svg>$/, `${rahmen(svg, i, 2)}</svg
 test("AP 7: Taktmitte – die Vorführung nimmt die Regel aus dem Kern (eine Regel, Prüfung M3 C 2)", () => {
   assert.equal(ueberMitte, kernUeberMitte);
   assert.ok(!/TAKTMITTE/.test(readFileSync(new URL("../../src/packs/hoeren-demo.js", import.meta.url), "utf8")));
+});
+
+// AP 7 (Prüfung M3 C 3): Die beiden Bilder klingen wie die Aufgabe – dieselben Einsätze, Töne und Lautstärken des
+// Zusammenklangs wie hearEvents mit "sequence-together" (Intervall, nach der Antwort in Stufe 7) bzw. "both"
+// (Dreiklang, vor der Antwort in Stufe 10); die Dauer der Einzeltöne darf abweichen (Bild: ein Abstand, Aufgabe HEAR_DUR).
+test("AP 7: Vorführungen „Hören“ – „nacheinander, dann zusammen“ und „zusammen, dann nacheinander“ wie die Planung der Aufgabe", () => {
+  const form = (evs) => evs.map((e) => [Math.round(e.at * 1000), midi(e.note), e.vol === undefined ? null : +e.vol.toFixed(6)])
+    .sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  for (const it of vorrat(7)) {
+    const f = intervallDemo(it).frames[3];
+    assert.deepEqual(form(frameEvents(toneSteps(f))), form(hearEvents({ hear: [it.low, it.high], hearMode: "sequence-together" })), it.key);
+    assert.equal(playOf(it).playMode, "sequence-together");
+    assert.deepEqual(form(frameEvents(toneSteps(f))), form(hearEvents({ ...playOf(it) }, 0, { play: true })), `${it.key}: wie nach der Antwort`);
+  }
+  for (const it of vorrat(9)) {
+    const f = durMollDemo(it).frames[0];
+    assert.deepEqual(form(frameEvents(toneSteps(f))), form(hearEvents({ hear: it.notes, hearMode: "both" })), it.key);
+    assert.equal(hearOf(it).hearMode, "both", "Dreiklang vor der Antwort: zusammen, dann nacheinander");
+  }
+  // chord nur mit einem bekannten Wert; ohne chord bleibt jedes Bild wie vorher
+  assert.deepEqual(toneSteps({ tones: [60, 64], beats: [1, 1], chord: "quer" }).map((t) => t.chord), [false, false]);
+  assert.deepEqual(toneSteps({ tones: [60, 64], chord: "after" }).map((t) => [t.at, t.chord]), [[0, false], [260, false], [520, true]]);
+  assert.deepEqual(toneSteps({ tones: [60, 64], beats: [1, 1], chord: "before" }).map((t) => [t.at, t.chord]), [[0, true], [0, false], [BEAT_MS, false]]);
 });
