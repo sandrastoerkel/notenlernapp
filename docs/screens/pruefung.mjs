@@ -360,7 +360,7 @@ const SCENES = [
     await shot(pg, "start-jahrgang-7", `Startseite mit Jahrgang 7 (Fortschritt nach zwei Wochen): „Jetzt dran“ (${sections(s7, PACKS).jetzt.map(nameOf).join(", ")}), „Schon dran gewesen“ je Paket`);
     pg = await page(withKlasse(fort(), 9));
     await shot(pg, "start-jahrgang-9", "Startseite mit Jahrgang 9: „Jetzt dran“ leer – „In Jahrgang 9 kommt nichts Neues dazu …“");
-    if (await need(pg, '#levelList [data-sec="hinaus"] > summary', "„Darüber hinaus“")) {
+    if (await need(pg, '#levelList [data-sec="hinaus"]:not([open]) > summary', "„Darüber hinaus“ (zu)")) {
       await pg.click('#levelList [data-sec="hinaus"] > summary'); await pg.waitForTimeout(200);
       await shot(pg, "start-jahrgang-9-darueber-hinaus", "Startseite mit Jahrgang 9, „Darüber hinaus“ aufgeklappt");
     }
@@ -649,7 +649,7 @@ const SCENES = [
     bad.forEach((b) => errors.push(`umstellung-dreiklang: ${b}`));
     const ns = sections(st, PACKS);
     await shot(pg, "umstellung-start-jahrgang-7", `Alter Stand (Paket „akkorde“, alle sechs Stufen gespielt, Jahrgang 7 mit alter Voreinstellung) nach der Umstellung: „Jetzt dran“ ${ns.jetzt.filter((id) => id.startsWith(DK.id + "-")).map(nameOf).join(", ") || "–"}; „Quintenzirkel“ entfällt`);
-    if (await need(pg, '#levelList [data-sec="hinaus"] > summary', "„Darüber hinaus“")) {
+    if (await need(pg, '#levelList [data-sec="hinaus"]:not([open]) > summary', "„Darüber hinaus“ (zu)")) {
       await pg.click('#levelList [data-sec="hinaus"] > summary'); await pg.waitForTimeout(200);
       await shot(pg, "umstellung-start-darueber-hinaus", `Alter Stand nach der Umstellung, „Darüber hinaus“ aufgeklappt (${ns.hinaus.map(nameOf).join(", ")})`);
     }
@@ -663,7 +663,7 @@ const SCENES = [
     const pg = await page(s);
     const hinaus = sections(s, PACKS).hinaus.filter((id) => id.startsWith(DK.id + "-"));
     if (!hinaus.length) errors.push("jahrgang-7-hinaus: keine Stufe von „Dreiklänge“ unter „Darüber hinaus“");
-    if (await need(pg, '#levelList [data-sec="hinaus"] > summary', "„Darüber hinaus“")) {
+    if (await need(pg, '#levelList [data-sec="hinaus"]:not([open]) > summary', "„Darüber hinaus“ (zu)")) {
       await pg.click('#levelList [data-sec="hinaus"] > summary'); await pg.waitForTimeout(200);
       await shot(pg, "start-jahrgang-7-darueber-hinaus", `Startseite mit Jahrgang 7, „Darüber hinaus“ aufgeklappt (${hinaus.map(nameOf).join(", ")})`);
     }

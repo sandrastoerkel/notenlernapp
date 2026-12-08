@@ -1,4 +1,4 @@
-// Startseite: Karte „Heute“ (Wiederholung über Tage, Weiter üben), Pakete mit ihren Stufen
+// Startseite: Karte „Heute“ (Wiederholung über Tage, Weiter üben), Pakete mit ihren Stufen (seit Welle 15 B aufklappbar)
 import { isUnlocked, unlockedBy, today, dayDiff, addDays } from "../store.js";
 import { findLevel, starsHtml, keepStufe, keepTogether, textOf } from "../engine.js";
 import { due, nextDue, reviewPlan, dueText, isHearLevel } from "../repeat.js";
@@ -6,7 +6,7 @@ import { available } from "../audio.js";
 import { learnTabOf } from "./learn.js";
 import { countUnsure } from "../adapt.js";
 import { NOTE_KEYS } from "../packs/noten.js";
-import { sections, nextUp, klasseText } from "../klasse.js";
+import { sections, nextUp, klasseText, geschafft } from "../klasse.js";
 
 const $ = (s) => document.querySelector(s);
 let ctx = null;
@@ -180,13 +180,28 @@ export function homeSections(state, packs) {
 // Hinweis „… Noten sitzen noch nicht“ unter der Überschrift „Noten lesen“
 const unsureHtml = (pack, unsure) => (pack.id === "noten" && unsure ? `<p class="small muted unsure-hint">${unsureText(unsure)}</p>` : "");
 
-// Je Paket ein Abschnitt: Überschrift, dann die Stufen (ohne Jahrgang; mit Jahrgang innerhalb der Abschnitte)
+/* ---------- Aufklappbare Pakete (Welle 15 B, Entscheidung Sandra 08.12.2026; rein, getestet) ---------- */
+
+// Zeile unter dem Paketnamen: „5 von 16 geschafft“ (geschafft wie klasse.geschafft: beste Runde ab 8 von 10), dazu
+// „↻ wieder dran“, wenn eine der Stufen fällig ist. Gezählt werden nur die Stufen ids (mit Jahrgang je Abschnitt).
+export function packSummary(s, ids, dueSet = new Set()) {
+  const done = ids.filter((id) => geschafft(s, id)).length;
+  return `${done} von ${ids.length} geschafft${ids.some((id) => dueSet.has(id)) ? ` · ${againHtml()}` : ""}`;
+}
+// Offen ist nur das Paket mit der Stufe von „Weiter üben“ (cur, continueId); bei jedem Aufbau neu, nichts gespeichert
+export const packOpen = (ids, cur) => ids.includes(cur);
+
+// Je Paket ein aufklappbarer Abschnitt: Überschrift mit Fortschritt, darunter die Stufen (ohne Jahrgang; mit Jahrgang
+// innerhalb der Abschnitte)
 function packsHtml(s, groups, dueSet, unsure, tag, cur = s.current) {
-  return groups.map(({ pack, ids }) => `<section class="levels" data-pack="${pack.id}">
-      <${tag}>${pack.title}</${tag}>
+  // Stufen in einem inneren div.levels (Raster), nicht direkt im details: display:grid auf details kann älteres Safari nicht
+  return groups.map(({ pack, ids }) => `<details class="pack" data-pack="${pack.id}"${packOpen(ids, cur) ? " open" : ""}>
+      <summary><${tag}>${pack.title}</${tag}><span class="small muted pack-sum">${packSummary(s, ids, dueSet)}</span></summary>
+      <div class="levels">
       ${unsureHtml(pack, unsure)}
       ${pack.levels.filter((l) => ids.includes(l.id)).map((l) => levelHtml(s, pack, l, dueSet, cur)).join("")}
-    </section>`).join("");
+      </div>
+    </details>`).join("");
 }
 
 function sectionsHtml(s, h, dueSet, unsure) {
@@ -204,7 +219,9 @@ function sectionsHtml(s, h, dueSet, unsure) {
   const gewesen = h.gewesen.groups.length ? `<section class="levels klasse-sec" data-sec="gewesen"><h2>${h.gewesen.title}</h2>
       ${packsHtml(s, h.gewesen.groups, dueSet, rest, "h3", cur)}</section>` : "";
   const shownNoten = notenNow || h.gewesen.groups.some((g) => g.pack.id === "noten");
-  const hinaus = h.hinaus.groups.length ? `<details class="levels klasse-sec more" data-sec="hinaus"><summary><h2>${h.hinaus.title}</h2></summary>
+  // „Darüber hinaus“ bleibt zu, außer die Stufe von „Weiter üben“ steht dort (Welle 15 B)
+  const hinausOpen = h.hinaus.groups.some((g) => packOpen(g.ids, cur));
+  const hinaus = h.hinaus.groups.length ? `<details class="levels klasse-sec more" data-sec="hinaus"${hinausOpen ? " open" : ""}><summary><h2>${h.hinaus.title}</h2></summary>
       <div class="levels">${packsHtml(s, h.hinaus.groups, dueSet, shownNoten ? 0 : unsure, "h3", cur)}</div></details>` : "";
   return `<p class="small muted klasse-hint">${h.hint}</p>${jetzt}${gewesen}${hinaus}`;
 }
@@ -221,5 +238,5 @@ export function render() {
   const dueSet = new Set(due(s, ctx.packs, heute));
   const h = homeSections(s, ctx.packs);
   $("#levelList").innerHTML = h ? sectionsHtml(s, h, dueSet, unsure)
-    : packsHtml(s, ctx.packs.map((pack) => ({ pack, ids: pack.levels.map((l) => l.id) })), dueSet, unsure, "h2");
+    : packsHtml(s, ctx.packs.map((pack) => ({ pack, ids: pack.levels.map((l) => l.id) })), dueSet, unsure, "h2", continueId(s, ctx.packs));
 }

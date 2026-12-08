@@ -7312,6 +7312,17 @@ Frage: Wie sollen Hilfen und Rückmeldungen Dur und Moll beschreiben?
   dran gewesen“, „Darüber hinaus“, die Pakete darin sind klappbar. Offen ist bei jedem Aufbau nur das Paket der Stufe
   von „Weiter üben“ (continueId); nichts wird gespeichert.
 
+#### Umgesetzt (Welle 15 B, 08.12.2026, Opus in Claude Code)
+- `src/views/home.js`: `packsHtml` baut je Paket `<details class="pack" data-pack>` (Stufen in innerem `div.levels`);
+  `packSummary(s, ids, dueSet)` „n von m geschafft“ (`klasse.geschafft`, jetzt exportiert) + „↻ wieder dran“;
+  `packOpen(ids, cur)`; ohne Jahrgang `cur = continueId`; „Darüber hinaus“ offen, wenn die aktuelle Stufe dort steht.
+- `index.html` + `src/app.js`: „← Start“ (`[data-back]`) oben in `#view-practice` und `#view-learn` → `show("home")`.
+- `css/style.css`: `.pack`, `.pack > summary` (Pfeil ▸/▾, min. 44 px), `.back-btn`. `sw.js` Cache -18.
+- Tests: 5 neue in `test/views/home.test.js` (937 grün), 6/6 Gegenproben rot.
+- Browser-Skripte: `spiel.openLevel` klappt geschachtelte details auf, `openAllPacks`; `ueberlauf.mjs` (Prüfung „1 Paket
+  offen“, „alle Pakete offen“), `uhr40.mjs`, `pruefung.mjs` angepasst. **Browser-Läufe noch nicht gelaufen** (lokaler
+  Server in dieser Sitzung nicht erlaubt) [OFFEN].
+
 ### Welle 15 C (später, Plan durch Fable): Wiederholen nach Stoff
 - **Sandra gewünscht 08.12.2026:** Die Wiederholung muss stoffangepasst möglich sein – man klickt an, was man
   wiederholen muss (z. B. Dreiklänge), weil „Hören“ in allen Jahrgängen eingesetzt wird und jede Klasse andere

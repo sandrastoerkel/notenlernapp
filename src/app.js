@@ -56,6 +56,9 @@ function show(v, arg) {
 }
 
 document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => show(t.dataset.view)));
+// „← Start“ oben in Üben und Lernen (Welle 15 B, Entscheidung Sandra 08.12.2026): wie „Start“ unten – eine laufende
+// Runde endet ohne Nachfrage (show beendet Runde, Vorführungen und Klänge)
+document.querySelectorAll("[data-back]").forEach((b) => b.addEventListener("click", () => show("home")));
 
 $("#muteBtn").addEventListener("click", () => {
   ctx.state.muted = !ctx.state.muted;

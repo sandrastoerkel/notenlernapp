@@ -229,7 +229,7 @@ export function klasseText(k) {
 // Voreinstellung, dranBis)
 export const dranOf = (k, packId) => dranBis(k, packId);
 
-const geschafft = (state, id) => (((state.levels || {})[id] || {}).best || 0) >= 8;
+export const geschafft = (state, id) => (((state.levels || {})[id] || {}).best || 0) >= 8;
 
 // Abschnitte der Startseite mit Jahrgang (für Schritt 12), Listen von Stufen-IDs in der Reihenfolge der Pakete:
 // - jetzt: was in diesem Jahrgang neu dazukommt (über „dran“ des Jahrgangs davor bis „dran“) und noch nicht

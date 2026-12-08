@@ -57,7 +57,7 @@ src/
                         Notenbilder, statKeys (rein, seit Welle 14)
   packs/hoeren-hilfen.js    Hilfen „Hören“: Hörbeispiele (Knöpfe mit data-play), Tabellen (rein, seit Welle 14)
   packs/hoeren-demo.js  Vorführungen und Lerntafeln „Hören“ (Bilder rein; seit Welle 14)
-  views/home.js         Startseite: Karte „Heute“ (seit Welle 11), Pakete und Stufen, mit Jahrgang in drei Abschnitten
+  views/home.js         Startseite: Karte „Heute“ (seit Welle 11), Pakete und Stufen, mit Jahrgang in drei Abschnitten (seit Welle 15 B je Paket aufklappbar: offen nur das Paket der Stufe von „Weiter üben“, Kopf mit „n von m geschafft“ und „↻ wieder dran“)
   views/practice.js     Üben (nutzt engine.js): Startkarte, Runde, Ergebniskarte; Runden „Wiederholen“ und
                         „Grundlagen wiederholen“
   views/learn.js        Lernen: Reiter je Inhalt (seit Welle 11), Notenzeile zum Antippen, Lerntafeln der Pakete

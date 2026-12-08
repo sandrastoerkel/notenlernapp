@@ -26,7 +26,7 @@
 //   python3 -m http.server 8080 &
 //   node docs/screens/uhr40.mjs              (oder: BASE=… ZONEN=Asia/Kuala_Lumpur node …)
 // Ende mit Code 1 bei jeder Abweichung oder einem Fehler der Seite. Der reine Lauf bleibt Teil von `npm test`.
-import { loadPlaywright, launch, BASE, KEY, SEED_STATE, SEED_RANDOM, vis, CUR, answerQuestion, goOn, renamed, want, packById, hoerprobe, hoerprobeText, HOERPROBE_STAND } from "./spiel.mjs";
+import { loadPlaywright, launch, BASE, KEY, SEED_STATE, SEED_RANDOM, vis, CUR, answerQuestion, goOn, renamed, want, packById, openLevel, hoerprobe, hoerprobeText, HOERPROBE_STAND } from "./spiel.mjs";
 import { fresh, addDays, RENAMED_NOTEN, RENAMED_NOTENWERTE } from "../../src/store.js";
 import { inBox } from "../../src/repeat.js";
 import { PACKS } from "../../src/packs/index.js";
@@ -122,7 +122,7 @@ async function run(browser, zone) {
   // eine normale Runde mit 9 von 10 (die letzte Aufgabe daneben)
   const normalRound = async (d, id) => {
     await pg.click('.tab[data-view="home"]'); await pg.waitForTimeout(150);
-    await pg.click(`.level[data-id="${id}"]`); await pg.waitForTimeout(200);
+    await openLevel(pg, id, "uhr40.mjs");
     await pg.click("#pStart"); await pg.waitForTimeout(250);
     for (let k = 0; k < 12 && !(await vis(pg, "#pResult")); k++) { await answerQuestion(pg, k !== 9, null, bad); await goOn(pg); }
     const big = norm(await pg.locator("#pResult .big").first().textContent());

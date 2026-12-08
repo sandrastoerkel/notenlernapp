@@ -345,25 +345,43 @@ export const SET_KLASSE = async (k) => {
   return s.klasse;
 };
 
-// läuft in der Seite: Wo steht die Stufe auf der Startseite? { found, disabled, closed (im zugeklappten Abschnitt) }
+// läuft in der Seite: Wo steht die Stufe auf der Startseite? { found, disabled, closed (in einem zugeklappten Abschnitt
+// oder Paket), sec (Abschnitt mit Jahrgang), pack, shut (Zahl der zugeklappten details darum, von außen nach innen mit
+// data-probe="0", "1", … markiert, damit openLevel genau diese Köpfe anklickt) }
 const WHERE = (id) => {
   const b = document.querySelector(`#levelList .level[data-id="${id}"]`);
   if (!b) return { found: false };
-  const d = b.closest("details");
-  return { found: true, disabled: b.disabled, closed: !!(d && !d.open), sec: d ? d.dataset.sec || "" : "" };
+  document.querySelectorAll("#levelList [data-probe]").forEach((d) => d.removeAttribute("data-probe"));
+  const shut = [];
+  for (let d = b.parentElement.closest("details"); d; d = d.parentElement && d.parentElement.closest("details")) if (!d.open) shut.unshift(d);
+  shut.forEach((d, k) => d.setAttribute("data-probe", String(k)));
+  const sec = b.closest("details[data-sec]"), pack = b.closest("details[data-pack]");
+  return { found: true, disabled: b.disabled, closed: shut.length > 0, shut: shut.length, sec: sec ? sec.dataset.sec : "", pack: pack ? pack.dataset.pack : "" };
 };
-// Stufe auf der Startseite öffnen (Startkarte): Steht sie im zugeklappten Abschnitt „Darüber hinaus“ (mit Jahrgang,
-// z. B. Dreiklänge 15 und 16 in Jahrgang 7 ohne MuG), wird der Abschnitt aufgeklappt – nicht blind: erst lesen, nur
-// bei „zu“ klicken, danach prüfen (LESSONS, Umschalter). Abbruch, wenn die Stufe fehlt, zu ist oder danach eine
-// andere Stufe offen ist (Ausgabe: welche).
+// Stufe auf der Startseite öffnen (Startkarte): Steht sie in einem zugeklappten Paket (Welle 15 B) oder im zugeklappten
+// Abschnitt „Darüber hinaus“ (mit Jahrgang, z. B. Dreiklänge 15 und 16 in Jahrgang 7 ohne MuG), werden die Köpfe von
+// außen nach innen aufgeklappt – nicht blind: erst lesen, nur bei „zu“ klicken, danach prüfen (LESSONS, Umschalter).
+// Abbruch, wenn die Stufe fehlt, zu ist oder danach eine andere Stufe offen ist (Ausgabe: welche).
+// Alle zugeklappten Pakete und Abschnitte der Startseite aufklappen (für Läufe über alle Stufenkarten, Welle 15 B):
+// nur die, die zu sind (erst lesen, dann klicken); Ergebnis: Zahl der aufgeklappten
+export async function openAllPacks(pg) {
+  let n = 0;
+  for (let k = 0; k < 40; k++) {
+    const i = await pg.evaluate(() => [...document.querySelectorAll("#levelList details")].findIndex((d) => !d.open && (!d.parentElement.closest("details") || d.parentElement.closest("details").open)));
+    if (i < 0) return n;
+    await pg.locator("#levelList details > summary").nth(await pg.evaluate((j) => { const all = [...document.querySelectorAll("#levelList details > summary")]; return all.indexOf(document.querySelectorAll("#levelList details")[j].querySelector(":scope > summary")); }, i)).click();
+    await pg.waitForTimeout(80); n++;
+  }
+  throw new Error("openAllPacks: Pakete gehen nicht auf");
+}
 export async function openLevel(pg, id, script = "spiel.mjs") {
   await pg.click('.tab[data-view="home"]'); await pg.waitForTimeout(150);
   let w = await pg.evaluate(WHERE, id);
   if (!w.found) throw new Error(`${script}: Stufe ${id} steht nicht auf der Startseite`);
+  for (let k = 0; k < w.shut; k++) { await pg.click(`#levelList [data-probe="${k}"] > summary`); await pg.waitForTimeout(120); }
   if (w.closed) {
-    await pg.locator(`#levelList details:has(.level[data-id="${id}"]) > summary`).first().click(); await pg.waitForTimeout(150);
     w = await pg.evaluate(WHERE, id);
-    if (w.closed) throw new Error(`${script}: Abschnitt „${w.sec}“ mit Stufe ${id} geht nicht auf`);
+    if (w.closed) throw new Error(`${script}: Abschnitt „${w.sec}“ bzw. Paket „${w.pack}“ mit Stufe ${id} geht nicht auf`);
   }
   if (w.disabled) throw new Error(`${script}: Stufe ${id} ist zu`);
   await pg.click(`#levelList .level[data-id="${id}"]`); await pg.waitForTimeout(250);

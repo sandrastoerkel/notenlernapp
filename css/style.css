@@ -737,6 +737,19 @@ svg.ok .beam { fill: var(--ok); } svg.bad .beam { fill: var(--bad); }
 .more > summary { cursor: pointer; list-style-position: inside; padding: 6px 0; }
 .more > summary h2 { display: inline; }
 .more > .levels { margin-top: 8px; }
+/* Aufklappbare Pakete auf der Startseite (Welle 15 B): Kopf als ganze Zeile mit Pfeil, Name und Fortschritt; offen ist
+   nur das Paket der Stufe von „Weiter üben“ */
+.pack { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.pack > summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px;
+  align-items: baseline; min-height: 44px; padding: 10px 14px; box-sizing: border-box; }
+.pack > summary::-webkit-details-marker { display: none; }
+.pack > summary::before { content: "▸"; color: var(--muted); grid-row: 1 / span 2; }
+.pack[open] > summary::before { content: "▾"; }
+.pack > summary > h2, .pack > summary > h3 { font-size: 1.05rem; min-width: 0; overflow-wrap: anywhere; }
+.pack > summary .pack-sum { grid-column: 2; }
+.pack > .levels { padding: 0 8px 8px; }
+/* „← Start“ oben in Üben und Lernen (Welle 15 B) */
+.back-btn { justify-self: start; align-self: start; padding: 6px 12px; }
 
 /* ---------- Noten lesen: Schritte (Welle 12, Schritt 3) ---------- */
 /* Auflösung der zweischrittigen Stufen (noten.js, revealSvgFor): Schritt 1 violett an der Zeile, darunter beide

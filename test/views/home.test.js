@@ -325,3 +325,54 @@ test("todayCard ohne Web Audio bzw. Ton aus: Zeile zu den Hörstufen auch neben 
     assert.equal(card.review === null, ids.length === 0 || (andere.length === 0 && skip), `${ids} ${muted} ${sound}`);
   }
 });
+
+/* ---------- Welle 15 B: aufklappbare Pakete und „← Start“ (Entscheidung Sandra 08.12.2026) ---------- */
+import { packSummary, packOpen } from "../../src/views/home.js";
+
+test("Paket zugeklappt: „n von m geschafft“ zählt nur die Stufen des Abschnitts, ab 8 von 10", () => {
+  const ids = ["dreiklang-1", "dreiklang-2", "dreiklang-3"];
+  assert.equal(packSummary(fresh(), ids), "0 von 3 geschafft");
+  const s = Object.assign(fresh(), { levels: { "dreiklang-1": { best: 8, played: 1 }, "dreiklang-2": { best: 7, played: 1 }, "dreiklang-9": { best: 10, played: 1 } } });
+  assert.equal(packSummary(s, ids), "1 von 3 geschafft");
+  const all = Object.assign(fresh(), { levels: Object.fromEntries(ids.map((id) => [id, { best: 10, played: 1 }])) });
+  assert.equal(packSummary(all, ids), "3 von 3 geschafft");
+});
+
+test("Paket zugeklappt: „↻ wieder dran“ nur, wenn eine Stufe des Abschnitts fällig ist", () => {
+  const ids = ["intervall-2", "intervall-4"];
+  assert.ok(packSummary(fresh(), ids, new Set(["intervall-4"])).endsWith(` · ${againHtml()}`));
+  assert.ok(!packSummary(fresh(), ids, new Set(["tonleitern-5"])).includes("wieder dran"));
+  assert.ok(!packSummary(fresh(), ids).includes("wieder dran"));
+});
+
+test("Offen ist nur das Paket mit der Stufe von „Weiter üben“", () => {
+  const s = Object.assign(fresh(), { current: "tonleitern-6" });
+  const cur = continueId(s, PACKS);
+  const open = PACKS.filter((p) => packOpen(p.levels.map((l) => l.id), cur)).map((p) => p.id);
+  assert.deepEqual(open, ["tonleitern"]);
+  // mit Jahrgang je Abschnitt: dasselbe Paket ist nur dort offen, wo die Stufe steht
+  assert.equal(packOpen(["noten-1", "noten-2"], "noten-3"), false);
+  assert.equal(packOpen(["noten-3", "noten-4"], "noten-3"), true);
+});
+
+test("Startseite baut jedes Paket als <details> mit packOpen und packSummary; „Darüber hinaus“ geht mit der Stufe auf", () => {
+  const src = readFileSync(new URL("../../src/views/home.js", import.meta.url), "utf8");
+  const body = src.slice(src.indexOf("function packsHtml("), src.indexOf("function sectionsHtml("));
+  assert.match(body, /<details class="pack" data-pack="\$\{pack\.id\}"\$\{packOpen\(ids, cur\) \? " open" : ""\}>/);
+  assert.match(body, /<summary><\$\{tag\}>\$\{pack\.title\}<\/\$\{tag\}><span class="small muted pack-sum">\$\{packSummary\(s, ids, dueSet\)\}<\/span><\/summary>/);
+  assert.match(src, /data-sec="hinaus"\$\{hinausOpen \? " open" : ""\}/);
+  // ohne Jahrgang ist cur die Stufe von „Weiter üben“
+  assert.match(src, /dueSet, unsure, "h2", continueId\(s, ctx\.packs\)\)/);
+});
+
+test("„← Start“ steht oben in Üben und Lernen und führt zur Startseite", () => {
+  const html = readFileSync(new URL("../../index.html", import.meta.url), "utf8");
+  for (const v of ["practice", "learn"]) {
+    const sec = html.slice(html.indexOf(`<section id="view-${v}"`));
+    const first = sec.slice(sec.indexOf(">") + 1).trim();
+    assert.ok(first.startsWith('<button class="btn ghost small back-btn" data-back>← Start</button>'), v);
+  }
+  assert.equal((html.match(/data-back/g) || []).length, 2);
+  const app = readFileSync(new URL("../../src/app.js", import.meta.url), "utf8");
+  assert.match(app, /querySelectorAll\("\[data-back\]"\)\.forEach\(\(b\) => b\.addEventListener\("click", \(\) => show\("home"\)\)\)/);
+});

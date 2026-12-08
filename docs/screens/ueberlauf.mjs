@@ -48,7 +48,7 @@
 //   node docs/screens/ueberlauf.mjs              (oder: BASE=… BREITEN=320,360,420 RUNDEN=4 node …)
 //   node docs/screens/ueberlauf.mjs --selftest   (nur der Selbsttest der Überlappungs-Prüfung)
 // Ende mit Code 1, wenn es Treffer oder Konsolenfehler gibt. Läuft nicht in `npm test` (braucht einen Browser).
-import { loadPlaywright, launch, BASE, KEY, vis, answerQuestion, goOn, want, renamed, openLevel, packById, VZ_PROBE, SET_KLASSE, hoerprobe, hoerprobeText } from "./spiel.mjs";
+import { loadPlaywright, launch, BASE, KEY, vis, answerQuestion, goOn, want, renamed, openLevel, openAllPacks, packById, VZ_PROBE, SET_KLASSE, hoerprobe, hoerprobeText } from "./spiel.mjs";
 import { alleStatKeys } from "../../src/packs/hoeren-kern.js";
 import { PACKS } from "../../src/packs/index.js";
 import { inBox, needsOf } from "../../src/repeat.js";
@@ -408,7 +408,7 @@ async function startCards(browser, width, scheme) {
     const row = [];
     for (const id of ALL_CARDS) {
       await pg.click('.tab[data-view="home"]'); await pg.waitForTimeout(150);
-      await pg.click(`.level[data-id="${id}"]`); await pg.waitForTimeout(250);
+      await openLevel(pg, id, "ueberlauf.mjs");
       await pg.evaluate(() => window.scrollTo(0, 0));
       const { parts, lim } = await pg.evaluate(INTRO);
       const where = `Startkarte ${id} ${width} px ${mit ? "mit" : "ohne"} Empfehlung`;
@@ -476,12 +476,16 @@ async function run(browser, width, scheme) {
   const answer = (w, right) => answerQuestion(pg, right, (label) => chk(`${w} ${label}`), errs);
   await chk("Start (gesperrt)");
   await openAll(pg); await chk("Start (offen)");
+  // Welle 15 B: Pakete zugeklappt, offen nur das aktuelle; dann alle aufgeklappt (Überlauf in jedem Paketkopf)
+  { const open = await pg.evaluate("[...document.querySelectorAll('#levelList details.pack[open]')].map((d) => d.dataset.pack)");
+    if (open.length !== 1) errs.push(`Start: ${open.length} Pakete offen statt 1 (${open.join(", ")})`); }
+  await openAllPacks(pg); await chk("Start (alle Pakete offen)");
   const levels = await pg.evaluate("[...document.querySelectorAll('.level[data-id]')].map((e) => e.dataset.id)");
   // jede Stufe aus PACKS steht auf der Startseite (sonst fehlte sie still in der Prüfung)
   if (levels.join() !== Object.keys(LEVEL).join()) errs.push(`Startseite: Stufen ${levels.length} statt ${Object.keys(LEVEL).length} (fehlen: ${Object.keys(LEVEL).filter((id) => !levels.includes(id)).join(", ") || "keine"})`);
   for (const lid of levels.filter((id) => !NUR || NUR.test(id))) {
     await pg.click('.tab[data-view="home"]'); await pg.waitForTimeout(120);
-    await pg.click(`.level[data-id="${lid}"]`); await pg.waitForTimeout(200); await chk(`${lid} Startkarte`);
+    await openLevel(pg, lid, "ueberlauf.mjs"); await chk(`${lid} Startkarte`);
     // Zusatz zum Aufklappen unter dem Hinweis (Tonleitern 10, Sandra 26.11.2026): zu Beginn zu, aufgeklappt ohne
     // Überlauf, Tippfläche mindestens 44 px hoch
     if (await pg.$("#pHint details")) {
@@ -539,7 +543,7 @@ async function run(browser, width, scheme) {
   await pg.reload(); await pg.waitForTimeout(600);
   // Normale Runde ganz richtig in einer Stufe ohne Hilfen (noch nicht im Kasten): „Geschafft – kommt morgen …“ auf der Ergebniskarte
   const gw = `Noten lesen ${NOTEN_FIRST_BOX.no}`;
-  await pg.click(`.level[data-id="${NOTEN_FIRST_BOX.id}"]`); await pg.waitForTimeout(200);
+  await openLevel(pg, NOTEN_FIRST_BOX.id, "ueberlauf.mjs");
   await pg.click("#pStart"); await pg.waitForTimeout(250);
   for (let rnd = 0; rnd < 12 && !(await visible("#pResult")); rnd++) {
     await answer(`Kasten Aufgabe ${rnd + 1}`, true);
@@ -552,7 +556,7 @@ async function run(browser, width, scheme) {
   // mit Namensraster), jede Aufgabe abwechselnd richtig und daneben, dann „Zurück zu Stufe …“
   for (const lid of ["intervall-3", DK_CARD]) {
     await pg.click('.tab[data-view="home"]'); await pg.waitForTimeout(120);
-    await pg.click(`.level[data-id="${lid}"]`); await pg.waitForTimeout(200);
+    await openLevel(pg, lid, "ueberlauf.mjs");
     if (!(await visible("#pNeeds")) || !(await visible("#pBasics"))) errs.push(`${lid}: kein Angebot „Grundlagen wiederholen“`);
     await chk(`${lid} Startkarte mit Grundlagen`);
     await pg.click("#pBasics"); await pg.waitForTimeout(250);
@@ -570,7 +574,7 @@ async function run(browser, width, scheme) {
   }
   // Ergebniskarte mit Fehlermuster (Welle 11, Schritt 7): Intervalle 4, jede Antwort daneben
   await pg.click('.tab[data-view="home"]'); await pg.waitForTimeout(120);
-  await pg.click('.level[data-id="intervall-4"]'); await pg.waitForTimeout(200);
+  await openLevel(pg, "intervall-4", "ueberlauf.mjs");
   await pg.click("#pStart"); await pg.waitForTimeout(250);
   for (let rnd = 0; rnd < 12 && !(await visible("#pResult")); rnd++) {
     await answer(`Muster Aufgabe ${rnd + 1}`, false); await goOn(pg);
@@ -582,7 +586,7 @@ async function run(browser, width, scheme) {
   await pg.evaluate(SETBASICS, NEEDY); await pg.reload(); await pg.waitForTimeout(600);
   for (const lid of NEEDY) {
     await pg.click('.tab[data-view="home"]'); await pg.waitForTimeout(120);
-    await pg.click(`.level[data-id="${lid}"]`); await pg.waitForTimeout(200);
+    await openLevel(pg, lid, "ueberlauf.mjs");
     if (!(await visible("#pNeeds")) || (await visible("#pBasicsWhy"))) errs.push(`${lid}: Startkarte ohne Empfehlung stimmt nicht`);
     await chk(`${lid} Startkarte ohne Empfehlung`);
   }
@@ -640,7 +644,7 @@ async function run(browser, width, scheme) {
     // Stufen über „dran“ (Jahrgang 7 ohne MuG: Dreiklänge 15 und 16) stehen im zugeklappten Abschnitt „Darüber hinaus“
     const bis = dranFor(j)[DK.id] || 0;
     for (const l of DK.levels.filter((x) => x.no > bis)) {
-      const w = await pg.evaluate((id) => { const b = document.querySelector(`#levelList .level[data-id="${id}"]`); const d = b && b.closest("details");
+      const w = await pg.evaluate((id) => { const b = document.querySelector(`#levelList .level[data-id="${id}"]`); const d = b && b.closest("details[data-sec]");
         return b ? { sec: d ? d.dataset.sec : "", open: d ? d.open : true } : null; }, l.id);
       if (!w || w.sec !== "hinaus" || w.open) errs.push(`Jahrgang ${j}: ${l.id} nicht im zugeklappten Abschnitt „Darüber hinaus“ (${JSON.stringify(w)})`);
     }
@@ -652,7 +656,7 @@ async function run(browser, width, scheme) {
         await pg.click('.tab[data-view="home"]'); await pg.waitForTimeout(150);
       }
     }
-    if (await pg.locator('#levelList [data-sec="hinaus"] > summary').count()) {
+    if (await pg.locator('#levelList [data-sec="hinaus"]:not([open]) > summary').count()) {
       await pg.click('#levelList [data-sec="hinaus"] > summary'); await pg.waitForTimeout(150); await chk(`Startseite Jahrgang ${j} „Darüber hinaus“ offen`);
     }
   }
