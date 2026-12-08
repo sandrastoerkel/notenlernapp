@@ -7561,6 +7561,18 @@ Das heißt (a): Stoff = Stufe ohne Hilfen (`inBox`, 37 Stufen), nach Paket grupp
   `markPracticed` in jedem `onFinish` – diese vier nur über den Quelltext-Test –, C1, C2 ×4, C5, C9 ×2, Knopf-Lage ×2,
   reset/fresh). Cache bleibt `notenheld-v0.2.0-19` (nie veröffentlicht).
 
+##### Nachprüfung und Sandras Entscheidungen (08.12.2026)
+- Nachprüfung (unabhängiger Opus, 17a7793): bestanden, A0 B1 C4; 1006 Tests, `vergleich.mjs 7447a6b` 0 Unterschiede,
+  Gegenproben 32/35. Bericht im Cowork-Ordner `pruefung-3-perspektiven/2026-12-08_Welle15C_Nachpruefung.md`.
+- **B2 (Sandra: c):** Eine nie normal gespielte Stufe, die in einer Grundlagen- oder Stoff-Runde **Fehler** hatte, kommt
+  in den Kasten (Fach 1, fällig nach 1 Tag) – wie „nie gespielt + alles richtig → Fach 1“. So kommt die Empfehlung
+  „Grundlagen wiederholen“ über „fällig“ mit dem bisherigen Text wieder; kein neuer Satz. Doku „bis diese fällig wird“
+  stimmt danach. `uhr40.mjs` (Stoff-Lauf „nie gespielt mit Fehler (bleibt draußen)“) anpassen.
+- **C-N1 (Sandra: ja):** Merker `geuebt` schon ab der ersten beantworteten Aufgabe einer Stufe setzen, auch bei Abbruch
+  mit „← Start“, nicht erst am Rundenende.
+- C-N2 (Statistik „noch nicht gespielt“ bei nur gemischt geübter Stufe, `stats.js`), C-N3 (Merker in den Runden nur über
+  Quelltext getestet), C-N4 (Mauszeiger „not-allowed“ an abwählbarer gemerkter gesperrter Zeile): beheben.
+
 ## Später (nicht geplant, nur notiert)
 
 - Altschlüssel für Bratsche als Stufen in „Noten lesen“.
