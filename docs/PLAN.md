@@ -7293,6 +7293,15 @@ Frage: Wie sollen Hilfen und Rückmeldungen Dur und Moll beschreiben?
 - B: Dazu „hell“ und „dunkel“ – als Höreindruck, ausdrücklich nicht als Regel.
 - C: Dazu „fröhlich“ und „traurig“ – wie in vielen Schulbüchern.
 
+## Welle 15 A1: Hörprobe am iPhone und Ton-Feinschliff
+
+- **Sandra entschieden 08.12.2026:** Nächste Welle ist A „Hörprobe am Gerät“ aus „Offen für Sandra“ (Welle 14), geteilt:
+  **A1 jetzt am iPhone**, **A2 später auf Android** (Gegenprobe mit denselben Punkten). In A1 nur ändern, was am
+  iPhone wirklich stört; Feinabstimmung der Konstanten (`HEAR_GAP`, `HEAR_DUR`, `HEAR_CHORD_MS`, `TONE_VOL`,
+  `CLICK_VOL`, `CLICK_ACCENT_VOL`, `BEAT_MS`) erst nach A2.
+- Hörliste (13 Punkte): `~/Documents/Sandra-Cowork/PROJECTS/notenheld/2026-12-08_Hoerliste-iPhone.md`.
+- Ergebnisse der Hörprobe: [OFFEN Sandra]. Danach Plan-Modus, Plan hier, Bau auf Branch `hoerprobe-a1`.
+
 ## Später (nicht geplant, nur notiert)
 
 - Altschlüssel für Bratsche als Stufen in „Noten lesen“.
