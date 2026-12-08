@@ -153,3 +153,10 @@ test("Cache-Version seit Welle 14 (Hören) mindestens -17", () => {
   for (const f of ["./src/packs/hoeren.js", "./src/packs/hoeren-kern.js", "./src/packs/hoeren-hilfen.js", "./src/packs/hoeren-demo.js",
     "./src/audio.js", "./src/demo.js"]) assert.ok(list.includes(f), f);
 });
+
+test("Cache-Version seit Welle 15 C (Wiederholen nach Stoff) mindestens -19", () => {
+  // Auswahlkarte und Runde „Wiederholen nach Stoff“ in practice.js, Knopf im Paket in home.js, neue Funktionen in
+  // repeat.js, neuer CSS-Abschnitt: installierte Geräte müssen neu laden
+  const n = +sw.match(/^const CACHE = "notenheld-v[\d.]+-(\d+)";$/m)[1];
+  assert.ok(n >= 19, String(n));
+});
