@@ -260,3 +260,28 @@ test("CSS-Abschnitte der Welle 13: alle fünf da, je nur Klassen mit dem eigenen
   const satz = css + "\n.chord .note.dk-satz-symbol, .ledger { fill: var(--fg); }\n";
   assert.deepEqual(fremdeKlassen(satz), []);
 });
+
+/* ---------- Welle 15 C, Nachprüfung (C-N4 und Gegenprobe zum Paket-Knopf, 08.12.2026) ---------- */
+// Regel zu einem Selektor (ganze Zeile am Zeilenanfang, ohne Kommentare)
+const stoffRule = (sel) => {
+  const m = plain.match(new RegExp(`(?:^|\\n)${sel.replace(/[.()[\]:]/g, "\\$&")} \\{([^}]*)\\}`));
+  return m ? m[1] : null;
+};
+
+test("C-N4: „not-allowed“ und kein Hover nur an gesperrten Zeilen mit gesperrtem Häkchen; die abwählbare gemerkte Zeile nicht", () => {
+  // keine Regel mehr auf .st-locked allein mit cursor oder Hover
+  assert.ok(!/(?:^|\n)\.st-locked(?::hover)? \{[^}]*(cursor|background)/.test(plain), "Regel auf .st-locked allein");
+  assert.match(stoffRule(".st-locked:has(input:disabled)") || "", /cursor: not-allowed/);
+  assert.match(stoffRule(".st-locked:has(input:disabled):hover") || "", /background: transparent/);
+  // nirgends sonst not-allowed an .st-
+  const all = [...plain.matchAll(/([^{}\n]+)\{[^}]*not-allowed[^}]*\}/g)].map((m) => m[1].trim()).filter((s) => s.includes(".st-"));
+  assert.deepEqual(all, [".st-locked:has(input:disabled)"]);
+  // die Zeile selbst zeigt den Zeiger zum Antippen
+  assert.match(stoffRule(".st-level") || "", /cursor: pointer/);
+});
+
+test("Paket-Knopf „Dieses Paket wiederholen“ (erste Zeile, Sandra 08.12.2026): Abstand nach unten zum Hinweis bzw. den Stufen, nicht nach oben", () => {
+  const r = stoffRule(".st-pack-btn") || "";
+  assert.match(r, /margin-bottom: \d+px/);
+  assert.ok(!/margin-top|margin:/.test(r), r);
+});

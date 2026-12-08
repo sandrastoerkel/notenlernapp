@@ -1232,3 +1232,25 @@ test("C-N3: Merker in den Runden (Ersatz-DOM) – ab der ersten Antwort, auch be
     } finally { engineStop(); }
   });
 });
+
+test("C2 im Ablauf (Ersatz-DOM, Gegenprobe der Nachprüfung): Abwählen einer gemerkten gesperrten Stufe sperrt ihr Häkchen nicht sofort (Fokus bleibt)", () => {
+  withPracticeDom((els, doc, get) => {
+    const s = fresh();
+    s.levels["noten-2"] = { stars: 2, best: 8, played: 1 }; // noten-3 offen, noten-5 gesperrt
+    setStoff(s, PACKS, ["noten-3", "noten-5"]);
+    practiceInit({ state: s, packs: PACKS, save() {}, show() {}, renderTop() {} });
+    practiceRender({ mode: "stoff-wahl" });
+    assert.match(get("#pStoff").innerHTML, /data-st-id="noten-5" checked>/, "gemerkt gesperrt: bedienbar");
+    const c = get('#pStoff [data-st-id="noten-5"]');
+    assert.deepEqual([c.checked, c.disabled], [true, false]);
+    c.focus();
+    get("#pStoff").on.change({ target: { type: "checkbox", dataset: { stId: "noten-5" }, checked: false } });
+    assert.deepEqual(stoffOf(s, PACKS), ["noten-3"]);
+    assert.deepEqual([c.checked, c.disabled], [false, false], "applyStoff lässt disabled stehen");
+    assert.equal(doc.activeElement, c);
+    assert.equal(get('#pStoff [data-st-count="noten"]').textContent, stoffChosen(1));
+    // erst der nächste Aufbau sperrt das Häkchen
+    practiceRender({ mode: "stoff-wahl" });
+    assert.match(get("#pStoff").innerHTML, /data-st-id="noten-5" disabled>/);
+  });
+});

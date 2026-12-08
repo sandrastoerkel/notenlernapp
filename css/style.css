@@ -871,10 +871,12 @@ svg.ok .beam { fill: var(--ok); } svg.bad .beam { fill: var(--bad); }
 .st-again { color: var(--accent); font-weight: 700; white-space: nowrap; }
 /* Gesperrt (Korrektur C9): kein opacity – .55 ergab für die Zeile „frei ab 8/10 in Stufe n“ (--muted auf --surface)
    nur 2,28 : 1 (hell) bzw. 2,97 : 1 (dunkel). Jetzt der Name in --muted (5,57 : 1 hell, 6,67 : 1 dunkel), die Zeile
-   darunter wie bisher --muted; das Häkchen ist disabled und zeigt das selbst. */
-.st-locked { cursor: not-allowed; }
+   darunter wie bisher --muted; das Häkchen ist disabled und zeigt das selbst. Mauszeiger „not-allowed“ und kein
+   Hover nur, solange das Häkchen gesperrt ist: Eine gemerkte gesperrte Stufe bleibt abwählbar (C2) und zeigt den
+   Zeiger der übrigen Zeilen (Nachprüfung C-N4). */
+.st-locked:has(input:disabled) { cursor: not-allowed; }
 .st-locked .st-name { color: var(--muted); }
-.st-locked:hover { background: transparent; }
+.st-locked:has(input:disabled):hover { background: transparent; }
 .st-none { margin: 0; }
 .st-hear { margin: 0; }
 /* Knopf „Dieses Paket wiederholen“ im aufgeklappten Paket der Startseite (AP 4, home.js packsHtml): erste Zeile über

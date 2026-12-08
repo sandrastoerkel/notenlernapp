@@ -411,3 +411,44 @@ test("Skripte: „Wiederholen nach Stoff“ in ueberlauf (stoffStates, stoffMeas
   // Probe-Stände aus fresh() bzw. den Ständen des Skripts, nie als hingeschriebene Liste von Stufen-IDs für stoff
   for (const c of [u, h, p]) assert.doesNotMatch(c, /stoff:\s*\[\s*["'`]/);
 });
+
+/* ---------- Welle 15 C, Nachprüfung (Gegenprobe 1, 08.12.2026): STOFF_CARD liest die echte Karte richtig ---------- */
+import { STOFF_CARD } from "../docs/screens/spiel.mjs";
+import { stoffCardHtml, stoffModel } from "../src/views/practice.js";
+
+// Ersatz-DOM aus dem HTML der Auswahlkarte (stoffCardHtml): je <label> mit Häkchen ein Element mit dataset, checked,
+// disabled, closest("label") (Klassen, .st-name) – so viel, wie STOFF_CARD im Browser liest
+function stoffCardDom(html) {
+  const labels = [...html.matchAll(/<label class="([^"]*)">\s*<input type="checkbox" data-st-id="([^"]+)"([^>]*)>([\s\S]*?)<\/label>/g)].map((m) => {
+    const cls = m[1].split(/\s+/), name = (m[4].match(/<span class="st-name">([^<]*)<\/span>/) || [])[1] || "";
+    const label = { classList: { contains: (c) => cls.includes(c) }, querySelector: (s) => (s === ".st-name" ? { textContent: name } : null) };
+    return { dataset: { stId: m[2] }, checked: /\schecked\b/.test(m[3]), disabled: /\sdisabled\b/.test(m[3]), closest: (s) => (s === "label" ? label : null) };
+  });
+  const tag = (sel) => (html.match(new RegExp(`<[a-z]+ [^>]*id="${sel.slice(1)}"[^>]*>`)) || [null])[0];
+  const el = (sel) => (tag(sel) ? { hidden: /\shidden\b/.test(tag(sel)), disabled: /\sdisabled\b/.test(tag(sel)) } : null);
+  const box = { hidden: false, querySelectorAll: (s) => (s === "[data-st-id]" ? labels : s === ".st-details" ? [...html.matchAll(/<details class="st-details"( open)?/g)].map((m) => ({ open: !!m[1] })) : []),
+    querySelector: (s) => (s.startsWith("#") ? el(s) : null) };
+  return { querySelector: (s) => (s === "#pStoff" ? box : null) };
+}
+
+test("STOFF_CARD (Ersatz-DOM): liest gesperrt aus st-locked, nicht aus disabled – die gemerkte gesperrte Stufe ist gesperrt und bedienbar", () => {
+  const s = fresh();
+  s.levels[STOFF_IDS[0]] = { stars: 2, best: 8, played: 1, last: 8, day: "2026-12-07" };
+  const exp0 = stoffExp(s);
+  const locked = exp0.levels.filter((l) => !l.open).map((l) => l.id);
+  const open = exp0.levels.filter((l) => l.open).map((l) => l.id);
+  assert.ok(locked.length && open.length);
+  setStoff(s, PACKS, [open[0], locked[0]]);
+  const exp = stoffExp(s);
+  const had = "document" in globalThis, old = globalThis.document;
+  globalThis.document = stoffCardDom(stoffCardHtml(stoffModel(s, PACKS, "2026-12-08", { available: true })));
+  try {
+    const card = STOFF_CARD();
+    const l = card.levels.find((x) => x.id === locked[0]);
+    assert.deepEqual([l.checked, l.locked, l.disabled], [true, true, false], "gemerkt gesperrt: angehakt, gesperrt, bedienbar");
+    const n = card.levels.find((x) => x.id === locked[1]);
+    assert.deepEqual([n.checked, n.locked, n.disabled], [false, true, true]);
+    assert.equal(card.levels.length, STOFF_IDS.length);
+    assert.deepEqual(stoffCardDiff(exp, card), []);
+  } finally { if (had) globalThis.document = old; else delete globalThis.document; }
+});
