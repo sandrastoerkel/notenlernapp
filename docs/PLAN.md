@@ -7305,7 +7305,12 @@ Frage: Wie sollen Hilfen und Rückmeldungen Dur und Moll beschreiben?
 ### Welle 15 B: Startseite mit aufklappbaren Paketen
 - **Sandra entschieden 08.12.2026:** Auf der Startseite steht jedes Paket als aufklappbarer Abschnitt („Dropdown“): Das
   Paket mit der Stufe, die man gerade übt, ist ganz offen, die anderen sind zugeklappt, man sieht nur die
-  Kapitelüberschriften. Feinplan folgt (Plan-Modus).
+  Kapitelüberschriften. Dazu ein Zurück-Knopf.
+- **Sandra entschieden 08.12.2026 (Knöpfe):** „← Start“ oben in „Üben“ (Startkarte, Runde, Ergebnis) und in „Lernen“,
+  führt zur Startseite; mitten in der Runde endet die Runde ohne Nachfrage (wie „Start“ unten); zugeklapptes Paket
+  zeigt Name + Fortschritt + „↻ wieder dran“ (z. B. „5 von 16 geschafft“); mit Jahrgang bleiben „Jetzt dran“, „Schon
+  dran gewesen“, „Darüber hinaus“, die Pakete darin sind klappbar. Offen ist bei jedem Aufbau nur das Paket der Stufe
+  von „Weiter üben“ (continueId); nichts wird gespeichert.
 
 ### Welle 15 C (später, Plan durch Fable): Wiederholen nach Stoff
 - **Sandra gewünscht 08.12.2026:** Die Wiederholung muss stoffangepasst möglich sein – man klickt an, was man
