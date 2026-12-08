@@ -7300,7 +7300,13 @@ Frage: Wie sollen Hilfen und Rückmeldungen Dur und Moll beschreiben?
   iPhone wirklich stört; Feinabstimmung der Konstanten (`HEAR_GAP`, `HEAR_DUR`, `HEAR_CHORD_MS`, `TONE_VOL`,
   `CLICK_VOL`, `CLICK_ACCENT_VOL`, `BEAT_MS`) erst nach A2.
 - Hörliste (13 Punkte): `~/Documents/Sandra-Cowork/PROJECTS/notenheld/2026-12-08_Hoerliste-iPhone.md`.
-- Ergebnisse der Hörprobe: [OFFEN Sandra] (bisher 1 ok, 2 ok, 3 ok). Danach Plan-Modus, Plan hier, Bau auf Branch `welle-15`.
+- Ergebnisse der Hörprobe am iPhone (Sandra 08.12.2026): 1 Start klingt von selbst – ok; 2 Lautstärke angenehm; 3 Abstand
+  0,9 s passt; 4 tiefe Töne um c' klingen gut; 5 Vorzähler hörbar, erster Klick betont; 6 Tempo 100, Klicks und Töne im
+  Takt; 7 alles gut hörbar, Akkord nicht lauter als ein Einzelton, eher minimal leiser (so gewollt: TONE_VOL/√n) – bisher
+  **keine Änderung an den Konstanten nötig**. Noch offen [OFFEN Sandra]: 8 (Grundschlag im Paket **Notenwerte**, Stufe 8 –
+  Sandra hatte Hören 8 geöffnet), 9 (Satz „Erst zu Ende hören …“ erscheint nur, wenn man **während** des Klangs eine
+  Antwort antippt), 10 Stummmodus, 11 App-Wechsel/Sperre, 13 AirPods (freiwillig). Lehre: In Hörlisten Paket **und**
+  Stufe immer ausschreiben und sagen, wie man einen Zustand auslöst. Danach Plan-Modus, Plan hier, Bau auf Branch `welle-15`.
 
 ### Welle 15 B: Startseite mit aufklappbaren Paketen
 - **Sandra entschieden 08.12.2026:** Auf der Startseite steht jedes Paket als aufklappbarer Abschnitt („Dropdown“): Das
