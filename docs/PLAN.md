@@ -7364,6 +7364,91 @@ Frage: Wie sollen Hilfen und Rückmeldungen Dur und Moll beschreiben?
   bestandener Hörprobe, F14 Reihenfolge 15 C → 15 D → 15 F. Testpaket für den mebis-Kurs:
   `~/Documents/Sandra-Cowork/PROJECTS/notenheld/mebis-test/`.
 
+#### Feinplan Welle 15 C (Claude Code, Plan-Modus; von Sandra freigegeben 08.12.2026, mit allen Texten)
+
+##### Context
+Heute nimmt „Wiederholen“ nur fällige Stufen aus dem Karteikasten. Was auf dem Gerät nie mit 8/10 geschafft wurde, kommt nie dran. Sandra will, dass die Schülerin selbst anklickt, was sie wiederholen will (z. B. Dreiklänge), weil jede Klasse andere Grundlagen braucht. Grundlage: Fables Plan `2026-12-08_Fable_Plan_Welle15C_Wiederholen-nach-Stoff.md`, Sandra: F1–F10 alle (a). Schon erledigt: Sandras Antwort „Rahmen bleibt“ steht in PLAN (7447a6b auf `welle-15`), in der Übergabe und in `01_STATUS.md`.
+
+Das heißt (a): Stoff = Stufe ohne Hilfen (`inBox`, 37 Stufen), nach Paket gruppiert, Paket-Kopf „alle“ · die Schülerin wählt (Lehrkraft-Link erst in 15 E) · 10 Aufgaben, höchstens 3 Stufen, „Noch eine Runde“ · Kasten wie Grundlagen + nie gespielt mit allem richtig → Fach 1 · Knopf „Vorschlag für Jahrgang n“ · Ort: Karte „Heute“ + Auswahlkarte + Knopf im Paket · nur offene Stufen wählbar, gesperrte grau · Auswahl im Spielstand · XP wie Grundlagen. F10 (Sichern) ist Welle 15 D, nicht hier.
+
+##### Leitsätze (gelten unverändert)
+- Die Stoff-Runde schreibt nie `s.levels` (keine Sterne, keine Freischaltung) und ändert `isUnlocked`/`sections` nicht.
+- Der Kasten rückt nur fällige, bestandene Stufen vor; die Stoff-Runde stuft nie zurück.
+- Hörstufen bei Ton aus bzw. ohne Web Audio werden herausgefiltert, nicht gesperrt.
+- Alte Spielstände: `stoff` fehlt = keine Auswahl. Es gibt keine Umstellung und keinen neuen Marker.
+
+##### Genaue Feldformen (vor dem Bau festgelegt)
+| Feld | Form | Voreinstellung | Gelesen nur über |
+|---|---|---|---|
+| `state.stoff` (Spielstand) | Array von Stufen-IDs (Strings) | **fehlt** (nicht in `fresh()`) | `repeat.stoffOf(state, packs)` |
+| geschrieben | nur über `repeat.setStoff(state, packs, ids)` | – | – |
+| Runde, Art | `MIXED_KINDS = ["wiederholen", "grundlagen", "stoff"]` | – | `store.recordMixedRound`, `engine.startMixed` |
+| Ansicht-Argument | `{ mode: "stoff-wahl" }` öffnet die Auswahlkarte · `{ mode: "stoff", ids?, done? }` startet die Runde | – | `practice.render(arg)` |
+
+- `stoffOf`: liefert nur IDs, die es gibt und die `inBox` sind, ohne Doppelte, in der Reihenfolge der Pakete. Bei Müll (kein Array, fremde IDs) kommt `[]`. Gesperrte Stufen bleiben gemerkt, kommen aber nicht in die Runde.
+- `setStoff`: speichert dieselbe bereinigte Liste. Eine leere Auswahl löscht das Feld (`delete state.stoff`), damit „fehlt“ und „leer“ dasselbe sind.
+- `store.reset`: `stoff` ist nicht in `fresh()` und nicht in der Liste, die erhalten bleibt. Zurücksetzen löscht die Auswahl also mit dem Fortschritt (kein Code nötig, nur ein Test).
+- `ids` in `{ mode: "stoff", ids }` ist die Runde aus dem Knopf im Paket. Sie ändert die gemerkte Auswahl **nicht**. `done` sind die IDs, die in dieser Sitzung schon dran waren, für „Noch eine Runde“. Beides lebt nur in der Sitzung.
+
+##### Kernfunktionen (`src/repeat.js`, rein)
+- `stoffPlan(state, packs, heute, opts = {}, { ids = null, done = [] } = {})` → `[{ id, n, guess? }]` wie `reviewPlan`:
+  1. Kandidaten = `ids ?? stoffOf(state, packs)`, davon nur offene Stufen (`isUnlocked` aus `store.js`, Paket über die Lage). Ohne Ton (`state.muted` bzw. `opts.sound === false`) fallen Hörstufen heraus. Bleibt dann nichts übrig, kommen die Hörstufen doch in den Plan, damit das vorhandene Ton-Tor in `playMixed` mit „Ton einschalten und starten“ erscheint.
+  2. Ohne `done`, sonst neu von vorn, wenn alle schon dran waren.
+  3. Reihenfolge: fällig (wie `due`) → nie im Kasten → übrige nach `rep.zuletzt` aufsteigend (fehlt zuerst) → Paketreihenfolge.
+  4. Die ersten `MAX_STUFEN`; die Aufteilung und die Ratestufen-Regel werden aus `reviewPlan` herausgezogen: Eine gemeinsame innere Funktion `shareOut(ids, packs)` macht das, `reviewPlan` ruft sie auf, das Verhalten bleibt gleich (Beleg: `vergleich.mjs`, `repeat.sim.test.js`).
+- `afterStoffLevels(state, packs, perLevel, heute)` = `afterBasicsLevels(…)` (basicsOk, fällig + bestanden → Fach weiter), **dazu**: Hat eine Stufe keinen Kasteneintrag, wurde sie nie gespielt (`played` 0), hatte sie mindestens `MIN_AUFGABEN_GRUNDLAGE` (3) Aufgaben und waren alle richtig, dann `enter(...)`. Ergebnis `{ id, n, richtig, neu: true, sitzt: true, fach: 1, inTagen: 1 }`. Gibt alle Urteile zurück.
+- `stoffSuggest(state, packs)` → IDs: die Vereinigung von `needsOf` über `sections(state, packs).jetzt`, nur `inBox` und offen, in Paketreihenfolge. Ohne Jahrgang `[]`.
+
+##### Texte (bitte mit dem Plan freigeben)
+- Karte „Heute“, Knopf (ghost, immer da): **„Nach Stoff wiederholen“**
+- Auswahlkarte: Überschrift **„Wiederholen nach Stoff“**, Satz **„Hake an, was du wiederholen willst. Eine Runde hat 10 Aufgaben aus höchstens 3 Stufen.“**
+- Je Paket ein aufklappbarer Block mit „alle“-Häkchen im Kopf und **„n gewählt“**. Je Stufe ein Häkchen mit „Stufe n · {skill, sonst Titel}“ und Marken: **„↻ wieder dran“ · „noch nie geübt“ · „beste Runde 9/10“**. Gesperrt: grau, nicht wählbar, „frei ab 8/10 in Stufe n“ (`lockText`).
+- Mit Jahrgang: Knopf **„Vorschlag für Jahrgang n“** (ersetzt die Auswahl durch `stoffSuggest`; nur sichtbar, wenn der Vorschlag nicht leer ist)
+- Startknopf **„Runde starten · 10 Aufgaben“**. Bei leerer Auswahl ist er gesperrt, dazu **„Wähle mindestens eine Stufe.“**
+- Ton aus und Hörstufen gewählt: Zeile `HEAR_WAIT_TEXT` bzw. `HEAR_NONE_TEXT` (schon freigegeben)
+- Runde: Kopf **„Wiederholen nach Stoff“** (`MIXED_HEAD.stoff`), Titel wie „Wiederholen“: „10 Aufgaben aus 3 Stufen“
+- Ergebnis: **„Stoff wiederholt“**, „x / y“, „+XP“, je Stufe eine Zeile wie bei „Grundlagen wiederholt“ (`basicsResultPlan`, gezählte und neue Stufen über `reviewLine`: „… · ✓ geschafft · morgen zum Wiederholen“). Knöpfe: **„Noch eine Runde“** (Haupt), **„Auswahl ändern“**, „Übersicht“
+- Im aufgeklappten Paket auf der Startseite, unter den Stufen: **„Dieses Paket wiederholen“**. Nur da, wenn das Paket mindestens eine offene Stufe ohne Hilfen hat (mit Jahrgang nur in der Gruppe, deren `ids` solche Stufen enthält).
+
+##### Arbeitspakete und Dateien (jede Datei genau einem AP)
+**AP 1+2 Kern + Spielstand** (ein Agent, zwei Commits): `src/repeat.js`, `test/repeat.test.js`, `src/store.js`, `test/store.test.js`.
+- `MIXED_KINDS` um `"stoff"` erweitern. XP: nur 10 je Richtige; die vorhandene Bedingung `kind === "wiederholen"` reicht.
+- Ausdrücklich geänderter Test: `test/store.test.js` Z. 867 (`deepEqual(MIXED_KINDS, …)`).
+- Etwa 30 neue Tests: Feldform/Lesung `stoffOf`, `setStoff`, reset löscht, alter Stand ohne Feld, `stoffPlan` (Reihenfolge, gesperrt, Hören stumm, nur Hören, Rotation über `done`, Ratestufen) und `afterStoffLevels`.
+- Pflichttest „Kasten“ über alle Zustände: nie gespielt / gespielt ohne Eintrag / Eintrag nicht fällig / fällig bestanden / fällig nicht bestanden / 2 Aufgaben. Dazu: nie Zurückstufen, nie `s.levels`.
+
+**AP 3 Üben** ∥ **AP 4 Startseite** (danach, parallel, eigene Worktrees):
+- AP 3 besitzt `src/views/practice.js`, `test/views/practice.test.js`, `index.html`, `css/style.css`.
+  - Auswahlkarte `#pStoff` in `#view-practice` (Klassen-Vorsatz `st-`).
+  - Runde über das vorhandene `playMixed("stoff", …)`, Ergebnis `showStoffResult`.
+  - In `index.html` den Knopf `<button class="btn ghost" id="homeStoff">Nach Stoff wiederholen</button>` in der Karte „Heute“ nach `#homeLearn`.
+  - CSS-Abschnitt „Wiederholen nach Stoff“ **vor** „Lehrkräfte: Tonarten“, wegen `css.test.js` Z. 255. Er enthält auch `.st-pack-btn` für AP 4.
+  - Ausdrücklich geänderter Test: `practice.test.js` Z. 218 (`MIXED_HEAD`).
+  - Bleibt fest: genau 2 Aufrufe von `reviewPlan(… { sound: audio.available() })` (`home.test.js` ~Z. 290).
+- AP 4 besitzt `src/views/home.js`, `test/views/home.test.js`.
+  - `#homeStoff` → `ctx.show("practice", { mode: "stoff-wahl" })`.
+  - `packsHtml` bekommt im `div.levels` den Knopf `<button class="btn ghost small st-pack-btn" data-stoff-pack="…">`, klickbar über die Delegation in `#levelList` → `{ mode: "stoff", ids }`.
+  - Unverändert bleiben müssen `home.test.js` Z. 358/368 (der Kopf enthält kein `class="level`) und Z. 187–190.
+  - Kein Import aus `practice.js`.
+- Vertrag zwischen AP 3 und AP 4: die IDs `#homeStoff` und `data-stoff-pack`, die Klasse `st-pack-btn` und die Ansicht-Argumente oben.
+
+**AP 6 Abschluss** (nach dem Zusammenführen):
+- `sw.js` Cache `notenheld-v0.2.0-19` und `test/sw.test.js`.
+- Doku: ARCHITEKTUR, KONZEPT (Satz zur Stoffwahl), README, CLAUDE.md „Stand“ und Feld `stoff`, PLAN „Umgesetzt“.
+- Browser-Skripte in `docs/screens/`:
+  - `ueberlauf.mjs`: Auswahlkarte mit allen 37 Beschriftungen offen, Stoff-Runde, Ergebnis, Knopf im Paket.
+  - `uhr40.mjs`: 40 Tage mit Stoff-Runden; Kasten nur vorwärts bei fälligen Stufen.
+  - `pruefung.mjs`: Bilder der neuen Ansichten.
+  - Alles aus `PACKS`, Probe-Stände aus `fresh()`.
+
+##### Prüfung und Abläufe
+- Nach jedem AP: `npm test` und jede Testdatei einzeln mit `timeout`. Gegenproben am echten Quelltext in einer Kopie (ganze Code-Stellen ersetzen). Commit auf Deutsch, PLAN-Eintrag sofort.
+- `node docs/screens/vergleich.mjs 7447a6b`: 0 Unterschiede in allen Stufen (die Stoff-Runde ändert keine normale Runde).
+- Browser (Server `python3 -m http.server 8080`): `BREITEN=320` und `BREITEN=420` getrennt im Hintergrund (≥ 30 Min), `uhr40` Kuala Lumpur + Berlin, `pruefung`.
+- Jede Beschriftung der Auswahlkarte bei 320 px einzeln messen. Die Karte „Heute“ mit 4 Knöpfen bei 320 px messen.
+- Danach eine **unabhängige Opus-Prüfung** (Diff + Testergebnisse, Zusagen gegen den Code), Korrektur, `01_STATUS.md`, Übergabe, Rückblick (`step-retro`). **Kein Push ohne dein Ja.**
+
+
 ## Später (nicht geplant, nur notiert)
 
 - Altschlüssel für Bratsche als Stufen in „Noten lesen“.
