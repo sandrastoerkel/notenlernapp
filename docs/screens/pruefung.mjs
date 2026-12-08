@@ -808,7 +808,7 @@ const SCENES = [
     if (await need(pg, "#levelList details[open] .st-pack-btn", "„Dieses Paket wiederholen“ im offenen Paket")) {
       const pack = await pg.locator("#levelList details[open] .st-pack-btn").first().getAttribute("data-stoff-pack");
       await pg.locator("#levelList details[open] .st-pack-btn").first().scrollIntoViewIfNeeded();
-      await shot(pg, "stoff-paket-knopf", `Startseite (Jahrgang 7): im offenen Paket „${packById(pack).title}“ unter den Stufen „Dieses Paket wiederholen“`);
+      await shot(pg, "stoff-paket-knopf", `Startseite (Jahrgang 7): im offenen Paket „${packById(pack).title}“ über den Stufen (erste Zeile) „Dieses Paket wiederholen“`);
     }
   }],
 ];

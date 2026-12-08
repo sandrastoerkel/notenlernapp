@@ -208,7 +208,7 @@ export const STOFF_PACK_TEXT = "Dieses Paket wiederholen";
 // Stufen der Gruppe (ids: mit Jahrgang nur die des Abschnitts), die in eine Stoff-Runde dürfen: ohne Hilfen (inBox)
 // und offen (isUnlocked), in der Reihenfolge des Pakets
 export const packStoffIds = (s, pack, ids) => pack.levels.filter((l) => ids.includes(l.id) && inBox(l) && isUnlocked(s, pack, l.id)).map((l) => l.id);
-// Knopf unter den Stufen eines Pakets, nur wenn packStoffIds nicht leer ist. Die IDs stehen auf dem Knopf
+// Knopf als erste Zeile im aufgeklappten Paket (über den Stufen), nur wenn packStoffIds nicht leer ist. Die IDs stehen auf dem Knopf
 // (data-stoff-ids, durch Leerzeichen getrennt): Mit Jahrgang steht dasselbe Paket in mehreren Abschnitten, jeder Knopf
 // nimmt nur die Stufen seines Abschnitts. Kein class="level"/"again" (Browser-Skripte zählen .level[data-id] und .again)
 export function stoffPackBtnHtml(s, pack, ids) {
@@ -218,16 +218,19 @@ export function stoffPackBtnHtml(s, pack, ids) {
 // IDs vom Knopf lesen (Klick in #levelList)
 export const stoffPackIds = (el) => ((el && el.dataset && el.dataset.stoffIds) || "").split(" ").filter(Boolean);
 
-// Je Paket ein aufklappbarer Abschnitt: Überschrift mit Fortschritt, darunter die Stufen (ohne Jahrgang; mit Jahrgang
-// innerhalb der Abschnitte) und – wenn es offene Stufen ohne Hilfen gibt – „Dieses Paket wiederholen“
+// Je Paket ein aufklappbarer Abschnitt: Überschrift mit Fortschritt, darunter – wenn es offene Stufen ohne Hilfen gibt –
+// als erste Zeile „Dieses Paket wiederholen“ (Sandra 08.12.2026 nach der Prüfung: oben über den Stufen, nicht im Kopf;
+// in „Noten lesen“ stand der Knopf unten 4,6 Bildschirmhöhen unter dem Kopf), dann der Hinweis „… Noten sitzen noch
+// nicht“ (er spricht von den Runden der Stufen und bleibt direkt über ihnen) und die Stufen (ohne Jahrgang; mit
+// Jahrgang innerhalb der Abschnitte)
 export function packsHtml(s, groups, dueSet, unsure, tag, cur = s.current) {
   // Stufen in einem inneren div.levels (Raster), nicht direkt im details: display:grid auf details kann älteres Safari nicht
   return groups.map(({ pack, ids }) => `<details class="pack" data-pack="${pack.id}"${packOpen(ids, cur) ? " open" : ""}>
       <summary><${tag}>${pack.title}</${tag}><span class="small muted pack-sum">${packSummary(s, ids, dueSet)}</span></summary>
       <div class="levels">
+      ${stoffPackBtnHtml(s, pack, ids)}
       ${unsureHtml(pack, unsure)}
       ${pack.levels.filter((l) => ids.includes(l.id)).map((l) => levelHtml(s, pack, l, dueSet, cur)).join("")}
-      ${stoffPackBtnHtml(s, pack, ids)}
       </div>
     </details>`).join("");
 }

@@ -456,7 +456,8 @@ test("„Dieses Paket wiederholen“ fehlt in Paketen nur mit gesperrten Stufen 
   assert.equal(stoffPackBtnHtml(fresh(), pack("noten"), ["noten-3"]), "");
 });
 
-test("„Dieses Paket wiederholen“: genau ein Knopf je Paket mit Stoff, im aufgeklappten Teil unter den Stufen, mit den IDs", () => {
+// geändert nach Sandras Entscheidung (08.12.2026, nach der Prüfung): Knopf als erste Zeile über den Stufen statt darunter
+test("„Dieses Paket wiederholen“: genau ein Knopf je Paket mit Stoff, erste Zeile im aufgeklappten Teil über den Stufen, mit den IDs", () => {
   const s = Object.assign(fresh(), { current: "intervall-1", levels: { "noten-3": { played: 1, best: 5, stars: 0 }, "noten-4": { played: 1, best: 9, stars: 2 }, "intervall-2": { played: 1, best: 3, stars: 0 } } });
   const html = packsHtml(s, allGroups(), new Set(), 0, "h2", continueId(s, PACKS));
   assert.deepEqual(stoffBtns(html), [
@@ -467,10 +468,11 @@ test("„Dieses Paket wiederholen“: genau ein Knopf je Paket mit Stoff, im auf
     const part = packPart(html, id);
     const btn = part.indexOf("data-stoff-pack");
     const levels = part.indexOf('<div class="levels">');
-    // nach dem Kopf, im div.levels, nach der letzten Stufe
+    // nach dem Kopf, im div.levels, als erstes Element darin – vor der ersten Stufe
     assert.ok(btn > part.indexOf("</summary>") && btn > levels, id);
-    const lastLevel = part.lastIndexOf('class="level ');
-    assert.ok(lastLevel > levels && btn > lastLevel, id);
+    assert.match(part.slice(levels + '<div class="levels">'.length), /^\s*<button class="btn ghost small st-pack-btn"/, id);
+    const firstLevel = part.indexOf('class="level ');
+    assert.ok(firstLevel > btn, id);
     assert.ok(!part.slice(0, part.indexOf("</summary>")).includes("data-stoff-pack"), id);
   }
   // Pakete ohne Stoff bekommen keinen
@@ -560,11 +562,27 @@ test("Startseite: „Nach Stoff wiederholen“ öffnet die Auswahlkarte, „Dies
   });
 });
 
-test("Startseite (Quelltext): Knopf im div.levels nach den Stufen; Klick auf [data-stoff-pack] vor .level[data-id]; kein Import aus practice.js", () => {
+// geändert nach Sandras Entscheidung (08.12.2026, nach der Prüfung): Knopf als erste Zeile im div.levels
+test("Startseite (Quelltext): Knopf als erste Zeile im div.levels vor dem Hinweis und den Stufen; Klick auf [data-stoff-pack] vor .level[data-id]; kein Import aus practice.js", () => {
   const src = readFileSync(new URL("../../src/views/home.js", import.meta.url), "utf8");
-  assert.ok(src.includes('map((l) => levelHtml(s, pack, l, dueSet, cur)).join("")}\n      ${stoffPackBtnHtml(s, pack, ids)}\n      </div>'));
+  assert.ok(src.includes('<div class="levels">\n      ${stoffPackBtnHtml(s, pack, ids)}\n      ${unsureHtml(pack, unsure)}\n      ${pack.levels.filter((l) => ids.includes(l.id)).map((l) => levelHtml(s, pack, l, dueSet, cur)).join("")}\n      </div>'));
   assert.ok(src.indexOf('closest("[data-stoff-pack]")') > 0 && src.indexOf('closest("[data-stoff-pack]")') < src.indexOf('closest(".level[data-id]")'));
   assert.match(src, /\$\("#homeStoff"\)\.addEventListener\("click", \(\) => ctx\.show\("practice", \{ mode: "stoff-wahl" \}\)\);/);
   assert.ok(!src.includes('from "./practice.js"'));
   assert.ok(!/stoff\s*=|setStoff/.test(src));
+});
+
+// Sandra 08.12.2026 (nach der Prüfung): Knopf oben über den Stufen; Lage gegen den Hinweis „… Noten sitzen noch nicht“
+test("„Dieses Paket wiederholen“ (Korrektur): in „Noten lesen“ vor dem Hinweis „Noten sitzen noch nicht“, der direkt über den Stufen bleibt; Kopf frei", () => {
+  const s = Object.assign(fresh(), { current: "noten-3", levels: { "noten-3": { played: 1, best: 5, stars: 0 } } });
+  const html = packsHtml(s, allGroups(), new Set(), 4, "h2", continueId(s, PACKS));
+  const part = packPart(html, "noten");
+  const levels = part.indexOf('<div class="levels">');
+  const btn = part.indexOf("st-pack-btn"), hint = part.indexOf("unsure-hint"), first = part.indexOf('class="level ');
+  assert.ok(levels > part.indexOf("</summary>"));
+  assert.ok(levels < btn && btn < hint && hint < first, `${levels} ${btn} ${hint} ${first}`);
+  assert.ok(!part.slice(0, part.indexOf("</summary>")).includes("st-pack-btn"));
+  // ohne Hinweis: der Knopf steht direkt vor der ersten Stufe
+  const ohne = packPart(packsHtml(s, allGroups(), new Set(), 0, "h2", continueId(s, PACKS)), "noten");
+  assert.match(ohne.slice(ohne.indexOf('<div class="levels">') + 20), /^\s*<button class="btn ghost small st-pack-btn"[^>]*>[^<]*<\/button>\s*<button class="level /);
 });

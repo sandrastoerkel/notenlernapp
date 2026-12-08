@@ -904,12 +904,15 @@ async function stoffStates(pg, chk, errs) {
 
 // Lage der Knöpfe bei 640 px Höhe (Welle 15 C, Feinplan: „Karte Heute mit 4 Knöpfen bei 320 px messen“): Karte „Heute“
 // mit etwas Fälligem (oberer/unterer Rand je Knopf, erster Bildschirm bis innerHeight − Tab-Leiste) und „Dieses Paket
-// wiederholen“ im offenen Paket „Noten lesen“ (oberer Rand im Dokument, in Bildschirmen)
+// wiederholen“ im offenen Paket „Noten lesen“ (oberer Rand im Dokument, in Bildschirmen; seit Sandras Entscheidung vom
+// 08.12.2026 erste Zeile im aufgeklappten Paket: Abstand zum Kopf des Pakets, erstes Element in div.levels)
 const STOFF_POS = () => {
   const r = (sel) => { const e = document.querySelector(sel); if (!e) return null; const b = e.getBoundingClientRect(); return { top: Math.round(b.top + scrollY), bottom: Math.round(b.bottom + scrollY), shown: b.height > 0 }; };
   return { lim: innerHeight - document.querySelector(".tabs").offsetHeight, h: innerHeight,
     btns: Object.fromEntries(["#homeReview", "#homeContinue", "#homeLearn", "#homeStoff"].map((s) => [s, r(s)])),
-    pack: r('#levelList details[open] .st-pack-btn[data-stoff-pack="noten"]') };
+    pack: r('#levelList details[open] .st-pack-btn[data-stoff-pack="noten"]'),
+    head: r('#levelList details[open][data-pack="noten"] > summary'),
+    first: (() => { const b = document.querySelector('#levelList details[open][data-pack="noten"] > .levels > *'); return b ? b.classList.contains("st-pack-btn") : null; })() };
 };
 async function stoffMeasure(browser, width, scheme) {
   const ctx = await browser.newContext({ viewport: { width, height: 640 }, colorScheme: scheme, serviceWorkers: "block" });
@@ -926,9 +929,11 @@ async function stoffMeasure(browser, width, scheme) {
   const b = p.btns;
   if (Object.values(b).some((x) => !x || !x.shown)) errs.push(`Messung ${width} px: Karte „Heute“ ohne alle vier Knöpfe (${JSON.stringify(b)})`);
   if (!p.pack) errs.push(`Messung ${width} px: kein „Dieses Paket wiederholen“ im offenen Paket „Noten lesen“`);
+  else if (!p.first) errs.push(`Messung ${width} px: „Dieses Paket wiederholen“ ist nicht die erste Zeile im Paket „Noten lesen“`);
+  else if (!p.head || p.pack.top - p.head.bottom > 40) errs.push(`Messung ${width} px: „Dieses Paket wiederholen“ ${p.head ? p.pack.top - p.head.bottom : "?"} px unter dem Kopf (über 40 px)`);
   const fmt = (k, x) => `${k} ${x.top}–${x.bottom}`;
   await ctx.close();
-  return { errs, lines: [`  Stoff ${width} × 640 (erster Bildschirm bis ${p.lim} px): Karte „Heute“ mit vier Knöpfen ${Object.entries(b).filter(([, x]) => x).map(([k, x]) => fmt(k, x)).join(", ")}; „Weiter üben“ ${b["#homeContinue"] && b["#homeContinue"].bottom <= p.lim ? "ganz" : "nicht ganz"} im ersten Bildschirm; „Dieses Paket wiederholen“ in „Noten lesen“ ${p.pack ? `oben bei ${p.pack.top} px (${(p.pack.top / p.h).toFixed(2)} Bildschirmhöhen)` : "fehlt"}`] };
+  return { errs, lines: [`  Stoff ${width} × 640 (erster Bildschirm bis ${p.lim} px): Karte „Heute“ mit vier Knöpfen ${Object.entries(b).filter(([, x]) => x).map(([k, x]) => fmt(k, x)).join(", ")}; „Weiter üben“ ${b["#homeContinue"] && b["#homeContinue"].bottom <= p.lim ? "ganz" : "nicht ganz"} im ersten Bildschirm; „Dieses Paket wiederholen“ in „Noten lesen“ ${p.pack ? `oben bei ${p.pack.top} px (${(p.pack.top / p.h).toFixed(2)} Bildschirmhöhen; Kopf des Pakets unten bei ${p.head ? p.head.bottom : "?"} px, Abstand ${p.head ? p.pack.top - p.head.bottom : "?"} px)` : "fehlt"}`] };
 }
 
 // „Schwache Stellen“ mit jedem Eintrag „(gehört)“ einzeln (Welle 14, AP 6; PLAN Welle 14, Abschnitt 11; LESSONS

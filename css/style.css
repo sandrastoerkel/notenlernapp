@@ -873,8 +873,9 @@ svg.ok .beam { fill: var(--ok); } svg.bad .beam { fill: var(--bad); }
 .st-locked:hover { background: transparent; }
 .st-none { margin: 0; }
 .st-hear { margin: 0; }
-/* Knopf „Dieses Paket wiederholen“ im aufgeklappten Paket der Startseite (AP 4, home.js packsHtml): am Ende der Stufen */
-.st-pack-btn { justify-self: start; margin-top: 4px; }
+/* Knopf „Dieses Paket wiederholen“ im aufgeklappten Paket der Startseite (AP 4, home.js packsHtml): erste Zeile über
+   den Stufen (Sandra 08.12.2026) */
+.st-pack-btn { justify-self: start; margin-bottom: 4px; }
 
 /* ===== Hören: Baukasten (Welle 14, AP 1; nur Klassen mit dem Vorsatz hr-bk-) ===== */
 /* Steht vor den Abschnitten der Welle 13, nicht am Dateiende: test/css.test.js verlangt die fünf Abschnitte der Welle 13
