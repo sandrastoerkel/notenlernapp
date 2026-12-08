@@ -7448,6 +7448,13 @@ Das heißt (a): Stoff = Stufe ohne Hilfen (`inBox`, 37 Stufen), nach Paket grupp
 - Jede Beschriftung der Auswahlkarte bei 320 px einzeln messen. Die Karte „Heute“ mit 4 Knöpfen bei 320 px messen.
 - Danach eine **unabhängige Opus-Prüfung** (Diff + Testergebnisse, Zusagen gegen den Code), Korrektur, `01_STATUS.md`, Übergabe, Rückblick (`step-retro`). **Kein Push ohne dein Ja.**
 
+##### Umgesetzt AP 1+2 (Opus, 08.12.2026)
+- `src/store.js` (f0e4b21): `MIXED_KINDS = ["wiederholen", "grundlagen", "stoff"]`, XP bei „stoff“ 10 je Richtige ohne Bonus; `stoff` nicht in `fresh()` und nicht in der Liste von `reset` (Kommentar). Test `MIXED_KINDS` ausdrücklich geändert („geändert in Welle 15 C“), 3 neue Tests (XP/Tagesserie, reset löscht, alter Stand ohne Feld lädt unverändert und wird nicht neu gespeichert – Schreibversuche gezählt, weil `save` Fehler abfängt).
+- `src/repeat.js` (43d906d): `stoffOf`, `setStoff`, `stoffPlan`, `afterStoffLevels`, `stoffSuggest`; innere `shareOut` aus `reviewPlan` herausgezogen. Import von `sections` aus `klasse.js` (bindet nichts ein, kein Kreis). 21 neue Tests.
+- Abweichung/Klarstellung: `ids` in `stoffPlan` wird wie `stoffOf` bereinigt (nur Stufen ohne Hilfen, ohne Doppelte, Paketreihenfolge); `ids = []` ergibt eine leere Runde (nicht die gemerkte Auswahl). `done` greift nach dem Ton-Filter (Reihenfolge wie im Feinplan).
+- Tests: 941 → 965, alle grün; `repeat.test.js` 57, `store.test.js` 43, `repeat.sim.test.js` 5 einzeln grün. `node docs/screens/vergleich.mjs 7447a6b`: 592 Runden, kein Unterschied.
+- Gegenproben in einer Kopie (`/private/tmp/claude-501/gp-15c`): 42 Veränderungen (u. a. inBox-Filter, offen-Filter, Hör-Rückfall, `opts.sound`, `done`-Neustart, Reihenfolge-Kriterien, `dueDay`, `played`-Prüfung, `>=` → `>`, `afterBasicsLevels` weg, `stoffSuggest` ohne offen-Filter, `MIXED_KINDS`, reset/fresh), 42/42 rot. Im ersten Lauf blieb „fällige nicht nach Tag sortiert“ grün → Test „am längsten fällig zuerst, auch gegen die Paketreihenfolge“ ergänzt.
+
 
 ## Später (nicht geplant, nur notiert)
 
