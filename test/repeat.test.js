@@ -823,3 +823,376 @@ test("reviewPlan ohne Ton liest nur: Fach und Fälligkeit der Hörstufen bleiben
   assert.deepEqual(reviewPlan({ ...echt, muted: true }, PACKS, T), reviewPlan(echt, PACKS, T));
   assert.equal(hearOnlyWaiting({ ...echt, muted: true }, PACKS, T), false);
 });
+
+/* ---------- „Wiederholen nach Stoff“ (Welle 15 C, PLAN Feinplan Welle 15 C) ---------- */
+
+import { stoffOf, setStoff, stoffPlan, afterStoffLevels, stoffSuggest } from "../src/repeat.js";
+import { dranFor, sections } from "../src/klasse.js";
+import { isUnlocked, setKlasse, today } from "../src/store.js";
+
+// Kleine Pakete für die Stoff-Runde: a-4 mit Hilfen, Hörstufen nur über level.hear, Ratestufen über guess
+const SF = [
+  { id: "a", levels: [{ id: "a-1" }, { id: "a-2" }, { id: "a-3", guess: true }, { id: "a-4", helps: ["h"] }, { id: "a-5", guess: true }] },
+  { id: "h", levels: [{ id: "h-1", hear: true }, { id: "h-2", hear: true, guess: true }, { id: "h-3" }] },
+];
+// Stand mit allem offen (unlockAll) und gewählter Auswahl
+const sf = (stoff, extra = {}) => ({ ...fresh(), unlockAll: true, stoff, ...extra });
+const idsOf = (plan) => plan.map((e) => e.id);
+
+test("stoffOf (Welle 15 C): fehlt oder Müll → [], sonst nur Stufen ohne Hilfen, ohne Doppelte, in Paketreihenfolge", () => {
+  assert.deepEqual(stoffOf(fresh(), PACKS), []);
+  for (const stoff of [null, undefined, "noten-3", 3, { 0: "noten-3" }, true, [], [null, 7, {}, ["noten-3"]], ["gibt-es-nicht", "noten-1"]]) {
+    assert.deepEqual(stoffOf({ ...fresh(), stoff }, PACKS), [], JSON.stringify(stoff));
+  }
+  assert.deepEqual(stoffOf(null, PACKS), []);
+  // noten-1 hat Hilfen, xyz gibt es nicht; dreiklang-4 doppelt; Reihenfolge nach den Paketen, nicht nach der Eingabe
+  const s = { ...fresh(), stoff: ["dreiklang-4", "noten-1", "xyz", "intervall-2", "dreiklang-4", "noten-12", 5] };
+  assert.deepEqual(stoffOf(s, PACKS), ["noten-12", "intervall-2", "dreiklang-4"]);
+  // liest nur
+  assert.deepEqual(s.stoff, ["dreiklang-4", "noten-1", "xyz", "intervall-2", "dreiklang-4", "noten-12", 5]);
+});
+
+test("stoffOf (Welle 15 C): gesperrte Stufen bleiben gemerkt", () => {
+  const s = { ...fresh(), stoff: ["dreiklang-16", "noten-15"] };
+  assert.equal(isUnlocked(s, PACKS.find((p) => p.id === "dreiklang"), "dreiklang-16"), false);
+  assert.deepEqual(stoffOf(s, PACKS), ["noten-15", "dreiklang-16"]);
+});
+
+test("setStoff (Welle 15 C): speichert die bereinigte Liste; leer oder Müll löscht das Feld", () => {
+  const s = fresh();
+  assert.deepEqual(setStoff(s, PACKS, ["tonleitern-5", "noten-3", "noten-3", "noten-2", "quatsch"]), ["noten-3", "tonleitern-5"]);
+  assert.deepEqual(s.stoff, ["noten-3", "tonleitern-5"]);
+  assert.deepEqual(stoffOf(s, PACKS), s.stoff);
+  // eine eigene Kopie, nicht die übergebene Liste
+  const ids = ["noten-5"];
+  setStoff(s, PACKS, ids);
+  ids.push("noten-8");
+  assert.deepEqual(s.stoff, ["noten-5"]);
+  for (const leer of [[], ["noten-1"], null, "noten-5", undefined]) {
+    const t = { ...fresh(), stoff: ["noten-3"] };
+    assert.deepEqual(setStoff(t, PACKS, leer), []);
+    assert.equal("stoff" in t, false, JSON.stringify(leer));
+  }
+  // sonst bleibt der Stand, wie er war
+  const u = fresh(); u.xp = 40;
+  setStoff(u, PACKS, ["noten-3"]);
+  assert.deepEqual(u, { ...fresh(), xp: 40, stoff: ["noten-3"] });
+});
+
+test("stoffPlan (Welle 15 C): nichts gewählt → leer; eine Stufe 10, zwei 5 + 5, drei 4 + 3 + 3, höchstens drei", () => {
+  assert.deepEqual(stoffPlan(fresh(), PACKS, T), []);
+  assert.deepEqual(stoffPlan(sf(["a-1"]), SF, T), [{ id: "a-1", n: 10 }]);
+  assert.deepEqual(stoffPlan(sf(["a-2", "a-1"]), SF, T), [{ id: "a-1", n: 5 }, { id: "a-2", n: 5 }]);
+  assert.deepEqual(stoffPlan(sf(["h-3", "a-2", "a-1", "h-1"]), SF, T), [{ id: "a-1", n: 4 }, { id: "a-2", n: 3 }, { id: "h-1", n: 3 }]);
+  // die Stufe mit Hilfen kommt nie in die Runde
+  assert.deepEqual(stoffPlan(sf(["a-4"]), SF, T), []);
+});
+
+test("stoffPlan (Welle 15 C): Reihenfolge fällig → nie im Kasten → nach zuletzt (fehlt zuerst) → Paketreihenfolge", () => {
+  const rep = {
+    "a-1": { fach: 2, faellig: addDays(T, 2), zuletzt: "2026-11-20" },
+    "a-2": { fach: 1, faellig: addDays(T, 1), zuletzt: null },
+    "h-3": { fach: 3, faellig: T, zuletzt: "2026-11-18" },
+    "h-1": { fach: 3, faellig: addDays(T, -3), zuletzt: "2026-11-15" },
+  };
+  const s = sf(["a-1", "a-2", "a-3", "h-1", "h-2", "h-3"], { rep });
+  // fällig: h-1 (seit drei Tagen) vor h-3 (heute); dann ohne Eintrag a-3, h-2 (Paketreihenfolge); dann a-2 (zuletzt fehlt), a-1
+  const alle = (done) => idsOf(stoffPlan(s, SF, T, {}, { done }));
+  assert.deepEqual(alle([]).slice(0, 2), ["h-1", "h-3"]);
+  assert.deepEqual(alle(["h-1", "h-3"]), ["a-3", "h-2"], "zwei Ratestufen: 5 + 5");
+  assert.deepEqual(alle(["h-1", "h-3", "a-3", "h-2"]), ["a-2", "a-1"]);
+  // übrige nach zuletzt aufsteigend, bei Gleichstand Paketreihenfolge
+  const t = sf(["a-1", "a-2", "h-3"], { rep: {
+    "a-1": { fach: 2, faellig: addDays(T, 3), zuletzt: "2026-11-22" },
+    "a-2": { fach: 2, faellig: addDays(T, 3), zuletzt: "2026-11-20" },
+    "h-3": { fach: 2, faellig: addDays(T, 3), zuletzt: "2026-11-20" },
+  } });
+  assert.deepEqual(idsOf(stoffPlan(t, SF, T)), ["a-2", "h-3", "a-1"]);
+  // fällig nach derselben Regel wie due (dueDay): ein Eintrag aus der „Zukunft“ (Uhr zurückgestellt) ist heute fällig
+  const u = sf(["a-1", "a-2"], { rep: {
+    "a-1": { fach: 1, faellig: addDays(T, 2), zuletzt: addDays(T, -1) },
+    "a-2": { fach: 1, faellig: addDays(T, 40), zuletzt: addDays(T, 39) },
+  } });
+  assert.deepEqual(due(u, SF, T), ["a-2"]);
+  assert.deepEqual(idsOf(stoffPlan(u, SF, T)), ["a-2", "a-1"]);
+});
+
+test("stoffPlan (Welle 15 C): nur offene Stufen; gesperrte bleiben in der Auswahl", () => {
+  const s = { ...fresh(), stoff: ["noten-3", "noten-5", "dreiklang-16"] };
+  // fresh: noten-3 gesperrt (noten-2 nicht geschafft) – nichts offen
+  assert.deepEqual(stoffPlan(s, PACKS, T), []);
+  s.levels["noten-2"] = { stars: 2, best: 8, played: 1 };
+  assert.deepEqual(stoffPlan(s, PACKS, T), [{ id: "noten-3", n: 10 }]);
+  assert.deepEqual(stoffOf(s, PACKS), ["noten-3", "noten-5", "dreiklang-16"]);
+  // über den Jahrgang geöffnet: zählt wie offen
+  const k = { ...fresh(), stoff: ["noten-5", "dreiklang-16"] };
+  setKlasse(k, { jahrgang: 5, zweig: null, dran: dranFor(5) });
+  assert.deepEqual(stoffPlan(k, PACKS, T), [{ id: "noten-5", n: 10 }]);
+  // auch über ids: gesperrte fallen heraus
+  assert.deepEqual(stoffPlan(fresh(), PACKS, T, {}, { ids: ["noten-3", "dreiklang-16"] }), []);
+});
+
+test("stoffPlan (Welle 15 C): ohne Ton fallen Hörstufen heraus (muted bzw. sound: false), mit Ton nicht", () => {
+  const s = sf(["h-1", "a-1", "h-2", "h-3"]);
+  assert.deepEqual(idsOf(stoffPlan(s, SF, T)), ["a-1", "h-1", "h-2"]);
+  assert.deepEqual(idsOf(stoffPlan({ ...s, muted: true }, SF, T)), ["a-1", "h-3"]);
+  assert.deepEqual(idsOf(stoffPlan(s, SF, T, { sound: false })), ["a-1", "h-3"]);
+  // nur muted === true bzw. sound === false zählt
+  for (const muted of [false, undefined, null, 0, "ja"]) assert.deepEqual(stoffPlan({ ...s, muted }, SF, T), stoffPlan(s, SF, T));
+  for (const sound of [true, undefined, null, 0]) assert.deepEqual(stoffPlan(s, SF, T, { sound }), stoffPlan(s, SF, T));
+});
+
+test("stoffPlan (Welle 15 C): nur Hörstufen gewählt und kein Ton → die Hörstufen bleiben (das Ton-Tor erscheint)", () => {
+  const s = sf(["h-1", "h-2"], { muted: true });
+  assert.deepEqual(stoffPlan(s, SF, T), [{ id: "h-1", n: 5 }, { id: "h-2", n: 5, guess: true }]);
+  assert.deepEqual(stoffPlan({ ...s, muted: false }, SF, T, { sound: false }), stoffPlan(s, SF, T));
+  // eine offene Nicht-Hörstufe genügt, dann ohne Hörstufen
+  assert.deepEqual(idsOf(stoffPlan({ ...s, stoff: ["h-1", "h-2", "a-2"] }, SF, T)), ["a-2"]);
+  // die andere Stufe gesperrt: es bleiben nur Hörstufen → wieder mit Hörstufen
+  const g = { ...fresh(), muted: true, stoff: ["noten-3", "hoeren-2"] };
+  g.levels["hoeren-1"] = { stars: 3, best: 9, played: 1 };
+  assert.deepEqual(stoffPlan(g, PACKS, T), [{ id: "hoeren-2", n: 10, guess: true }]);
+  // echte Hörstufen mit Ton aus, dazu eine offene Stufe aus „Noten lesen“: ohne Hörstufen
+  g.levels["noten-2"] = { stars: 2, best: 8, played: 1 };
+  assert.deepEqual(stoffPlan(g, PACKS, T), [{ id: "noten-3", n: 10 }]);
+});
+
+test("stoffPlan (Welle 15 C): „Noch eine Runde“ über done, waren alle dran, von vorn", () => {
+  const s = sf(["a-1", "a-2", "h-3", "a-3", "a-5"]);
+  const r1 = idsOf(stoffPlan(s, SF, T));
+  assert.deepEqual(r1, ["a-1", "a-2", "a-3"]);
+  const r2 = idsOf(stoffPlan(s, SF, T, {}, { done: r1 }));
+  assert.deepEqual(r2, ["a-5", "h-3"], "die übrigen zwei");
+  // alle schon dran: von vorn wie ohne done
+  assert.deepEqual(stoffPlan(s, SF, T, {}, { done: [...r1, ...r2] }), stoffPlan(s, SF, T));
+  // done mit fremden IDs oder kein Array: wie ohne
+  assert.deepEqual(stoffPlan(s, SF, T, {}, { done: ["x", "b-9"] }), stoffPlan(s, SF, T));
+  assert.deepEqual(stoffPlan(s, SF, T, {}, { done: "a-1" }), stoffPlan(s, SF, T));
+  // done greift nach dem Ton-Filter: ohne Ton und a-1, a-2, a-3 dran → a-5, nicht die Hörstufen
+  assert.deepEqual(idsOf(stoffPlan(sf(["a-1", "h-1", "a-5"], { muted: true }), SF, T, {}, { done: ["a-1"] })), ["a-5"]);
+  // ohne Ton nur noch a-1 übrig und schon dran: von vorn mit a-1, nicht die Hörstufe h-1
+  assert.deepEqual(idsOf(stoffPlan(sf(["a-1", "h-1"], { muted: true }), SF, T, {}, { done: ["a-1"] })), ["a-1"]);
+});
+
+test("stoffPlan (Welle 15 C): Ratestufen bekommen den größten Anteil, mindestens vier; drei Ratestufen → zwei", () => {
+  assert.deepEqual(stoffPlan(sf(["a-1", "a-2", "a-3"]), SF, T), [{ id: "a-1", n: 3 }, { id: "a-2", n: 3 }, { id: "a-3", n: 4, guess: true }]);
+  assert.deepEqual(stoffPlan(sf(["a-3", "a-5", "h-2"]), SF, T), [{ id: "a-3", n: 5, guess: true }, { id: "a-5", n: 5, guess: true }]);
+  for (const stoff of [["a-1"], ["a-1", "a-3"], ["a-3", "a-5", "h-2", "a-1"], ["a-1", "a-2", "h-3", "h-1"]]) {
+    const plan = stoffPlan(sf(stoff), SF, T);
+    assert.equal(plan.reduce((a, e) => a + e.n, 0), RUNDE_WIEDERHOLEN, stoff.join());
+    assert.ok(plan.length <= MAX_STUFEN);
+    for (const e of plan) assert.ok(e.n >= (e.guess ? MIN_AUFGABEN_RATEN : 3), e.id);
+  }
+});
+
+test("stoffPlan (Welle 15 C): ids ersetzt die Auswahl nur für diese Runde und ändert state.stoff nicht; liest nur", () => {
+  const s = sf(["a-1"], { rep: { "a-2": { fach: 2, faellig: T, zuletzt: "2026-11-22" } } });
+  const vorher = JSON.stringify(s);
+  assert.deepEqual(idsOf(stoffPlan(s, SF, T, {}, { ids: ["h-3", "a-2", "a-4", "zz", "h-3"] })), ["a-2", "h-3"]);
+  assert.equal(JSON.stringify(s), vorher);
+  assert.deepEqual(s.stoff, ["a-1"]);
+  // ids = [] ist eine leere Runde, nicht die gemerkte Auswahl; ids = null wie ohne
+  assert.deepEqual(stoffPlan(s, SF, T, {}, { ids: [] }), []);
+  assert.deepEqual(stoffPlan(s, SF, T, {}, { ids: null }), [{ id: "a-1", n: 10 }]);
+  // ohne gemerkte Auswahl über ids
+  const t = sf(undefined);
+  delete t.stoff;
+  assert.deepEqual(stoffPlan(t, SF, T, {}, { ids: ["a-1"] }), [{ id: "a-1", n: 10 }]);
+  assert.equal("stoff" in t, false);
+  assert.equal(JSON.stringify(s), vorher);
+});
+
+test("reviewPlan nach dem Herausziehen von shareOut (Welle 15 C): gleiche Pläne wie stoffPlan mit denselben Stufen", () => {
+  // stoffPlan mit lauter fälligen Stufen in der Reihenfolge von due ergibt dieselbe Aufteilung wie reviewPlan
+  for (const ids of [["a-1"], ["a-1", "a-3"], ["a-1", "a-2", "a-3"], ["a-3", "a-5", "h-2"], ["a-1", "a-3", "a-5"]]) {
+    const s = { ...dueOn(ids), unlockAll: true, stoff: ids };
+    assert.deepEqual(stoffPlan(s, SF, T), reviewPlan(s, SF, T), ids.join());
+  }
+});
+
+// Stufe noten-5: ohne Hilfen, keine Ratestufe
+const N5 = "noten-5";
+const box = (fach, faellig, zuletzt = "2026-11-20") => ({ [N5]: { fach, faellig, zuletzt } });
+
+test("afterStoffLevels (Welle 15 C): Kasten über alle Zustände", () => {
+  const fall = (name, { rep = {}, levels = {}, n, ok }) => {
+    const s = { ...fresh(), rep: JSON.parse(JSON.stringify(rep)), levels: JSON.parse(JSON.stringify(levels)) };
+    const out = afterStoffLevels(s, PACKS, [{ id: N5, n, ok }], T);
+    return { s, out, name };
+  };
+  // nie gespielt, kein Eintrag, alle richtig (3 und 10 Aufgaben) → Fach 1, morgen
+  for (const n of [3, 4, 10]) {
+    const { s, out } = fall("nie gespielt", { n, ok: n });
+    assert.deepEqual(out, [{ id: N5, n, richtig: n, urteil: "sitzt", sitzt: true, neu: true, fach: 1, inTagen: 1 }]);
+    assert.deepEqual(s.rep[N5], { fach: 1, faellig: addDays(T, 1), zuletzt: T });
+  }
+  // played: 0 und der Merker offen zählen als nie gespielt
+  for (const lv of [{ stars: 0, best: 0, played: 0 }, { stars: 0, best: 0, played: 0, offen: true }]) {
+    assert.equal(fall("played 0", { levels: { [N5]: lv }, n: 3, ok: 3 }).out.length, 1);
+  }
+  // gespielt ohne Eintrag: nichts (dafür gibt es die normale Runde mit 8 von 10)
+  {
+    const { s, out } = fall("gespielt", { levels: { [N5]: { stars: 1, best: 6, played: 2 } }, n: 10, ok: 10 });
+    assert.deepEqual(out, []); assert.deepEqual(s.rep, {});
+  }
+  // Eintrag nicht fällig, alle richtig: nichts
+  {
+    const { s, out } = fall("nicht fällig", { rep: box(2, addDays(T, 2)), n: 10, ok: 10 });
+    assert.deepEqual(out, []); assert.deepEqual(s.rep, box(2, addDays(T, 2)));
+  }
+  // fällig, bestanden: ein Fach weiter
+  {
+    const { s, out } = fall("fällig bestanden", { rep: box(2, T), n: 4, ok: 4 });
+    assert.deepEqual(out.map((v) => [v.id, v.urteil, v.fach, v.inTagen]), [[N5, "sitzt", 3, 7]]);
+    assert.deepEqual(s.rep[N5], { fach: 3, faellig: addDays(T, 7), zuletzt: T });
+  }
+  // fällig, nicht bestanden: nichts, bleibt fällig, kein Rückschritt
+  for (const ok of [0, 2, 3]) {
+    const { s, out } = fall("fällig nicht bestanden", { rep: box(3, T), n: 4, ok });
+    assert.deepEqual(out, []); assert.deepEqual(s.rep, box(3, T));
+  }
+  // nur 2 Aufgaben: weder Aufnahme noch Wiederholung
+  {
+    assert.deepEqual(fall("2 neu", { n: 2, ok: 2 }).out, []);
+    assert.deepEqual(fall("2 neu", { n: 2, ok: 2 }).s.rep, {});
+    const { s, out } = fall("2 fällig", { rep: box(2, T), n: 2, ok: 2 });
+    assert.deepEqual(out, []); assert.deepEqual(s.rep, box(2, T));
+  }
+  // nie gespielt, nicht alle richtig: nichts
+  for (const [n, ok] of [[3, 2], [4, 3], [10, 9], [10, 0]]) {
+    const { s, out } = fall("nicht alle", { n, ok });
+    assert.deepEqual(out, [], `${ok}/${n}`); assert.deepEqual(s.rep, {});
+  }
+});
+
+test("afterStoffLevels (Welle 15 C): Stufen mit Hilfen, unbekannte, leere und doppelte Einträge", () => {
+  const s = fresh();
+  assert.deepEqual(afterStoffLevels(s, PACKS, [{ id: "noten-1", n: 4, ok: 4 }, { id: "zz-9", n: 4, ok: 4 }, { id: N5, n: 0, ok: 0 }, null], T), []);
+  assert.deepEqual(s.rep, {});
+  assert.deepEqual(afterStoffLevels(s, PACKS, null, T), []);
+  // doppelt: nur ein Urteil
+  const out = afterStoffLevels(s, PACKS, [{ id: N5, n: 3, ok: 3 }, { id: N5, n: 3, ok: 3 }], T);
+  assert.equal(out.length, 1);
+  // Urteile aus afterBasicsLevels kommen mit (zuerst), basicsOk wird gesetzt
+  const t = { ...fresh(), rep: { "noten-12": { fach: 1, faellig: T, zuletzt: null } } };
+  const v = afterStoffLevels(t, PACKS, [{ id: "intervall-2", n: 3, ok: 3 }, { id: "noten-12", n: 4, ok: 4 }], T);
+  assert.deepEqual(v.map((x) => [x.id, x.fach, !!x.neu]), [["noten-12", 2, false], ["intervall-2", 1, true]]);
+  assert.deepEqual(t.basicsOk, { "intervall-2": T, "noten-12": T });
+  // Ratestufe, nie gespielt, 4 von 4: kommt in Fach 1
+  const g = fresh();
+  assert.equal(afterStoffLevels(g, PACKS, [{ id: "tonleitern-3", n: 4, ok: 4, guess: true }], T)[0].fach, 1);
+});
+
+test("afterStoffLevels (Welle 15 C): stuft nie zurück und schreibt nie state.levels", () => {
+  const LEVELS = [{}, { [N5]: { stars: 1, best: 6, played: 2, last: 6, day: "2026-11-20" } }];
+  for (const levels of LEVELS) for (let fach = 1; fach <= FAECHER; fach++) for (const faellig of [addDays(T, -2), T, addDays(T, 3)]) {
+    for (const n of [2, 3, 4, 5, 10]) for (let ok = 0; ok <= n; ok++) {
+      const s = { ...fresh(), levels: JSON.parse(JSON.stringify(levels)), rep: box(fach, faellig) };
+      const vorher = JSON.stringify(s.levels);
+      const out = afterStoffLevels(s, PACKS, [{ id: N5, n, ok }], T);
+      assert.ok(s.rep[N5].fach >= fach, `Fach ${fach} → ${s.rep[N5].fach} bei ${ok}/${n}`);
+      // ohne Urteil bleibt der Eintrag, wie er war; ein Urteil ist immer „sitzt“
+      if (!out.length) assert.deepEqual(s.rep, box(fach, faellig));
+      for (const v of out) assert.equal(v.urteil, "sitzt");
+      assert.equal(JSON.stringify(s.levels), vorher);
+    }
+  }
+  // auch ohne Eintrag: levels bleiben, es entsteht höchstens Fach 1
+  for (const levels of LEVELS) for (const [n, ok] of [[3, 3], [10, 10], [4, 2]]) {
+    const s = { ...fresh(), levels: JSON.parse(JSON.stringify(levels)) };
+    const vorher = JSON.stringify(s.levels);
+    afterStoffLevels(s, PACKS, [{ id: N5, n, ok }], T);
+    assert.equal(JSON.stringify(s.levels), vorher);
+    if (s.rep[N5]) assert.equal(s.rep[N5].fach, 1);
+  }
+});
+
+test("stoffSuggest (Welle 15 C): ohne Jahrgang leer; mit Jahrgang die Voraussetzungen von „Jetzt dran“, offen, ohne Hilfen", () => {
+  assert.deepEqual(stoffSuggest(fresh(), PACKS), []);
+  assert.deepEqual(stoffSuggest({ ...fresh(), klasse: { jahrgang: 4, zweig: null, dran: {} } }, PACKS), []);
+  const order = boxIds(PACKS);
+  for (const j of [5, 6, 7, 8]) {
+    const s = fresh();
+    setKlasse(s, { jahrgang: j, zweig: null, dran: dranFor(j) });
+    const out = stoffSuggest(s, PACKS);
+    const union = new Set(sections(s, PACKS).jetzt.flatMap((id) => needsOf(PACKS, id)));
+    const erwartet = order.filter((id) => union.has(id) && isUnlocked(s, PACKS.find((p) => p.levels.some((l) => l.id === id)), id));
+    assert.deepEqual(out, erwartet, `Jahrgang ${j}`);
+    assert.equal(new Set(out).size, out.length);
+  }
+  const s7 = fresh();
+  setKlasse(s7, { jahrgang: 7, zweig: null, dran: dranFor(7) });
+  assert.deepEqual(stoffSuggest(s7, PACKS), ["intervall-4", "tonleitern-9", "dreiklang-4", "dreiklang-10", "dreiklang-12"]);
+  // Jahrgang 8 bringt nichts Neues: leer (der Knopf erscheint dann nicht)
+  const s8 = fresh();
+  setKlasse(s8, { jahrgang: 8, zweig: null, dran: dranFor(8) });
+  assert.deepEqual(stoffSuggest(s8, PACKS), []);
+  // eigener Zuschnitt nur mit Intervallen: Voraussetzungen in „Noten lesen“ (noten-12, -14) sind gesperrt → fehlen
+  const z = { ...fresh(), klasse: { jahrgang: 6, zweig: null, dran: { noten: 0, notenwerte: 0, intervalle: 6, tonleitern: 0, dreiklang: 0, hoeren: 0 } } };
+  const zu = new Set(sections(z, PACKS).jetzt.flatMap((id) => needsOf(PACKS, id)));
+  assert.ok(zu.has("noten-12") && zu.has("noten-14"));
+  assert.deepEqual(stoffSuggest(z, PACKS), ["intervall-2", "intervall-4"]);
+  z.levels["noten-11"] = { stars: 2, best: 8, played: 1 };
+  assert.deepEqual(stoffSuggest(z, PACKS), ["noten-12", "intervall-2", "intervall-4"]);
+});
+
+test("stoffPlan (Welle 15 C): fällige Stufen am längsten fällig zuerst, auch gegen die Paketreihenfolge", () => {
+  const s = sf(["a-1", "a-2", "h-3"], { rep: {
+    "a-1": { fach: 2, faellig: T, zuletzt: "2026-11-22" },
+    "a-2": { fach: 2, faellig: addDays(T, -1), zuletzt: "2026-11-21" },
+    "h-3": { fach: 2, faellig: addDays(T, -5), zuletzt: "2026-11-17" },
+  } });
+  assert.deepEqual(idsOf(stoffPlan(s, SF, T)), ["h-3", "a-2", "a-1"]);
+  // dieselbe Reihenfolge wie due
+  assert.deepEqual(idsOf(stoffPlan(s, SF, T)), due(s, SF, T));
+});
+
+test("afterStoffLevels (Welle 15 C): Eintrag aus der „Zukunft“ (Uhr zurückgestellt) gilt wie bei due als fällig", () => {
+  const s = withRep({ [N5]: { fach: 2, faellig: addDays(T, 6), zuletzt: addDays(T, 3) } });
+  assert.deepEqual(due(s, PACKS, T), [N5]);
+  const out = afterStoffLevels(s, PACKS, [{ id: N5, n: 5, ok: 5 }], T);
+  assert.deepEqual(out.map((v) => [v.urteil, v.fach]), [["sitzt", 3]]);
+  assert.deepEqual(s.rep[N5], { fach: 3, faellig: addDays(T, 7), zuletzt: T });
+});
+
+test("Stoff-Runde im Ablauf (Welle 15 C): neu aufgenommen, morgen fällig und dann zuerst; mit der echten Uhr", () => {
+  const heute = today();
+  const s = fresh();
+  s.levels["noten-2"] = { stars: 3, best: 10, played: 1 };
+  s.levels["noten-4"] = { stars: 3, best: 10, played: 1 };
+  setStoff(s, PACKS, ["noten-3", "noten-5"]);
+  assert.deepEqual(stoffPlan(s, PACKS, heute), [{ id: "noten-3", n: 5 }, { id: "noten-5", n: 5 }]);
+  afterStoffLevels(s, PACKS, [{ id: "noten-3", n: 5, ok: 5 }, { id: "noten-5", n: 5, ok: 4 }], heute);
+  assert.deepEqual(Object.keys(s.rep), ["noten-3"]);
+  assert.deepEqual(s.levels, { "noten-2": { stars: 3, best: 10, played: 1 }, "noten-4": { stars: 3, best: 10, played: 1 } });
+  // heute: noten-5 (ohne Eintrag) vor noten-3 (im Kasten, nicht fällig); morgen ist noten-3 fällig und zuerst
+  assert.deepEqual(idsOf(stoffPlan(s, PACKS, heute)), ["noten-5", "noten-3"]);
+  assert.deepEqual(idsOf(stoffPlan(s, PACKS, addDays(heute, 1))), ["noten-3", "noten-5"]);
+  assert.deepEqual(due(s, PACKS, addDays(heute, 1)), ["noten-3"]);
+});
+
+test("Stoff und Zurücksetzen (Welle 15 C): nach reset ist nichts gewählt, die Stoff-Runde leer", () => {
+  const s = fresh();
+  s.unlockAll = true;
+  setStoff(s, PACKS, ["dreiklang-4", "noten-3"]);
+  assert.equal(stoffPlan(s, PACKS, T).length, 2);
+  const r = reset(s);
+  assert.deepEqual(stoffOf(r, PACKS), []);
+  assert.deepEqual(stoffPlan({ ...r, unlockAll: true }, PACKS, T), []);
+});
+
+test("stoffSuggest (Welle 15 C): Musisches Gymnasium – dieselben Eigenschaften, liest nur", () => {
+  for (const j of [5, 6, 7, 9]) {
+    const s = fresh();
+    setKlasse(s, { jahrgang: j, zweig: "mug", dran: dranFor(j, "mug") });
+    const vorher = JSON.stringify(s);
+    const out = stoffSuggest(s, PACKS);
+    assert.equal(JSON.stringify(s), vorher);
+    const order = boxIds(PACKS);
+    assert.deepEqual(out, order.filter((id) => out.includes(id)), "Paketreihenfolge");
+    for (const id of out) {
+      assert.ok(inBox(level(id)), id);
+      assert.ok(sections(s, PACKS).jetzt.some((x) => needsOf(PACKS, x).includes(id)), id);
+    }
+  }
+});

@@ -2,7 +2,9 @@
 // Reines Modul ohne DOM und ohne Speicher: Die Funktionen lesen den übergebenen Zustand (state.rep) und die
 // übergebenen Pakete; nur enter, applyReview und afterRound verändern state.rep. Tage sind Texte "JJJJ-MM-TT"
 // (örtliches Datum, store.today). Nichts hier sperrt eine Stufe (Leitsatz: nichts Gelerntes wird je gesperrt).
-import { addDays, dayDiff } from "./store.js";
+import { addDays, dayDiff, isUnlocked } from "./store.js";
+// klasse.js bindet nichts ein (kein Kreis über store.js)
+import { sections } from "./klasse.js";
 
 // Abstände je Fach in Tagen (Sandra, 24.11.2026): Fach 1 nach 1 Tag, … Fach 5 nach 30 Tagen
 export const ABSTAENDE = [1, 3, 7, 14, 30];
@@ -105,7 +107,15 @@ const split = (total, k) => Array.from({ length: k }, (_, i) => Math.floor(total
 export const isHearLevel = (level) => !!level && level.hear === true;
 const skipsHear = (state, opts) => (!!state && state.muted === true) || (!!opts && opts.sound === false);
 export function reviewPlan(state, packs, heute, opts = {}) {
-  let ids = due(state, packs, heute).filter((id) => !(skipsHear(state, opts) && isHearLevel(levelOf(packs, id)))).slice(0, MAX_STUFEN);
+  const ids = due(state, packs, heute).filter((id) => !(skipsHear(state, opts) && isHearLevel(levelOf(packs, id)))).slice(0, MAX_STUFEN);
+  return shareOut(ids, packs);
+}
+
+// Aufteilung der RUNDE_WIEDERHOLEN Aufgaben auf die Stufen list (höchstens MAX_STUFEN, in der gewünschten Reihenfolge)
+// mit der Ratestufen-Regel aus reviewPlan (Welle 15 C herausgezogen, gemeinsam mit stoffPlan; Verhalten unverändert):
+// Ratestufen bekommen die größten Anteile und mindestens MIN_AUFGABEN_RATEN, sonst fallen hintere Stufen weg.
+function shareOut(list, packs) {
+  let ids = list;
   const isGuess = (id) => (levelOf(packs, id) || {}).guess === true;
   const fits = (list) => {
     const shares = split(RUNDE_WIEDERHOLEN, list.length);
@@ -388,4 +398,103 @@ export function gapsOf(packs, level, log) {
       const step = x.steps.size === 1 ? [...x.steps][0] : null;
       return x.helps ? { need: x.need, count: x.count, step, helps: true } : { need: x.need, count: x.count, step };
     });
+}
+
+/* ---------- „Wiederholen nach Stoff“ (Welle 15 C, PLAN Feinplan Welle 15 C) ----------
+Die Schülerin wählt selbst Stufen ohne Hilfen (state.stoff, Liste von Stufen-IDs; fehlt das Feld, ist nichts gewählt).
+Eine Runde (gemischte Runde, Art "stoff") hat RUNDE_WIEDERHOLEN Aufgaben aus höchstens MAX_STUFEN Stufen. Leitsätze:
+Die Stoff-Runde schreibt nie state.levels (keine Sterne, keine Freischaltung) und ändert isUnlocked und sections nicht;
+der Kasten rückt nur fällige, bestandene Stufen vor (wie bei den Grundlagen), dazu kommt eine nie gespielte Stufe mit
+allen Aufgaben richtig in Fach 1; die Stoff-Runde stuft nie zurück. Hörstufen ohne Ton werden herausgefiltert, nicht
+gesperrt. */
+
+// Ist die Stufe offen? (isUnlocked aus store.js mit dem Paket aus der Lage; unbekannte Stufen: nein)
+const openLevel = (state, packs, id) => {
+  const pos = position(packs, id);
+  return !!pos && isUnlocked(state, packs[pos[0]], id);
+};
+
+// Bereinigte Liste: nur Texte, die eine Stufe ohne Hilfen bezeichnen, ohne Doppelte, in der Reihenfolge der Pakete.
+// Kein Array: leer.
+const cleanIds = (list, packs) => {
+  if (!Array.isArray(list)) return [];
+  const want = new Set(list.filter((x) => typeof x === "string"));
+  return boxIds(packs).filter((id) => want.has(id));
+};
+
+// Gewählter Stoff aus dem Spielstand (einziger Leseweg für state.stoff). Gesperrte Stufen bleiben gemerkt (sie stehen
+// hier), kommen aber nicht in die Runde (stoffPlan). Müll (kein Array, fremde IDs, Stufen mit Hilfen) ergibt [].
+export const stoffOf = (state, packs) => cleanIds(state && state.stoff, packs);
+
+// Auswahl speichern (einziger Schreibweg für state.stoff): dieselbe bereinigte Liste wie stoffOf. Eine leere Auswahl
+// löscht das Feld, damit „fehlt“ und „leer“ dasselbe sind. Gibt die gespeicherte Liste zurück.
+export function setStoff(state, packs, ids) {
+  const clean = cleanIds(ids, packs);
+  if (clean.length) state.stoff = clean;
+  else delete state.stoff;
+  return clean;
+}
+
+// Plan der Stoff-Runde: [{ id, n, guess? }] wie reviewPlan. Liest nur.
+// - Kandidaten: ids (Knopf „Dieses Paket wiederholen“, ändert die gemerkte Auswahl nicht; bereinigt wie stoffOf),
+//   sonst stoffOf; davon nur offene Stufen (isUnlocked).
+// - Ohne Ton (state.muted, opts.sound === false) fallen Hörstufen heraus. Bleiben dann nur Hörstufen, kommen sie doch
+//   in den Plan, damit das Ton-Tor der gemischten Runde („Ton einschalten und starten“) erscheint.
+// - done: in dieser Sitzung schon dran gewesen („Noch eine Runde“), fällt weg; waren alle schon dran, von vorn.
+// - Reihenfolge: fällig (dueDay, am längsten fällig zuerst) → noch nicht im Kasten → übrige nach rep.zuletzt
+//   aufsteigend (fehlt zuerst) → Reihenfolge der Pakete; davon die ersten MAX_STUFEN, verteilt mit shareOut.
+export function stoffPlan(state, packs, heute, opts = {}, { ids = null, done = [] } = {}) {
+  let cand = (ids ?? null) !== null ? cleanIds(ids, packs) : stoffOf(state, packs);
+  cand = cand.filter((id) => openLevel(state, packs, id));
+  if (skipsHear(state, opts)) {
+    const ohne = cand.filter((id) => !isHearLevel(levelOf(packs, id)));
+    if (ohne.length) cand = ohne;
+  }
+  const schon = new Set(Array.isArray(done) ? done : []);
+  const neu = cand.filter((id) => !schon.has(id));
+  if (neu.length) cand = neu;
+  const rep = state && state.rep && typeof state.rep === "object" ? state.rep : {};
+  // Rang: [Gruppe, Tag]; Gruppe 0 fällig (Tag = Fälligkeit), 1 ohne Eintrag, 2 übrige (Tag = zuletzt, fehlt: "")
+  const rank = (id) => {
+    const e = rep[id];
+    if (!e) return [1, ""];
+    const f = dueDay(e, heute);
+    if (f !== null && f <= heute) return [0, f];
+    return [2, typeof e.zuletzt === "string" ? e.zuletzt : ""];
+  };
+  const order = cand.map((id, i) => ({ id, i, r: rank(id) }))
+    .sort((a, b) => a.r[0] - b.r[0] || (a.r[1] < b.r[1] ? -1 : a.r[1] > b.r[1] ? 1 : 0) || a.i - b.i)
+    .map((x) => x.id);
+  return shareOut(order.slice(0, MAX_STUFEN), packs);
+}
+
+// Nach einer Stoff-Runde (perLevel = [{ id, n, ok, guess? }] aus engine): zuerst wie nach einer Grundlagen-Runde
+// (afterBasicsLevels: basicsOk, fällig und bestanden → ein Fach weiter; nicht bestanden ändert nichts). Dazu: Eine
+// Stufe ohne Hilfen ohne Kasteneintrag, die nie gespielt wurde (state.levels[id].played fehlt oder 0), mit mindestens
+// MIN_AUFGABEN_GRUNDLAGE Aufgaben, alle richtig, kommt in Fach 1 (enter, morgen fällig). Gespielte Stufen ohne
+// Eintrag kommen wie bisher über eine normale Runde mit 8 von 10 in den Kasten. Schreibt nie state.levels und stuft
+// nie zurück. Gibt alle Urteile zurück (erst die aus afterBasicsLevels, dann die neuen).
+export function afterStoffLevels(state, packs, perLevel, heute) {
+  const out = afterBasicsLevels(state, packs, perLevel, heute);
+  for (const e of perLevel || []) {
+    if (!e || !(e.n > 0)) continue;
+    const lv = levelOf(packs, e.id);
+    if (!lv || !inBox(lv)) continue;
+    if ((state.rep || {})[e.id]) continue;
+    if ((((state.levels || {})[e.id] || {}).played || 0) > 0) continue;
+    if (e.n >= MIN_AUFGABEN_GRUNDLAGE && e.ok === e.n) {
+      enter(state, e.id, heute);
+      out.push({ id: e.id, n: e.n, richtig: e.ok, urteil: "sitzt", sitzt: true, neu: true, fach: 1, inTagen: ABSTAENDE[0] });
+    }
+  }
+  return out;
+}
+
+// Vorschlag für den Jahrgang: die Voraussetzungen (needsOf) aller Stufen in „Jetzt dran“ (klasse.sections), nur
+// Stufen ohne Hilfen, die offen sind, ohne Doppelte, in der Reihenfolge der Pakete. Ohne Jahrgang [].
+export function stoffSuggest(state, packs) {
+  const sec = sections(state, packs);
+  if (!sec) return [];
+  const want = sec.jetzt.flatMap((id) => needsOf(packs, id));
+  return cleanIds(want, packs).filter((id) => openLevel(state, packs, id));
 }
