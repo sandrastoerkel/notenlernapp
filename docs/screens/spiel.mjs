@@ -358,10 +358,6 @@ const WHERE = (id) => {
   const sec = b.closest("details[data-sec]"), pack = b.closest("details[data-pack]");
   return { found: true, disabled: b.disabled, closed: shut.length > 0, shut: shut.length, sec: sec ? sec.dataset.sec : "", pack: pack ? pack.dataset.pack : "" };
 };
-// Stufe auf der Startseite öffnen (Startkarte): Steht sie in einem zugeklappten Paket (Welle 15 B) oder im zugeklappten
-// Abschnitt „Darüber hinaus“ (mit Jahrgang, z. B. Dreiklänge 15 und 16 in Jahrgang 7 ohne MuG), werden die Köpfe von
-// außen nach innen aufgeklappt – nicht blind: erst lesen, nur bei „zu“ klicken, danach prüfen (LESSONS, Umschalter).
-// Abbruch, wenn die Stufe fehlt, zu ist oder danach eine andere Stufe offen ist (Ausgabe: welche).
 // Alle zugeklappten Pakete und Abschnitte der Startseite aufklappen (für Läufe über alle Stufenkarten, Welle 15 B):
 // nur die, die zu sind (erst lesen, dann klicken); Ergebnis: Zahl der aufgeklappten
 export async function openAllPacks(pg) {
@@ -374,6 +370,10 @@ export async function openAllPacks(pg) {
   }
   throw new Error("openAllPacks: Pakete gehen nicht auf");
 }
+// Stufe auf der Startseite öffnen (Startkarte): Steht sie in einem zugeklappten Paket (Welle 15 B) oder im zugeklappten
+// Abschnitt „Darüber hinaus“ (mit Jahrgang, z. B. Dreiklänge 15 und 16 in Jahrgang 7 ohne MuG), werden die Köpfe von
+// außen nach innen aufgeklappt – nicht blind: erst lesen, nur bei „zu“ klicken, danach prüfen (LESSONS, Umschalter).
+// Abbruch, wenn die Stufe fehlt, zu ist oder danach eine andere Stufe offen ist (Ausgabe: welche).
 export async function openLevel(pg, id, script = "spiel.mjs") {
   await pg.click('.tab[data-view="home"]'); await pg.waitForTimeout(150);
   let w = await pg.evaluate(WHERE, id);

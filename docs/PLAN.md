@@ -7319,15 +7319,27 @@ Frage: Wie sollen Hilfen und Rückmeldungen Dur und Moll beschreiben?
   von „Weiter üben“ (continueId); nichts wird gespeichert.
 
 #### Umgesetzt (Welle 15 B, 08.12.2026, Opus in Claude Code)
-- `src/views/home.js`: `packsHtml` baut je Paket `<details class="pack" data-pack>` (Stufen in innerem `div.levels`);
-  `packSummary(s, ids, dueSet)` „n von m geschafft“ (`klasse.geschafft`, jetzt exportiert) + „↻ wieder dran“;
-  `packOpen(ids, cur)`; ohne Jahrgang `cur = continueId`; „Darüber hinaus“ offen, wenn die aktuelle Stufe dort steht.
-- `index.html` + `src/app.js`: „← Start“ (`[data-back]`) oben in `#view-practice` und `#view-learn` → `show("home")`.
-- `css/style.css`: `.pack`, `.pack > summary` (Pfeil ▸/▾, min. 44 px), `.back-btn`. `sw.js` Cache -18.
-- Tests: 5 neue in `test/views/home.test.js` (937 grün), 6/6 Gegenproben rot.
-- Browser-Skripte: `spiel.openLevel` klappt geschachtelte details auf, `openAllPacks`; `ueberlauf.mjs` (Prüfung „1 Paket
-  offen“, „alle Pakete offen“), `uhr40.mjs`, `pruefung.mjs` angepasst. **Browser-Läufe noch nicht gelaufen** (lokaler
-  Server in dieser Sitzung nicht erlaubt) [OFFEN].
+- `src/views/home.js`: `packsHtml` (exportiert, rein) baut je Paket `<details class="pack" data-pack>` (Stufen in
+  innerem `div.levels`); `packSummary(s, ids, dueSet)` „n von m geschafft“ (`klasse.geschafft`, jetzt exportiert) +
+  `packAgainHtml` (eigene Klasse `pack-again`, damit `.again` je Stufe zählt); `packOpen(ids, cur)`; `hinausOpen(h, cur)`;
+  `continueId` normalisiert eine unbekannte `current` über `findLevel` (erste Stufe).
+- „← Start“: **in der festen Kopfleiste statt des Logos** (`#backBtn`, `data-back`, sichtbar in `BACK_VIEWS` =
+  Üben, Lernen; `app.js` `show`), danach Fokus auf „Weiter üben“. Erst stand der Knopf oben in `#view-practice`; der
+  Browser-Lauf zeigte, dass er auf Startkarten den ersten Knopf unter 580 px schob (noten-12, intervall-3, tonleitern-12
+  u. a.) – daher die Kopfleiste (Entscheidung Claude Code im Rahmen von Sandras „oben in Üben“, 08.12.2026).
+- `engine.js` `OWN_KEY_SEL`: Wartet die Runde auf „Nächste Aufgabe“, behalten „← Start“, Reiter und Ton-Knopf
+  Enter/Leertaste (Prüfung B1; die Lücke bestand für Reiter und Ton schon vorher).
+- `css/style.css`: `.pack`, `.pack > summary` (Pfeil ▸/▾ ohne Vorlesen, min. 44 px), `.back-btn`, `.pack-again`.
+  `sw.js` Cache -18.
+- Tests: 9 neue in `test/views/home.test.js` (941 grün); Gegenproben 6/6 (erste Fassung) und 4/4 (nach der Prüfung) rot.
+- Browser: `spiel.openLevel` klappt geschachtelte details auf, `openAllPacks`; `ueberlauf.mjs` prüft „1 Paket offen“,
+  „alle Pakete offen“ und „← Start“ mitten in der Runde (Enter, Startseite, Fokus, Stand unverändert); `uhr40.mjs`,
+  `pruefung.mjs` angepasst. Läufe vor der Prüfung: `ueberlauf` 320 dunkel + 420 hell je 0 Treffer, 0 Konsolenfehler;
+  `uhr40` Kuala Lumpur + Berlin wie erwartet (je 119 Prüfungen).
+- Unabhängige Prüfung (Opus, 08.12.2026): A0 · B4 · C8. Behoben: B1 (Tasten), B2 (Verhaltens- statt Quelltext-Tests),
+  B3/B4 (Doku), C1 (Pfeil vorgelesen), C3 (Fokus), C5 (unbekannte Stufe), C7 (Kommentar). Offen: C2/C4 am iPhone mit
+  VoiceOver/Safari ansehen, C6 Hinweis „n Noten sitzen noch nicht“ steht im zugeklappten Paket „Noten lesen“, C8 Tippfläche
+  „← Start“ 34 px wie der Ton-Knopf [OFFEN Sandra].
 
 ### Welle 15 C (später, Plan durch Fable): Wiederholen nach Stoff
 - **Sandra gewünscht 08.12.2026:** Die Wiederholung muss stoffangepasst möglich sein – man klickt an, was man

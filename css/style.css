@@ -743,8 +743,8 @@ svg.ok .beam { fill: var(--ok); } svg.bad .beam { fill: var(--bad); }
 .pack > summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px;
   align-items: baseline; min-height: 44px; padding: 10px 14px; box-sizing: border-box; }
 .pack > summary::-webkit-details-marker { display: none; }
-.pack > summary::before { content: "▸"; color: var(--muted); grid-row: 1 / span 2; }
-.pack[open] > summary::before { content: "▾"; }
+.pack > summary::before { content: "▸"; content: "▸" / ""; color: var(--muted); grid-row: 1 / span 2; }
+.pack[open] > summary::before { content: "▾"; content: "▾" / ""; }
 .pack > summary > h2, .pack > summary > h3 { font-size: 1.05rem; min-width: 0; overflow-wrap: anywhere; }
 .pack > summary .pack-sum { grid-column: 2; }
 .pack > .levels { padding: 0 8px 8px; }

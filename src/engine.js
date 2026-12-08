@@ -614,6 +614,8 @@ export const HEAR_FIRST = "▶ Anhören", HEAR_FIRST_ARIA = "Anhören (Taste W)"
 export const MUTED_TEXT = "Der Ton ist aus. Schalte ihn oben mit 🔊 ein.";
 // Antwortversuch während der Hörsperre (Entscheidung Sandra 07.12.2026, Korrektur M4): neutraler Satz in der
 // Rückmeldezeile, zählt nicht; einmal je Sperre, weg mit dem Ende der Sperre bzw. mit der nächsten Rückmeldung
+// Fokussierte Elemente, die Enter/Leertaste selbst behalten, wenn die Runde auf „Nächste Aufgabe“ wartet (rein, getestet)
+export const OWN_KEY_SEL = "[data-act], [data-demo-btn], summary, [data-back], .tab, #muteBtn";
 export const WAIT_TEXT = "Erst zu Ende hören, dann antworten.";
 // Taste W = „Nochmal anhören“ (nur in Hör-Aufgaben; W ist kein Notenname), ohne Strg, Alt, Cmd (rein, getestet)
 export const isHearKey = (e) => !!e && !e.metaKey && !e.ctrlKey && !e.altKey && (e.key === "w" || e.key === "W");
@@ -1331,11 +1333,12 @@ export function handleKey(e) {
   // Taste W = „Nochmal anhören“ (nur in Hör-Aufgaben, auch während der Hörsperre und nach der Antwort; Welle 14)
   if (hearNow(r) && isHearKey(e)) { e.preventDefault(); hearAgain(r); return true; }
   // Wartet die Runde auf „Nächste Aufgabe“: Enter oder Leertaste gehen weiter (ein fokussierter Knopf der
-  // Vorführung bleibt bei seiner eigenen Taste)
+  // Vorführung bleibt bei seiner eigenen Taste; ebenso die Knöpfe der Kopf- und Reiterleiste: „← Start“, Reiter, Ton –
+  // Prüfung Welle 15 B, B1)
   if (r.waiting) {
     if (e.metaKey || e.ctrlKey || e.altKey || (e.key !== "Enter" && e.key !== " ")) return false;
     const t = e.target;
-    if (t && t.closest && t.closest("[data-act], [data-demo-btn], summary")) return false;
+    if (t && t.closest && t.closest(OWN_KEY_SEL)) return false;
     e.preventDefault();
     resume(r);
     return true;

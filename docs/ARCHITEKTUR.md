@@ -9,7 +9,7 @@ Service Worker laufen nicht über `file://`): `npm run dev` oder
 ## Verzeichnisse
 
 ```
-index.html              Shell: Kopfzeile, <main>, Tab-Leiste, lädt src/app.js als Modul
+index.html              Shell: Kopfzeile (seit Welle 15 B mit „← Start“ #backBtn statt des Logos in Üben/Lernen), <main>, Tab-Leiste, lädt src/app.js als Modul
 manifest.webmanifest    PWA-Manifest (ab Paket B)
 sw.js                   Service Worker (Offline-Cache, ab Paket B)
 icons/                  App-Icons (PNG, ab Paket B)
@@ -1165,11 +1165,14 @@ Startseite (`src/views/home.js`, seit Welle 11, Schritt 8 und 12; reine Teile ge
   Stufen (`repeat.due`) tragen die Marke „↻ wieder dran“ (`againHtml`, das Zeichen ist `aria-hidden`); umrandet
   ist die Stufe von „Weiter üben“. Den Paketnamen trägt immer die Überschrift darüber, nie die Unterzeile.
   `packShort(pack)` (Kurzname `pack.short`, sonst `title`) wird auch in `practice.js` genutzt.
-- Ohne Jahrgang je Paket ein Abschnitt. Mit Jahrgang `homeSections(state, packs)` aus `klasse.sections`: klein
+- Seit Welle 15 B ist jedes Paket ein `<details class="pack">` (`packsHtml`, rein): offen nur das Paket mit der Stufe von
+  „Weiter üben“ (`packOpen(ids, continueId)`), Kopf mit Name und `packSummary` („n von m geschafft“ nach `klasse.geschafft`,
+  dazu `packAgainHtml` mit eigener Klasse `pack-again`); „Darüber hinaus“ geht auf, wenn die Stufe dort steht (`hinausOpen`).
+- Ohne Jahrgang je Paket ein aufklappbarer Abschnitt. Mit Jahrgang `homeSections(state, packs)` aus `klasse.sections`: klein
   der Hinweis „Jahrgang 6 · über den Link deiner Lehrkraft“ (`klasseHint`), „Jetzt dran“ (je Paket mit kleiner
   Überschrift `h3` wie die anderen Abschnitte, `homeSections(…).jetzt.groups`, Korrektur J-B5/L-B2; leer:
   `nothingNewText` „In Jahrgang 9 kommt nichts Neues dazu. …“ bzw. `allDoneText` „Was in Jahrgang 7 neu ist, hast du mit mindestens 8 von 10 geschafft. …“), „Schon dran gewesen“
-  (je Paket), „Darüber hinaus“ (`<details>`, zugeklappt, je Paket). Titel in `SECTION_TITLES`.
+  (je Paket), „Darüber hinaus“ (`<details>`, zugeklappt außer mit der aktuellen Stufe, je Paket). Titel in `SECTION_TITLES`.
 
 Üben (`src/views/practice.js`; reine Teile getestet in `test/views/practice.test.js`):
 - `render(arg)`: ohne `arg` die Startkarte der aktuellen Stufe; `{ mode: "grundlagen", levelId, only }` startet

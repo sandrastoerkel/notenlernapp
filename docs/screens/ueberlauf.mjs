@@ -483,6 +483,19 @@ async function run(browser, width, scheme) {
   const levels = await pg.evaluate("[...document.querySelectorAll('.level[data-id]')].map((e) => e.dataset.id)");
   // jede Stufe aus PACKS steht auf der Startseite (sonst fehlte sie still in der Prüfung)
   if (levels.join() !== Object.keys(LEVEL).join()) errs.push(`Startseite: Stufen ${levels.length} statt ${Object.keys(LEVEL).length} (fehlen: ${Object.keys(LEVEL).filter((id) => !levels.includes(id)).join(", ") || "keine"})`);
+  // „← Start“ mitten in der Runde (Welle 15 B): Startseite sichtbar, Runde beendet ohne Eintrag, Fokus auf „Weiter üben“;
+  // Enter auf „← Start“, während die Runde auf „Nächste Aufgabe“ wartet, führt ebenfalls zur Startseite (Prüfung B1)
+  { const lid = levels[0], before = await pg.evaluate((id) => JSON.stringify((JSON.parse(localStorage.getItem("notenheld.v2")).levels || {})[id] || null), lid);
+    await openLevel(pg, lid, "ueberlauf.mjs"); await pg.click("#pStart"); await pg.waitForTimeout(250);
+    await answerQuestion(pg, false, null, errs); await pg.waitForTimeout(150);
+    if (!(await vis(pg, "#backBtn"))) errs.push("Üben: „← Start“ nicht sichtbar");
+    await pg.focus("#backBtn"); await pg.keyboard.press("Enter"); await pg.waitForTimeout(250);
+    if (!(await vis(pg, "#view-home"))) errs.push("„← Start“ (Enter, Runde wartet): Startseite nicht sichtbar");
+    if (await vis(pg, "#backBtn")) errs.push("Startseite: „← Start“ noch sichtbar");
+    const focus = await pg.evaluate(() => document.activeElement && document.activeElement.id);
+    if (focus !== "homeContinue") errs.push(`„← Start“: Fokus auf ${focus || "body"} statt „Weiter üben“`);
+    const after = await pg.evaluate((id) => JSON.stringify((JSON.parse(localStorage.getItem("notenheld.v2")).levels || {})[id] || null), lid);
+    if (after !== before) errs.push(`„← Start“ mitten in der Runde hat ${lid} verändert: ${before} → ${after}`); }
   for (const lid of levels.filter((id) => !NUR || NUR.test(id))) {
     await pg.click('.tab[data-view="home"]'); await pg.waitForTimeout(120);
     await openLevel(pg, lid, "ueberlauf.mjs"); await chk(`${lid} Startkarte`);

@@ -74,7 +74,8 @@ const andList = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join("
 
 // Stufe für „Weiter üben“: mit Jahrgang die nächste nicht geschaffte Stufe aus „Jetzt dran“ (klasse.nextUp),
 // sonst (ohne Jahrgang oder wenn „Jetzt dran“ leer ist) die aktuelle Stufe wie bisher
-export const continueId = (state, packs) => nextUp(state, packs) || state.current;
+// Eine unbekannte Stufe in state.current (beschädigter Stand) gilt wie bei findLevel als die erste Stufe (Prüfung 15 B, C5)
+export const continueId = (state, packs) => nextUp(state, packs) || findLevel(packs, state.current).level.id;
 
 // „Weiter üben: Tonleitern, Stufe 6“ bzw. „Starten: Noten lesen, Stufe 1“ (nie gespielte Stufe). Gespielt heißt
 // played > 0: Ein Eintrag nur mit dem Merker offen (Welle 12, migrateNoten) zählt nicht als gespielt.
@@ -190,12 +191,14 @@ export function packSummary(s, ids, dueSet = new Set()) {
 }
 // Marke im Paketkopf: wie againHtml, aber Klasse pack-again (.again zählt die fälligen Stufen, Browser-Skripte)
 export const packAgainHtml = () => `<span class="pack-again"><span aria-hidden="true">↻</span>\u00a0${AGAIN_TEXT}</span>`;
+// „Darüber hinaus“ (mit Jahrgang) ist offen, wenn die Stufe von „Weiter üben“ dort steht (rein, getestet)
+export const hinausOpen = (h, cur) => !!h && h.hinaus.groups.some((g) => packOpen(g.ids, cur));
 // Offen ist nur das Paket mit der Stufe von „Weiter üben“ (cur, continueId); bei jedem Aufbau neu, nichts gespeichert
 export const packOpen = (ids, cur) => ids.includes(cur);
 
 // Je Paket ein aufklappbarer Abschnitt: Überschrift mit Fortschritt, darunter die Stufen (ohne Jahrgang; mit Jahrgang
 // innerhalb der Abschnitte)
-function packsHtml(s, groups, dueSet, unsure, tag, cur = s.current) {
+export function packsHtml(s, groups, dueSet, unsure, tag, cur = s.current) {
   // Stufen in einem inneren div.levels (Raster), nicht direkt im details: display:grid auf details kann älteres Safari nicht
   return groups.map(({ pack, ids }) => `<details class="pack" data-pack="${pack.id}"${packOpen(ids, cur) ? " open" : ""}>
       <summary><${tag}>${pack.title}</${tag}><span class="small muted pack-sum">${packSummary(s, ids, dueSet)}</span></summary>
@@ -222,8 +225,8 @@ function sectionsHtml(s, h, dueSet, unsure) {
       ${packsHtml(s, h.gewesen.groups, dueSet, rest, "h3", cur)}</section>` : "";
   const shownNoten = notenNow || h.gewesen.groups.some((g) => g.pack.id === "noten");
   // „Darüber hinaus“ bleibt zu, außer die Stufe von „Weiter üben“ steht dort (Welle 15 B)
-  const hinausOpen = h.hinaus.groups.some((g) => packOpen(g.ids, cur));
-  const hinaus = h.hinaus.groups.length ? `<details class="levels klasse-sec more" data-sec="hinaus"${hinausOpen ? " open" : ""}><summary><h2>${h.hinaus.title}</h2></summary>
+  const hinaus_open = hinausOpen(h, cur);
+  const hinaus = h.hinaus.groups.length ? `<details class="levels klasse-sec more" data-sec="hinaus"${hinaus_open ? " open" : ""}><summary><h2>${h.hinaus.title}</h2></summary>
       <div class="levels">${packsHtml(s, h.hinaus.groups, dueSet, shownNoten ? 0 : unsure, "h3", cur)}</div></details>` : "";
   return `<p class="small muted klasse-hint">${h.hint}</p>${jetzt}${gewesen}${hinaus}`;
 }
