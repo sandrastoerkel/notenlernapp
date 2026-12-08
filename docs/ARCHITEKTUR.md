@@ -1171,8 +1171,9 @@ Startseite (`src/views/home.js`, seit Welle 11, Schritt 8 und 12; reine Teile ge
 - Seit Welle 15 B ist jedes Paket ein `<details class="pack">` (`packsHtml`, rein): offen nur das Paket mit der Stufe von
   „Weiter üben“ (`packOpen(ids, continueId)`), Kopf mit Name und `packSummary` („n von m geschafft“ nach `klasse.geschafft`,
   dazu `packAgainHtml` mit eigener Klasse `pack-again`); „Darüber hinaus“ geht auf, wenn die Stufe dort steht (`hinausOpen`).
-- Seit Welle 15 C unter den Stufen eines Pakets (bzw. einer Paketgruppe eines Abschnitts mit Jahrgang) der Knopf
-  „Dieses Paket wiederholen“ (`STOFF_PACK_TEXT`, `stoffPackBtnHtml(s, pack, ids)`, Klasse `st-pack-btn`), nur wenn
+- Seit Welle 15 C als erste Zeile im aufgeklappten Paket, über den Stufen und vor dem Hinweis „… Noten sitzen noch
+  nicht“ (Sandra 08.12.2026 nach der Prüfung; nicht im Kopf `<summary>`), je Paket bzw. Paketgruppe eines Abschnitts
+  mit Jahrgang der Knopf „Dieses Paket wiederholen“ (`STOFF_PACK_TEXT`, `stoffPackBtnHtml(s, pack, ids)`, Klasse `st-pack-btn`), nur wenn
   `packStoffIds` nicht leer ist (offene Stufen ohne Hilfen der Gruppe). Die IDs stehen auf dem Knopf
   (`data-stoff-ids`, gelesen über `stoffPackIds`); ein Klick startet `ctx.show("practice", { mode: "stoff", ids })`
   und ändert weder die gemerkte Auswahl (`state.stoff`) noch `state.current`.
@@ -1236,10 +1237,13 @@ Startseite (`src/views/home.js`, seit Welle 11, Schritt 8 und 12; reine Teile ge
 - „Wiederholen nach Stoff“ (seit Welle 15 C): Auswahlkarte `#pStoff` (Klassen `st-`) aus reinen Bausteinen –
   `stoffModel(state, packs, heute, { available })` (je Paket mit Stufen ohne Hilfen eine Gruppe mit „alle“-Häkchen
   und „n gewählt“, je Stufe `stoffLabel` „Stufe n · {skill, sonst Titel}“ und `stoffMarks`: „beste Runde 9/10“, „noch
-  nie geübt“, „↻ wieder dran“; gesperrte Stufen grau mit `lockText`; mit Jahrgang „Vorschlag für Jahrgang n“ aus
+  nie geübt“ (nie geübt nach `repeat.practiced` und ohne Kasteneintrag), „↻ wieder dran“; gesperrte Stufen grau (Name in
+  `--muted`, kein `opacity`, Korrektur C9) mit `lockText`; „n gewählt“ zählt nur offene Stufen, eine gemerkte gesperrte
+  Stufe bleibt angehakt und abwählbar, aber nicht wieder wählbar (Korrektur C2); mit Jahrgang „Vorschlag für Jahrgang n“ aus
   `repeat.stoffSuggest`; Zeile `HEAR_WAIT_TEXT`/`HEAR_NONE_TEXT` bei gewählten Hörstufen ohne Ton), `stoffCardHtml`,
-  `stoffToggle` (Häkchen bzw. „alle“; gespeichert nur über `repeat.setStoff`). Startknopf „Runde starten · 10
-  Aufgaben“, bei leerer Auswahl gesperrt mit „Wähle mindestens eine Stufe.“. Runde über `playMixed("stoff", …)`, Kopf
+  `stoffToggle` (Häkchen bzw. „alle“; gespeichert nur über `repeat.setStoff`). Nach „Vorschlag“ bleibt der Fokus auf
+  dem Vorschlag-Knopf (`stoffFocusAfterSuggest`, Korrektur C1). Startknopf `stoffStartLabel` „Runde starten · 10
+  Aufgaben“ (Zahl aus `RUNDE_WIEDERHOLEN` wie die Runde, Korrektur C5), bei leerer Auswahl gesperrt mit „Wähle mindestens eine Stufe.“. Runde über `playMixed("stoff", …)`, Kopf
   `MIXED_HEAD.stoff`, Titel `reviewTitle`; danach `repeat.afterStoffLevels` und die Karte „Stoff wiederholt“
   (`stoffResultPlan`: Zeilen wie „Grundlagen wiederholt“, ohne hervorgehobenen Knopf darin) mit „Noch eine Runde“
   (Hauptknopf, `done` über `stoffDone`), „Auswahl ändern“, „Übersicht“.
@@ -1361,7 +1365,8 @@ entstehen beim Start, die Gewichte wirken also ab der nächsten Runde.
 
 Rein, ohne DOM und ohne Speicher, getestet in `test/repeat.test.js` und `test/repeat.sim.test.js`. Nur `enter`,
 `applyReview`, `afterRound` (verändern `state.rep`), `afterBasics` (verändert `state.basics`) und
-`afterBasicsLevels` (verändert `state.basicsOk` und über `applyReview` `state.rep`) schreiben in den
+`afterBasicsLevels` (verändert `state.basicsOk` und über `applyReview` `state.rep`), seit Welle 15 C `setStoff`
+(`state.stoff`), `afterStoffLevels` (wie `afterBasicsLevels`, dazu `enter`) und `markPracticed` (`state.geuebt`) schreiben in den
 übergebenen Zustand. Tage sind Texte `"JJJJ-MM-TT"` (örtlich, `store.today`). Leitsatz: Nichts hier sperrt eine
 Stufe; was fällig ist, ist ein Angebot.
 
@@ -1409,14 +1414,26 @@ Oktave) · Vorzeichen im Violinschlüssel“; die Stufen-IDs von „Noten lesen�
 - `basicsPlan(packs, id, n = 6, only)` → `[{ id, n }]` aus `needsOf`, gleich verteilt, der Rest an die ersten
   (6 / 3 + 3 / 2 + 2 + 2 / 2 + 2 + 1 + 1); `only` (ID oder Liste) nach einem Fehlermuster.
 - `basicsOffer(state, packs, id, heute)` → `{ show, recommend, reason }`: `show`, wenn die Stufe
-  Voraussetzungen hat; `recommend`, wenn eine Voraussetzung nie gespielt wurde (auch eine über den Jahrgang
-  geöffnete), fällig ist oder zuletzt unter 8 von 10 lag (`levels[id].last`) – und seit dem Merker
+  Voraussetzungen hat; `recommend`, wenn eine Voraussetzung nie geübt wurde (`practiced`: keine normale Runde und
+  keine beantwortete Aufgabe in einer gemischten Runde; auch eine über den Jahrgang geöffnete), fällig ist oder
+  zuletzt unter 8 von 10 lag (`levels[id].last`) – und seit dem Merker
   `state.basics[id]` (Tag der letzten Grundlagen-Runde mit höchstens einem Fehler, `afterBasics`) kein Auslöser
   neu zutraf; als „seit“ gilt je Voraussetzung der spätere Tag aus diesem Merker und `state.basicsOk[need]`
-  (Korrektur W-B4). `reason = { kind: "nie" | "faellig" | "schwach", id }`.
+  (Korrektur W-B4). `reason = { kind: "nie" | "faellig" | "schwach", id }`. Eine nur in gemischten Runden geübte
+  Stufe (`played` 0, Eintrag in `geuebt`) kann nur „faellig“ sein, nie „schwach“ (es gibt keine normale Runde, die
+  „zuletzt unter 8 von 10“ belegen könnte; Korrektur B1 nach der Prüfung von Welle 15 C). Folge: Nach einer
+  Grundlagen-Runde mit zwei oder mehr Fehlern zu einer nie gespielten Voraussetzung verschwindet die Empfehlung, bis
+  diese fällig wird oder in einer normalen Runde unter 8 bleibt.
+- `practiced(state, id)` und `markPracticed(state, perLevel, heute)` (Korrektur B1, Sandra 08.12.2026: Merker je
+  Stufe): geübt heißt `levels[id].played > 0` oder ein Tag in `state.geuebt[id]`. `markPracticed` trägt nach jeder
+  gemischten Runde (Wiederholen, Grundlagen, Stoff; `practice.js`, jeweils als Erstes in `onFinish`) für jede Stufe
+  mit `n > 0` den Tag ein. Danach richten sich die Marke „noch nie geübt“ der Auswahlkarte (`stoffMarks`, dazu ohne
+  Kasteneintrag) und der Tipp „… hast du in der App noch nicht geübt.“ (`needTrigger` „nie“). `s.levels` bleibt
+  unberührt; die Kasten-Regel der Stoff-Runde (nie gespielt + alles richtig → Fach 1) bleibt bei `played`.
 - `afterBasicsLevels(state, packs, perLevel, heute)` nach jeder Grundlagen-Runde (Korrektur W-B4): stimmten alle
   Aufgaben einer Voraussetzung, `state.basicsOk[id] = heute`; ist sie fällig, hatte mindestens
-  `MIN_AUFGABEN_GRUNDLAGE` = 3 Aufgaben und ist bestanden, zählt das als ihre Wiederholung (`applyReview`).
+  `MIN_AUFGABEN_GRUNDLAGE` = 3 Aufgaben und ist bestanden, zählt das als ihre Wiederholung (`applyReview`). Seit
+  Welle 15 C auch nach jeder Stoff-Runde (über `afterStoffLevels`, je gewählte Stufe).
 - `gapsOf(packs, level, log)` → `[{ need, count, step, helps? }]` mit `count ≥ LUECKE_AB` (3): je Aufgabe mit
   Schritt `i` daneben zählt jede Grundlage aus `stepNeedsOf(level, null, i)` einmal; sagt die Stufe nichts je
   Schritt, zählt eine Antwort daneben für `needsOf` als Ganzes. Sonderfall Intervalle 4 (zweiter Schritt ohne
@@ -1442,6 +1459,12 @@ Oktave) · Vorzeichen im Violinschlüssel“; die Stufen-IDs von „Noten lesen�
   (`levels[id].played` fehlt oder 0), mit mindestens `MIN_AUFGABEN_GRUNDLAGE` Aufgaben alle richtig, in Fach 1
   (`enter`). Die Stoff-Runde stuft nie zurück, schreibt nie `state.levels` (keine Sterne, keine Freischaltung) und
   ändert weder `isUnlocked` noch `klasse.sections`; XP wie die Grundlagen-Runde (10 je Richtige).
+  Neuer Zustand seit Welle 15 C (Prüfung C7): **im Kasten, nie gespielt** – eine über die Stoff-Runde aufgenommene
+  Stufe hat einen Eintrag in `rep`, aber `played` 0. Sie kommt in „Wiederholen“ wie jede andere; die Statistik nennt
+  sie „noch keine eigene Runde“ (`NO_OWN_ROUND`), die Startseite zeigt keine beste Runde; für `needTrigger` ist sie
+  geübt (`geuebt`) und kann nur „faellig“ sein. Eine Stoff-Runde mit allem richtig setzt auch `basicsOk[id]`
+  (über `afterBasicsLevels`): Die Empfehlung „Grundlagen wiederholen“ der Stufen, die darauf aufbauen, verschwindet
+  dann wie nach einer Grundlagen-Runde.
 - `stoffSuggest(state, packs)`: die Voraussetzungen (`needsOf`) aller Stufen in „Jetzt dran“, nur offene Stufen ohne
   Hilfen, in Paketreihenfolge; ohne Jahrgang `[]`.
 
@@ -1564,6 +1587,7 @@ Zustand (persistiert unter `localStorage["notenheld.v2"]`):
   klasseOffen: { noten: 8, intervalle: 10 },   // Hochwassermarke: höchstes je übernommenes „dran“ je Paket (Korrektur W-A1)
   basicsOk: { "noten-12": "2026-11-26" },   // Tag, an dem alle Aufgaben dieser Voraussetzung in einer Grundlagen-Runde stimmten (Korrektur W-B4)
   stoff: ["noten-5", "dreiklang-10"],   // gewählter Stoff für „Wiederholen nach Stoff“ (seit Welle 15 C; fehlt = nichts gewählt, nicht in fresh())
+  geuebt: { "noten-5": "2026-12-08" },   // Tag der letzten beantworteten Aufgabe je Stufe in einer gemischten Runde (Welle 15 C, Korrektur B1; nicht in fresh())
 }
 ```
 
@@ -1585,12 +1609,17 @@ Welle 11 (Schritte 4, 6, 7, 11) bringt nur zusätzliche Felder, keinen neuen Sch
   geschrieben nur in `setKlasse` (Maximum aus Marke, bisheriger und neuer Einstellung) und `clearKlasse` (Marke
   bleibt, mindestens das bisherige „dran“); `migrateKlasseOffen` hebt sie beim Laden auf das aktuelle „dran“ (ohne
   Marker, idempotent, in `migrateAll` als letzte). Einstellung wie `klasse`: `reset` behält sie.
-- `basicsOk` (Korrektur W-B4): je Voraussetzung der Tag einer fehlerfreien Grundlagen-Runde
-  (`repeat.afterBasicsLevels`). Fortschritt: `reset` löscht ihn.
+- `basicsOk` (Korrektur W-B4): je Voraussetzung der Tag einer fehlerfreien Grundlagen-Runde, seit Welle 15 C auch
+  einer Stoff-Runde mit allen Aufgaben dieser Stufe richtig (`repeat.afterBasicsLevels`). Fortschritt: `reset` löscht ihn.
 - `levels[id].last` und `.day` (`recordRound`): für „zuletzt unter 8 von 10“ in `repeat.basicsOffer`.
 - `stoff` (seit Welle 15 C): Liste von Stufen-IDs ohne Hilfen, gelesen nur über `repeat.stoffOf`, geschrieben nur
   über `repeat.setStoff`. Fehlt bei der Voreinstellung (nicht in `fresh()`); fehlt und leer bedeuten dasselbe. Keine
   Umstellung, kein Marker. Fortschritt: `reset` löscht es (nicht in der Liste, die erhalten bleibt).
+- `geuebt` (Welle 15 C, Korrektur B1 nach der Prüfung, Sandra 08.12.2026): Objekt `{ Stufen-ID: "JJJJ-MM-TT" }`, Tag
+  der letzten beantworteten Aufgabe der Stufe in einer gemischten Runde (Wiederholen, Grundlagen, Stoff). Fehlt bei
+  der Voreinstellung (nicht in `fresh()`); gelesen nur über `repeat.practiced(state, id)`, geschrieben nur über
+  `repeat.markPracticed(state, perLevel, heute)`. Ändert `levels` nicht. Keine Umstellung, kein Marker; ein alter
+  Stand ohne das Feld lädt unverändert. Fortschritt: `reset` löscht es.
 - Fehlt ein Feld, setzt `load` über `fresh()` den leeren Wert; ein alter Stand wird dadurch nicht neu
   gespeichert (Test).
 
@@ -1754,7 +1783,7 @@ richtige Antwort, bei `"wiederholen"` dazu `20 · starsFor(correct)`, bei `"grun
 Eintrag in `s.levels`, keine Sterne),
 `recordAnswer(s, key, ok, sec, now)` (`sec` optional, zählt nur bei richtigen Antworten), `recordBlitz(s, score, bestCombo)` →
 `{ record, gained }`, `reset(s)` (behält nur `muted`, `input`, `sprueche`, `klasse` und `klasseOffen`; `rep`,
-`basics`, `basicsOk` und `stoff` werden gelöscht), `accuracy(s)`.
+`basics`, `basicsOk`, `stoff` und `geuebt` werden gelöscht), `accuracy(s)`.
 
 ## Tests
 
