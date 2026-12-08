@@ -24,7 +24,7 @@ src/
   adapt.js              adaptive Auswahl: Zustand je Note (neu, unsicher, langsam, sicher), Gewichte (seit Paket G)
   engine.js             generischer Rundenablauf (10 Aufgaben, Feedback, Sterne, XP; seit Welle 11 auch gemischte Runden)
   repeat.js             Wiederholung über Tage (Karteikasten), Voraussetzungen, „Grundlagen wiederholen“, Fehlermuster
-                        (rein, seit Welle 11)
+                        (rein, seit Welle 11); seit Welle 15 C „Wiederholen nach Stoff“ (stoffOf, setStoff, stoffPlan, …)
   klasse.js             Jahrgang über den Lehrkraft-Link: Tabelle „dran“, Link lesen und bauen, Abschnitte der Startseite
                         (rein, seit Welle 11)
   qr.js                 QR-Code im Gerät erzeugen (eigener Encoder, ohne Abhängigkeit, ohne Netz; rein, seit Welle 11)
@@ -59,7 +59,7 @@ src/
   packs/hoeren-demo.js  Vorführungen und Lerntafeln „Hören“ (Bilder rein; seit Welle 14)
   views/home.js         Startseite: Karte „Heute“ (seit Welle 11), Pakete und Stufen, mit Jahrgang in drei Abschnitten (seit Welle 15 B je Paket aufklappbar: offen nur das Paket der Stufe von „Weiter üben“, Kopf mit „n von m geschafft“ und „↻ wieder dran“)
   views/practice.js     Üben (nutzt engine.js): Startkarte, Runde, Ergebniskarte; Runden „Wiederholen“ und
-                        „Grundlagen wiederholen“
+                        „Grundlagen wiederholen“; seit Welle 15 C Auswahlkarte und Runde „Wiederholen nach Stoff“
   views/learn.js        Lernen: Reiter je Inhalt (seit Welle 11), Notenzeile zum Antippen, Lerntafeln der Pakete
   views/blitz.js        Blitz (60 Sekunden)
   views/stats.js        Statistik (mit Notenkarte seit Paket G; Fächer des Karteikastens, Jahrgang seit Welle 11)
@@ -845,14 +845,15 @@ Stufen-ID.
   `<details>` der Hilfen, `helpsTitle` sein `<summary>`, `helpsBody` sein Inhalt; `next` ist der Knopf „Nächste
   Aufgabe“ `#pNext` direkt unter den Antwortknöpfen; `origin` (seit Welle 11, optional) die Herkunftszeile
   `#pOrigin` der gemischten Runde, in der normalen Runde verborgen)
-- Gemischte Runde (seit Welle 11, Schritt 6; Runden „Wiederholen“ und „Grundlagen wiederholen“): Die reine
+- Gemischte Runde (seit Welle 11, Schritt 6; Runden „Wiederholen“, „Grundlagen wiederholen“ und seit Welle 15 C
+  „Wiederholen nach Stoff“): Die reine
   Funktion `makeMixed(packs, plan, ctx, rand)` erzeugt zu `plan = [{ id, n }]` je Stufe `n` Aufgaben über
   `level.question(prev, ctx)` (`prev` und `ctx.round` je Stufe, damit Regeln wie „Prime höchstens einmal“ und
   „nie dieselbe Aufgabe zweimal hintereinander“ je Stufe gelten) und gibt sie als flache Kopien mit `q.from`
   (Stufe) und `q.fromPack` (Paket) zurück, gemischt: immer die Stufe mit den meisten übrigen Aufgaben außer der
   zuletzt gezogenen (Gleichstand per `rand`), also nie zwei Aufgaben derselben Stufe hintereinander, solange es
   anders geht. Eine unbekannte ID ist ein Fehler. `startMixed({ kind, items, plan? }, ui, hooks)` führt die
-  Runde (`kind` aus `MIXED_KINDS` in `store.js`: `"wiederholen"`, `"grundlagen"`). Überall, wo die Engine sonst
+  Runde (`kind` aus `MIXED_KINDS` in `store.js`: `"wiederholen"`, `"grundlagen"`, seit Welle 15 C `"stoff"`). Überall, wo die Engine sonst
   `r.level` fragt, steht `cur(r)`: in der gemischten Runde die Herkunft der aktuellen Aufgabe (`q.from`), sonst
   die Stufe der Runde. So richten sich Eingabeart, `check`, Ziffern, Namensraster und das Warten
   (`waitsAfter(cur(r), …)`) nach der Aufgabe; der Antwortbereich wird vor jeder Aufgabe neu aufgebaut
@@ -1161,6 +1162,8 @@ Startseite (`src/views/home.js`, seit Welle 11, Schritt 8 und 12; reine Teile ge
   `{ sound: audio.available() }`), steht klein „Hörstufen warten, bis du den Ton einschaltest.“ (`HEAR_WAIT_TEXT`)
   bzw. ohne Web Audio „Auf diesem Gerät kann die App keinen Ton spielen. Hörstufen werden ausgelassen.“
   (`HEAR_NONE_TEXT`) – auch, wenn daneben andere Stufen fällig sind (Entscheidungen Sandra 07.12.2026, M1 C 1/C 2).
+  Seit Welle 15 C steht in der Karte immer der ruhige Knopf `#homeStoff` „Nach Stoff wiederholen“ (nach „Erst
+  anschauen“) → `ctx.show("practice", { mode: "stoff-wahl" })`; ist etwas fällig, hat die Karte damit vier Knöpfe.
 - Stufenkarten: `levelHtml(s, pack, l, dueSet, cur)` (Titel und Unterzeile über `engine.keepTogether`); fällige
   Stufen (`repeat.due`) tragen die Marke „↻ wieder dran“ (`againHtml`, das Zeichen ist `aria-hidden`); umrandet
   ist die Stufe von „Weiter üben“. Den Paketnamen trägt immer die Überschrift darüber, nie die Unterzeile.
@@ -1168,6 +1171,11 @@ Startseite (`src/views/home.js`, seit Welle 11, Schritt 8 und 12; reine Teile ge
 - Seit Welle 15 B ist jedes Paket ein `<details class="pack">` (`packsHtml`, rein): offen nur das Paket mit der Stufe von
   „Weiter üben“ (`packOpen(ids, continueId)`), Kopf mit Name und `packSummary` („n von m geschafft“ nach `klasse.geschafft`,
   dazu `packAgainHtml` mit eigener Klasse `pack-again`); „Darüber hinaus“ geht auf, wenn die Stufe dort steht (`hinausOpen`).
+- Seit Welle 15 C unter den Stufen eines Pakets (bzw. einer Paketgruppe eines Abschnitts mit Jahrgang) der Knopf
+  „Dieses Paket wiederholen“ (`STOFF_PACK_TEXT`, `stoffPackBtnHtml(s, pack, ids)`, Klasse `st-pack-btn`), nur wenn
+  `packStoffIds` nicht leer ist (offene Stufen ohne Hilfen der Gruppe). Die IDs stehen auf dem Knopf
+  (`data-stoff-ids`, gelesen über `stoffPackIds`); ein Klick startet `ctx.show("practice", { mode: "stoff", ids })`
+  und ändert weder die gemerkte Auswahl (`state.stoff`) noch `state.current`.
 - Ohne Jahrgang je Paket ein aufklappbarer Abschnitt. Mit Jahrgang `homeSections(state, packs)` aus `klasse.sections`: klein
   der Hinweis „Jahrgang 6 · über den Link deiner Lehrkraft“ (`klasseHint`), „Jetzt dran“ (je Paket mit kleiner
   Überschrift `h3` wie die anderen Abschnitte, `homeSections(…).jetzt.groups`, Korrektur J-B5/L-B2; leer:
@@ -1178,6 +1186,9 @@ Startseite (`src/views/home.js`, seit Welle 11, Schritt 8 und 12; reine Teile ge
 - `render(arg)`: ohne `arg` die Startkarte der aktuellen Stufe; `{ mode: "grundlagen", levelId, only }` startet
   „Grundlagen wiederholen“ zur Stufe (`only`: nur diese Grundlage(n), nach einem Fehlermuster); `{ mode:
   "wiederholen" }` startet die Runde „Wiederholen“ aus `repeat.reviewPlan` (ist nichts fällig: Startseite).
+  Seit Welle 15 C: `{ mode: "stoff-wahl" }` zeigt die Auswahlkarte „Wiederholen nach Stoff“ (`#pStoff`), `{ mode:
+  "stoff", ids?, done? }` startet deren Runde aus `repeat.stoffPlan` (`ids` aus „Dieses Paket wiederholen“, ändert die
+  gemerkte Auswahl nicht; `done` aus „Noch eine Runde“, nur in der Sitzung; ohne Plan wieder die Auswahlkarte).
   Beide laufen über `playMixed` → `engine.makeMixed` und `engine.startMixed`; Kopf `MIXED_HEAD`, Titel
   `basicsTitle` („für Intervalle, Stufe 3“) bzw. `reviewTitle` („10 Aufgaben aus 3 Stufen“); die Wahl
   Buchstaben/Klaviatur ist dort verborgen.
@@ -1222,6 +1233,16 @@ Startseite (`src/views/home.js`, seit Welle 11, Schritt 8 und 12; reine Teile ge
   Grundlage zur Hälfte oder mehr danebenlag, „Zurück zu Stufe n“ nur bei höchstens einem Fehler, sonst keiner.
   Eine fällige Grundlage, die als Wiederholung zählte (`repeat.afterBasicsLevels`, W-B4 b), zeigt ihr Urteil in
   ihrer Zeile (`reviewLine`: „Noten lesen 12 · 3 von 3 · ✓ sitzt · wieder in 7 Tagen“) und hat keinen Knopf.
+- „Wiederholen nach Stoff“ (seit Welle 15 C): Auswahlkarte `#pStoff` (Klassen `st-`) aus reinen Bausteinen –
+  `stoffModel(state, packs, heute, { available })` (je Paket mit Stufen ohne Hilfen eine Gruppe mit „alle“-Häkchen
+  und „n gewählt“, je Stufe `stoffLabel` „Stufe n · {skill, sonst Titel}“ und `stoffMarks`: „beste Runde 9/10“, „noch
+  nie geübt“, „↻ wieder dran“; gesperrte Stufen grau mit `lockText`; mit Jahrgang „Vorschlag für Jahrgang n“ aus
+  `repeat.stoffSuggest`; Zeile `HEAR_WAIT_TEXT`/`HEAR_NONE_TEXT` bei gewählten Hörstufen ohne Ton), `stoffCardHtml`,
+  `stoffToggle` (Häkchen bzw. „alle“; gespeichert nur über `repeat.setStoff`). Startknopf „Runde starten · 10
+  Aufgaben“, bei leerer Auswahl gesperrt mit „Wähle mindestens eine Stufe.“. Runde über `playMixed("stoff", …)`, Kopf
+  `MIXED_HEAD.stoff`, Titel `reviewTitle`; danach `repeat.afterStoffLevels` und die Karte „Stoff wiederholt“
+  (`stoffResultPlan`: Zeilen wie „Grundlagen wiederholt“, ohne hervorgehobenen Knopf darin) mit „Noch eine Runde“
+  (Hauptknopf, `done` über `stoffDone`), „Auswahl ändern“, „Übersicht“.
 - `open(arg)` (für die Konsole und `docs/screens/ueberlauf.mjs`) = `ctx.show("practice", arg)`.
 
 Lernen (`src/views/learn.js`, seit Welle 11, Schritt 2, W3; reine Teile getestet in `test/views/learn.test.js`):
@@ -1405,6 +1426,25 @@ Oktave) · Vorzeichen im Violinschlüssel“; die Stufen-IDs von „Noten lesen�
   eine fällige, bestandene Voraussetzung, siehe `afterBasicsLevels`); jede Antwort zählt in der Statistik ihrer
   eigenen Stufe (über `statKey`).
 
+„Wiederholen nach Stoff“ (seit Welle 15 C; PLAN „Feinplan Welle 15 C“): Die Schülerin wählt selbst Stufen ohne Hilfen.
+- `stoffOf(state, packs)`: einziger Leseweg für `state.stoff` – nur IDs, die es gibt und die `inBox` sind, ohne
+  Doppelte, in der Reihenfolge der Pakete; Müll (kein Array, fremde IDs) ergibt `[]`. Gesperrte Stufen bleiben
+  gemerkt, kommen aber nicht in die Runde. `setStoff(state, packs, ids)`: einziger Schreibweg, speichert dieselbe
+  bereinigte Liste; eine leere Auswahl löscht das Feld (`delete state.stoff`).
+- `stoffPlan(state, packs, heute, opts, { ids, done })` → `[{ id, n, guess? }]` wie `reviewPlan`: Kandidaten `ids`
+  (bereinigt wie `stoffOf`) bzw. `stoffOf`, davon nur offene Stufen (`isUnlocked`); ohne Ton fallen Hörstufen heraus
+  (bleiben nur Hörstufen, kommen sie doch in den Plan, damit das Ton-Tor der gemischten Runde erscheint); ohne `done`
+  (waren alle schon dran: von vorn); Reihenfolge fällig (am längsten fällig zuerst) → nicht im Kasten → übrige nach
+  `rep.zuletzt` → Paketreihenfolge; die ersten `MAX_STUFEN`, verteilt mit der inneren `shareOut` (aus `reviewPlan`
+  herausgezogen, Verhalten von `reviewPlan` unverändert).
+- `afterStoffLevels(state, packs, perLevel, heute)`: zuerst `afterBasicsLevels` (fällig und bestanden → ein Fach
+  weiter; nicht bestanden ändert nichts), dazu kommt eine Stufe ohne Kasteneintrag, die nie gespielt wurde
+  (`levels[id].played` fehlt oder 0), mit mindestens `MIN_AUFGABEN_GRUNDLAGE` Aufgaben alle richtig, in Fach 1
+  (`enter`). Die Stoff-Runde stuft nie zurück, schreibt nie `state.levels` (keine Sterne, keine Freischaltung) und
+  ändert weder `isUnlocked` noch `klasse.sections`; XP wie die Grundlagen-Runde (10 je Richtige).
+- `stoffSuggest(state, packs)`: die Voraussetzungen (`needsOf`) aller Stufen in „Jetzt dran“, nur offene Stufen ohne
+  Hilfen, in Paketreihenfolge; ohne Jahrgang `[]`.
+
 ## Jahrgang (`src/klasse.js`, seit Welle 11)
 
 Rein, ohne Seite und ohne Speicher, getestet in `test/klasse.test.js`. Der Jahrgang kommt **nur** über einen Link
@@ -1523,6 +1563,7 @@ Zustand (persistiert unter `localStorage["notenheld.v2"]`):
   basics: { "intervall-3": "2026-11-25" },   // Tag der letzten „Grundlagen wiederholen“-Runde mit höchstens einem Fehler (seit Welle 11)
   klasseOffen: { noten: 8, intervalle: 10 },   // Hochwassermarke: höchstes je übernommenes „dran“ je Paket (Korrektur W-A1)
   basicsOk: { "noten-12": "2026-11-26" },   // Tag, an dem alle Aufgaben dieser Voraussetzung in einer Grundlagen-Runde stimmten (Korrektur W-B4)
+  stoff: ["noten-5", "dreiklang-10"],   // gewählter Stoff für „Wiederholen nach Stoff“ (seit Welle 15 C; fehlt = nichts gewählt, nicht in fresh())
 }
 ```
 
@@ -1547,6 +1588,9 @@ Welle 11 (Schritte 4, 6, 7, 11) bringt nur zusätzliche Felder, keinen neuen Sch
 - `basicsOk` (Korrektur W-B4): je Voraussetzung der Tag einer fehlerfreien Grundlagen-Runde
   (`repeat.afterBasicsLevels`). Fortschritt: `reset` löscht ihn.
 - `levels[id].last` und `.day` (`recordRound`): für „zuletzt unter 8 von 10“ in `repeat.basicsOffer`.
+- `stoff` (seit Welle 15 C): Liste von Stufen-IDs ohne Hilfen, gelesen nur über `repeat.stoffOf`, geschrieben nur
+  über `repeat.setStoff`. Fehlt bei der Voreinstellung (nicht in `fresh()`); fehlt und leer bedeuten dasselbe. Keine
+  Umstellung, kein Marker. Fortschritt: `reset` löscht es (nicht in der Liste, die erhalten bleibt).
 - Fehlt ein Feld, setzt `load` über `fresh()` den leeren Wert; ein alter Stand wird dadurch nicht neu
   gespeichert (Test).
 
@@ -1706,11 +1750,11 @@ und `save` greifen auf `localStorage` zu): `KEY_V1`, `KEY_V2`, `fresh()`,
 `setKlasse(s, k)`, `clearKlasse(s)`, `starsFor(correct)`,
 `recordRound(s, levelId, correct, now)` → `{ stars, gained }` (seit Welle 11 auch `last` und `day`),
 `MIXED_KINDS`, `recordMixedRound(s, kind, correct, total, now)` → `{ gained, total }` (gemischte Runde: 10 XP je
-richtige Antwort, bei `"wiederholen"` dazu `20 · starsFor(correct)`; Tagesserie wie eine normale Runde; kein
+richtige Antwort, bei `"wiederholen"` dazu `20 · starsFor(correct)`, bei `"grundlagen"` und `"stoff"` nicht; Tagesserie wie eine normale Runde; kein
 Eintrag in `s.levels`, keine Sterne),
 `recordAnswer(s, key, ok, sec, now)` (`sec` optional, zählt nur bei richtigen Antworten), `recordBlitz(s, score, bestCombo)` →
 `{ record, gained }`, `reset(s)` (behält nur `muted`, `input`, `sprueche`, `klasse` und `klasseOffen`; `rep`,
-`basics` und `basicsOk` werden gelöscht), `accuracy(s)`.
+`basics`, `basicsOk` und `stoff` werden gelöscht), `accuracy(s)`.
 
 ## Tests
 
