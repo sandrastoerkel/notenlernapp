@@ -7300,7 +7300,18 @@ Frage: Wie sollen Hilfen und Rückmeldungen Dur und Moll beschreiben?
   iPhone wirklich stört; Feinabstimmung der Konstanten (`HEAR_GAP`, `HEAR_DUR`, `HEAR_CHORD_MS`, `TONE_VOL`,
   `CLICK_VOL`, `CLICK_ACCENT_VOL`, `BEAT_MS`) erst nach A2.
 - Hörliste (13 Punkte): `~/Documents/Sandra-Cowork/PROJECTS/notenheld/2026-12-08_Hoerliste-iPhone.md`.
-- Ergebnisse der Hörprobe: [OFFEN Sandra]. Danach Plan-Modus, Plan hier, Bau auf Branch `hoerprobe-a1`.
+- Ergebnisse der Hörprobe: [OFFEN Sandra] (bisher 1 ok, 2 ok, 3 ok). Danach Plan-Modus, Plan hier, Bau auf Branch `welle-15`.
+
+### Welle 15 B: Startseite mit aufklappbaren Paketen
+- **Sandra entschieden 08.12.2026:** Auf der Startseite steht jedes Paket als aufklappbarer Abschnitt („Dropdown“): Das
+  Paket mit der Stufe, die man gerade übt, ist ganz offen, die anderen sind zugeklappt, man sieht nur die
+  Kapitelüberschriften. Feinplan folgt (Plan-Modus).
+
+### Welle 15 C (später, Plan durch Fable): Wiederholen nach Stoff
+- **Sandra gewünscht 08.12.2026:** Die Wiederholung muss stoffangepasst möglich sein – man klickt an, was man
+  wiederholen muss (z. B. Dreiklänge), weil „Hören“ in allen Jahrgängen eingesetzt wird und jede Klasse andere
+  Grundlagen braucht. Problembeschreibung (Entwurf, wartet auf Sandras Ja, dann an Fable):
+  `~/Documents/Sandra-Cowork/PROJECTS/notenheld/2026-12-08_Problem_Wiederholen-nach-Stoff.md`. [OFFEN Sandra]
 
 ## Später (nicht geplant, nur notiert)
 
