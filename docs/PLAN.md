@@ -7342,7 +7342,8 @@ Frage: Wie sollen Hilfen und Rückmeldungen Dur und Moll beschreiben?
   „← Start“ 34 px wie der Ton-Knopf.
 - **Sandra 08.12.2026 nach dem Push (iPhone):** Startseite „besser“, Pfeil „wunderbar“ (C2/C4 erledigt); C6 ja – der Hinweis
   „n Noten sitzen noch nicht“ darf im zugeklappten Paket verschwinden; C8 ja – 34 px reichen. Frage „Rahmen beim offenen
-  Paket weg (breitere Stufenkarten bei 320 px)?“ war unklar, neu gestellt [OFFEN Sandra].
+  Paket weg (breitere Stufenkarten bei 320 px)?“ war unklar, neu gestellt. **Sandra 08.12.2026: Rahmen bleibt, wie er ist**
+  (keine Änderung).
 
 ### Welle 15 C (später, Plan durch Fable): Wiederholen nach Stoff
 - **Sandra gewünscht 08.12.2026:** Die Wiederholung muss stoffangepasst möglich sein – man klickt an, was man
