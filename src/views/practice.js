@@ -368,7 +368,8 @@ function showHearGate(kind, head, title, gate) {
   ctx.renderTop();
   return [];
 }
-// Runde, die nach „Ton einschalten und starten“ neu startet (gesetzt von startBasics bzw. startReview)
+// Runde, die nach „Ton einschalten und starten“ neu startet (gesetzt von startBasics, startReview bzw. startStoff – nur
+// diese drei zeigen das Ton-Tor, deshalb muss die Auswahlkarte den Wert nicht zurücksetzen; Korrektur C8)
 let hearRetry = null;
 
 function startBasics(levelId, only) {
@@ -474,6 +475,12 @@ export const STOFF_RESULT = "Stoff wiederholt";
 export const STOFF_MORE = "Noch eine Runde";
 export const STOFF_CHANGE = "Auswahl ändern";
 export const stoffChosen = (n) => `${n} gewählt`;
+// Startknopf der Auswahlkarte (Korrektur C5): dieselbe Zahl wie die Runde (repeat.RUNDE_WIEDERHOLEN, shareOut) und
+// STOFF_INTRO, nicht engine.ROUND_LENGTH der normalen Runde
+export const stoffStartLabel = () => `Runde starten · ${RUNDE_WIEDERHOLEN} Aufgaben`;
+// Fokus nach „Vorschlag für Jahrgang n“ (Korrektur C1; die Karte wird neu aufgebaut): auf dem Vorschlag-Knopf, sonst
+// auf dem Startknopf
+export const stoffFocusAfterSuggest = (model) => (model && model.suggest ? "#stSuggest" : "#stStart");
 export const stoffBest = (best) => `beste Runde ${best}/10`;
 export const suggestLabel = (jahrgang) => `Vorschlag für Jahrgang ${jahrgang}`;
 // „Stufe 3 · Notenstufen zählen (Prime bis Oktave)“ (Fähigkeit, sonst Titel; Zahl und „Stufe“ bleiben zusammen)
@@ -496,8 +503,10 @@ export function stoffMarks(state, id, dueSet = new Set()) {
 // { id, title, open, count, all, some, allOff, levels: [{ id, label, checked, locked, lock, marks }] }.
 // - checked: gemerkte Auswahl (repeat.stoffOf; gesperrte bleiben gemerkt und stehen als gesperrt da)
 // - locked: store.isUnlocked nein → grau, nicht wählbar, „frei ab 8/10 in Stufe n“ (lockText)
-// - Paket-Kopf: count = Zahl der Häkchen; „alle“ an, wenn alle offenen Stufen gewählt sind (some: nur ein Teil);
-//   allOff: keine offene Stufe im Paket; open: aufgeklappt, wenn im Paket etwas gewählt ist
+// - Paket-Kopf: count = Zahl der gewählten offenen Stufen (Korrektur C2: eine gemerkte gesperrte Stufe kommt nicht in
+//   die Runde und zählt deshalb nicht mit); „alle“ an, wenn alle offenen Stufen gewählt sind (some: nur ein Teil);
+//   allOff: keine offene Stufe im Paket; open: aufgeklappt, wenn im Paket etwas gewählt ist (auch eine gemerkte
+//   gesperrte Stufe – so sieht man sie und kann sie abwählen, siehe stoffCardHtml)
 // Dazu: suggest ({ label, ids } mit Jahrgang und nicht leerem repeat.stoffSuggest, sonst null), canStart (mindestens
 // eine offene Stufe gewählt), hear (Zeile bei gewählten offenen Hörstufen ohne Ton: HEAR_NONE_TEXT ohne Web Audio,
 // HEAR_WAIT_TEXT bei Ton aus, sonst "").
@@ -511,9 +520,9 @@ export function stoffModel(state, packs, heute, { available = true } = {}) {
         marks: open ? stoffMarks(state, l.id, dueSet) : [], hear: isHearLevel(l) };
     });
     const offen = levels.filter((l) => !l.locked);
-    const count = levels.filter((l) => l.checked).length;
+    const count = offen.filter((l) => l.checked).length;
     const all = offen.length > 0 && offen.every((l) => l.checked);
-    return { id: pack.id, title: pack.title, open: count > 0, count, all, some: !all && offen.some((l) => l.checked), allOff: !offen.length, levels };
+    return { id: pack.id, title: pack.title, open: levels.some((l) => l.checked), count, all, some: !all && offen.some((l) => l.checked), allOff: !offen.length, levels };
   }).filter((g) => g.levels.length);
   const picked = groups.flatMap((g) => g.levels.filter((l) => l.checked && !l.locked));
   const ids = stoffSuggest(state, packs);
@@ -524,8 +533,9 @@ export function stoffModel(state, packs, heute, { available = true } = {}) {
   return { groups, suggest, canStart: picked.length > 0, hear };
 }
 
-// Neue Auswahl nach einem Häkchen (rein, getestet): { id, on } eine Stufe; { pack, on } „alle“ im Paket-Kopf – an nimmt
-// alle offenen Stufen ohne Hilfen des Pakets dazu, aus nimmt alle Stufen des Pakets heraus (auch gemerkte gesperrte).
+// Neue Auswahl nach einem Häkchen (rein, getestet): { id, on } eine Stufe (an nur, wenn sie offen ist; aus immer, auch
+// eine gemerkte gesperrte – Korrektur C2); { pack, on } „alle“ im Paket-Kopf – an nimmt alle offenen Stufen ohne Hilfen
+// des Pakets dazu, aus nimmt alle Stufen des Pakets heraus (auch gemerkte gesperrte).
 // Gespeichert wird über repeat.setStoff (bereinigt, Reihenfolge der Pakete).
 export function stoffToggle(state, packs, chosen, { id = null, pack = null, on = false } = {}) {
   const set = new Set(chosen || []);
@@ -536,7 +546,9 @@ export function stoffToggle(state, packs, chosen, { id = null, pack = null, on =
       else if (isUnlocked(state, p, l.id)) set.add(l.id);
     }
   } else if (id) {
-    if (on) set.add(id); else set.delete(id);
+    const pos = packs.find((x) => x.levels.some((l) => l.id === id));
+    if (!on) set.delete(id);
+    else if (pos && isUnlocked(state, pos, id)) set.add(id);
   }
   return [...set];
 }
@@ -557,10 +569,12 @@ const markHtml = (m) => (m.k === "due"
 
 // Auswahlkarte als HTML (rein, getestet; nur eigene Texte). Echte Häkchen mit <label>; „alle“ steht im Kopf des Pakets
 // (per CSS rechts neben der Überschrift), liegt aber außerhalb von <summary>, damit es kein Bedienelement im Knopf
-// zum Aufklappen gibt.
+// zum Aufklappen gibt. Gesperrte Stufen sind nicht wählbar (disabled); eine gemerkte gesperrte Stufe bleibt bedienbar,
+// damit man sie abwählen kann (Korrektur C2; stoffToggle nimmt sie nicht wieder dazu, applyStoff lässt disabled
+// stehen, damit der Fokus nicht verloren geht – erst der nächste Aufbau sperrt das Häkchen).
 export function stoffCardHtml(model) {
   const level = (l) => `<label class="st-level${l.locked ? " st-locked" : ""}">
-          <input type="checkbox" data-st-id="${l.id}"${l.checked ? " checked" : ""}${l.locked ? " disabled" : ""}>
+          <input type="checkbox" data-st-id="${l.id}"${l.checked ? " checked" : ""}${l.locked && !l.checked ? " disabled" : ""}>
           <span class="st-text"><span class="st-name">${l.label}</span>${l.locked
             ? (l.lock ? `<span class="small muted st-marks">${engine.keepStufe(l.lock)}</span>` : "")
             : l.marks.length ? `<span class="small muted st-marks">${l.marks.map(markHtml).join(" · ")}</span>` : ""}</span>
@@ -582,14 +596,13 @@ export function stoffCardHtml(model) {
     </div>
     <p class="hr-bk-need st-hear" id="stHear"${model.hear ? "" : " hidden"}>${model.hear}</p>
     <p class="small muted st-none" id="stNone"${model.canStart ? " hidden" : ""}>${STOFF_NONE}</p>
-    <button class="btn primary wide st-start" id="stStart"${model.canStart ? "" : " disabled"}>${startLabel()}</button>`;
+    <button class="btn primary wide st-start" id="stStart"${model.canStart ? "" : " disabled"}>${stoffStartLabel()}</button>`;
 }
 
 const stoffNow = () => stoffModel(ctx.state, ctx.packs, today(), { available: audio.available() });
 
 // Auswahlkarte zeigen (Kopf der Ansicht und Notenzeile aus; render blendet sie beim nächsten Aufruf wieder ein)
 function showStoffCard() {
-  hearRetry = null;
   $("#pHead").hidden = true; $("#pStaff").hidden = true;
   $("#pIntro").hidden = true; $("#pPlay").hidden = true; $("#pResult").hidden = true;
   $("#pHelps").hidden = true; $("#pOrigin").hidden = true; $("#pNext").hidden = true;
@@ -632,6 +645,8 @@ function onStoffClick(e) {
     const m = stoffNow();
     if (m.suggest) { setStoff(ctx.state, ctx.packs, m.suggest.ids); ctx.save(); }
     showStoffCard();
+    const f = $(stoffFocusAfterSuggest(stoffNow()));
+    if (f) f.focus();
     return;
   }
   const start = e.target.closest("#stStart");

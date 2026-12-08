@@ -1031,3 +1031,109 @@ test("B1, Quelltext: jede gemischte Runde (Grundlagen, Wiederholen, Stoff) merkt
     assert.ok(!/\.geuebt\b|\["geuebt"\]/.test(t.replace(/\/\/[^\n]*/g, "")), f);
   }
 });
+
+/* ---------- Welle 15 C, Korrektur nach der Prüfung: C1, C2, C5, C8 und ein Ablauf-Test der Auswahlkarte ---------- */
+import { stoffStartLabel, stoffFocusAfterSuggest, init as practiceInit, render as practiceRender } from "../../src/views/practice.js";
+import { RUNDE_WIEDERHOLEN as RW } from "../../src/repeat.js";
+
+test("C5: Startknopf der Auswahlkarte mit der Zahl der Runde (RUNDE_WIEDERHOLEN), nicht ROUND_LENGTH", () => {
+  assert.equal(stoffStartLabel(), `Runde starten · ${RW} Aufgaben`);
+  assert.equal(stoffStartLabel(), "Runde starten · 10 Aufgaben");
+  assert.ok(STOFF_INTRO.includes(`${RW} Aufgaben`));
+  const src = stoffSrc();
+  const card = src.slice(src.indexOf("export function stoffCardHtml"), src.indexOf("const stoffNow"));
+  assert.ok(card.includes("${stoffStartLabel()}"));
+  assert.ok(!/\$\{startLabel\(\)\}/.test(card), "nicht der Startknopf der normalen Runde");
+  assert.match(src, /export const stoffStartLabel = \(\) => `Runde starten · \$\{RUNDE_WIEDERHOLEN\} Aufgaben`;/);
+});
+
+test("C1: Fokus nach „Vorschlag“ auf dem Vorschlag-Knopf, ohne ihn auf dem Startknopf", () => {
+  assert.equal(stoffFocusAfterSuggest({ suggest: { label: "x", ids: ["a"] } }), "#stSuggest");
+  assert.equal(stoffFocusAfterSuggest({ suggest: null }), "#stStart");
+  assert.equal(stoffFocusAfterSuggest(null), "#stStart");
+});
+
+test("C2: gemerkte gesperrte Stufe zählt nicht in „n gewählt“, ist abwählbar, kommt nicht wieder dazu", () => {
+  const s = fresh();
+  s.levels["noten-2"] = { stars: 2, best: 8, played: 1 }; // noten-3 offen, noten-5 gesperrt
+  setStoff(s, PACKS, ["noten-3", "noten-5"]);
+  let m = stoffModel(s, PACKS, ST_DAY);
+  let g = m.groups.find((x) => x.id === "noten");
+  assert.equal(g.count, 1, "nur die offene");
+  assert.equal(g.open, true);
+  let h = stoffCardHtml(m);
+  assert.ok(h.includes('data-st-count="noten">1 gewählt<'));
+  // gesperrt und gemerkt: Häkchen gesetzt und bedienbar; gesperrt und nicht gemerkt: disabled
+  assert.match(h, /data-st-id="noten-5" checked>/);
+  assert.match(h, /data-st-id="noten-8" disabled>/);
+  // nur gesperrte gemerkt: „0 gewählt“, aufgeklappt, Start gesperrt
+  setStoff(s, PACKS, ["noten-5"]);
+  m = stoffModel(s, PACKS, ST_DAY);
+  g = m.groups.find((x) => x.id === "noten");
+  assert.deepEqual([g.count, g.open, m.canStart], [0, true, false]);
+  // abwählen geht, wieder anhaken nicht (gesperrt)
+  assert.deepEqual(stoffToggle(s, PACKS, ["noten-5", "noten-3"], { id: "noten-5", on: false }), ["noten-3"]);
+  assert.deepEqual(stoffToggle(s, PACKS, ["noten-3"], { id: "noten-5", on: true }), ["noten-3"]);
+  assert.deepEqual(stoffToggle(s, PACKS, [], { id: "noten-3", on: true }), ["noten-3"], "offene wie bisher");
+  assert.deepEqual(stoffToggle(s, PACKS, [], { id: "gibt-es-nicht", on: true }), []);
+});
+
+// Ersatz-DOM für die Ansicht Üben: jedes Element ein Stub; Zuhörer gemerkt; focus merkt das aktive Element
+function withPracticeDom(fn) {
+  const had = "document" in globalThis, old = globalThis.document;
+  const els = new Map();
+  const doc = { activeElement: null };
+  const el = (q) => ({ q, on: {}, hidden: false, disabled: false, checked: false, indeterminate: false, textContent: "", innerHTML: "",
+    dataset: {}, addEventListener(t, f) { this.on[t] = f; }, querySelector: (sub) => get(`${q} ${sub}`), querySelectorAll: () => [],
+    focus() { doc.activeElement = this; }, append() {}, classList: { add() {}, remove() {}, toggle() {} } });
+  const get = (q) => { if (!els.has(q)) els.set(q, el(q)); return els.get(q); };
+  doc.querySelector = (q) => get(q);
+  doc.createElement = () => el("new");
+  globalThis.document = doc;
+  try { return fn(els, doc, get); } finally { if (had) globalThis.document = old; else delete globalThis.document; }
+}
+
+test("Ablauf der Auswahlkarte (Ersatz-DOM): öffnen, Häkchen speichert, Vorschlag mit Fokus, Start, leerer Plan → Karte", () => {
+  withPracticeDom((els, doc, get) => {
+    const shown = [];
+    let saves = 0;
+    const state = fresh();
+    setKlasse(state, { jahrgang: 7, zweig: null, dran: dranFor(7) });
+    practiceInit({ state, packs: PACKS, save: () => { saves++; }, show: (v, arg) => shown.push([v, arg]), renderTop() {} });
+    practiceRender({ mode: "stoff-wahl" });
+    assert.equal(get("#pStoff").hidden, false);
+    assert.equal(get("#pHead").hidden, true);
+    assert.ok(get("#pStoff").innerHTML.includes("Vorschlag für Jahrgang 7"));
+    assert.equal(get("#stStart").disabled, true, "nichts gewählt");
+    // ein Häkchen an einer offenen Stufe: gespeichert, Start frei
+    const open = stoffSuggest(state, PACKS)[0];
+    get("#pStoff").on.change({ target: { type: "checkbox", dataset: { stId: open }, checked: true } });
+    assert.deepEqual(stoffOf(state, PACKS), [open]);
+    assert.equal(saves, 1);
+    assert.equal(get("#stStart").disabled, false);
+    // Vorschlag: ersetzt die Auswahl, baut neu auf, Fokus auf dem Vorschlag-Knopf (C1)
+    doc.activeElement = null;
+    get("#pStoff").on.click({ target: { closest: (sel) => (sel === "#stSuggest" ? get("#stSuggest") : null) } });
+    assert.deepEqual(stoffOf(state, PACKS), stoffSuggest(state, PACKS));
+    assert.equal(saves, 2);
+    assert.equal(doc.activeElement, get("#stSuggest"));
+    // Start: Runde aus der gemerkten Auswahl
+    get("#pStoff").on.click({ target: { closest: (sel) => (sel === "#stStart" ? get("#stStart") : null) } });
+    assert.deepEqual(shown.at(-1), ["practice", { mode: "stoff" }]);
+    // gesperrter Start tut nichts
+    get("#stStart").disabled = true; shown.length = 0;
+    get("#pStoff").on.click({ target: { closest: (sel) => (sel === "#stStart" ? get("#stStart") : null) } });
+    assert.deepEqual(shown, []);
+    // Runde aus einem Paket ohne offene Stufe (leerer Plan): die Auswahlkarte, gemerkte Auswahl unverändert
+    const before = stoffOf(state, PACKS);
+    get("#pStoff").hidden = true;
+    practiceRender({ mode: "stoff", ids: [] });
+    assert.equal(get("#pStoff").hidden, false);
+    assert.deepEqual(stoffOf(state, PACKS), before);
+    // Häkchen „alle“ aus: Paket leer, gespeichert
+    const pk = PACKS.find((p) => p.levels.some((l) => l.id === before[0])).id;
+    get("#pStoff").on.change({ target: { type: "checkbox", dataset: { stAll: pk }, checked: false } });
+    assert.ok(!stoffOf(state, PACKS).some((id) => PACKS.find((p) => p.id === pk).levels.some((l) => l.id === id)));
+    assert.equal(saves, 3);
+  });
+});
