@@ -288,7 +288,9 @@ export function basicsPlan(packs, levelId, n = RUNDE_GRUNDLAGEN, only = null) {
 // afterBasicsLevels) – gezeigtes Können zählt so auch für Nachbarstufen mit denselben Voraussetzungen.
 // Korrektur nach der Prüfung Welle 15 C (B1, Sandra 08.12.2026): „nie“ heißt nie geübt (practiced: keine normale
 // Runde und keine beantwortete Aufgabe in einer gemischten Runde). Eine nur in gemischten Runden geübte Stufe kann nur
-// „faellig“ sein: „unter 8 von 10“ setzt eine normale Runde voraus, die es nicht gibt.
+// „faellig“ sein: „unter 8 von 10“ setzt eine normale Runde voraus, die es nicht gibt. Damit „fällig“ auch nach
+// Fehlern in einer Grundlagen- oder Stoff-Runde kommt, steht eine solche Stufe ab dem ersten Fehler im Kasten
+// (Fach 1, morgen fällig; enterAfterMistake, B2 nach der Nachprüfung).
 function needTrigger(state, id, heute, seit) {
   const st = (state.levels || {})[id] || {};
   const e = (state.rep || {})[id];
@@ -334,8 +336,8 @@ const dayOf = (map, id) => (map && typeof map === "object" && !Array.isArray(map
 export const practiced = (state, id) =>
   ((((state && state.levels) || {})[id] || {}).played || 0) > 0 || dayOf(state && state.geuebt, id) !== null;
 
-// Nach jeder gemischten Runde (perLevel = [{ id, n, ok }] aus engine): jede Stufe mit mindestens einer Aufgabe (n > 0)
-// bekommt geuebt[id] = heute. Ein kaputtes Feld (kein Objekt, Array) wird ersetzt. Gibt die gemerkten IDs zurück.
+// Nach jeder beantworteten Aufgabe einer gemischten Runde (afterMixedAnswer, C-N1; perLevel = [{ id, n, ok }]): jede
+// Stufe mit mindestens einer Aufgabe (n > 0) bekommt geuebt[id] = heute. Ein kaputtes Feld (kein Objekt, Array) wird ersetzt. Gibt die gemerkten IDs zurück.
 export function markPracticed(state, perLevel, heute) {
   const ids = (perLevel || []).filter((e) => e && typeof e.id === "string" && e.n > 0).map((e) => e.id);
   if (!ids.length) return [];
@@ -363,6 +365,7 @@ export function afterBasics(state, levelId, correct, total, heute) {
 // (b) War sie im Karteikasten fällig, hatte mindestens MIN_AUFGABEN_GRUNDLAGE Aufgaben und ist bestanden (passed,
 //     mit guess der Stufe): Das zählt als ihre Wiederholung (applyReview, ein Fach weiter). Nicht bestanden ändert
 //     den Kasten nicht (sie bleibt fällig; die Grundlagen-Runde stuft nicht zurück).
+// (c) Hatte sie Fehler und wurde nie normal gespielt (ohne Kasteneintrag): Fach 1 (enterAfterMistake, B2). Ohne Urteil.
 // Gibt die Urteile aus (b) zurück ([{ id, n, richtig, urteil, … }], leer, wenn nichts eingetragen wurde).
 export const MIN_AUFGABEN_GRUNDLAGE = 3;
 export function afterBasicsLevels(state, packs, perLevel, heute) {
@@ -379,8 +382,38 @@ export function afterBasicsLevels(state, packs, perLevel, heute) {
     if (lv && inBox(lv) && entry && isDueEntry(entry, heute) && e.n >= MIN_AUFGABEN_GRUNDLAGE && passed(e.n, e.n - e.ok, guess)) {
       out.push(...applyReview(state, [{ id: e.id, n: e.n, ok: e.ok, guess }], heute));
     }
+    // (c) Fehler in einer nie normal gespielten Stufe: in den Kasten (enterAfterMistake, B2)
+    if (e.ok < e.n) enterAfterMistake(state, packs, e.id, heute);
   }
   return out;
+}
+
+// Korrektur nach der Nachprüfung Welle 15 C (B2, Sandra 08.12.2026: c): Eine nie normal gespielte Stufe ohne Hilfen
+// (played 0) ohne Kasteneintrag, die in einer Grundlagen- oder Stoff-Runde einen Fehler hatte, kommt in den Kasten:
+// Fach 1, fällig nach ABSTAENDE[0] Tagen – wie „nie gespielt + alles richtig → Fach 1“ (afterStoffLevels). So kommt
+// die Empfehlung „Grundlagen wiederholen“ über „fällig“ wieder (needTrigger; eine nur gemischt geübte Stufe kann
+// nicht „schwach“ sein). Keine Mindestzahl an Aufgaben (ein Fehler genügt), kein Urteil auf der Ergebniskarte (kein
+// neuer Text; die Zeile bleibt „… · k von n“ mit dem Knopf zum Üben). Sonst bleibt alles: Ein Eintrag wird nie
+// angelegt, wenn es ihn schon gibt (kein Rückschritt), s.levels bleibt unberührt.
+// Aufgerufen nach jeder Grundlagen- und Stoff-Runde (afterBasicsLevels) und schon bei der falschen Antwort
+// (afterMixedAnswer, C-N1: auch eine abgebrochene Runde zählt). Gibt true zurück, wenn ein Eintrag entstand.
+export function enterAfterMistake(state, packs, id, heute) {
+  const lv = levelOf(packs, id);
+  if (!lv || !inBox(lv)) return false;
+  if ((state.rep || {})[id]) return false;
+  if ((((state.levels || {})[id] || {}).played || 0) > 0) return false;
+  return !!enter(state, id, heute);
+}
+
+// Nach jeder beantworteten Aufgabe einer gemischten Runde (Korrektur nach der Nachprüfung Welle 15 C, C-N1, Sandra
+// 08.12.2026: der Merker gilt ab der ersten beantworteten Aufgabe, auch wenn die Runde danach mit „← Start“
+// abgebrochen wird). a = { id, ok } aus engine (hooks.onAnswer). Merker geuebt über markPracticed; bei einer falschen
+// Antwort in einer Grundlagen- oder Stoff-Runde (kind) dazu enterAfterMistake (B2). In „Wiederholen“ steht jede Stufe
+// schon im Kasten; dort nur der Merker.
+export function afterMixedAnswer(state, packs, kind, a, heute) {
+  if (!a || typeof a.id !== "string") return;
+  markPracticed(state, [{ id: a.id, n: 1, ok: a.ok ? 1 : 0 }], heute);
+  if (!a.ok && (kind === "grundlagen" || kind === "stoff")) enterAfterMistake(state, packs, a.id, heute);
 }
 
 // Fehlermuster einer normalen Runde in level (log aus engine: je Aufgabe { id, ok, oks }). Je Aufgabe mit Schritt i
@@ -499,7 +532,8 @@ export function stoffPlan(state, packs, heute, opts = {}, { ids = null, done = [
 }
 
 // Nach einer Stoff-Runde (perLevel = [{ id, n, ok, guess? }] aus engine): zuerst wie nach einer Grundlagen-Runde
-// (afterBasicsLevels: basicsOk, fällig und bestanden → ein Fach weiter; nicht bestanden ändert nichts). Dazu: Eine
+// (afterBasicsLevels: basicsOk, fällig und bestanden → ein Fach weiter; nicht bestanden ändert nichts; nie gespielt mit
+// Fehler → Fach 1 ohne Urteil, B2). Dazu: Eine
 // Stufe ohne Hilfen ohne Kasteneintrag, die nie gespielt wurde (state.levels[id].played fehlt oder 0), mit mindestens
 // MIN_AUFGABEN_GRUNDLAGE Aufgaben, alle richtig, kommt in Fach 1 (enter, morgen fällig). Gespielte Stufen ohne
 // Eintrag kommen wie bisher über eine normale Runde mit 8 von 10 in den Kasten. Schreibt nie state.levels und stuft

@@ -721,7 +721,8 @@ export function startRound(level, ui, hooks) {
 // items aus makeMixed (jede Aufgabe mit q.from), plan (optional) die [{ id, n }] dazu, ordnet perLevel.
 // Keine Hilfen und kein „Vorführen“; die Eingabe wird je Aufgabe neu aufgebaut. Ende über
 // store.recordMixedRound (keine Sterne, kein Eintrag in s.levels); onFinish bekommt
-// { kind, correct, total, gained, avg, results, perLevel: [{ id, n, ok }], log }.
+// { kind, correct, total, gained, avg, results, perLevel: [{ id, n, ok }], log }. hooks.onAnswer (optional) bekommt
+// nach jeder gezählten Aufgabe { id, ok } (auch wenn die Runde danach abgebrochen wird; Welle 15 C, C-N1).
 export function startMixed(spec, ui, hooks) {
   if (!spec || !MIXED_KINDS.includes(spec.kind)) throw new Error(`Unbekannte Art der Runde: ${spec && spec.kind}`);
   if (!Array.isArray(spec.items) || !spec.items.length || spec.items.some((q) => !q || !q.from)) throw new Error("Gemischte Runde ohne Aufgaben bzw. ohne q.from");
@@ -1000,6 +1001,8 @@ function finishQuestion(r, ok, text, part = false) {
   // Hör-Aufgaben (Welle 14) tragen ebenfalls keine Zeit ein: Die Dauer des Hörens verfälschte „langsam“.
   const hearing = hearNow(r);
   countAnswer(hooks.state, q, ok, q.steps || hearing ? undefined : sec);
+  // hooks.onAnswer (optional, Welle 15 C, C-N1): je gezählte Aufgabe { id, ok } – Stufe und Ergebnis, vor dem Speichern
+  if (hooks.onAnswer) hooks.onAnswer({ id: cur(r).id, ok });
   hooks.save();
   // q.revealSvg (optional): SVG, das nach der Antwort statt q.svg erscheint, bei richtiger und falscher
   // Antwort, z. B. der vollständige Takt mit dem fehlenden Wert in der Lücke. Ohne revealSvg bleibt q.svg

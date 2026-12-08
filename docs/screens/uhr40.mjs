@@ -29,7 +29,8 @@
 // fälligen Runden „Wiederholen“ ganz richtig (dazwischen bleibt Fälliges liegen, damit Stoff-Runden fällige Stufen
 // treffen). Vor jeder Stoff-Runde rechnet das Skript mit den Funktionen der App (STOFF_EXPECT) den Plan und vergleicht
 // die Auswahlkarte (stoffCardDiff), danach den Kasten (stoffBoxDiff): nur fällig + bestanden rückt ein Fach vor, nie
-// gespielt mit allem richtig kommt in Fach 1, sonst bleibt der Eintrag; nie zurück; state.levels und die gemerkte
+// gespielt mit allem richtig und (B2, Sandra 08.12.2026) nie gespielt mit Fehler kommen in Fach 1, sonst bleibt der
+// Eintrag; nie zurück; state.levels und die gemerkte
 // Auswahl unverändert. Am Ende muss jede Art (vor, neu, fällig nicht bestanden, nie gespielt mit Fehler) vorgekommen sein.
 //
 // Playwright ist KEINE Abhängigkeit der App (siehe spiel.mjs). Aufruf bei laufendem Server:
@@ -363,7 +364,7 @@ for (const zone of ZONEN) {
   errors += st.bad.length;
   console.log(`${zone} Stoff: ${st.bad.length ? `${st.bad.length} Abweichungen` : "wie erwartet"} – ${st.rounds} Stoff-Runden (jeden ${STOFF_TAG}. Tag), `
     + `${st.reviews} Runden „Wiederholen“; Kasten je gespielter Stufe: ${st.kinds.vor}× vorgerückt (fällig, bestanden), ${st.kinds.neu}× neu in Fach 1, `
-    + `${st.kinds.faelligNicht}× fällig nicht bestanden (bleibt), ${st.kinds.nieMitFehler}× nie gespielt mit Fehler (bleibt draußen), ${st.kinds.gleich}× unverändert; `
+    + `${st.kinds.faelligNicht}× fällig nicht bestanden (bleibt), ${st.kinds.nieMitFehler}× nie gespielt mit Fehler (Fach 1), ${st.kinds.gleich}× unverändert; `
     + `${st.checks} Prüfungen; Kasten am Ende ${st.box.join(", ")} (${Math.round((Date.now() - t1) / 1000)} s)`);
   st.bad.slice(0, 30).forEach((b) => console.log(`  - ${b}`));
 }

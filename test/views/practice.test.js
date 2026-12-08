@@ -965,12 +965,13 @@ test("B1: Marke „noch nie geübt“ über alle Zustände – nie, gemischt mit
   const id = "noten-5";
   // nie geübt
   assert.deepEqual(marks(fresh(), id), ["never"]);
-  // Stoff-Runde mit Fehler (Ablauf wie in practice.js: markPracticed, dann afterStoffLevels) → kein Kasten, keine Marke
+  // Stoff-Runde mit Fehler (Merker, dann afterStoffLevels) → keine Marke; seit B2 (Sandra 08.12.2026, c) in Fach 1
+  // (geändert: vorher kein Kasten)
   {
     const s = fresh();
     const per = [{ id, n: 10, ok: 9 }];
     markPracticed(s, per, ST_DAY); afterStoffLevels(s, PACKS, per, ST_DAY);
-    assert.deepEqual(s.rep, {});
+    assert.equal(s.rep[id].fach, 1);
     assert.deepEqual(marks(s, id), []);
   }
   // Grundlagen-Runde mit Fehler, Wiederholen-Runde (gemischt) – derselbe Merker
@@ -1018,12 +1019,14 @@ test("B1: Marke „noch nie geübt“ über alle Zustände – nie, gemischt mit
   }
 });
 
-test("B1, Quelltext: jede gemischte Runde (Grundlagen, Wiederholen, Stoff) merkt zuerst markPracticed, vor dem Kasten", () => {
+test("B1/C-N1, Quelltext: alle gemischten Runden laufen über playMixed, das je Antwort afterMixedAnswer ruft; geuebt nie direkt", () => {
+  // geändert nach Sandras Entscheidung C-N1 (08.12.2026): der Merker kommt je beantworteter Aufgabe (hooks.onAnswer),
+  // nicht mehr in den drei onFinish; das Verhalten prüft der Ablauf-Test „Merker in den Runden“ unten
   const src = stoffSrc();
-  const calls = [...src.matchAll(/return playMixed\("(\w+)", [^\n]*\(res\) => \{\n((?:\s*\/\/[^\n]*\n)*)\s*markPracticed\(ctx\.state, res\.perLevel, today\(\)\);/g)].map((m) => m[1]);
+  const calls = [...src.matchAll(/return playMixed\("(\w+)", /g)].map((m) => m[1]);
   assert.deepEqual(calls, ["grundlagen", "wiederholen", "stoff"]);
-  assert.equal((src.match(/return playMixed\(/g) || []).length, 3, "keine weitere gemischte Runde ohne Merker");
-  assert.equal((src.match(/markPracticed\(/g) || []).length, 3);
+  assert.equal((src.match(/engine\.startMixed\(/g) || []).length, 1, "nur playMixed startet eine gemischte Runde");
+  assert.match(src, /const onAnswer = \(a\) => afterMixedAnswer\(ctx\.state, ctx\.packs, kind, a, today\(\)\);\n\s*engine\.startMixed\(\{ kind, items, plan \}, playUi\(\), \{ state: ctx\.state, save: ctx\.save, onAnswer, onFinish \}\);/);
   // geuebt wird in den Ansichten nie direkt gelesen oder geschrieben
   for (const f of ["practice.js", "home.js", "stats.js", "learn.js"]) {
     let t = "";
@@ -1089,6 +1092,7 @@ function withPracticeDom(fn) {
   const get = (q) => { if (!els.has(q)) els.set(q, el(q)); return els.get(q); };
   doc.querySelector = (q) => get(q);
   doc.createElement = () => el("new");
+  doc.createTextNode = (t) => ({ t });
   globalThis.document = doc;
   try { return fn(els, doc, get); } finally { if (had) globalThis.document = old; else delete globalThis.document; }
 }
@@ -1156,4 +1160,75 @@ test("C9: gesperrte Zeilen der Auswahlkarte ohne opacity, Name in --muted; --mut
     const r = ratio(tok(block, "muted"), tok(block, "surface"));
     assert.ok(r >= 4.5, `${name}: ${r.toFixed(2)}`);
   }
+});
+
+/* ---------- Welle 15 C, Nachprüfung (C-N3, C-N1, B2; Sandra 08.12.2026): Merker in den Runden im Ablauf ---------- */
+import { currentQuestion as curQ, handleKey as engineKey, stop as engineStop } from "../../src/engine.js";
+import { basicsPlan as bPlan, reviewPlan as rPlan, basicsOffer } from "../../src/repeat.js";
+import { addDays as addD, today as todayOf } from "../../src/store.js";
+
+// Eine Aufgabe der laufenden Runde per Taste beantworten (nur Stufen mit Buchstaben ohne Vorzeichen, Ein-Schritt):
+// richtig mit dem Buchstaben der Antwort, falsch mit einem anderen
+function answerByKey(right) {
+  const q = curQ();
+  assert.ok(q && q.answer && q.answer.letter && !q.steps, "Aufgabe mit Buchstaben");
+  const letter = right ? q.answer.letter : "CDEFGAH".split("").find((l) => l !== q.answer.letter);
+  assert.equal(engineKey({ key: letter.toLowerCase(), preventDefault() {} }), true);
+  return q.from.id;
+}
+
+test("C-N3: Merker in den Runden (Ersatz-DOM) – ab der ersten Antwort, auch bei Abbruch; Fehler in Grundlagen/Stoff → Kasten (B2)", () => {
+  // noten-3 und noten-5: Stufen ohne Hilfen mit Buchstaben (ohne Vorzeichen)
+  const ids = ["noten-3", "noten-5"];
+  for (const id of ids) assert.ok(inBox(PACKS[0].levels.find((l) => l.id === id)), id);
+  const heute = todayOf();
+  const start = (state, arg) => {
+    practiceInit({ state, packs: PACKS, save() {}, show() {}, renderTop() {} });
+    practiceRender(arg);
+    assert.ok(curQ(), `Runde läuft: ${JSON.stringify(arg)}`);
+  };
+  withPracticeDom(() => {
+    try {
+      // Stoff: erste Antwort richtig → Merker, kein Kasten; Abbruch („← Start“ ruft stop); die Marke ist weg
+      for (const ok of [true, false]) {
+        const s = { ...fresh(), unlockAll: true, input: "letters" };
+        start(s, { mode: "stoff", ids });
+        assert.equal("geuebt" in s, false, "vor der ersten Antwort nichts gemerkt");
+        const id = answerByKey(ok);
+        engineStop();
+        assert.ok(practiced(s, id), `Stoff, ${ok ? "richtig" : "falsch"}: gemerkt`);
+        assert.deepEqual(Object.keys(s.geuebt), [id]);
+        assert.deepEqual(stoffMarks(s, id, new Set()).map((m) => m.k), []);
+        // falsch: nie gespielt → Fach 1, morgen fällig (B2); richtig: kein Eintrag (erst das Rundenende entscheidet)
+        assert.deepEqual(s.rep, ok ? {} : { [id]: { fach: 1, faellig: addD(heute, 1), zuletzt: heute } });
+        assert.deepEqual(s.levels, {}, "s.levels unberührt");
+      }
+      // Grundlagen zu noten-5 (eine Voraussetzung, aus needsOf): eine falsche Antwort, dann Abbruch
+      {
+        const s = { ...fresh(), unlockAll: true, input: "letters" };
+        const need = bPlan(PACKS, "noten-5").map((e) => e.id);
+        assert.equal(need.length, 1);
+        start(s, { mode: "grundlagen", levelId: "noten-5" });
+        const id = answerByKey(false);
+        engineStop();
+        assert.equal(id, need[0]);
+        assert.ok(practiced(s, id));
+        assert.deepEqual(s.rep, { [id]: { fach: 1, faellig: addD(heute, 1), zuletzt: heute } });
+        // morgen empfiehlt die Startkarte von noten-5 die Grundlagen wieder („wieder dran“)
+        assert.deepEqual(basicsOffer(s, PACKS, "noten-5", addD(heute, 1)).reason, { kind: "faellig", id });
+      }
+      // Wiederholen: fällige Stufe, falsche Antwort → Merker; der Eintrag bleibt (kein neuer, kein Rückschritt vor dem Ende)
+      {
+        const rep = { "noten-3": { fach: 3, faellig: heute, zuletzt: addD(heute, -7) } };
+        const s = { ...fresh(), unlockAll: true, input: "letters", rep: structuredClone(rep) };
+        s.levels["noten-3"] = { stars: 2, best: 9, played: 1 };
+        assert.deepEqual(rPlan(s, PACKS, heute).map((e) => e.id), ["noten-3"]);
+        start(s, { mode: "wiederholen" });
+        answerByKey(false);
+        engineStop();
+        assert.deepEqual(s.geuebt, { "noten-3": heute });
+        assert.deepEqual(s.rep, rep);
+      }
+    } finally { engineStop(); }
+  });
 });

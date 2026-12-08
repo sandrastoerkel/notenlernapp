@@ -1058,10 +1058,16 @@ test("afterStoffLevels (Welle 15 C): Kasten über alle Zustände", () => {
     const { s, out } = fall("2 fällig", { rep: box(2, T), n: 2, ok: 2 });
     assert.deepEqual(out, []); assert.deepEqual(s.rep, box(2, T));
   }
-  // nie gespielt, nicht alle richtig: nichts
-  for (const [n, ok] of [[3, 2], [4, 3], [10, 9], [10, 0]]) {
+  // nie gespielt, nicht alle richtig: Fach 1, morgen fällig, ohne Urteil (geändert nach Sandras Entscheidung B2 c,
+  // 08.12.2026; vorher: nichts) – auch mit nur 1 oder 2 Aufgaben
+  for (const [n, ok] of [[1, 0], [2, 1], [3, 2], [4, 3], [10, 9], [10, 0]]) {
     const { s, out } = fall("nicht alle", { n, ok });
-    assert.deepEqual(out, [], `${ok}/${n}`); assert.deepEqual(s.rep, {});
+    assert.deepEqual(out, [], `${ok}/${n}`); assert.deepEqual(s.rep, { [N5]: { fach: 1, faellig: addDays(T, 1), zuletzt: T } }, `${ok}/${n}`);
+  }
+  // gespielt ohne Eintrag, mit Fehler: weiter nichts (B2 gilt nur für nie gespielte Stufen)
+  {
+    const { s, out } = fall("gespielt mit Fehler", { levels: { [N5]: { stars: 1, best: 6, played: 2 } }, n: 4, ok: 1 });
+    assert.deepEqual(out, []); assert.deepEqual(s.rep, {});
   }
 });
 
@@ -1162,13 +1168,17 @@ test("Stoff-Runde im Ablauf (Welle 15 C): neu aufgenommen, morgen fällig und da
   s.levels["noten-4"] = { stars: 3, best: 10, played: 1 };
   setStoff(s, PACKS, ["noten-3", "noten-5"]);
   assert.deepEqual(stoffPlan(s, PACKS, heute), [{ id: "noten-3", n: 5 }, { id: "noten-5", n: 5 }]);
-  afterStoffLevels(s, PACKS, [{ id: "noten-3", n: 5, ok: 5 }, { id: "noten-5", n: 5, ok: 4 }], heute);
-  assert.deepEqual(Object.keys(s.rep), ["noten-3"]);
+  const out = afterStoffLevels(s, PACKS, [{ id: "noten-3", n: 5, ok: 5 }, { id: "noten-5", n: 5, ok: 4 }], heute);
+  // geändert nach Sandras Entscheidung B2 (c, 08.12.2026): noten-5 (nie gespielt, ein Fehler) kommt auch in Fach 1,
+  // ohne Urteil auf der Ergebniskarte; vorher blieb sie draußen
+  assert.deepEqual(out.map((v) => v.id), ["noten-3"]);
+  assert.deepEqual(Object.keys(s.rep).sort(), ["noten-3", "noten-5"]);
+  assert.deepEqual(s.rep["noten-5"], { fach: 1, faellig: addDays(heute, 1), zuletzt: heute });
   assert.deepEqual(s.levels, { "noten-2": { stars: 3, best: 10, played: 1 }, "noten-4": { stars: 3, best: 10, played: 1 } });
-  // heute: noten-5 (ohne Eintrag) vor noten-3 (im Kasten, nicht fällig); morgen ist noten-3 fällig und zuerst
-  assert.deepEqual(idsOf(stoffPlan(s, PACKS, heute)), ["noten-5", "noten-3"]);
+  // heute: beide im Kasten, nicht fällig (Paketreihenfolge); morgen beide fällig
+  assert.deepEqual(idsOf(stoffPlan(s, PACKS, heute)), ["noten-3", "noten-5"]);
   assert.deepEqual(idsOf(stoffPlan(s, PACKS, addDays(heute, 1))), ["noten-3", "noten-5"]);
-  assert.deepEqual(due(s, PACKS, addDays(heute, 1)), ["noten-3"]);
+  assert.deepEqual(due(s, PACKS, addDays(heute, 1)), ["noten-3", "noten-5"]);
 });
 
 test("Stoff und Zurücksetzen (Welle 15 C): nach reset ist nichts gewählt, die Stoff-Runde leer", () => {
@@ -1198,7 +1208,7 @@ test("stoffSuggest (Welle 15 C): Musisches Gymnasium – dieselben Eigenschaften
 });
 
 /* ---------- Welle 15 C, Korrektur nach der Prüfung (B1, Sandra 08.12.2026): Merker „geübt“ je Stufe ---------- */
-import { practiced, markPracticed } from "../src/repeat.js";
+import { practiced, markPracticed, afterMixedAnswer, enterAfterMistake } from "../src/repeat.js";
 
 test("practiced/markPracticed (B1): Feldform geuebt, fehlt in fresh(), Müll zählt nicht, s.levels bleibt unberührt", () => {
   assert.equal("geuebt" in fresh(), false);
@@ -1258,7 +1268,9 @@ test("Tipp „… noch nicht geübt“ (B1) über alle Zustände: nie → gemisc
   // nie geübt → „nie“
   assert.deepEqual(reason(neu()), { kind: "nie", id: "noten-15" });
   // nur in einer gemischten Runde mit Fehlern (Grundlagen, Wiederholen oder Stoff – alle über markPracticed):
-  // nicht mehr „nie“ und auch nicht „schwach“ („lag zuletzt unter 8 von 10“ setzt eine normale Runde voraus)
+  // nicht mehr „nie“ und auch nicht „schwach“ („lag zuletzt unter 8 von 10“ setzt eine normale Runde voraus). Hier nur
+  // der Merker; in der App steht die Stufe nach dem Fehler zudem im Kasten (B2) und wird morgen „faellig“ – siehe den
+  // Test „„Grundlagen wiederholen“ (B2) über Tage“
   for (const ok of [0, 1, 2, 3]) {
     const s = neu();
     markPracticed(s, [{ id: "noten-15", n: 3, ok }], T);
@@ -1307,22 +1319,134 @@ test("Tipp „… noch nicht geübt“ (B1) über alle Zustände: nie → gemisc
   }
 });
 
-test("Kasten-Regel bleibt bei played (B1): gemischt geübt mit Fehler, später alles richtig → trotzdem Fach 1", () => {
+test("Kasten-Regel bleibt bei played (B1): gemischt geübt, später alles richtig → trotzdem Fach 1; mit Fehler schon vorher (B2)", () => {
+  // geändert nach Sandras Entscheidung B2 (c, 08.12.2026): vorher blieb die Stufe nach der Runde mit Fehler draußen
+  // gemerkt, aber ohne Fehler und ohne Rundenende (abgebrochene Runde, nur richtige Antworten): kein Eintrag; die
+  // spätere Stoff-Runde mit allem richtig nimmt die Stufe auf (es zählt played, nicht practiced)
   const s = fresh();
-  // Reihenfolge wie in practice.js: erst markPracticed, dann afterStoffLevels
-  markPracticed(s, [{ id: N5, n: 4, ok: 2 }], T);
-  assert.deepEqual(afterStoffLevels(s, PACKS, [{ id: N5, n: 4, ok: 2 }], T), []);
-  assert.deepEqual(s.rep, {});
+  afterMixedAnswer(s, PACKS, "stoff", { id: N5, ok: true }, T);
   assert.equal(practiced(s, N5), true);
+  assert.deepEqual(s.rep, {});
   const day = addDays(T, 1);
   markPracticed(s, [{ id: N5, n: 4, ok: 4 }], day);
   const out = afterStoffLevels(s, PACKS, [{ id: N5, n: 4, ok: 4 }], day);
   assert.deepEqual(out.map((v) => [v.id, v.neu, v.fach]), [[N5, true, 1]]);
   assert.deepEqual(s.rep[N5], { fach: 1, faellig: addDays(day, 1), zuletzt: day });
   assert.equal((s.levels[N5] || { played: 0 }).played, 0, "s.levels unberührt");
-  // eine normal gespielte Stufe ohne Eintrag kommt weiter nicht über die Stoff-Runde hinein
-  const g = fresh();
-  g.levels[N5] = { stars: 1, best: 6, played: 1 };
-  markPracticed(g, [{ id: N5, n: 4, ok: 4 }], T);
-  assert.deepEqual(afterStoffLevels(g, PACKS, [{ id: N5, n: 4, ok: 4 }], T), []);
+  // gemischt geübt mit Fehler: schon in Fach 1 (B2); am nächsten Tag fällig, alles richtig → ein Fach weiter
+  const f = fresh();
+  markPracticed(f, [{ id: N5, n: 4, ok: 2 }], T);
+  assert.deepEqual(afterStoffLevels(f, PACKS, [{ id: N5, n: 4, ok: 2 }], T), []);
+  assert.deepEqual(f.rep, { [N5]: { fach: 1, faellig: day, zuletzt: T } });
+  const v = afterStoffLevels(f, PACKS, [{ id: N5, n: 4, ok: 4 }], day);
+  assert.deepEqual(v.map((x) => [x.id, x.urteil, x.fach, !!x.neu]), [[N5, "sitzt", 2, false]]);
+  // eine normal gespielte Stufe ohne Eintrag kommt weiter nicht über die Stoff-Runde hinein, auch nicht mit Fehler
+  for (const ok of [4, 1]) {
+    const g = fresh();
+    g.levels[N5] = { stars: 1, best: 6, played: 1 };
+    markPracticed(g, [{ id: N5, n: 4, ok }], T);
+    assert.deepEqual(afterStoffLevels(g, PACKS, [{ id: N5, n: 4, ok }], T), []);
+    assert.deepEqual(g.rep, {});
+  }
+});
+
+/* ---------- Welle 15 C, Nachprüfung (B2 c, C-N1; Sandra 08.12.2026): Kasten nach Fehlern, Merker je Antwort ---------- */
+
+test("enterAfterMistake (B2): nur nie gespielte Stufen ohne Hilfen ohne Eintrag kommen in Fach 1; sonst ändert sich nichts", () => {
+  const entry = (day = T) => ({ fach: 1, faellig: addDays(day, 1), zuletzt: day });
+  // nie gespielt, ohne Eintrag (auch played 0 und offen) → Fach 1, morgen fällig
+  for (const lv of [undefined, { stars: 0, best: 0, played: 0 }, { stars: 0, best: 0, played: 0, offen: true }]) {
+    const s = fresh();
+    if (lv) s.levels[N5] = { ...lv };
+    const vorher = JSON.stringify(s.levels);
+    assert.equal(enterAfterMistake(s, PACKS, N5, T), true);
+    assert.deepEqual(s.rep, { [N5]: entry() });
+    assert.equal(JSON.stringify(s.levels), vorher, "s.levels unberührt");
+  }
+  // gespielt: nichts; schon im Kasten (jedes Fach, fällig oder nicht): Eintrag bleibt genau so (kein Rückschritt)
+  {
+    const s = fresh(); s.levels[N5] = { stars: 1, best: 6, played: 1 };
+    assert.equal(enterAfterMistake(s, PACKS, N5, T), false); assert.deepEqual(s.rep, {});
+  }
+  for (let fach = 1; fach <= FAECHER; fach++) for (const faellig of [addDays(T, -3), T, addDays(T, 5)]) {
+    const s = withRep(box(fach, faellig));
+    assert.equal(enterAfterMistake(s, PACKS, N5, T), false);
+    assert.deepEqual(s.rep, box(fach, faellig));
+  }
+  // Stufe mit Hilfen, unbekannte Stufe: nichts
+  for (const id of ["noten-1", "zz-9"]) {
+    const s = fresh();
+    assert.equal(enterAfterMistake(s, PACKS, id, T), false); assert.deepEqual(s.rep, {});
+  }
+});
+
+test("afterMixedAnswer (C-N1, B2): Merker ab der ersten Antwort; falsch in Grundlagen/Stoff → Kasten, in „Wiederholen“ nicht", () => {
+  for (const kind of ["grundlagen", "stoff", "wiederholen"]) {
+    // richtig: nur der Merker
+    const s = fresh();
+    afterMixedAnswer(s, PACKS, kind, { id: N5, ok: true }, T);
+    assert.deepEqual([s.geuebt, s.rep], [{ [N5]: T }, {}], kind);
+    // falsch: Merker, dazu in Grundlagen und Stoff Fach 1
+    const f = fresh();
+    afterMixedAnswer(f, PACKS, kind, { id: N5, ok: false }, T);
+    assert.deepEqual(f.geuebt, { [N5]: T });
+    assert.deepEqual(f.rep, kind === "wiederholen" ? {} : { [N5]: { fach: 1, faellig: addDays(T, 1), zuletzt: T } }, kind);
+    // weitere Antworten (auch richtige) am nächsten Tag ändern den Eintrag nicht, der Merker nimmt den Tag
+    const vorher = JSON.stringify(f.rep);
+    afterMixedAnswer(f, PACKS, kind, { id: N5, ok: false }, addDays(T, 1));
+    afterMixedAnswer(f, PACKS, kind, { id: N5, ok: true }, addDays(T, 1));
+    assert.equal(JSON.stringify(f.rep), vorher);
+    assert.deepEqual(f.geuebt, { [N5]: addDays(T, 1) });
+  }
+  // ohne Antwort oder ohne ID: nichts
+  const s = fresh();
+  afterMixedAnswer(s, PACKS, "stoff", null, T);
+  afterMixedAnswer(s, PACKS, "stoff", { ok: false }, T);
+  assert.equal("geuebt" in s, false); assert.deepEqual(s.rep, {});
+});
+
+test("„Grundlagen wiederholen“ (B2) über Tage: nach Fehlern zu einer nie gespielten Voraussetzung kommt die Empfehlung über „fällig“ wieder", () => {
+  // dreiklang-2 braucht intervall-4 (gespielt, 9) und noten-15 (nie gespielt) – der Fall aus der Nachprüfung
+  const neu = () => { const s = fresh(); played(s, "intervall-4", 9); return s; };
+  const offer = (s, day) => basicsOffer(s, PACKS, "dreiklang-2", day);
+  // Ablauf wie in practice.js: je Antwort afterMixedAnswer, am Ende afterBasics und afterBasicsLevels
+  const grundlagen = (s, per, day) => {
+    for (const e of per) for (let i = 0; i < e.n; i++) afterMixedAnswer(s, PACKS, "grundlagen", { id: e.id, ok: i < e.ok }, day);
+    const ok = per.reduce((a, e) => a + e.ok, 0), n = per.reduce((a, e) => a + e.n, 0);
+    afterBasics(s, "dreiklang-2", ok, n, day);
+    return afterBasicsLevels(s, PACKS, per, day);
+  };
+  assert.deepEqual(offer(neu(), T).reason, { kind: "nie", id: "noten-15" });
+  // 3 von 6 (noten-15 0 von 3) und 5 von 6 (noten-15 2 von 3, Merker der Zielstufe gesetzt)
+  for (const per of [[{ id: "intervall-4", n: 3, ok: 3 }, { id: "noten-15", n: 3, ok: 0 }], [{ id: "intervall-4", n: 3, ok: 3 }, { id: "noten-15", n: 3, ok: 2 }]]) {
+    const s = neu();
+    const out = grundlagen(s, per, T);
+    assert.deepEqual(out, [], "kein Urteil, kein neuer Text");
+    assert.deepEqual(s.rep["noten-15"], { fach: 1, faellig: addDays(T, 1), zuletzt: T });
+    assert.equal(offer(s, T).recommend, false, "heute nicht (geübt, noch nicht fällig)");
+    for (const d of [1, 2, 7, 30, 120]) assert.deepEqual(offer(s, addDays(T, d)).reason, { kind: "faellig", id: "noten-15" }, `Tag +${d}`);
+    // „Wiederholen“ am Tag +1 bestanden → Fach 2, Empfehlung weg, bis die Stufe wieder fällig ist
+    applyReview(s, [{ id: "noten-15", n: 4, ok: 4 }], addDays(T, 1));
+    assert.equal(s.rep["noten-15"].fach, 2);
+    assert.equal(offer(s, addDays(T, 2)).recommend, false);
+    assert.deepEqual(offer(s, addDays(T, 4)).reason, { kind: "faellig", id: "noten-15" });
+  }
+  // dasselbe nach einer Stoff-Runde mit Fehler und nach einer abgebrochenen Runde (nur eine falsche Antwort)
+  {
+    const s = neu();
+    afterMixedAnswer(s, PACKS, "stoff", { id: "noten-15", ok: false }, T);
+    afterStoffLevels(s, PACKS, [{ id: "noten-15", n: 4, ok: 3 }], T);
+    assert.deepEqual(offer(s, addDays(T, 1)).reason, { kind: "faellig", id: "noten-15" });
+    const a = neu();
+    afterMixedAnswer(a, PACKS, "grundlagen", { id: "noten-15", ok: false }, T);
+    assert.equal(offer(a, T).recommend, false);
+    assert.deepEqual(offer(a, addDays(T, 1)).reason, { kind: "faellig", id: "noten-15" });
+  }
+  // alles richtig in der Grundlagen-Runde: kein Kasten (wie bisher), Empfehlung weg (gezeigtes Können, basicsOk)
+  {
+    const s = neu();
+    grundlagen(s, [{ id: "intervall-4", n: 3, ok: 3 }, { id: "noten-15", n: 3, ok: 3 }], T);
+    assert.deepEqual(s.rep, {});
+    for (const d of [0, 1, 30]) assert.equal(offer(s, addDays(T, d)).recommend, false);
+  }
 });

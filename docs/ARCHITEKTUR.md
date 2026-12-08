@@ -975,9 +975,11 @@ Stufen-ID.
   „Ø 2,3 s pro Aufgabe“ (Dezimalkomma, „pro Note“ nur in „Noten lesen“; `resultLine`). Hör-Aufgaben tragen keine Zeit
   ein (`r.times` bekommt `null`), `avg` gilt nur über Aufgaben mit Zeit; eine Runde nur aus Hör-Aufgaben hat
   `avg: null`, die Zeile heißt dann nur „+80 XP“ (Korrektur M4).
-- `hooks`: `{ state, save, onFinish(result) }`; `result` ist
+- `hooks`: `{ state, save, onFinish(result), onAnswer? }`; `result` ist
   `{ correct, total, stars, gained, avg, results, log }`, in der gemischten Runde
-  `{ kind, correct, total, gained, avg, results, perLevel, log }`
+  `{ kind, correct, total, gained, avg, results, perLevel, log }`. `onAnswer({ id, ok })` (optional, seit der
+  Nachprüfung von Welle 15 C, C-N1) kommt nach jeder gezählten Aufgabe vor dem Speichern, also auch, wenn die Runde
+  danach abgebrochen wird; `practice.js` gibt es nur den gemischten Runden mit (`playMixed`).
 - weitere Funktionen für die Ansichten: `stop()` (laufende Runde abbrechen,
   Zeitgeber löschen), `isRunning()`, `setInput(pref)`,
   `handleKey(e)` (gibt `true` zurück, wenn die Taste verwendet wurde); für Tests und die Browserprüfung
@@ -1365,8 +1367,9 @@ entstehen beim Start, die Gewichte wirken also ab der nächsten Runde.
 
 Rein, ohne DOM und ohne Speicher, getestet in `test/repeat.test.js` und `test/repeat.sim.test.js`. Nur `enter`,
 `applyReview`, `afterRound` (verändern `state.rep`), `afterBasics` (verändert `state.basics`) und
-`afterBasicsLevels` (verändert `state.basicsOk` und über `applyReview` `state.rep`), seit Welle 15 C `setStoff`
-(`state.stoff`), `afterStoffLevels` (wie `afterBasicsLevels`, dazu `enter`) und `markPracticed` (`state.geuebt`) schreiben in den
+`afterBasicsLevels` (verändert `state.basicsOk` und über `applyReview` bzw. `enterAfterMistake` `state.rep`), seit
+Welle 15 C `setStoff` (`state.stoff`), `afterStoffLevels` (wie `afterBasicsLevels`, dazu `enter`), `markPracticed`
+(`state.geuebt`), `enterAfterMistake` (`state.rep`) und `afterMixedAnswer` (beide) schreiben in den
 übergebenen Zustand. Tage sind Texte `"JJJJ-MM-TT"` (örtlich, `store.today`). Leitsatz: Nichts hier sperrt eine
 Stufe; was fällig ist, ist ein Angebot.
 
@@ -1421,26 +1424,36 @@ Oktave) · Vorzeichen im Violinschlüssel“; die Stufen-IDs von „Noten lesen�
   neu zutraf; als „seit“ gilt je Voraussetzung der spätere Tag aus diesem Merker und `state.basicsOk[need]`
   (Korrektur W-B4). `reason = { kind: "nie" | "faellig" | "schwach", id }`. Eine nur in gemischten Runden geübte
   Stufe (`played` 0, Eintrag in `geuebt`) kann nur „faellig“ sein, nie „schwach“ (es gibt keine normale Runde, die
-  „zuletzt unter 8 von 10“ belegen könnte; Korrektur B1 nach der Prüfung von Welle 15 C). Folge: Nach einer
-  Grundlagen-Runde mit zwei oder mehr Fehlern zu einer nie gespielten Voraussetzung verschwindet die Empfehlung, bis
-  diese fällig wird oder in einer normalen Runde unter 8 bleibt.
+  „zuletzt unter 8 von 10“ belegen könnte; Korrektur B1 nach der Prüfung von Welle 15 C). Damit sie fällig werden
+  kann, kommt eine nie normal gespielte Voraussetzung mit einem Fehler in einer Grundlagen- oder Stoff-Runde in den
+  Kasten (Fach 1, morgen fällig; `enterAfterMistake`, B2 nach der Nachprüfung, Sandra 08.12.2026). Folge: Nach einer
+  solchen Runde fehlt die Empfehlung höchstens bis zum nächsten Tag; dann kommt sie mit „… ist wieder dran.“
+  (`faellig`), bis die Stufe in „Wiederholen“ (oder einer Grundlagen-/Stoff-Runde) bestanden ist.
 - `practiced(state, id)` und `markPracticed(state, perLevel, heute)` (Korrektur B1, Sandra 08.12.2026: Merker je
-  Stufe): geübt heißt `levels[id].played > 0` oder ein Tag in `state.geuebt[id]`. `markPracticed` trägt nach jeder
-  gemischten Runde (Wiederholen, Grundlagen, Stoff; `practice.js`, jeweils als Erstes in `onFinish`) für jede Stufe
-  mit `n > 0` den Tag ein. Danach richten sich die Marke „noch nie geübt“ der Auswahlkarte (`stoffMarks`, dazu ohne
+  Stufe): geübt heißt `levels[id].played > 0` oder ein Tag in `state.geuebt[id]`. `markPracticed` trägt für jede
+  Stufe mit `n > 0` den Tag ein; seit der Nachprüfung (C-N1, Sandra 08.12.2026) schon bei jeder beantworteten Aufgabe
+  einer gemischten Runde (Wiederholen, Grundlagen, Stoff): `practice.js` `playMixed` gibt `engine.startMixed` den Hook
+  `onAnswer` mit, der `afterMixedAnswer(state, packs, kind, { id, ok }, heute)` ruft (Merker, bei einer falschen
+  Antwort in Grundlagen oder Stoff dazu `enterAfterMistake`). Auch eine mit „← Start“ abgebrochene Runde zählt so. Danach richten sich die Marke „noch nie geübt“ der Auswahlkarte (`stoffMarks`, dazu ohne
   Kasteneintrag) und der Tipp „… hast du in der App noch nicht geübt.“ (`needTrigger` „nie“). `s.levels` bleibt
   unberührt; die Kasten-Regel der Stoff-Runde (nie gespielt + alles richtig → Fach 1) bleibt bei `played`.
 - `afterBasicsLevels(state, packs, perLevel, heute)` nach jeder Grundlagen-Runde (Korrektur W-B4): stimmten alle
   Aufgaben einer Voraussetzung, `state.basicsOk[id] = heute`; ist sie fällig, hatte mindestens
-  `MIN_AUFGABEN_GRUNDLAGE` = 3 Aufgaben und ist bestanden, zählt das als ihre Wiederholung (`applyReview`). Seit
-  Welle 15 C auch nach jeder Stoff-Runde (über `afterStoffLevels`, je gewählte Stufe).
+  `MIN_AUFGABEN_GRUNDLAGE` = 3 Aufgaben und ist bestanden, zählt das als ihre Wiederholung (`applyReview`); hatte sie
+  Fehler und wurde nie normal gespielt (ohne Eintrag), `enterAfterMistake` (Fach 1, ohne Urteil). Seit Welle 15 C
+  auch nach jeder Stoff-Runde (über `afterStoffLevels`, je gewählte Stufe).
+- `enterAfterMistake(state, packs, id, heute)` (B2, Sandra 08.12.2026: c): eine Stufe ohne Hilfen mit `played` 0 und
+  ohne Kasteneintrag kommt in Fach 1 (`enter`, fällig nach `ABSTAENDE[0]` Tagen) – wie „nie gespielt + alles richtig
+  → Fach 1“; keine Mindestzahl an Aufgaben. Schon vorhandene Einträge bleiben genau, wie sie sind (kein Rückschritt),
+  `s.levels` bleibt unberührt. Kein Urteil und kein neuer Text: Die Ergebniskarte zeigt die Zeile „… · k von n“ mit
+  dem Knopf zum Üben wie bisher.
 - `gapsOf(packs, level, log)` → `[{ need, count, step, helps? }]` mit `count ≥ LUECKE_AB` (3): je Aufgabe mit
   Schritt `i` daneben zählt jede Grundlage aus `stepNeedsOf(level, null, i)` einmal; sagt die Stufe nichts je
   Schritt, zählt eine Antwort daneben für `needsOf` als Ganzes. Sonderfall Intervalle 4 (zweiter Schritt ohne
   Grundlage, Stufe davor mit Hilfen): der Eintrag nennt jene Stufe mit `helps: true` („Stufe 3 mit Hilfen
   üben“). In gemischten Runden gibt es keine Muster.
-- Die Grundlagen-Runde trägt keine Sterne ein, schaltet nichts frei und ändert den Karteikasten nicht (Ausnahme:
-  eine fällige, bestandene Voraussetzung, siehe `afterBasicsLevels`); jede Antwort zählt in der Statistik ihrer
+- Die Grundlagen-Runde trägt keine Sterne ein, schaltet nichts frei und ändert den Karteikasten nicht (Ausnahmen:
+  eine fällige, bestandene Voraussetzung und eine nie gespielte mit Fehler, siehe `afterBasicsLevels`); jede Antwort zählt in der Statistik ihrer
   eigenen Stufe (über `statKey`).
 
 „Wiederholen nach Stoff“ (seit Welle 15 C; PLAN „Feinplan Welle 15 C“): Die Schülerin wählt selbst Stufen ohne Hilfen.
@@ -1455,12 +1468,13 @@ Oktave) · Vorzeichen im Violinschlüssel“; die Stufen-IDs von „Noten lesen�
   `rep.zuletzt` → Paketreihenfolge; die ersten `MAX_STUFEN`, verteilt mit der inneren `shareOut` (aus `reviewPlan`
   herausgezogen, Verhalten von `reviewPlan` unverändert).
 - `afterStoffLevels(state, packs, perLevel, heute)`: zuerst `afterBasicsLevels` (fällig und bestanden → ein Fach
-  weiter; nicht bestanden ändert nichts), dazu kommt eine Stufe ohne Kasteneintrag, die nie gespielt wurde
+  weiter; nicht bestanden ändert nichts; nie gespielt mit Fehler → Fach 1 ohne Urteil, B2), dazu kommt eine Stufe ohne Kasteneintrag, die nie gespielt wurde
   (`levels[id].played` fehlt oder 0), mit mindestens `MIN_AUFGABEN_GRUNDLAGE` Aufgaben alle richtig, in Fach 1
   (`enter`). Die Stoff-Runde stuft nie zurück, schreibt nie `state.levels` (keine Sterne, keine Freischaltung) und
   ändert weder `isUnlocked` noch `klasse.sections`; XP wie die Grundlagen-Runde (10 je Richtige).
-  Neuer Zustand seit Welle 15 C (Prüfung C7): **im Kasten, nie gespielt** – eine über die Stoff-Runde aufgenommene
-  Stufe hat einen Eintrag in `rep`, aber `played` 0. Sie kommt in „Wiederholen“ wie jede andere; die Statistik nennt
+  Neuer Zustand seit Welle 15 C (Prüfung C7): **im Kasten, nie gespielt** – eine über die Stoff-Runde (alles
+  richtig) bzw. nach einem Fehler in einer Grundlagen- oder Stoff-Runde (B2) aufgenommene Stufe hat einen Eintrag in
+  `rep`, aber `played` 0. Sie kommt in „Wiederholen“ wie jede andere; die Statistik nennt
   sie „noch keine eigene Runde“ (`NO_OWN_ROUND`), die Startseite zeigt keine beste Runde; für `needTrigger` ist sie
   geübt (`geuebt`) und kann nur „faellig“ sein. Eine Stoff-Runde mit allem richtig setzt auch `basicsOk[id]`
   (über `afterBasicsLevels`): Die Empfehlung „Grundlagen wiederholen“ der Stufen, die darauf aufbauen, verschwindet
@@ -1618,7 +1632,8 @@ Welle 11 (Schritte 4, 6, 7, 11) bringt nur zusätzliche Felder, keinen neuen Sch
 - `geuebt` (Welle 15 C, Korrektur B1 nach der Prüfung, Sandra 08.12.2026): Objekt `{ Stufen-ID: "JJJJ-MM-TT" }`, Tag
   der letzten beantworteten Aufgabe der Stufe in einer gemischten Runde (Wiederholen, Grundlagen, Stoff). Fehlt bei
   der Voreinstellung (nicht in `fresh()`); gelesen nur über `repeat.practiced(state, id)`, geschrieben nur über
-  `repeat.markPracticed(state, perLevel, heute)`. Ändert `levels` nicht. Keine Umstellung, kein Marker; ein alter
+  `repeat.markPracticed(state, perLevel, heute)` (seit der Nachprüfung je beantworteter Aufgabe über
+  `repeat.afterMixedAnswer`, C-N1). Ändert `levels` nicht. Keine Umstellung, kein Marker; ein alter
   Stand ohne das Feld lädt unverändert. Fortschritt: `reset` löscht es.
 - Fehlt ein Feld, setzt `load` über `fresh()` den leeren Wert; ein alter Stand wird dadurch nicht neu
   gespeichert (Test).

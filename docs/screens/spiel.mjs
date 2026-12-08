@@ -476,6 +476,8 @@ export async function openStoffCard(pg) {
 // - fällig, mindestens MIN_AUFGABEN_GRUNDLAGE Aufgaben, bestanden → ein Fach weiter (höchstens FAECHER), fällig nach
 //   dessen Abstand, zuletzt heute („vor“);
 // - ohne Eintrag, nie gespielt, mindestens MIN_AUFGABEN_GRUNDLAGE Aufgaben, alle richtig → Fach 1, morgen („neu“);
+// - ohne Eintrag, nie gespielt, mindestens ein Fehler → ebenfalls Fach 1, morgen („nieMitFehler“; B2 nach der
+//   Nachprüfung, Sandra 08.12.2026: c);
 // - sonst bleibt der Eintrag genau, wie er war (auch: fehlt weiter) („gleich“).
 // Dazu über alle Einträge: nie ein Fach zurück, keine Änderung an Stufen außerhalb der Runde, state.levels gleich,
 // state.stoff gleich. Ergebnis { errs, kinds: { vor, neu, gleich, faelligNicht, nieMitFehler } } (Zähler für die Ausgabe).
@@ -496,12 +498,14 @@ export function stoffBoxDiff(before, after, perLevel, heute) {
     if (b && isDueEntry(b, heute) && e.n >= MIN_AUFGABEN_GRUNDLAGE && passed(e.n, e.n - e.ok, guess)) {
       const fach = Math.min(FAECHER, b.fach + 1);
       exp = { fach, faellig: addDays(heute, ABSTAENDE[fach - 1]), zuletzt: heute }; kinds.vor++;
-    } else if (!b && !(((before.levels || {})[e.id] || {}).played > 0) && e.n >= MIN_AUFGABEN_GRUNDLAGE && e.ok === e.n) {
+    } else if (!b && !(((before.levels || {})[e.id] || {}).played > 0) && inBox(l) && e.n >= MIN_AUFGABEN_GRUNDLAGE && e.ok === e.n) {
       exp = { fach: 1, faellig: addDays(heute, ABSTAENDE[0]), zuletzt: heute }; kinds.neu++;
+    } else if (!b && !(((before.levels || {})[e.id] || {}).played > 0) && inBox(l) && e.ok < e.n) {
+      // B2 (Sandra 08.12.2026, c): nie gespielt mit Fehler → ebenfalls Fach 1, morgen fällig
+      exp = { fach: 1, faellig: addDays(heute, ABSTAENDE[0]), zuletzt: heute }; kinds.nieMitFehler++;
     } else {
       exp = b; kinds.gleich++;
       if (b && isDueEntry(b, heute)) kinds.faelligNicht++;
-      if (!b && e.ok < e.n) kinds.nieMitFehler++;
     }
     const pick = (x) => (x ? { fach: x.fach, faellig: x.faellig, zuletzt: x.zuletzt } : null);
     if (!same(pick(a), pick(exp))) errs.push(`${e.id} (${e.ok} von ${e.n}): Kasten ${JSON.stringify(pick(b))} → ${JSON.stringify(pick(a))}, erwartet ${JSON.stringify(pick(exp))}`);

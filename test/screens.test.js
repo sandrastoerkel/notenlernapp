@@ -354,6 +354,7 @@ function stoffBoxState(heute) {
 }
 
 test("Stoff: stoffBoxDiff – über alle Zustände (fällig, nicht fällig, nie gespielt, gespielt ohne Eintrag) und Ergebnisse mit afterStoffLevels ohne Fehler", () => {
+  // seit B2 (Sandra 08.12.2026, c) zählt „nieMitFehler“ eine nie gespielte Stufe, die mit Fehler in Fach 1 kam
   const heute = "2026-12-08";
   const seen = { vor: 0, neu: 0, gleich: 0, faelligNicht: 0, nieMitFehler: 0 };
   for (const n of [2, 3, 4]) for (let ok = 0; ok <= n; ok++) {
@@ -384,7 +385,11 @@ test("Stoff: stoffBoxDiff meldet Zurückstufen, fehlendes Vorrücken, falsches A
   assert.match(run((s, i) => { s.rep[i.due] = { fach: 2, faellig: addDays(heute, -1), zuletzt: addDays(heute, -4) }; }), /erwartet \{"fach":3/);
   assert.match(run((s, i) => { s.rep[i.played] = { fach: 1, faellig: addDays(heute, 1), zuletzt: heute }; }), /erwartet null/);
   assert.match(run((s, i) => { delete s.rep[i.never]; }), /erwartet \{"fach":1/);
-  assert.match(run((s, i) => { s.rep[i.never] = { fach: 1, faellig: addDays(heute, 1), zuletzt: heute }; }, 2), /erwartet null/);
+  // geändert nach Sandras Entscheidung B2 (c, 08.12.2026): nie gespielt mit Fehler gehört jetzt in Fach 1 – fehlt der
+  // Eintrag oder steht er in einem anderen Fach, ist das ein Fehler; eine gespielte Stufe mit Fehler bleibt draußen
+  assert.match(run((s, i) => { delete s.rep[i.never]; }, 2), /erwartet \{"fach":1/);
+  assert.match(run((s, i) => { s.rep[i.never].fach = 2; }, 2), /erwartet \{"fach":1/);
+  assert.match(run((s, i) => { s.rep[i.played] = { fach: 1, faellig: addDays(heute, 1), zuletzt: heute }; }, 2), /erwartet null/);
   assert.match(run((s) => { s.rep[STOFF_IDS.at(-1)] = { fach: 1, faellig: heute, zuletzt: heute }; }), /nicht in der Runde/);
   assert.match(run((s, i) => { delete s.rep[i.later]; }), /verschwunden/);
   assert.match(run((s, i) => { s.levels[i.never] = { stars: 3, best: 10, played: 1 }; }), /state\.levels/);

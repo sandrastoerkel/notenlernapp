@@ -4,7 +4,7 @@ import * as engine from "../engine.js";
 import * as audio from "../audio.js";
 import { needsOf, skillOf, basicsPlan, basicsOffer, afterBasics, afterBasicsLevels, gapsOf, RUNDE_GRUNDLAGEN,
   reviewPlan, applyReview, afterRound, dueText, inBox, withGuess, due, isHearLevel, RUNDE_WIEDERHOLEN, MAX_STUFEN,
-  stoffOf, setStoff, stoffPlan, afterStoffLevels, stoffSuggest, practiced, markPracticed } from "../repeat.js";
+  stoffOf, setStoff, stoffPlan, afterStoffLevels, stoffSuggest, practiced, afterMixedAnswer } from "../repeat.js";
 import { packShort, lockText, AGAIN_TEXT, HEAR_WAIT_TEXT, HEAR_NONE_TEXT } from "./home.js";
 
 const $ = (s) => document.querySelector(s);
@@ -342,7 +342,10 @@ function playMixed(kind, plan, head, title, onFinish) {
   // Die Wahl Buchstaben/Klaviatur gilt nicht für die ganze gemischte Runde
   $("#view-practice .seg").hidden = true;
   $("#pIntro").hidden = true; $("#pResult").hidden = true; $("#pPlay").hidden = false;
-  engine.startMixed({ kind, items, plan }, playUi(), { state: ctx.state, save: ctx.save, onFinish });
+  // Merker „geübt“ (und bei Fehlern in Grundlagen/Stoff der Kasten, B2) schon je beantworteter Aufgabe, nicht erst am
+  // Ende: auch eine mit „← Start“ abgebrochene Runde zählt (repeat.afterMixedAnswer; Nachprüfung Welle 15 C, C-N1)
+  const onAnswer = (a) => afterMixedAnswer(ctx.state, ctx.packs, kind, a, today());
+  engine.startMixed({ kind, items, plan }, playUi(), { state: ctx.state, save: ctx.save, onAnswer, onFinish });
   ctx.renderTop();
   return items;
 }
@@ -377,8 +380,6 @@ function startBasics(levelId, only) {
   const plan = basicsPlan(ctx.packs, levelId, RUNDE_GRUNDLAGEN, only);
   if (!plan.length) { ctx.state.current = levelId; return render(); }
   return playMixed("grundlagen", plan, MIXED_HEAD.grundlagen, basicsTitle(ctx.packs, levelId), (res) => {
-    // Merker „geübt“ je Stufe mit mindestens einer Aufgabe (B1, Korrektur nach der Prüfung Welle 15 C)
-    markPracticed(ctx.state, res.perLevel, today());
     // Der Merker gilt für alle Voraussetzungen: nach einer Runde mit nur einem Teil (Fehlermuster) bleibt die
     // Empfehlung zu den übrigen stehen
     const all = needsOf(ctx.packs, levelId);
@@ -457,7 +458,6 @@ function startReview() {
   const plan = reviewPlan(ctx.state, ctx.packs, today(), { sound: audio.available() });
   if (!plan.length) return ctx.show("home");
   return playMixed("wiederholen", plan, MIXED_HEAD.wiederholen, reviewTitle(plan), (res) => {
-    markPracticed(ctx.state, res.perLevel, today());
     // Urteil je Stufe in den Karteikasten (Fach weiter bzw. zurück); Sterne trägt die Runde bei keiner Stufe ein
     const verdicts = applyReview(ctx.state, withGuess(res.perLevel, plan), today());
     ctx.save();
@@ -660,7 +660,6 @@ function startStoff(ids, done) {
   const plan = stoffPlan(ctx.state, ctx.packs, today(), { sound: audio.available() }, { ids, done });
   if (!plan.length) return showStoffCard();
   return playMixed("stoff", plan, MIXED_HEAD.stoff, reviewTitle(plan), (res) => {
-    markPracticed(ctx.state, res.perLevel, today());
     // Kasten wie bei den Grundlagen, dazu nie gespielt mit allem richtig → Fach 1 (repeat.afterStoffLevels)
     const counted = afterStoffLevels(ctx.state, ctx.packs, res.perLevel, today());
     ctx.save();
