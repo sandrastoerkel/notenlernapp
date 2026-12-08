@@ -1880,6 +1880,12 @@ in `npm test`; Aufruf bei laufendem Server, Adresse über `BASE=…`, eigener Br
   Antwort (Schritt 0 und Schritte mit `hearChanged`) genau `hearEvents(q, s)`, nach der letzten Antwort (Hörstufen,
   `q.pulse`) genau `hearEvents(q, s, { play: true })` (`HOERCHECK`, Zähler `HOERPROBE_STAND`, Text `hoerprobeText()`).
   Die Hörprobe prüft nur, *was* geplant wird, nicht, wie es klingt. Getestet ohne Browser in `test/screens.test.js`.
+- „Wiederholen nach Stoff“ in den Skripten (seit Welle 15 C, AP 6): Bausteine in `spiel.mjs` (`STOFF_IDS`, `STOFF_EXPECT`
+  rechnet in der Seite mit den Funktionen der App, `STOFF_CARD`, `stoffCardDiff`, `openStoffCard`, `stoffBoxDiff`;
+  die reinen in `test/screens.test.js` getestet). `ueberlauf.mjs` (`stoffStates`, `NUR_STOFF=1`): Auswahlkarte alle
+  offen und mit Jahrgang 7, Vorschlag, zwei Stoff-Runden, „Auswahl ändern“, „Dieses Paket wiederholen“, Karte „Heute“
+  mit vier Knöpfen, dazu `stoffMeasure` (Lage der Knöpfe bei 640 px Höhe). `uhr40.mjs` (`runStoff`, je Zone): jeden
+  dritten Tag eine Stoff-Runde, danach der Kasten gegen `stoffBoxDiff`. `pruefung.mjs`: Szene „stoff“.
 - `vergleich.mjs` (seit Welle 13, Prüfung Schritt 2; ohne Browser und ohne Server): `node docs/screens/vergleich.mjs
   <Basis-Commit> [--fokus]` legt den alten Stand als Arbeitsbaum daneben, spielt mit festem Zufall jede Stufe aus
   `PACKS` als ganze Runde im Ersatz-DOM (beide Eingabearten, zwei Zufallsfolgen, Antworten richtig und daneben) und

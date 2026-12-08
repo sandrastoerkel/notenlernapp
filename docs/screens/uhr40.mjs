@@ -22,11 +22,23 @@
 // Welle 14, AP 7: Hörprobe (spiel.mjs, Ersatz-AudioContext) in jedem Kontext. A, B und C sind keine Hörstufen und haben
 // keinen Grundschlag: Der Lauf erwartet keine Planung vor oder nach einer Antwort und keine Hör-Aufgabe ohne Probe.
 //
+// Welle 15 C, AP 6: zweiter Lauf je Zone „Wiederholen nach Stoff“ (runStoff, eigener Kontext, eigener Stand aus fresh()):
+// Tag 0 wie oben A, C und B mit 9 von 10, dazu wählt die Schülerin auf der Auswahlkarte A, C, B und je Paket ohne sie
+// die erste Stufe ohne Hilfen (keine Hörstufe) – „noch nie geübt“. Jeden dritten Tag eine Stoff-Runde über „Nach Stoff
+// wiederholen“ (je Stufe der Runde 0, 2 oder 1 Antworten daneben, wechselnd), jeden sechsten Tag (1, 7, 13, …) die
+// fälligen Runden „Wiederholen“ ganz richtig (dazwischen bleibt Fälliges liegen, damit Stoff-Runden fällige Stufen
+// treffen). Vor jeder Stoff-Runde rechnet das Skript mit den Funktionen der App (STOFF_EXPECT) den Plan und vergleicht
+// die Auswahlkarte (stoffCardDiff), danach den Kasten (stoffBoxDiff): nur fällig + bestanden rückt ein Fach vor, nie
+// gespielt mit allem richtig kommt in Fach 1, sonst bleibt der Eintrag; nie zurück; state.levels und die gemerkte
+// Auswahl unverändert. Am Ende muss jede Art (vor, neu, fällig nicht bestanden, nie gespielt mit Fehler) vorgekommen sein.
+//
 // Playwright ist KEINE Abhängigkeit der App (siehe spiel.mjs). Aufruf bei laufendem Server:
 //   python3 -m http.server 8080 &
 //   node docs/screens/uhr40.mjs              (oder: BASE=… ZONEN=Asia/Kuala_Lumpur node …)
 // Ende mit Code 1 bei jeder Abweichung oder einem Fehler der Seite. Der reine Lauf bleibt Teil von `npm test`.
-import { loadPlaywright, launch, BASE, KEY, SEED_STATE, SEED_RANDOM, vis, CUR, answerQuestion, goOn, renamed, want, packById, openLevel, hoerprobe, hoerprobeText, HOERPROBE_STAND } from "./spiel.mjs";
+import { loadPlaywright, launch, BASE, KEY, SEED_STATE, SEED_RANDOM, vis, CUR, answerQuestion, goOn, renamed, want, packById, openLevel, hoerprobe, hoerprobeText, HOERPROBE_STAND,
+  STOFF_EXPECT, STOFF_CARD, stoffCardDiff, openStoffCard, stoffBoxDiff } from "./spiel.mjs";
+import { STOFF_RESULT } from "../../src/views/practice.js";
 import { fresh, addDays, RENAMED_NOTEN, RENAMED_NOTENWERTE } from "../../src/store.js";
 import { inBox } from "../../src/repeat.js";
 import { PACKS } from "../../src/packs/index.js";
@@ -231,6 +243,111 @@ async function run(browser, zone) {
   return { bad, played, boxes, checks, open: everOpen.size };
 }
 
+// Stoff-Lauf (Welle 15 C, AP 6): Auswahl aus PACKS – A, C, B und je übriges Paket die erste Stufe ohne Hilfen, die
+// keine Hörstufe ist (nie gespielt)
+const STOFF_NEU = PACKS.filter((p) => ![A, B, C].some((id) => LV[id].p === p)).map((p) => p.levels.find((l) => inBox(l) && !l.hear)).filter(Boolean).map((l) => l.id);
+if (STOFF_NEU.length < 2) throw new Error(`uhr40.mjs: Stoff-Lauf braucht mindestens zwei nie gespielte Stufen (${STOFF_NEU.join(", ")})`);
+const STOFF_WAHL = [A, C, B, ...STOFF_NEU];
+const STOFF_TAG = 3, REVIEW_TAG = 6, STOFF_FEHLER = [0, 2, 1];
+
+async function runStoff(browser, zone) {
+  const bad = [];
+  const fail = (d, t) => bad.push(`Stoff Tag ${d}: ${t}`);
+  const ctx = await browser.newContext({ viewport: { width: 420, height: 900 }, serviceWorkers: "block", locale: "de-DE", timezoneId: zone });
+  await hoerprobe(ctx);
+  await ctx.addInitScript(SEED_RANDOM, 13);
+  await ctx.addInitScript(SEED_STATE, { key: KEY, state: JSON.stringify({ ...startState(), unlockAll: true }) });
+  const pg = await ctx.newPage();
+  pg.on("pageerror", (e) => bad.push(`Seite: ${e}`));
+  pg.on("console", (m) => { if (m.type() === "error") bad.push(`Konsole: ${m.text()}`); });
+  const stand = () => pg.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEY);
+  const kinds = { vor: 0, neu: 0, gleich: 0, faelligNicht: 0, nieMitFehler: 0 };
+  let rounds = 0, reviews = 0, checks = 0;
+
+  // Tag 0: A, C, B wie im ersten Lauf mit 9 von 10 (in den Kasten), dann die Auswahl auf der Karte anhaken
+  await pg.clock.setFixedTime(at(0));
+  await pg.goto(BASE); await pg.waitForTimeout(400);
+  for (const id of [A, C, B]) {
+    await openLevel(pg, id, "uhr40.mjs");
+    await pg.click("#pStart"); await pg.waitForTimeout(250);
+    for (let k = 0; k < 12 && !(await vis(pg, "#pResult")); k++) { await answerQuestion(pg, k !== 9, null, bad); await goOn(pg); }
+  }
+  let e = await pg.evaluate(STOFF_EXPECT, {});
+  for (const id of STOFF_WAHL) if (!e.levels.find((l) => l.id === id && l.open)) throw new Error(`uhr40.mjs: Stoff-Lauf – ${id} ist nicht offen`);
+  const s0 = await stand();
+  for (const id of STOFF_NEU) if ((s0.rep || {})[id] || ((s0.levels || {})[id] || {}).played) throw new Error(`uhr40.mjs: Stoff-Lauf – ${id} ist nicht „nie gespielt“`);
+  await openStoffCard(pg);
+  for (const id of STOFF_WAHL) {
+    const c = pg.locator(`#pStoff [data-st-id="${id}"]`);
+    if (!(await c.isChecked())) { await c.click(); await pg.waitForTimeout(60); }
+  }
+  e = await pg.evaluate(STOFF_EXPECT, {});
+  const order = STOFF_WAHL.slice().sort((x, y) => PACK_INDEX[x] - PACK_INDEX[y] || LV[x].l.no - LV[y].l.no);
+  if (e.chosen.join() !== order.join()) fail(0, `gemerkt ${e.chosen.join(", ")} statt ${order.join(", ")}`);
+  stoffCardDiff(e, await pg.evaluate(STOFF_CARD)).forEach((x) => fail(0, `Auswahlkarte: ${x}`));
+  checks += 2;
+
+  const stoffRound = async (d, k) => {
+    const heute = addDays(DAY0, d);
+    const before = await stand();
+    const ex = await pg.evaluate(STOFF_EXPECT, {});
+    if (ex.heute !== heute) fail(d, `örtlicher Tag „${ex.heute}“ statt ${heute}`);
+    const plan = ex.plan;
+    if (!plan.length) { fail(d, "Plan der Stoff-Runde leer"); return; }
+    for (const p of plan) if (!STOFF_WAHL.includes(p.id)) fail(d, `Plan nimmt ${p.id}, nicht gewählt`);
+    // fällige gewählte Stufen kommen zuerst (Reihenfolge des Plans: fällig → nie im Kasten → übrige)
+    const dueChosen = ex.due.filter((id) => ex.chosen.includes(id));
+    const head = plan.slice(0, Math.min(plan.length, dueChosen.length)).map((p) => p.id);
+    if (head.some((id) => !dueChosen.includes(id))) fail(d, `Plan ${plan.map((p) => p.id).join(", ")} beginnt nicht mit den fälligen ${dueChosen.join(", ")}`);
+    await openStoffCard(pg);
+    stoffCardDiff(ex, await pg.evaluate(STOFF_CARD)).forEach((x) => fail(d, `Auswahlkarte: ${x}`));
+    await pg.click("#stStart"); await pg.waitForTimeout(300);
+    const wrong = Object.fromEntries(plan.map((p, i) => [p.id, STOFF_FEHLER[(k + i) % STOFF_FEHLER.length]]));
+    const n = {}, ok = {};
+    for (let q = 0; q < 14 && !(await vis(pg, "#pResult")); q++) {
+      const info = await pg.evaluate(CUR);
+      if (!info) break;
+      n[info.id] = (n[info.id] || 0) + 1;
+      const right = n[info.id] > (wrong[info.id] ?? 0);
+      ok[info.id] = (ok[info.id] || 0) + (right ? 1 : 0);
+      await answerQuestion(pg, right, null, bad); await goOn(pg);
+    }
+    if (!(await vis(pg, "#pResult"))) { fail(d, "keine Ergebniskarte"); return; }
+    const eyebrow = norm(await pg.locator("#pResult .eyebrow").first().textContent());
+    if (eyebrow !== STOFF_RESULT) fail(d, `Ergebniskarte „${eyebrow}“ statt „${STOFF_RESULT}“`);
+    const want = plan.map((p) => `${p.id}:${p.n}`).sort().join(), got = Object.entries(n).map(([id, c]) => `${id}:${c}`).sort().join();
+    if (want !== got) fail(d, `gespielt ${got} statt Plan ${want}`);
+    const lines = await pg.locator("#pResult .review-item").count();
+    if (lines !== plan.length) fail(d, `${lines} Zeilen statt ${plan.length}`);
+    const after = await stand();
+    const r = stoffBoxDiff(before, after, Object.keys(n).map((id) => ({ id, n: n[id], ok: ok[id] })), heute);
+    r.errs.forEach((x) => fail(d, x));
+    for (const key of Object.keys(kinds)) kinds[key] += r.kinds[key];
+    rounds++; checks += 5;
+    await pg.click('.tab[data-view="home"]'); await pg.waitForTimeout(200);
+  };
+
+  for (let d = 1, k = 0; d <= TAGE; d++) {
+    await pg.clock.setFixedTime(at(d));
+    await pg.goto(BASE); await pg.waitForTimeout(250);
+    if (d % STOFF_TAG === 0) await stoffRound(d, k++);
+    if (d % REVIEW_TAG === 1) {
+      for (let i = 0; i < 6 && (await vis(pg, "#homeReview")); i++) {
+        await pg.click("#homeReview"); await pg.waitForTimeout(300);
+        for (let q = 0; q < 14 && !(await vis(pg, "#pResult")); q++) { await answerQuestion(pg, true, null, bad); await goOn(pg); }
+        reviews++;
+        await pg.click('.tab[data-view="home"]'); await pg.waitForTimeout(200);
+      }
+      if (await vis(pg, "#homeReview")) fail(d, "nach den Runden „Wiederholen“ noch etwas fällig");
+    }
+  }
+  const missing = Object.entries(kinds).filter(([key, v]) => key !== "gleich" && !v).map(([key]) => key);
+  if (missing.length) bad.push(`Stoff-Lauf deckt nicht ab: ${missing.join(", ")} (${JSON.stringify(kinds)})`);
+  const end = await stand();
+  await ctx.close();
+  return { bad, rounds, reviews, kinds, checks, box: Object.entries(end.rep || {}).map(([id, x]) => `${LV[id] ? `${LV[id].p.short || LV[id].p.title} ${LV[id].l.no}` : id}: Fach ${x.fach}`) };
+}
+
 const browser = await launch(playwright);
 let errors = 0;
 for (const zone of ZONEN) {
@@ -241,6 +358,14 @@ for (const zone of ZONEN) {
     + `Statistik ${Object.entries(r.boxes).map(([id, b]) => `${NAME[id]}: ${b}`).join(", ")}; ${r.checks} Prüfungen, `
     + `zuletzt ${r.open} Stufen offen (${Math.round((Date.now() - t0) / 1000)} s)`);
   r.bad.slice(0, 30).forEach((b) => console.log(`  - ${b}`));
+  const t1 = Date.now();
+  const st = await runStoff(browser, zone);
+  errors += st.bad.length;
+  console.log(`${zone} Stoff: ${st.bad.length ? `${st.bad.length} Abweichungen` : "wie erwartet"} – ${st.rounds} Stoff-Runden (jeden ${STOFF_TAG}. Tag), `
+    + `${st.reviews} Runden „Wiederholen“; Kasten je gespielter Stufe: ${st.kinds.vor}× vorgerückt (fällig, bestanden), ${st.kinds.neu}× neu in Fach 1, `
+    + `${st.kinds.faelligNicht}× fällig nicht bestanden (bleibt), ${st.kinds.nieMitFehler}× nie gespielt mit Fehler (bleibt draußen), ${st.kinds.gleich}× unverändert; `
+    + `${st.checks} Prüfungen; Kasten am Ende ${st.box.join(", ")} (${Math.round((Date.now() - t1) / 1000)} s)`);
+  st.bad.slice(0, 30).forEach((b) => console.log(`  - ${b}`));
 }
 await browser.close();
 // Hörprobe: keine Hörstufe, kein Grundschlag im Lauf – also keine geprüfte Planung und keine Hör-Aufgabe ohne Probe

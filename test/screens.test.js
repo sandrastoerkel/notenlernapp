@@ -383,3 +383,19 @@ test("Stoff: stoffBoxDiff meldet Zurückstufen, fehlendes Vorrücken, falsches A
   assert.match(run((s, i) => { s.levels[i.never] = { stars: 3, best: 10, played: 1 }; }), /state\.levels/);
   assert.match(run((s) => { s.stoff = []; }), /gemerkte Auswahl/);
 });
+
+// Welle 15 C, AP 6: die Skripte benutzen die Stoff-Bausteine; Auswahl und Stufen aus PACKS, nie von Hand
+test("Skripte: „Wiederholen nach Stoff“ in ueberlauf (stoffStates, stoffMeasure), uhr40 (runStoff mit stoffBoxDiff) und pruefung (Szene „stoff“)", () => {
+  const u = code(src("ueberlauf.mjs")), h = code(src("uhr40.mjs")), p = code(src("pruefung.mjs"));
+  assert.match(u, /await stoffStates\(pg, chk, errs\);/);
+  assert.match(u, /const sm = await stoffMeasure\(browser, width, scheme\);/);
+  assert.match(u, /stoffCardDiff\(await expect\(\), await pg\.evaluate\(STOFF_CARD\)\)/);
+  assert.match(h, /const st = await runStoff\(browser, zone\);/);
+  assert.match(h, /stoffBoxDiff\(before, after,/);
+  assert.match(h, /const STOFF_NEU = PACKS\.filter/);
+  assert.match(h, /Stoff-Lauf deckt nicht ab/);
+  assert.match(p, /\["stoff", async/);
+  assert.match(p, /stoffCardDiff\(ex, card\)/);
+  // Probe-Stände aus fresh() bzw. den Ständen des Skripts, nie als hingeschriebene Liste von Stufen-IDs für stoff
+  for (const c of [u, h, p]) assert.doesNotMatch(c, /stoff:\s*\[\s*["'`]/);
+});

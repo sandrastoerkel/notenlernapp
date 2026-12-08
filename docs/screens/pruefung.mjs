@@ -32,10 +32,11 @@ import { mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { execSync } from "node:child_process";
-import { loadPlaywright, launch, BASE, KEY, SEED_STATE, SEED_RANDOM, HOLD_TIMERS, vis, CUR, answerQuestion, goOn, renamed, packById, openLevel as openLevelOn, VZ_PROBE, hoerprobe, hoerprobeText, HOERPROBE_STAND } from "./spiel.mjs";
-import { HEAR_NEED, HEAR_ON_START, HEAR_NONE } from "../../src/views/practice.js";
-import { fresh, addDays, starsFor, RENAMED_NOTEN, PAARE_NOTEN, RENAMED_AKKORDE, ENTFALLEN_AKKORDE, MIGRATION_DREIKLANG, ALTE_VOREINSTELLUNG_AKKORDE } from "../../src/store.js";
-import { inBox, needsOf, due, reviewPlan, ABSTAENDE } from "../../src/repeat.js";
+import { loadPlaywright, launch, BASE, KEY, SEED_STATE, SEED_RANDOM, HOLD_TIMERS, vis, CUR, answerQuestion, goOn, renamed, packById, openLevel as openLevelOn, VZ_PROBE, hoerprobe, hoerprobeText, HOERPROBE_STAND,
+  STOFF_IDS, STOFF_EXPECT, STOFF_CARD, stoffCardDiff, openStoffCard } from "./spiel.mjs";
+import { HEAR_NEED, HEAR_ON_START, HEAR_NONE, STOFF_RESULT } from "../../src/views/practice.js";
+import { fresh, addDays, starsFor, isUnlocked, RENAMED_NOTEN, PAARE_NOTEN, RENAMED_AKKORDE, ENTFALLEN_AKKORDE, MIGRATION_DREIKLANG, ALTE_VOREINSTELLUNG_AKKORDE } from "../../src/store.js";
+import { inBox, needsOf, due, reviewPlan, ABSTAENDE, setStoff, stoffOf, stoffPlan, stoffSuggest, isDueEntry } from "../../src/repeat.js";
 import { usesNames, hasHelps } from "../../src/engine.js";
 import { dranFor, sections, buildLink, VZ_WERTE, VZ_STANDARD, NEUE_PAKET_ID, ALTE_PAKET_ID } from "../../src/klasse.js";
 import { STUFEN_MIT_VZ } from "../../src/packs/dreiklang-kern.js";
@@ -181,6 +182,28 @@ const PLAN_ERWARTET = {
   const rest = due(faellig(), PACKS, HEUTE).filter((id) => !PLAN_ERWARTET.faellig.includes(id));
   if (rest.join() !== "tonleitern-3") throw new Error(`pruefung.mjs: Stand „faellig“ – für die zweite Runde bleibt ${rest.join(", ") || "nichts"} statt tonleitern-3`);
 }
+// „Wiederholen nach Stoff“ (Welle 15 C, AP 6): Stand „faellig“ mit Jahrgang 7; gewählt sind eine fällige Stufe, eine
+// offene nie gespielte und eine gespielte, nicht fällige (aus STOFF_IDS mit den Funktionen der App gesucht). Die Runde
+// nimmt sie in dieser Reihenfolge (fällig → nie im Kasten → übrige; geprüft mit stoffPlan), der Vorschlag für
+// Jahrgang 7 ist nicht leer (stoffSuggest).
+function stoffStand() {
+  const s = withKlasse(faellig(), 7);
+  const pack = (id) => PACKS.find((p) => p.levels.some((l) => l.id === id));
+  const open = STOFF_IDS.filter((id) => isUnlocked(s, pack(id), id) && !LEVEL[id].hear);
+  const dueId = due(s, PACKS, HEUTE).find((id) => open.includes(id));
+  const never = open.find((id) => !(s.levels[id] || {}).played && !s.rep[id]);
+  const other = open.find((id) => (s.levels[id] || {}).played && s.rep[id] && !isDueEntry(s.rep[id], HEUTE));
+  if (!dueId || !never || !other) throw new Error(`pruefung.mjs: Stand „stoff“ – fällig ${dueId}, nie gespielt ${never}, gespielt ${other}`);
+  setStoff(s, PACKS, [dueId, never, other]);
+  return { s, dueId, never, other };
+}
+{
+  const { s, dueId, never, other } = stoffStand();
+  const plan = stoffPlan(s, PACKS, HEUTE, { sound: true }).map((e) => e.id);
+  if (plan.join() !== [dueId, never, other].join()) throw new Error(`pruefung.mjs: Stand „stoff“ – Plan ${plan.join(", ")} statt ${[dueId, never, other].join(", ")}`);
+  if (stoffOf(s, PACKS).length !== 3 || !stoffSuggest(s, PACKS).length) throw new Error("pruefung.mjs: Stand „stoff“ – Auswahl oder Vorschlag stimmt nicht");
+}
+
 // … Grundlagen geschafft (9 von 10, gestern, nicht fällig) → keine Empfehlung; mit GRUND_I3 fällig bzw. zuletzt 6 von 10.
 // Die Grundlagen kommen aus needsOf (seit Welle 12; vorher von Hand aufgezählt)
 function grundlagenOk(extra = {}) {
@@ -741,6 +764,51 @@ const SCENES = [
         await goOn(pg);
       }
       if (HOERPROBE_STAND.puls === vorher) errors.push(`notenwerte-grundschlag ${l.id}: keine Aufgabe mit Grundschlag geprüft`);
+    }
+  }],
+  // Welle 15 C, AP 6: „Wiederholen nach Stoff“ – Auswahlkarte (wie sie aufgeht und mit allen Paketen offen), Runde,
+  // Ergebnis „Stoff wiederholt“ und der Knopf „Dieses Paket wiederholen“ im offenen Paket der Startseite. Stand
+  // stoffStand() (vor dem Lauf geprüft); im Lauf die Karte gegen STOFF_EXPECT (stoffCardDiff), die gespielten Stufen
+  // gegen den Plan, die Zeilen der Ergebniskarte gegen die Zahl der Stufen
+  ["stoff", async ({ page, shot, need }) => {
+    const { s, dueId, never, other } = stoffStand();
+    const pg = await page(s);
+    const ex = await pg.evaluate(STOFF_EXPECT, {});
+    if (ex.plan.map((e) => e.id).join() !== [dueId, never, other].join()) errors.push(`stoff: Plan in der Seite ${ex.plan.map((e) => e.id).join(", ")}`);
+    const names = `${nameOf(dueId)} (wieder dran), ${nameOf(never)} (noch nie geübt), ${nameOf(other)} (beste Runde …)`;
+    await home(pg);
+    await pg.click("#homeStoff"); await pg.waitForTimeout(300);
+    if (!(await need(pg, "#pStoff", "Auswahlkarte"))) return;
+    const card = await pg.evaluate(STOFF_CARD);
+    stoffCardDiff(ex, card).forEach((x) => errors.push(`stoff Auswahlkarte: ${x}`));
+    if (!card.suggest) errors.push("stoff: kein Knopf „Vorschlag für Jahrgang 7“");
+    const shut = ex.levels.filter((l) => !l.open).length;
+    await shot(pg, "stoff-auswahl", `Auswahlkarte „Wiederholen nach Stoff“ (Jahrgang 7, über „Nach Stoff wiederholen“): gewählt ${names}; Pakete mit Gewähltem aufgeklappt, „Vorschlag für Jahrgang 7“`);
+    await openStoffCard(pg);
+    await shot(pg, "stoff-auswahl-alle-pakete", `Auswahlkarte mit allen Paketen aufgeklappt: ${STOFF_IDS.length} Stufen ohne Hilfen, davon ${shut} gesperrt (grau, „frei ab …“)`);
+    await pg.click("#stStart"); await pg.waitForSelector("#pPlay:not([hidden])"); await pg.waitForTimeout(250);
+    const plan = ex.plan.map((e) => `${nameOf(e.id)} (${e.n})`).join(", ");
+    await shot(pg, "stoff-runde-frage", `Runde „Wiederholen nach Stoff“: Kopf und „${ex.plan.reduce((a, e) => a + e.n, 0)} Aufgaben aus ${ex.plan.length} Stufen“, erste Aufgabe mit Herkunft (Plan: ${plan})`);
+    const seen = {};
+    for (let k = 0; k < 14 && !(await vis(pg, "#pResult")); k++) {
+      const info = await pg.evaluate(CUR);
+      if (!info) break;
+      seen[info.id] = (seen[info.id] || 0) + 1;
+      await answerQuestion(pg, k % 3 !== 1, null, errors); await goOn(pg);
+    }
+    const got = Object.entries(seen).map(([id, n]) => `${id}:${n}`).sort().join(), want = ex.plan.map((e) => `${e.id}:${e.n}`).sort().join();
+    if (got !== want) errors.push(`stoff: gespielt ${got} statt ${want}`);
+    if (!(await need(pg, "#pResult", "Ergebniskarte"))) return;
+    const eyebrow = norm(await pg.locator("#pResult .eyebrow").first().textContent());
+    if (eyebrow !== STOFF_RESULT) errors.push(`stoff: Ergebniskarte „${eyebrow}“`);
+    const lines = await pg.locator("#pResult .review-item").count();
+    if (lines !== ex.plan.length) errors.push(`stoff: ${lines} Zeilen statt ${ex.plan.length}`);
+    await shot(pg, "stoff-ergebnis", `Ergebnis „${STOFF_RESULT}“ (jede dritte Aufgabe daneben): je Stufe eine Zeile, „Noch eine Runde“, „Auswahl ändern“, „Übersicht“`);
+    await home(pg);
+    if (await need(pg, "#levelList details[open] .st-pack-btn", "„Dieses Paket wiederholen“ im offenen Paket")) {
+      const pack = await pg.locator("#levelList details[open] .st-pack-btn").first().getAttribute("data-stoff-pack");
+      await pg.locator("#levelList details[open] .st-pack-btn").first().scrollIntoViewIfNeeded();
+      await shot(pg, "stoff-paket-knopf", `Startseite (Jahrgang 7): im offenen Paket „${packById(pack).title}“ unter den Stufen „Dieses Paket wiederholen“`);
     }
   }],
 ];
