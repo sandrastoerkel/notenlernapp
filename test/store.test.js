@@ -864,7 +864,8 @@ test("load mit Liste: alter Stand bekommt die Umstellung einmal, danach wird nic
 });
 
 test("recordMixedRound: XP je Art, Tagesserie, kein Eintrag in s.levels (Welle 11, Schritt 6)", () => {
-  assert.deepEqual(MIXED_KINDS, ["wiederholen", "grundlagen"]);
+  // geändert in Welle 15 C: dritte Art "stoff" („Wiederholen nach Stoff“)
+  assert.deepEqual(MIXED_KINDS, ["wiederholen", "grundlagen", "stoff"]);
   const s = fresh();
   s.levels["noten-3"] = { stars: 2, best: 8, played: 3 };
   const before = JSON.stringify(s.levels);
@@ -882,4 +883,57 @@ test("recordMixedRound: XP je Art, Tagesserie, kein Eintrag in s.levels (Welle 1
   recordMixedRound(s, "grundlagen", 0, 6, new Date(2026, 10, 26, 9, 0));
   assert.equal(s.dayStreak, 2);
   assert.throws(() => recordMixedRound(s, "blitz", 3, 10, day), /Unbekannte Art/);
+});
+
+/* ---------- Welle 15 C: Art "stoff" und Feld stoff im Spielstand ---------- */
+
+test("recordMixedRound \"stoff\" (Welle 15 C): 10 je Richtige ohne Bonus, Tagesserie, kein Eintrag in s.levels", () => {
+  const s = fresh();
+  s.levels["noten-3"] = { stars: 2, best: 8, played: 3 };
+  const before = JSON.stringify(s.levels);
+  const day = new Date(2026, 11, 8, 12, 0);
+  assert.deepEqual(recordMixedRound(s, "stoff", 10, 10, day), { gained: 100, total: 10 });
+  assert.equal(recordMixedRound(s, "stoff", 9, 10, day).gained, 90, "kein Sterne-Bonus wie bei „wiederholen“");
+  assert.equal(recordMixedRound(s, "stoff", 0, 10, day).gained, 0);
+  assert.equal(s.xp, 190);
+  assert.equal(JSON.stringify(s.levels), before);
+  assert.equal(s.dayStreak, 1); assert.equal(s.lastDay, today(day));
+  recordMixedRound(s, "stoff", 1, 10, new Date(2026, 11, 9, 9, 0));
+  assert.equal(s.dayStreak, 2);
+});
+
+test("Feld stoff (Welle 15 C): fehlt in fresh(), reset löscht es, Einstellungen bleiben", () => {
+  assert.equal("stoff" in fresh(), false);
+  const s = fresh();
+  s.stoff = ["noten-3", "dreiklang-3"];
+  s.muted = true; s.klasse = { jahrgang: 7, zweig: null, dran: { noten: 15 } };
+  s.rep = { "noten-3": { fach: 2, faellig: "2026-12-09", zuletzt: "2026-12-06" } };
+  const r = reset(s);
+  assert.equal("stoff" in r, false, "die Auswahl ist Fortschritt und geht mit");
+  assert.deepEqual(r.rep, {});
+  assert.equal(r.muted, true);
+  assert.deepEqual(r.klasse, { jahrgang: 7, zweig: null, dran: { noten: 15 } });
+  assert.deepEqual(s.stoff, ["noten-3", "dreiklang-3"], "reset ändert den alten Stand nicht");
+});
+
+test("Feld stoff (Welle 15 C): alter Stand ohne Feld lädt unverändert und wird nicht neu gespeichert; mit Feld bleibt es", () => {
+  const now = new Date("2026-12-08T10:00:00Z");
+  const BOX = PACKS.flatMap((p) => p.levels.filter((l) => !(l.helps && l.helps.length)).map((l) => l.id));
+  const alt = fresh();
+  alt.xp = 120; alt.levels["noten-3"] = { stars: 2, best: 8, played: 1 };
+  alt.rep = { "noten-3": { fach: 1, faellig: "2026-12-09", zuletzt: "2026-12-08" } };
+  const raw = JSON.stringify(alt);
+  // save fängt Fehler ab: deshalb die Schreibversuche zählen statt werfen
+  let writes = 0;
+  const st = memStorage({ [KEY_V2]: raw });
+  st.setItem = () => { writes++; };
+  const s = load(st, now, BOX);
+  assert.equal("stoff" in s, false);
+  assert.deepEqual(s, JSON.parse(raw));
+  assert.equal(writes, 0, "nicht neu gespeichert");
+  // ein Stand mit Auswahl: das Feld kommt unverändert zurück, ebenfalls ohne Speichern
+  const mit = memStorage({ [KEY_V2]: JSON.stringify({ ...alt, stoff: ["noten-3", "intervall-2"] }) });
+  mit.setItem = () => { writes++; };
+  assert.deepEqual(load(mit, now, BOX).stoff, ["noten-3", "intervall-2"]);
+  assert.equal(writes, 0);
 });

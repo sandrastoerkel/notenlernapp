@@ -44,6 +44,8 @@ export const fresh = () => ({
   // Je Voraussetzung der Tag, an dem in einer Grundlagen-Runde alle ihre Aufgaben stimmten (Korrektur W-B4,
   // repeat.afterBasicsLevels). Fortschritt: wird beim Zurücksetzen gelöscht.
   basicsOk: {},
+  // Bewusst nicht hier: stoff (Welle 15 C, Auswahl „Wiederholen nach Stoff“, Liste von Stufen-IDs). Das Feld fehlt,
+  // solange nichts gewählt ist; gelesen nur über repeat.stoffOf, geschrieben nur über repeat.setStoff.
 });
 
 // Alte Daten (Stufen 1 bis 8 als Zahl) in das Format mit Stufen-IDs übernehmen
@@ -565,12 +567,13 @@ export function recordRound(s, levelId, correct, now = new Date()) {
   return { stars, gained };
 }
 
-// Gemischte Runde beenden (Welle 11, Schritt 6): kind "wiederholen" (Wiederholung über Tage) oder "grundlagen"
-// („Grundlagen wiederholen“). Erfahrungspunkte: 10 je richtige Antwort, bei „wiederholen“ dazu der Bonus wie in
-// einer normalen Runde (20 · Sterne nach starsFor); beide zählen für die Tagesserie. Kein Eintrag in s.levels:
+// Gemischte Runde beenden (Welle 11, Schritt 6): kind "wiederholen" (Wiederholung über Tage), "grundlagen"
+// („Grundlagen wiederholen“) oder "stoff" („Wiederholen nach Stoff“, Welle 15 C). Erfahrungspunkte: 10 je richtige
+// Antwort, bei „wiederholen“ dazu der Bonus wie in einer normalen Runde (20 · Sterne nach starsFor); „grundlagen“ und
+// „stoff“ ohne Bonus (Sandra, 08.12.2026: XP wie Grundlagen). Alle zählen für die Tagesserie. Kein Eintrag in s.levels:
 // keine Sterne, keine beste Runde, keine Freischaltung. Die Antworten selbst zählen schon über recordAnswer in
 // der Statistik ihrer eigenen Stufe. total ist für die Ergebniskarte da und ändert die Punkte nicht.
-export const MIXED_KINDS = ["wiederholen", "grundlagen"];
+export const MIXED_KINDS = ["wiederholen", "grundlagen", "stoff"];
 export function recordMixedRound(s, kind, correct, total, now = new Date()) {
   if (!MIXED_KINDS.includes(kind)) throw new Error(`Unbekannte Art der Runde: ${kind}`);
   const gained = correct * 10 + (kind === "wiederholen" ? starsFor(correct) * 20 : 0);
@@ -617,7 +620,8 @@ export function recordBlitz(s, score, bestCombo, now = new Date()) {
 }
 
 // Zurücksetzen: Ton, Eingabeart, Merksprüche, der Jahrgang der Lehrkraft (klasse) und seine Hochwassermarke
-// (klasseOffen) bleiben erhalten (Einstellungen, kein Fortschritt); der Karteikasten (rep) wird gelöscht.
+// (klasseOffen) bleiben erhalten (Einstellungen, kein Fortschritt); der Karteikasten (rep) wird gelöscht, ebenso die
+// Auswahl „Wiederholen nach Stoff“ (stoff, Welle 15 C: nicht in fresh() und nicht in dieser Liste, also weg).
 export const reset = (s) => Object.assign(fresh(), {
   muted: s.muted, input: s.input, sprueche: s.sprueche && typeof s.sprueche === "object" ? s.sprueche : {},
   klasse: s.klasse && typeof s.klasse === "object" ? s.klasse : null,
