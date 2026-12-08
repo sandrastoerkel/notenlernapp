@@ -7526,7 +7526,7 @@ Das heißt (a): Stoff = Stufe ohne Hilfen (`inBox`, 37 Stufen), nach Paket grupp
   kann nur „faellig“ sein (mit der `seit`-Regel), **nie „schwach“** – „lag zuletzt unter 8 von 10“ wäre ohne normale
   Runde eine neue falsche Zusage. Folge (zur Kenntnis): Nach einer Grundlagen-Runde mit zwei und mehr Fehlern zu einer
   nie gespielten Voraussetzung verschwindet die Empfehlung, bis die Stufe fällig wird oder eine normale Runde unter 8
-  bleibt. Kasten-Regel „nie gespielt + alles richtig → Fach 1“ bleibt bei `played` (Test: erst mit Fehler gemischt
+  bleibt. *(Überholt durch B2 nach der Nachprüfung, siehe unten: Die Stufe kommt dann in Fach 1 und wird morgen fällig.)* Kasten-Regel „nie gespielt + alles richtig → Fach 1“ bleibt bei `played` (Test: erst mit Fehler gemischt
   geübt, später alles richtig → trotzdem Fach 1). `reset` löscht `geuebt` (nicht in `fresh()`, nicht in der Liste).
   `grep` aller Zusagen: „noch nicht gespielt“/„noch keine eigene Runde“ in der Statistik (`stats.js`, zählt Runden,
   stimmt weiter), „noch nicht geübt“ der Notenkarte (`heatCell`, liest `s.notes`, die gemischte Runden füllen, stimmt);
@@ -7572,6 +7572,45 @@ Das heißt (a): Stoff = Stufe ohne Hilfen (`inBox`, 37 Stufen), nach Paket grupp
   mit „← Start“, nicht erst am Rundenende.
 - C-N2 (Statistik „noch nicht gespielt“ bei nur gemischt geübter Stufe, `stats.js`), C-N3 (Merker in den Runden nur über
   Quelltext getestet), C-N4 (Mauszeiger „not-allowed“ an abwählbarer gemerkter gesperrter Zeile): beheben.
+- **Umgesetzt (zweite Korrektur, Worktree `wt-15c-k2` ab 4d0c9b4, Opus):**
+  - **B2** (f884c6d): `repeat.enterAfterMistake(state, packs, id, heute)` – Stufe ohne Hilfen, `played` 0, ohne
+    Kasteneintrag, mit Fehler in einer Grundlagen- oder Stoff-Runde → `enter` (Fach 1, fällig nach 1 Tag); keine
+    Mindestzahl an Aufgaben (ein Fehler genügt), kein Urteil in der Rückgabe, also kein neuer Text (die Zeile der
+    Ergebniskarte bleibt „… · k von n“ mit dem Knopf zum Üben). `afterBasicsLevels` ruft es je Eintrag mit Fehlern
+    (damit auch `afterStoffLevels`). Kasten-Regeln sonst unverändert (nur fällig + bestanden rückt vor, nie zurück, nie
+    `s.levels`; gespielte Stufen kommen weiter nur über die normale Runde hinein). Test über Tage (Fall der
+    Nachprüfung, `dreiklang-2`/`noten-15`): 3/6 und 5/6 → am selben Tag keine Empfehlung, an Tag +1, +2, +7, +30, +120
+    „faellig“; nach bestandenem „Wiederholen“ an Tag +1 weg bis Tag +4. Doku „bis diese fällig wird“ jetzt wahr
+    (ARCHITEKTUR neu formuliert: „fehlt höchstens bis zum nächsten Tag“). `spiel.mjs` `stoffBoxDiff` erwartet für
+    „nie gespielt mit Fehler“ Fach 1 (mit `inBox`, `ABSTAENDE` aus der App), `uhr40.mjs` gibt „… (Fach 1)“ aus statt
+    „(bleibt draußen)“. Offen zur Kenntnis: In einer Grundlagen-Runde kann eine Voraussetzung gesperrt sein (eigener
+    Zuschnitt des Jahrgangs); sie kommt dann ebenfalls in den Kasten und in „Wiederholen“.
+  - **C-N1** (f884c6d): Engine-Hook `hooks.onAnswer({ id, ok })` (optional, nach jeder gezählten Aufgabe, vor dem
+    Speichern); `practice.js` `playMixed` gibt ihn allen drei gemischten Runden mit → `repeat.afterMixedAnswer(state,
+    packs, kind, a, heute)`: `markPracticed` für die Stufe, bei falscher Antwort in Grundlagen/Stoff dazu
+    `enterAfterMistake`. Die drei `onFinish` rufen `markPracticed` nicht mehr. Feldform `geuebt` unverändert, gelesen
+    nur über `practiced`, geschrieben nur über `markPracticed`. Normale Runden setzen den Merker nicht (wie bisher; ein
+    Abbruch nach einer Antwort ließe sonst die Empfehlung ohne Kasteneintrag verschwinden).
+  - **C-N3** (f884c6d): Ablauf-Test im Ersatz-DOM (`practice.test.js`, „C-N3: Merker in den Runden“): Stoff (richtig
+    und falsch), Grundlagen und Wiederholen starten über `render`, eine Antwort per Taste, Abbruch über `engine.stop`
+    → Merker, Kasten nach B2, Marke weg, `s.levels` leer; Quelltext-Test angepasst (nur `playMixed` startet gemischte
+    Runden, Hook mit `kind`).
+  - **C-N2** (12ec878): `levelGroups(packs, levels, rep, heute, state)` setzt `row.practiced` (nur wenn
+    `repeat.practiced` wahr, sonst fehlt das Feld); `levelRowText` sagt dann den vorhandenen Satz „noch keine eigene
+    Runde“. „noch nicht gespielt“ steht nur noch bei nie geübten Stufen ohne Kasteneintrag (Test über alle Stufen).
+    Kein neuer Satz.
+  - **C-N4** (0c5bdad): `.st-locked:has(input:disabled)` für `cursor: not-allowed` und den Hover; die abwählbare
+    gemerkte gesperrte Zeile zeigt den Zeiger der übrigen Zeilen. Tests zu den drei grünen Gegenproben der
+    Nachprüfung: `STOFF_CARD` im Ersatz-DOM aus `stoffCardHtml` (`screens.test.js`), `.st-pack-btn` mit
+    `margin-bottom` ohne `margin-top` (`css.test.js`), Abwählen einer gemerkten gesperrten Stufe lässt das Häkchen
+    bedienbar und den Fokus stehen (`practice.test.js`).
+  - Doku (6b47251): KONZEPT, README, CLAUDE.md „Stand“; ARCHITEKTUR in f884c6d und 12ec878.
+  - Tests 1006 → **1015**, alle grün; einzeln mit `timeout` grün: repeat 64, practice 59, stats 23, screens 19, css 21,
+    store 44, home 38, engine 124, repeat.sim 5. `vergleich.mjs 7447a6b`: **592 Runden, 25180 Zustände, kein
+    Unterschied**. Gegenproben in `/private/tmp/claude-501/gp-k2` (`gp-k2-run/mut.py`): **27 Veränderungen, 27 rot**
+    (B2 ×7, `afterMixedAnswer` ×5, Engine-Hook ×3, `playMixed` ×2, C-N2 ×4, C-N4 ×2, Paket-Knopf, `STOFF_CARD`,
+    `applyStoff`, `stoffBoxDiff`). Keine Browser-Läufe (`uhr40.mjs`, `ueberlauf.mjs` nicht gelaufen). Cache bleibt
+    `notenheld-v0.2.0-19`.
 
 ## Später (nicht geplant, nur notiert)
 
