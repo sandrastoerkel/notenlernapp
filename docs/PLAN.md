@@ -7333,7 +7333,8 @@ Frage: Wie sollen Hilfen und Rückmeldungen Dur und Moll beschreiben?
 - **Sandra gewünscht 08.12.2026:** Die Wiederholung muss stoffangepasst möglich sein – man klickt an, was man
   wiederholen muss (z. B. Dreiklänge), weil „Hören“ in allen Jahrgängen eingesetzt wird und jede Klasse andere
   Grundlagen braucht. Problembeschreibung (Entwurf, wartet auf Sandras Ja, dann an Fable):
-  `~/Documents/Sandra-Cowork/PROJECTS/notenheld/2026-12-08_Problem_Wiederholen-nach-Stoff.md`. [OFFEN Sandra]
+  `~/Documents/Sandra-Cowork/PROJECTS/notenheld/2026-12-08_Problem_Wiederholen-nach-Stoff.md`. Sandras Ja 08.12.2026, dazu
+  Frage 8 „Haltbarkeit der Daten“ (nur `localStorage`; wie bleibt der Fortschritt über Jahre?). An Fable gegeben (Plan).
 
 ## Später (nicht geplant, nur notiert)
 
