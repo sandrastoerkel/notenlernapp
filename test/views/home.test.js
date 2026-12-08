@@ -415,3 +415,156 @@ test("Marke im Paketkopf hat eine eigene Klasse (die Zählung „.again“ bleib
   assert.ok(!packAgainHtml().includes('class="again"'));
   assert.ok(packAgainHtml().includes("wieder dran"));
 });
+
+/* ---------- Welle 15 C, AP 4: „Nach Stoff wiederholen“ und „Dieses Paket wiederholen“ ---------- */
+import { packStoffIds, stoffPackBtnHtml, stoffPackIds, STOFF_PACK_TEXT, init as homeInit } from "../../src/views/home.js";
+import { inBox } from "../../src/repeat.js";
+import { isUnlocked } from "../../src/store.js";
+
+const allGroups = () => PACKS.map((pack) => ({ pack, ids: pack.levels.map((l) => l.id) }));
+// Knöpfe „Dieses Paket wiederholen“ in einem HTML-Stück: [{ pack, ids }] in der Reihenfolge der Seite
+const stoffBtns = (html) => [...html.matchAll(/<button class="btn ghost small st-pack-btn" data-stoff-pack="([^"]+)" data-stoff-ids="([^"]*)">([^<]*)<\/button>/g)]
+  .map((m) => ({ pack: m[1], ids: m[2].split(" "), text: m[3] }));
+// Abschnitt eines Pakets (vom <details> bis </details>)
+const packPart = (html, id, from = 0) => { const a = html.indexOf(`data-pack="${id}"`, from); return html.slice(a, html.indexOf("</details>", a)); };
+
+test("Stoff im Paket: packStoffIds nimmt nur offene Stufen ohne Hilfen aus ids, in der Reihenfolge des Pakets", () => {
+  // ohne Fortschritt ist in jedem Paket nur Stufe 1 offen, und die hat Hilfen → nirgends Stoff
+  for (const p of PACKS) assert.deepEqual(packStoffIds(fresh(), p, p.levels.map((l) => l.id)), [], p.id);
+  const s = Object.assign(fresh(), { levels: { "noten-3": { played: 1, best: 5, stars: 0 }, "noten-4": { played: 1, best: 9, stars: 2 } } });
+  const ids = pack("noten").levels.map((l) => l.id);
+  // noten-3 gespielt (offen, ohne Hilfen), noten-4 hat Hilfen, noten-5 offen über 9/10 in Stufe 4, noten-8 zu
+  assert.ok(inBox(lv("noten-3")) && !inBox(lv("noten-4")) && inBox(lv("noten-5")) && !isUnlocked(s, pack("noten"), "noten-8"));
+  assert.deepEqual(packStoffIds(s, pack("noten"), ids), ["noten-3", "noten-5"]);
+  // ids in fremder Reihenfolge: Ergebnis in der Reihenfolge des Pakets; nur Stufen aus ids
+  assert.deepEqual(packStoffIds(s, pack("noten"), ["noten-5", "noten-3"]), ["noten-3", "noten-5"]);
+  assert.deepEqual(packStoffIds(s, pack("noten"), ["noten-5"]), ["noten-5"]);
+  assert.deepEqual(packStoffIds(s, pack("noten"), []), []);
+  // „Alle Stufen öffnen (Demo)“: alle Stufen ohne Hilfen
+  const demo = Object.assign(fresh(), { unlockAll: true });
+  for (const p of PACKS) assert.deepEqual(packStoffIds(demo, p, p.levels.map((l) => l.id)), p.levels.filter(inBox).map((l) => l.id), p.id);
+});
+
+test("„Dieses Paket wiederholen“ fehlt in Paketen nur mit gesperrten Stufen oder Stufen mit Hilfen", () => {
+  assert.equal(STOFF_PACK_TEXT, "Dieses Paket wiederholen");
+  const html = packsHtml(fresh(), allGroups(), new Set(), 0, "h2");
+  assert.equal(stoffBtns(html).length, 0);
+  assert.ok(!html.includes("data-stoff-pack") && !html.includes(STOFF_PACK_TEXT));
+  // offen, aber mit Hilfen (noten-1, noten-2 über offen-Merker): kein Knopf; eine gesperrte Stufe ohne Hilfen: kein Knopf
+  const s = Object.assign(fresh(), { levels: { "noten-2": { played: 0, offen: true } } });
+  assert.equal(stoffPackBtnHtml(s, pack("noten"), ["noten-1", "noten-2", "noten-3"]), "");
+  assert.equal(stoffPackBtnHtml(fresh(), pack("noten"), ["noten-3"]), "");
+});
+
+test("„Dieses Paket wiederholen“: genau ein Knopf je Paket mit Stoff, im aufgeklappten Teil unter den Stufen, mit den IDs", () => {
+  const s = Object.assign(fresh(), { current: "intervall-1", levels: { "noten-3": { played: 1, best: 5, stars: 0 }, "noten-4": { played: 1, best: 9, stars: 2 }, "intervall-2": { played: 1, best: 3, stars: 0 } } });
+  const html = packsHtml(s, allGroups(), new Set(), 0, "h2", continueId(s, PACKS));
+  assert.deepEqual(stoffBtns(html), [
+    { pack: "noten", ids: ["noten-3", "noten-5"], text: STOFF_PACK_TEXT },
+    { pack: "intervalle", ids: ["intervall-2"], text: STOFF_PACK_TEXT },
+  ]);
+  for (const id of ["noten", "intervalle"]) {
+    const part = packPart(html, id);
+    const btn = part.indexOf("data-stoff-pack");
+    const levels = part.indexOf('<div class="levels">');
+    // nach dem Kopf, im div.levels, nach der letzten Stufe
+    assert.ok(btn > part.indexOf("</summary>") && btn > levels, id);
+    const lastLevel = part.lastIndexOf('class="level ');
+    assert.ok(lastLevel > levels && btn > lastLevel, id);
+    assert.ok(!part.slice(0, part.indexOf("</summary>")).includes("data-stoff-pack"), id);
+  }
+  // Pakete ohne Stoff bekommen keinen
+  for (const id of ["notenwerte", "tonleitern", "dreiklang", "hoeren"]) assert.ok(!packPart(html, id).includes("data-stoff-pack"), id);
+});
+
+test("„Dieses Paket wiederholen“ ist keine Stufenkarte: keine Klasse level/again, Zahl der .level[data-id] unverändert", () => {
+  const demo = Object.assign(fresh(), { unlockAll: true });
+  const html = packsHtml(demo, allGroups(), new Set(PACKS.flatMap((p) => p.levels.map((l) => l.id))), 0, "h2");
+  const btns = stoffBtns(html);
+  assert.equal(btns.length, PACKS.length);
+  assert.equal(btns.flatMap((b) => b.ids).length, PACKS.flatMap((p) => p.levels.filter(inBox)).length);
+  const total = PACKS.reduce((a, p) => a + p.levels.length, 0);
+  assert.equal((html.match(/class="level /g) || []).length, total);
+  assert.equal((html.match(/data-id="/g) || []).length, total);
+  // fällige Stufen tragen .again (je Stufe einmal), der Knopf nicht
+  assert.equal((html.match(/class="again"/g) || []).length, total);
+  for (const b of html.match(/<button class="btn ghost small st-pack-btn"[^>]*>/g)) assert.ok(!/\blevel\b|\bagain\b|data-id=/.test(b), b);
+});
+
+test("Mit Jahrgang: Knopf je Abschnitt nur mit den Stufen dieser Gruppe (dasselbe Paket in zwei Abschnitten)", () => {
+  // Jahrgang 6: „Tonleitern“ steht in „Jetzt dran“ (11–13) und in „Schon dran gewesen“ (1–9)
+  const s = mitKlasse(6);
+  const h = homeSections(s, PACKS);
+  const jetzt = h.jetzt.groups.find((g) => g.pack.id === "tonleitern");
+  const gewesen = h.gewesen.groups.find((g) => g.pack.id === "tonleitern");
+  const a = stoffBtns(packsHtml(s, [jetzt], new Set(), 0, "h3"));
+  const b = stoffBtns(packsHtml(s, [gewesen], new Set(), 0, "h3"));
+  assert.deepEqual(a.map((x) => x.ids), [["tonleitern-11", "tonleitern-13"]]);
+  assert.deepEqual(b.map((x) => x.ids), [["tonleitern-3", "tonleitern-5", "tonleitern-7", "tonleitern-9"]]);
+  // jede Gruppe aller Abschnitte: Knopf genau dann, wenn packStoffIds nicht leer, IDs nur aus der Gruppe
+  for (const k of ["jetzt", "gewesen", "hinaus"]) for (const g of h[k].groups) {
+    const want = packStoffIds(s, g.pack, g.ids);
+    const got = stoffBtns(packsHtml(s, [g], new Set(), 0, "h3"));
+    assert.deepEqual(got.map((x) => x.ids), want.length ? [want] : [], `${k} ${g.pack.id}`);
+    for (const id of want) assert.ok(g.ids.includes(id));
+  }
+  // „Darüber hinaus“ (Jahrgang 6, alles zu): keine Knöpfe; eine dort gespielte Stufe ohne Hilfen bringt einen
+  assert.equal(stoffBtns(h.hinaus.groups.map((g) => packsHtml(s, [g], new Set(), 0, "h3")).join("")).length, 0);
+  const s2 = mitKlasse(6, null, { levels: { "dreiklang-10": { played: 1, best: 4, stars: 0 } } });
+  const h2 = homeSections(s2, PACKS);
+  const dk = h2.hinaus.groups.find((g) => g.pack.id === "dreiklang");
+  assert.ok(dk.ids.includes("dreiklang-10"));
+  assert.deepEqual(stoffBtns(packsHtml(s2, [dk], new Set(), 0, "h3")).map((x) => x.ids), [["dreiklang-10"]]);
+});
+
+test("stoffPackIds liest die IDs vom Knopf; leer ohne Angabe", () => {
+  assert.deepEqual(stoffPackIds({ dataset: { stoffPack: "noten", stoffIds: "noten-3 noten-5" } }), ["noten-3", "noten-5"]);
+  assert.deepEqual(stoffPackIds({ dataset: { stoffPack: "noten" } }), []);
+  assert.deepEqual(stoffPackIds({ dataset: { stoffIds: "" } }), []);
+  assert.deepEqual(stoffPackIds(null), []);
+});
+
+// Ersatz-DOM für init: Elemente mit addEventListener; Klick über die gemerkten Handler
+function withHomeDom(fn) {
+  const had = "document" in globalThis, old = globalThis.document;
+  const els = new Map();
+  const el = () => ({ on: {}, addEventListener(t, f) { this.on[t] = f; } });
+  globalThis.document = { querySelector: (q) => { if (!els.has(q)) els.set(q, el()); return els.get(q); } };
+  try { return fn(els); } finally { if (had) globalThis.document = old; else delete globalThis.document; }
+}
+// Ziel eines Klicks in #levelList: closest wie im Browser über eine Liste von Treffern je Selektor
+const target = (hits) => ({ closest: (sel) => hits[sel] || null });
+
+test("Startseite: „Nach Stoff wiederholen“ öffnet die Auswahlkarte, „Dieses Paket wiederholen“ die Runde mit den IDs – ohne state.stoff/current zu ändern", () => {
+  withHomeDom((els) => {
+    const shown = [], saved = [];
+    const state = Object.assign(fresh(), { current: "noten-1", stoff: ["dreiklang-2"] });
+    homeInit({ state, packs: PACKS, show: (v, arg) => shown.push([v, arg]), save: () => saved.push(1) });
+    els.get("#homeStoff").on.click();
+    assert.deepEqual(shown, [["practice", { mode: "stoff-wahl" }]]);
+    shown.length = 0;
+    const btn = { dataset: { stoffPack: "noten", stoffIds: "noten-3 noten-5" } };
+    // der Knopf liegt nicht in einer Stufenkarte; auch wenn beide träfen, geht der Knopf vor
+    els.get("#levelList").on.click({ target: target({ "[data-stoff-pack]": btn, ".level[data-id]": { dataset: { id: "noten-8" }, disabled: false } }) });
+    assert.deepEqual(shown, [["practice", { mode: "stoff", ids: ["noten-3", "noten-5"] }]]);
+    assert.equal(state.current, "noten-1");
+    assert.deepEqual(state.stoff, ["dreiklang-2"]);
+    assert.equal(saved.length, 0);
+    // Klick auf eine Stufe wie bisher
+    shown.length = 0;
+    els.get("#levelList").on.click({ target: target({ ".level[data-id]": { dataset: { id: "noten-3" }, disabled: false } }) });
+    assert.deepEqual(shown, [["practice", undefined]]);
+    assert.equal(state.current, "noten-3");
+    assert.equal(saved.length, 1);
+    assert.deepEqual(state.stoff, ["dreiklang-2"]);
+  });
+});
+
+test("Startseite (Quelltext): Knopf im div.levels nach den Stufen; Klick auf [data-stoff-pack] vor .level[data-id]; kein Import aus practice.js", () => {
+  const src = readFileSync(new URL("../../src/views/home.js", import.meta.url), "utf8");
+  assert.ok(src.includes('map((l) => levelHtml(s, pack, l, dueSet, cur)).join("")}\n      ${stoffPackBtnHtml(s, pack, ids)}\n      </div>'));
+  assert.ok(src.indexOf('closest("[data-stoff-pack]")') > 0 && src.indexOf('closest("[data-stoff-pack]")') < src.indexOf('closest(".level[data-id]")'));
+  assert.match(src, /\$\("#homeStoff"\)\.addEventListener\("click", \(\) => ctx\.show\("practice", \{ mode: "stoff-wahl" \}\)\);/);
+  assert.ok(!src.includes('from "./practice.js"'));
+  assert.ok(!/stoff\s*=|setStoff/.test(src));
+});
