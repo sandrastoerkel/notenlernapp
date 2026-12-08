@@ -7498,6 +7498,17 @@ Das heißt (a): Stoff = Stufe ohne Hilfen (`inBox`, 37 Stufen), nach Paket grupp
   `pruefung.mjs`: 1190 Bilder (595 Ansichten × 2), 275 Teilbilder, keine Fehler; neu Nr. 591–595 (Szene „stoff“) in
   `/tmp/notenheld-pruefung-w14/`.
 
+##### Unabhängige Prüfung (Opus, 08.12.2026, Stand 7abe255): A0 · B1 · C9
+- Bericht: `~/Documents/Sandra-Cowork/PROJECTS/notenheld/pruefung-3-perspektiven/2026-12-08_Welle15C_Pruefung.md`.
+- 993 Tests grün, `vergleich.mjs 7447a6b` 0 Unterschiede, Gegenproben 59/60 (die grüne trifft toten Code), Simulation
+  „Noch eine Runde“ über 3000 Auswahlen ohne Abweichung, Browser 320 px ohne Konsolenfehler.
+- B1: Marke „noch nie geübt“ (und der Tipp „… hast du in der App noch nicht geübt.“) bleibt nach einer Stoff-Runde mit
+  Fehler stehen – Zusage stärker als der Code [OFFEN Sandra: Text bzw. Merker].
+- C1 Fokus nach „Vorschlag“, C2 gesperrte gemerkte Stufe zählt in „n gewählt“, C3 Ton-Tor „diese Stufe“ (alt), C4 Ablauf nur
+  über Quelltext-Muster getestet, C5 `ROUND_LENGTH` vs. `RUNDE_WIEDERHOLEN`, C6 Kommentare `basicsOk`, C7 ARCHITEKTUR „im
+  Kasten, nie gespielt“, C8 toter Code `hearRetry = null`, C9 Kontrast gesperrter Zeilen.
+- [OFFEN Sandra] Lage des Knopfs „Dieses Paket wiederholen“ (Noten lesen: 4,6 Bildschirmhöhen unter dem Kopf bei 320 px).
+
 ## Später (nicht geplant, nur notiert)
 
 - Altschlüssel für Bratsche als Stufen in „Noten lesen“.
