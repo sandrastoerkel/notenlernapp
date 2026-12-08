@@ -411,12 +411,14 @@ export const STOFF_EXPECT = async (arg = {}) => {
     plan: r.stoffPlan(s, PACKS, heute, { sound: au.available() }, { ids: arg.ids ?? null, done: arg.done || [] }) };
 };
 
-// läuft in der Seite: Was die Auswahlkarte zeigt (je Häkchen ID, Beschriftung, gewählt, gesperrt; Startknopf, Satz
+// läuft in der Seite: Was die Auswahlkarte zeigt (je Häkchen ID, Beschriftung, gewählt, gesperrt – Zeile mit
+// st-locked –, bedienbar – Häkchen nicht disabled; Startknopf, Satz
 // „Wähle mindestens eine Stufe.“, Vorschlag, aufgeklappte Pakete)
 export const STOFF_CARD = () => {
   const box = document.querySelector("#pStoff");
   if (!box || box.hidden) return null;
-  const levels = [...box.querySelectorAll("[data-st-id]")].map((c) => ({ id: c.dataset.stId, checked: c.checked, locked: c.disabled,
+  const levels = [...box.querySelectorAll("[data-st-id]")].map((c) => ({ id: c.dataset.stId, checked: c.checked,
+    locked: c.closest("label").classList.contains("st-locked"), disabled: c.disabled,
     label: (c.closest("label").querySelector(".st-name") || {}).textContent || "" }));
   const shown = (sel) => { const e = box.querySelector(sel); return !!e && !e.hidden; };
   return { levels, start: shown("#stStart") && !box.querySelector("#stStart").disabled, none: shown("#stNone"), suggest: shown("#stSuggest"),
@@ -428,7 +430,8 @@ const normText = (t) => String(t || "").replace(/­/g, "").replace(/\s+/g, " ").
 
 // Auswahlkarte gegen die Rechnung der App (rein, getestet in test/screens.test.js): jede Stufe ohne Hilfen genau
 // einmal, in der Reihenfolge der Pakete, mit der Beschriftung aus stoffLabel; gesperrt genau, wenn nicht offen;
-// gewählt genau, was stoffOf liefert; Startknopf frei genau, wenn eine offene Stufe gewählt ist. Gibt Fehlertexte zurück.
+// Häkchen nicht bedienbar genau, wenn gesperrt und nicht gewählt (Korrektur C2: eine gemerkte gesperrte Stufe lässt
+// sich abwählen; fehlt disabled in der Karte, wird es nicht geprüft); gewählt genau, was stoffOf liefert; Startknopf frei genau, wenn eine offene Stufe gewählt ist. Gibt Fehlertexte zurück.
 export function stoffCardDiff(exp, card) {
   if (!card) return ["Auswahlkarte nicht sichtbar"];
   const errs = [];
@@ -440,6 +443,8 @@ export function stoffCardDiff(exp, card) {
     if (!c) continue;
     if (normText(c.label) !== normText(l.label)) errs.push(`${l.id}: Beschriftung „${normText(c.label)}“ statt „${normText(l.label)}“`);
     if (c.locked === l.open) errs.push(`${l.id}: ${c.locked ? "gesperrt, obwohl offen" : "wählbar, obwohl gesperrt"}`);
+    const dis = !l.open && !chosen.has(l.id);
+    if (typeof c.disabled === "boolean" && c.disabled !== dis) errs.push(`${l.id}: Häkchen ${c.disabled ? "nicht bedienbar" : "bedienbar"}, erwartet ${dis ? "nicht bedienbar" : "bedienbar"}`);
     if (c.checked !== chosen.has(l.id)) errs.push(`${l.id}: ${c.checked ? "gewählt, obwohl nicht in stoffOf" : "nicht gewählt, obwohl in stoffOf"}`);
   }
   const canStart = exp.levels.some((l) => l.open && chosen.has(l.id));

@@ -300,7 +300,9 @@ test("Stoff: STOFF_IDS sind alle Stufen ohne Hilfen aus PACKS (37), in der Reihe
 const stoffExp = (s) => ({ levels: PACKS.flatMap((p) => p.levels.filter(inBox).map((l) => ({ id: l.id, open: isUnlocked(s, p, l.id), label: stoffLabel(l) }))),
   chosen: stoffOf(s, PACKS) });
 // Karte, wie sie die App zeigen soll (Beschriftung mit geschützten Leerzeichen wie im DOM)
-const stoffCardOf = (exp) => ({ levels: exp.levels.map((l) => ({ id: l.id, label: l.label, checked: exp.chosen.includes(l.id), locked: !l.open })),
+// geändert in der Korrektur nach der Prüfung (C2): disabled nur bei gesperrt und nicht gewählt
+const stoffCardOf = (exp) => ({ levels: exp.levels.map((l) => ({ id: l.id, label: l.label, checked: exp.chosen.includes(l.id), locked: !l.open,
+  disabled: !l.open && !exp.chosen.includes(l.id) })),
   start: exp.levels.some((l) => l.open && exp.chosen.includes(l.id)), none: !exp.levels.some((l) => l.open && exp.chosen.includes(l.id)) });
 
 test("Stoff: stoffCardDiff – richtige Karte ohne Fehler; jede einzelne Abweichung wird mit der Stufe gemeldet", () => {
@@ -313,7 +315,7 @@ test("Stoff: stoffCardDiff – richtige Karte ohne Fehler; jede einzelne Abweich
   assert.deepEqual(stoffCardDiff(exp, stoffCardOf(exp)), []);
   assert.deepEqual(stoffCardDiff(exp, null), ["Auswahlkarte nicht sichtbar"]);
   for (const [i, l] of exp.levels.entries()) {
-    for (const [k, v] of [["checked", null], ["locked", null], ["label", "Stufe 99 · falsch"]]) {
+    for (const [k, v] of [["checked", null], ["locked", null], ["disabled", null], ["label", "Stufe 99 · falsch"]]) {
       const card = stoffCardOf(exp);
       card.levels[i] = { ...card.levels[i], [k]: v === null ? !card.levels[i][k] : v };
       const errs = stoffCardDiff(exp, card);
@@ -334,6 +336,11 @@ test("Stoff: stoffCardDiff – richtige Karte ohne Fehler; jede einzelne Abweich
   assert.equal(c2.start, false);
   assert.deepEqual(stoffCardDiff(e2, c2), []);
   assert.match(stoffCardDiff(e2, { ...c2, start: true }).join(), /Startknopf frei, erwartet gesperrt/);
+  // C2: die gemerkte gesperrte Stufe ist bedienbar (abwählbar); als disabled gemeldet ist das ein Fehler
+  assert.equal(c2.levels.find((l) => l.id === locked).disabled, false);
+  assert.match(stoffCardDiff(e2, { ...c2, levels: c2.levels.map((l) => (l.id === locked ? { ...l, disabled: true } : l)) }).join(), new RegExp(`${locked}: Häkchen nicht bedienbar`));
+  // Karten ohne disabled (ältere Aufrufe): wird nicht geprüft
+  assert.deepEqual(stoffCardDiff(e2, { ...c2, levels: c2.levels.map(({ disabled, ...l }) => l) }), []);
 });
 
 // Stand mit vier Arten von Stufen im Kasten bzw. davor (aus STOFF_IDS, ohne Hilfen, keine Ratestufe)
