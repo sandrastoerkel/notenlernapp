@@ -5,7 +5,7 @@ import { gName, helm } from "../music.js";
 import { staffSvg, noteSvg } from "../staff.js";
 import { status, recent, MIN_ANTWORTEN, QUOTE_SICHER, LANGSAM_SEK, FENSTER } from "../adapt.js";
 import { HEAT_NOTES, statKey } from "../packs/noten.js";
-import { inBox, dayText, FAECHER, ABSTAENDE } from "../repeat.js";
+import { inBox, dayText, FAECHER, ABSTAENDE, practiced } from "../repeat.js";
 import { klasseText } from "../klasse.js";
 
 const $ = (s) => document.querySelector(s);
@@ -36,7 +36,9 @@ const laterDay = (a, b, heute = null) => [a, b].filter((d) => typeof d === "stri
 // sonst null; zuletzt = der spätere Tag aus der letzten Wiederholung (rep.zuletzt) und der letzten normalen Runde
 // (day). Einträge aus der Umstellung tragen zuletzt: null (noch nie wiederholt) – dann zählt nur day, und ohne
 // beides gibt es kein Datum. heute (optional, "JJJJ-MM-TT"): Tage nach heute zählen nicht (laterDay).
-export function levelRow(level, entry, repEntry, heute = null) {
+// isPracticed (optional, Nachprüfung Welle 15 C, C-N2): repeat.practiced der Stufe. Nur wenn true, trägt die Zeile
+// practiced: true (sonst fehlt das Feld, die Zeile bleibt wie vorher).
+export function levelRow(level, entry, repEntry, heute = null, isPracticed = false) {
   const e = entry || {};
   const played = e.played || 0, best = e.best || 0;
   const r = repEntry && inBox(level) ? repEntry : null;
@@ -46,6 +48,7 @@ export function levelRow(level, entry, repEntry, heute = null) {
     played, best, stars: e.stars || 0,
     pct: Math.max(0, Math.min(100, best * 10)),
     fach, zuletzt: r ? laterDay(r.zuletzt, e.day, heute) : null,
+    ...(isPracticed === true ? { practiced: true } : {}),
   };
 }
 
@@ -60,10 +63,12 @@ export const BOX_NOTE = `Kästchen: Fach im Wiederholungskasten. Fach 1 kommt na
 // Stufen nach Paketen gruppiert, in der Reihenfolge der Registry.
 // Je Paket: Zeilen aller Stufen, Anzahl gespielter Stufen, Sterne gesamt und möglich.
 // Einträge in state.levels ohne passende Stufe (alte oder unbekannte IDs) werden übergangen.
-export function levelGroups(packs, levels, rep, heute = null) {
+// state (optional): der Spielstand für repeat.practiced (Zeile „noch keine eigene Runde“ statt „noch nicht gespielt“
+// bei einer nur in gemischten Runden geübten Stufe, C-N2).
+export function levelGroups(packs, levels, rep, heute = null, state = null) {
   const st = levels || {}, box = rep || {};
   return packs.map((p) => {
-    const rows = p.levels.map((l) => levelRow(l, st[l.id], box[l.id], heute));
+    const rows = p.levels.map((l) => levelRow(l, st[l.id], box[l.id], heute, !!state && practiced(state, l.id)));
     return {
       id: p.id, title: p.title, rows,
       played: rows.filter((r) => r.played > 0).length,
@@ -86,8 +91,11 @@ export function starsTotal(groups) {
 // Entscheidung 6 a; danach kann sie in „Wiederholen“ vorkommen, ohne je als Runde gespielt zu sein) heißt „noch
 // keine eigene Runde“ – neben den Kästchen und „zuletzt geübt am …“ wäre „noch nicht gespielt“ ein Widerspruch.
 // played zählt nur normale Runden (recordRound), Wiederholungsrunden tragen nichts in state.levels ein.
+// Nachprüfung Welle 15 C (C-N2, Sandra 08.12.2026): Eine Stufe, die nur in gemischten Runden geübt wurde (r.practiced
+// aus repeat.practiced, auch ohne Kasteneintrag), heißt ebenfalls „noch keine eigene Runde“ – „noch nicht gespielt“ klänge
+// nach „nie dran gewesen“. Kein neuer Satz; „noch nicht gespielt“ steht nur noch, wenn die Stufe nie geübt wurde.
 export const NOT_PLAYED = "noch nicht gespielt", NO_OWN_ROUND = "noch keine eigene Runde";
-export const levelRowText = (r) => (r.played > 0 ? `${r.best}/10 · ${r.played}× gespielt` : r.fach ? NO_OWN_ROUND : NOT_PLAYED);
+export const levelRowText = (r) => (r.played > 0 ? `${r.best}/10 · ${r.played}× gespielt` : r.fach || r.practiced ? NO_OWN_ROUND : NOT_PLAYED);
 
 // Notenkarte: Klasse des Notenkopfs je Zustand (Farbe nur über Tokens in css/style.css);
 // „neu“ ist grau (Klasse new, Token --muted), damit es nicht mit dem Blau aus „Lernen“ (ghost) verwechselt wird
@@ -191,7 +199,7 @@ export function render() {
   const s = ctx.state;
   const acc = accuracy(s);
   // Je Stufe: nach Paketen gruppiert (auch Grundlage der Sterne-Kachel)
-  const groups = levelGroups(ctx.packs, s.levels, s.rep, today());
+  const groups = levelGroups(ctx.packs, s.levels, s.rep, today(), s);
   const sum = starsTotal(groups);
   $("#sTiles").innerHTML = [
     ["Aufgaben beantwortet", s.answered], ["Trefferquote", acc === null ? "–" : acc + " %"], ["Sterne", `${sum.stars} / ${sum.max}`],

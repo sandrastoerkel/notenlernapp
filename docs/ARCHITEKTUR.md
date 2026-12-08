@@ -1302,7 +1302,9 @@ Statistik (`src/views/stats.js`, seit Paket F) exportiert reine Hilfsfunktionen
 - `levelGroups(packs, levels, rep, heute)` (die Statistik übergibt `today()`): Stufen je Paket in der Reihenfolge der
   Registry, je Gruppe `{ id, title, rows, played, stars, maxStars }`;
   unbekannte IDs in `state.levels` werden übergangen
-- `levelRowText(row)`: „8/10 · 3× gespielt“ bzw. „noch nicht gespielt“
+- `levelRowText(row)`: „8/10 · 3× gespielt“ bzw. „noch nicht gespielt“; ohne normale Runde, aber im Kasten oder
+  in einer gemischten Runde geübt „noch keine eigene Runde“ (`levelGroups(packs, levels, rep, heute, state)` setzt
+  `row.practiced` über `repeat.practiced`, nur wenn wahr; Nachprüfung Welle 15 C, C-N2)
 - seit Welle 11: `boxHtml(fach)` (das Fach als fünf Kästchen, `role="img"`, „Fach 3 von 5“), `lastText(day)`
   („zuletzt geübt am 24.11.“), `BOX_NOTE` (Erklärung über der Liste, nur wenn etwas im Kasten ist),
   `klasseNote(k)` („Jahrgang 6 (über den Link deiner Lehrkraft)“, `#sKlasse`); am Ende der Statistik der

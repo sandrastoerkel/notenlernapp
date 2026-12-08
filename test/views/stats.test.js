@@ -162,7 +162,8 @@ test("levelRow mit Karteikasten: Fach nur ohne Hilfen, „zuletzt geübt am“ a
   assert.equal(levelRow(l, { played: 1, day: "2026-11-26" }, { fach: 1, faellig: "2026-11-27", zuletzt: "2026-11-26" }, "2026-11-26").zuletzt, "2026-11-26");
   // levelGroups reicht heute durch; die Statistik übergibt today()
   assert.equal(levelGroups(PACKS, { "noten-3": { played: 1, day: "2029-12-30" } }, { "noten-3": { fach: 2, faellig: "2030-01-02", zuletzt: "2029-12-30" } }, "2026-11-26")[0].rows[2].zuletzt, null);
-  assert.match(readFileSync(new URL("../../src/views/stats.js", import.meta.url), "utf8"), /levelGroups\(ctx\.packs, s\.levels, s\.rep, today\(\)\)/);
+  // geändert in der Nachprüfung Welle 15 C (C-N2): dazu der Spielstand für repeat.practiced
+  assert.match(readFileSync(new URL("../../src/views/stats.js", import.meta.url), "utf8"), /levelGroups\(ctx\.packs, s\.levels, s\.rep, today\(\), s\)/);
   // Stufe mit Hilfen: nie im Kasten; ohne Eintrag kein Fach; ungültiges Fach gilt als 1 bzw. höchstens 5
   assert.equal(levelRow(h, { played: 1 }, { fach: 2, faellig: "2026-11-26", zuletzt: null }).fach, null);
   assert.equal(levelRow(l, { played: 1 }).fach, null);
@@ -369,4 +370,38 @@ test("Ansicht: Kachel „Sterne“ zeigt Summe / möglich aus den Gruppen; Schwa
     // Welle 14: Gruppe „Hören“ mit 10 Stufen
     assert.match(els["#sLevels"].innerHTML, /<p class="eyebrow">Hören<\/p><span class="small muted num">0 \/ 10 gespielt · 0 \/ 30 Sterne<\/span>/);
   } finally { if (had) globalThis.document = vorher; else delete globalThis.document; }
+});
+
+/* ---------- Welle 15 C, Nachprüfung (C-N2, Sandra 08.12.2026): nur gemischt geübt → „noch keine eigene Runde“ ---------- */
+import { markPracticed as markP, afterMixedAnswer as afterAns, afterStoffLevels as afterStoff } from "../../src/repeat.js";
+import { reset as resetState } from "../../src/store.js";
+
+test("C-N2: „noch nicht gespielt“ nur bei nie geübten Stufen; nur gemischt geübt (mit und ohne Kasten) → „noch keine eigene Runde“", () => {
+  const T = "2026-12-08";
+  const id = PACKS[0].levels.find((x) => inBox(x)).id;
+  const row = (s) => levelGroups(PACKS, s.levels, s.rep, T, s)[0].rows.find((r) => r.id === id);
+  // nie geübt (auch ohne state wie bisher)
+  assert.equal(levelRowText(row(fresh())), NOT_PLAYED);
+  assert.equal(levelGroups(PACKS, {}, {}, T)[0].rows.find((r) => r.id === id).practiced, undefined, "ohne state: Feld fehlt");
+  assert.equal("practiced" in row(fresh()), false, "nicht geübt: Feld fehlt");
+  // abgebrochene Stoff-Runde mit einer richtigen Antwort: geübt, kein Kasten
+  const a = fresh(); afterAns(a, PACKS, "stoff", { id, ok: true }, T);
+  assert.deepEqual([row(a).fach, row(a).practiced, levelRowText(row(a))], [null, true, NO_OWN_ROUND]);
+  // Stoff-Runde mit Fehler (Kasten, B2) und mit allem richtig (Kasten)
+  for (const ok of [1, 4]) {
+    const s = fresh(); markP(s, [{ id, n: 4, ok }], T); afterStoff(s, PACKS, [{ id, n: 4, ok }], T);
+    assert.equal(levelRowText(row(s)), NO_OWN_ROUND);
+  }
+  // normale Runde: wie bisher
+  const p = fresh(); p.levels[id] = { stars: 1, best: 6, played: 1 }; markP(p, [{ id, n: 3, ok: 3 }], T);
+  assert.match(levelRowText(row(p)), /× gespielt$/);
+  // reset: wieder „noch nicht gespielt“
+  assert.equal(levelRowText(row(resetState(a))), NOT_PLAYED);
+  // alle Zeilen aller Pakete: „noch nicht gespielt“ genau dann, wenn nicht gespielt, nicht geübt und nicht im Kasten
+  const m = fresh();
+  for (const [i, l] of PACKS.flatMap((x) => x.levels).entries()) if (i % 3 === 0) afterAns(m, PACKS, "grundlagen", { id: l.id, ok: i % 2 === 0 }, T);
+  for (const g of levelGroups(PACKS, m.levels, m.rep, T, m)) for (const r of g.rows) {
+    const nie = !(r.played > 0) && !r.fach && !(m.geuebt && m.geuebt[r.id]);
+    assert.equal(levelRowText(r) === NOT_PLAYED, nie, r.id);
+  }
 });
