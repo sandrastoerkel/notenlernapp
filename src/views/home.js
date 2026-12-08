@@ -1,7 +1,7 @@
 // Startseite: Karte „Heute“ (Wiederholung über Tage, Weiter üben), Pakete mit ihren Stufen (seit Welle 15 B aufklappbar)
 import { isUnlocked, unlockedBy, today, dayDiff, addDays } from "../store.js";
 import { findLevel, starsHtml, keepStufe, keepTogether, textOf } from "../engine.js";
-import { due, nextDue, reviewPlan, dueText, isHearLevel } from "../repeat.js";
+import { due, nextDue, reviewPlan, dueText, isHearLevel, inBox } from "../repeat.js";
 import { available } from "../audio.js";
 import { learnTabOf } from "./learn.js";
 import { countUnsure } from "../adapt.js";
@@ -25,8 +25,14 @@ export function init(c) {
   // bei „Takt füllen“ den Reiter „Takt“ (learnTabOf)
   $("#homeLearn").addEventListener("click", () => ctx.show("learn", { tab: learnTabOf(ctx.packs, continueId(ctx.state, ctx.packs)) }));
   $("#unlockAll").addEventListener("click", () => { ctx.state.unlockAll = !ctx.state.unlockAll; ctx.save(); render(); });
+  // „Nach Stoff wiederholen“ (Welle 15 C): öffnet in „Üben“ die Auswahlkarte; die gemerkte Auswahl liest erst practice
+  $("#homeStoff").addEventListener("click", () => ctx.show("practice", { mode: "stoff-wahl" }));
   // Klick auf eine Stufe (Delegation, weil die Liste bei jedem render neu entsteht)
   $("#levelList").addEventListener("click", (e) => {
+    // „Dieses Paket wiederholen“ (Welle 15 C): Runde aus den Stufen auf dem Knopf (data-stoff-ids); ändert weder die
+    // gemerkte Auswahl (state.stoff) noch die aktuelle Stufe
+    const p = e.target.closest("[data-stoff-pack]");
+    if (p) { ctx.show("practice", { mode: "stoff", ids: stoffPackIds(p) }); return; }
     const b = e.target.closest(".level[data-id]");
     if (!b || b.disabled) return;
     ctx.state.current = b.dataset.id; ctx.save(); ctx.show("practice");
@@ -196,8 +202,24 @@ export const hinausOpen = (h, cur) => !!h && h.hinaus.groups.some((g) => packOpe
 // Offen ist nur das Paket mit der Stufe von „Weiter üben“ (cur, continueId); bei jedem Aufbau neu, nichts gespeichert
 export const packOpen = (ids, cur) => ids.includes(cur);
 
+/* ---------- „Dieses Paket wiederholen“ (Welle 15 C, AP 4; rein, getestet) ---------- */
+
+export const STOFF_PACK_TEXT = "Dieses Paket wiederholen";
+// Stufen der Gruppe (ids: mit Jahrgang nur die des Abschnitts), die in eine Stoff-Runde dürfen: ohne Hilfen (inBox)
+// und offen (isUnlocked), in der Reihenfolge des Pakets
+export const packStoffIds = (s, pack, ids) => pack.levels.filter((l) => ids.includes(l.id) && inBox(l) && isUnlocked(s, pack, l.id)).map((l) => l.id);
+// Knopf unter den Stufen eines Pakets, nur wenn packStoffIds nicht leer ist. Die IDs stehen auf dem Knopf
+// (data-stoff-ids, durch Leerzeichen getrennt): Mit Jahrgang steht dasselbe Paket in mehreren Abschnitten, jeder Knopf
+// nimmt nur die Stufen seines Abschnitts. Kein class="level"/"again" (Browser-Skripte zählen .level[data-id] und .again)
+export function stoffPackBtnHtml(s, pack, ids) {
+  const st = packStoffIds(s, pack, ids);
+  return st.length ? `<button class="btn ghost small st-pack-btn" data-stoff-pack="${pack.id}" data-stoff-ids="${st.join(" ")}">${STOFF_PACK_TEXT}</button>` : "";
+}
+// IDs vom Knopf lesen (Klick in #levelList)
+export const stoffPackIds = (el) => ((el && el.dataset && el.dataset.stoffIds) || "").split(" ").filter(Boolean);
+
 // Je Paket ein aufklappbarer Abschnitt: Überschrift mit Fortschritt, darunter die Stufen (ohne Jahrgang; mit Jahrgang
-// innerhalb der Abschnitte)
+// innerhalb der Abschnitte) und – wenn es offene Stufen ohne Hilfen gibt – „Dieses Paket wiederholen“
 export function packsHtml(s, groups, dueSet, unsure, tag, cur = s.current) {
   // Stufen in einem inneren div.levels (Raster), nicht direkt im details: display:grid auf details kann älteres Safari nicht
   return groups.map(({ pack, ids }) => `<details class="pack" data-pack="${pack.id}"${packOpen(ids, cur) ? " open" : ""}>
@@ -205,6 +227,7 @@ export function packsHtml(s, groups, dueSet, unsure, tag, cur = s.current) {
       <div class="levels">
       ${unsureHtml(pack, unsure)}
       ${pack.levels.filter((l) => ids.includes(l.id)).map((l) => levelHtml(s, pack, l, dueSet, cur)).join("")}
+      ${stoffPackBtnHtml(s, pack, ids)}
       </div>
     </details>`).join("");
 }
