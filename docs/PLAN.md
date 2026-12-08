@@ -7470,6 +7470,28 @@ Das heißt (a): Stoff = Stufe ohne Hilfen (`inBox`, 37 Stufen), nach Paket grupp
   ausdrücklich geänderter Test: `practice.test.js` „Hilfen: nur während der Runde“ (4 → 6 Stellen `#pHelps` verborgen).
 - Nach dem Zusammenführen: 987 Tests grün, `vergleich.mjs 7447a6b` 592 Runden ohne Unterschied.
 
+##### Umgesetzt AP 6 (Opus, 08.12.2026)
+- Cache `notenheld-v0.2.0-19` (166a415), neuer Test „Cache-Version seit Welle 15 C mindestens -19“ in `test/sw.test.js`.
+- Doku (a7804e6): ARCHITEKTUR (Feld `stoff` nur über `stoffOf`/`setStoff`, `reset` löscht es; Funktionen in `repeat.js`,
+  Ansicht-Argumente `stoff-wahl`/`stoff`, Art `"stoff"` in `MIXED_KINDS`, Auswahlkarte, Knopf im Paket, vierter Knopf der
+  Karte „Heute“), KONZEPT (Absatz zur Stoffwahl mit der Kasten-Regel), README (Einleitung, Welle 15 C, Tabelle „Üben“),
+  CLAUDE.md „Stand“ mit dem Feld `stoff`.
+- Browser-Skripte (b70ce63, 1386c4f): Bausteine in `spiel.mjs` (`STOFF_IDS`, `STOFF_EXPECT` – Rechnung der App in der
+  Seite –, `STOFF_CARD`, `stoffCardDiff`, `openStoffCard`, `stoffBoxDiff`), die reinen mit 6 neuen Tests in
+  `test/screens.test.js` (dazu ein Strukturtest der Skripte). `ueberlauf.mjs`: `stoffStates` (Auswahlkarte alle offen über
+  `unlockAll` im Stand, alle 37 Beschriftungen, „alle“ je Paket; Jahrgang 7 mit 5 gesperrten, eine gesperrte gemerkt;
+  „Vorschlag für Jahrgang 7“; zwei Stoff-Runden mit „Noch eine Runde“, „Auswahl ändern“; „Dieses Paket wiederholen“ im
+  offenen und in allen Paketen – Runde nur aus dem Paket, gemerkte Auswahl unverändert; Karte „Heute“ mit vier Knöpfen),
+  `stoffMeasure` (640 px Höhe), `NUR_STOFF=1`. `uhr40.mjs`: `runStoff` je Zone (jeden 3. Tag eine Stoff-Runde, Kasten
+  danach gegen `stoffBoxDiff`; verlangt, dass jede Art vorkommt). `pruefung.mjs`: Szene „stoff“ (5 Bilder je Ordner).
+  Probe-Stände aus `fresh()`, vor dem Lauf mit den Funktionen der App geprüft.
+- Messung 320 × 640 (erster Bildschirm bis 580 px), Stand „Noten lesen 3 fällig“: Karte „Heute“ mit vier Knöpfen
+  `#homeReview` 187–232, „Weiter üben“ 242–311 (zweizeilig, ganz im ersten Bildschirm), „Erst anschauen“ 321–366,
+  „Nach Stoff wiederholen“ 376–421. „Dieses Paket wiederholen“ im offenen Paket „Noten lesen“ (15 Stufen) oben bei
+  3322 px (5,19 Bildschirmhöhen); bei 420 px 2496 px (3,90).
+- Tests 987 → 993, alle grün; `vergleich.mjs 7447a6b`: 592 Runden, kein Unterschied. App-Code nicht geändert.
+- Zahlen der langen Läufe (ueberlauf 320/420, uhr40, pruefung): eigener Commit.
+
 ## Später (nicht geplant, nur notiert)
 
 - Altschlüssel für Bratsche als Stufen in „Noten lesen“.
