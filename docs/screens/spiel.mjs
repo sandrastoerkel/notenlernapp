@@ -15,7 +15,8 @@ import { createRequire } from "node:module";
 import { join } from "node:path";
 import { execSync } from "node:child_process";
 import { PACKS } from "../../src/packs/index.js";
-import { inBox, needsOf } from "../../src/repeat.js";
+import { inBox, needsOf, boxIds, isDueEntry, passed, ABSTAENDE, FAECHER, MIN_AUFGABEN_GRUNDLAGE } from "../../src/repeat.js";
+import { addDays } from "../../src/store.js";
 import { usesNames, hasHelps } from "../../src/engine.js";
 import { VZ_WERTE, VZ_STANDARD } from "../../src/klasse.js";
 
@@ -388,4 +389,119 @@ export async function openLevel(pg, id, script = "spiel.mjs") {
   const cur = await pg.evaluate(() => { try { return JSON.parse(localStorage.getItem("notenheld.v2")).current; } catch { return null; } });
   if (cur !== id) throw new Error(`${script}: Stufe ${id} angeklickt, offen ist ${cur}`);
   return w;
+}
+
+/* ---------- „Wiederholen nach Stoff“ (Welle 15 C, AP 6; PLAN „Feinplan Welle 15 C“) ---------- */
+
+// Alle Stufen, die die Auswahlkarte zeigt: Stufen ohne Hilfen (repeat.boxIds) in der Reihenfolge der Pakete
+export const STOFF_IDS = boxIds(PACKS);
+
+// läuft in der Seite: Was die App aus dem gespeicherten Stand macht (nur Funktionen der App): je Stufe der Auswahlkarte
+// offen (store.isUnlocked), gewählt (repeat.stoffOf), Beschriftung (practice.stoffLabel); dazu der Plan der Runde
+// (repeat.stoffPlan mit dem Ton wie in der App), was fällig ist (repeat.due) und der Tag (store.today).
+// arg: { ids, done } wie im Ansicht-Argument (ids: null = gemerkte Auswahl).
+export const STOFF_EXPECT = async (arg = {}) => {
+  const st = await import("./src/store.js"), r = await import("./src/repeat.js");
+  const pr = await import("./src/views/practice.js"), au = await import("./src/audio.js");
+  const { PACKS } = await import("./src/packs/index.js");
+  const s = Object.assign(st.fresh(), JSON.parse(localStorage.getItem(st.KEY_V2) || "{}"));   // lesen ohne zu speichern
+  const heute = st.today();
+  const levels = PACKS.flatMap((p) => p.levels.filter(r.inBox).map((l) => ({ id: l.id, open: st.isUnlocked(s, p, l.id), label: pr.stoffLabel(l) })));
+  return { heute, levels, chosen: r.stoffOf(s, PACKS), due: r.due(s, PACKS, heute), suggest: r.stoffSuggest(s, PACKS),
+    plan: r.stoffPlan(s, PACKS, heute, { sound: au.available() }, { ids: arg.ids ?? null, done: arg.done || [] }) };
+};
+
+// läuft in der Seite: Was die Auswahlkarte zeigt (je Häkchen ID, Beschriftung, gewählt, gesperrt; Startknopf, Satz
+// „Wähle mindestens eine Stufe.“, Vorschlag, aufgeklappte Pakete)
+export const STOFF_CARD = () => {
+  const box = document.querySelector("#pStoff");
+  if (!box || box.hidden) return null;
+  const levels = [...box.querySelectorAll("[data-st-id]")].map((c) => ({ id: c.dataset.stId, checked: c.checked, locked: c.disabled,
+    label: (c.closest("label").querySelector(".st-name") || {}).textContent || "" }));
+  const shown = (sel) => { const e = box.querySelector(sel); return !!e && !e.hidden; };
+  return { levels, start: shown("#stStart") && !box.querySelector("#stStart").disabled, none: shown("#stNone"), suggest: shown("#stSuggest"),
+    open: [...box.querySelectorAll(".st-details")].filter((d) => d.open).length, packs: box.querySelectorAll(".st-details").length };
+};
+
+// Text angleichen (geschützte Leerzeichen, weiches Trennzeichen, Leerraum; LESSONS: Texte nie roh vergleichen)
+const normText = (t) => String(t || "").replace(/­/g, "").replace(/\s+/g, " ").trim();
+
+// Auswahlkarte gegen die Rechnung der App (rein, getestet in test/screens.test.js): jede Stufe ohne Hilfen genau
+// einmal, in der Reihenfolge der Pakete, mit der Beschriftung aus stoffLabel; gesperrt genau, wenn nicht offen;
+// gewählt genau, was stoffOf liefert; Startknopf frei genau, wenn eine offene Stufe gewählt ist. Gibt Fehlertexte zurück.
+export function stoffCardDiff(exp, card) {
+  if (!card) return ["Auswahlkarte nicht sichtbar"];
+  const errs = [];
+  const want = exp.levels.map((l) => l.id), got = card.levels.map((l) => l.id);
+  if (got.join() !== want.join()) errs.push(`Stufen ${got.length} statt ${want.length} (fehlen: ${want.filter((id) => !got.includes(id)).join(", ") || "keine"}; zu viel: ${got.filter((id) => !want.includes(id)).join(", ") || "keine"})`);
+  const chosen = new Set(exp.chosen);
+  for (const l of exp.levels) {
+    const c = card.levels.find((x) => x.id === l.id);
+    if (!c) continue;
+    if (normText(c.label) !== normText(l.label)) errs.push(`${l.id}: Beschriftung „${normText(c.label)}“ statt „${normText(l.label)}“`);
+    if (c.locked === l.open) errs.push(`${l.id}: ${c.locked ? "gesperrt, obwohl offen" : "wählbar, obwohl gesperrt"}`);
+    if (c.checked !== chosen.has(l.id)) errs.push(`${l.id}: ${c.checked ? "gewählt, obwohl nicht in stoffOf" : "nicht gewählt, obwohl in stoffOf"}`);
+  }
+  const canStart = exp.levels.some((l) => l.open && chosen.has(l.id));
+  if (card.start !== canStart) errs.push(`Startknopf ${card.start ? "frei" : "gesperrt"}, erwartet ${canStart ? "frei" : "gesperrt"}`);
+  if (card.none === canStart) errs.push(`Satz „Wähle mindestens eine Stufe.“ ${card.none ? "sichtbar" : "fehlt"}`);
+  return errs;
+}
+
+// Auswahlkarte über die Karte „Heute“ öffnen und alle Pakete darin aufklappen (nur die zugeklappten: erst lesen, dann
+// klicken – LESSONS, Umschalter). Gibt STOFF_CARD zurück.
+export async function openStoffCard(pg) {
+  await pg.click('.tab[data-view="home"]'); await pg.waitForTimeout(150);
+  await pg.click("#homeStoff"); await pg.waitForTimeout(250);
+  await pg.waitForSelector("#pStoff:not([hidden])", { timeout: 3000 });
+  const n = await pg.locator("#pStoff .st-details").count();
+  for (let i = 0; i < n; i++) {
+    if (!(await pg.locator("#pStoff .st-details").nth(i).evaluate((d) => d.open))) {
+      await pg.locator("#pStoff .st-details > summary").nth(i).click(); await pg.waitForTimeout(40);
+    }
+  }
+  const card = await pg.evaluate(STOFF_CARD);
+  if (card && card.open !== card.packs) throw new Error(`openStoffCard: ${card.open} von ${card.packs} Paketen aufgeklappt`);
+  return card;
+}
+
+// Kasten nach einer Stoff-Runde prüfen (rein, getestet in test/screens.test.js; Leitsätze des Feinplans) – before und
+// after sind Spielstände vor und nach der Runde, perLevel = [{ id, n, ok }] die gespielten Aufgaben, heute der Tag.
+// Erwartung je Stufe mit den Funktionen der App (isDueEntry, passed, ABSTAENDE, enter-Regel):
+// - fällig, mindestens MIN_AUFGABEN_GRUNDLAGE Aufgaben, bestanden → ein Fach weiter (höchstens FAECHER), fällig nach
+//   dessen Abstand, zuletzt heute („vor“);
+// - ohne Eintrag, nie gespielt, mindestens MIN_AUFGABEN_GRUNDLAGE Aufgaben, alle richtig → Fach 1, morgen („neu“);
+// - sonst bleibt der Eintrag genau, wie er war (auch: fehlt weiter) („gleich“).
+// Dazu über alle Einträge: nie ein Fach zurück, keine Änderung an Stufen außerhalb der Runde, state.levels gleich,
+// state.stoff gleich. Ergebnis { errs, kinds: { vor, neu, gleich, faelligNicht, nieMitFehler } } (Zähler für die Ausgabe).
+export function stoffBoxDiff(before, after, perLevel, heute) {
+  const errs = [], kinds = { vor: 0, neu: 0, gleich: 0, faelligNicht: 0, nieMitFehler: 0 };
+  const rb = before.rep || {}, ra = after.rep || {};
+  const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+  const inRound = new Map((perLevel || []).map((e) => [e.id, e]));
+  for (const id of new Set([...Object.keys(rb), ...Object.keys(ra)])) {
+    if (rb[id] && ra[id] && ra[id].fach < rb[id].fach) errs.push(`${id}: Fach ${rb[id].fach} → ${ra[id].fach} (zurückgestuft)`);
+    if (rb[id] && !ra[id]) errs.push(`${id}: Eintrag im Kasten verschwunden`);
+    if (!inRound.has(id) && !same(rb[id], ra[id])) errs.push(`${id}: nicht in der Runde, Eintrag geändert ${JSON.stringify(rb[id])} → ${JSON.stringify(ra[id])}`);
+  }
+  for (const e of inRound.values()) {
+    const l = LEVELS[e.id], b = rb[e.id], a = ra[e.id];
+    const guess = !!l && l.guess === true;
+    let exp;
+    if (b && isDueEntry(b, heute) && e.n >= MIN_AUFGABEN_GRUNDLAGE && passed(e.n, e.n - e.ok, guess)) {
+      const fach = Math.min(FAECHER, b.fach + 1);
+      exp = { fach, faellig: addDays(heute, ABSTAENDE[fach - 1]), zuletzt: heute }; kinds.vor++;
+    } else if (!b && !(((before.levels || {})[e.id] || {}).played > 0) && e.n >= MIN_AUFGABEN_GRUNDLAGE && e.ok === e.n) {
+      exp = { fach: 1, faellig: addDays(heute, ABSTAENDE[0]), zuletzt: heute }; kinds.neu++;
+    } else {
+      exp = b; kinds.gleich++;
+      if (b && isDueEntry(b, heute)) kinds.faelligNicht++;
+      if (!b && e.ok < e.n) kinds.nieMitFehler++;
+    }
+    const pick = (x) => (x ? { fach: x.fach, faellig: x.faellig, zuletzt: x.zuletzt } : null);
+    if (!same(pick(a), pick(exp))) errs.push(`${e.id} (${e.ok} von ${e.n}): Kasten ${JSON.stringify(pick(b))} → ${JSON.stringify(pick(a))}, erwartet ${JSON.stringify(pick(exp))}`);
+  }
+  if (!same(before.levels, after.levels)) errs.push("state.levels hat sich geändert (Sterne/Freischaltung)");
+  if (!same(before.stoff, after.stoff)) errs.push(`gemerkte Auswahl geändert: ${JSON.stringify(before.stoff)} → ${JSON.stringify(after.stoff)}`);
+  return { errs, kinds };
 }

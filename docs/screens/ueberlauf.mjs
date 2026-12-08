@@ -42,18 +42,31 @@
 // Messung jedes Eintrags „(gehört)“ einzeln in „Schwache Stellen“ (alleStatKeys, je Eintrag ein Spielstand; LESSONS
 // 04.12.2026) in jeder Breite. NUR=<RegExp> (Stufen-IDs): nur diese Stufen und Startkarten, die Runden „Wiederholen“
 // mit einer passenden Stufe und die Messung „(gehört)“ – zum Belegen einzelner Stufen, kein vollständiger Lauf.
+// NUR_STOFF=1: nur die Zustände „Wiederholen nach Stoff“ und ihre Messung (Welle 15 C).
+//
+// Welle 15 C, AP 6: „Wiederholen nach Stoff“ (stoffStates): Auswahlkarte mit allen Paketen aufgeklappt und allen
+// Beschriftungen (STOFF_IDS, 37) bei „alle Stufen offen“ (unlockAll im Stand) und einmal mit Jahrgang 7, in dem ein Teil
+// gesperrt ist (eine gesperrte Stufe gemerkt), „Vorschlag für Jahrgang 7“, eine Stoff-Runde bis zur Ergebniskarte und
+// „Noch eine Runde“ bis zur zweiten, „Auswahl ändern“, die Startseite mit „Dieses Paket wiederholen“ im offenen Paket
+// (und in allen Paketen; der Knopf startet eine Runde nur aus seinem Paket und ändert die gemerkte Auswahl nicht) und
+// die Karte „Heute“ mit vier Knöpfen. Jeder Probe-Stand kommt aus fresh(); was er bedeutet (offen, gesperrt, gewählt,
+// Plan, fällig, Vorschlag), rechnet das Skript vorher mit den Funktionen der App nach (STOFF_EXPECT) und vergleicht
+// die Karte damit (stoffCardDiff). Dazu je Breite bei 640 px Höhe die Lage der vier Knöpfe der Karte „Heute“ und von
+// „Dieses Paket wiederholen“ im offenen Paket „Noten lesen“ (stoffMeasure, Ausgabe in Zeilen).
 //
 // Playwright ist KEINE Abhängigkeit der App (siehe spiel.mjs). Aufruf bei laufendem Server:
 //   python3 -m http.server 8080 &
 //   node docs/screens/ueberlauf.mjs              (oder: BASE=… BREITEN=320,360,420 RUNDEN=4 node …)
 //   node docs/screens/ueberlauf.mjs --selftest   (nur der Selbsttest der Überlappungs-Prüfung)
 // Ende mit Code 1, wenn es Treffer oder Konsolenfehler gibt. Läuft nicht in `npm test` (braucht einen Browser).
-import { loadPlaywright, launch, BASE, KEY, vis, answerQuestion, goOn, want, renamed, openLevel, openAllPacks, packById, VZ_PROBE, SET_KLASSE, hoerprobe, hoerprobeText } from "./spiel.mjs";
+import { loadPlaywright, launch, BASE, KEY, vis, answerQuestion, goOn, want, renamed, openLevel, openAllPacks, packById, VZ_PROBE, SET_KLASSE, hoerprobe, hoerprobeText,
+  CUR, STOFF_IDS, STOFF_EXPECT, STOFF_CARD, stoffCardDiff, openStoffCard } from "./spiel.mjs";
 import { alleStatKeys } from "../../src/packs/hoeren-kern.js";
 import { PACKS } from "../../src/packs/index.js";
 import { inBox, needsOf } from "../../src/repeat.js";
 import { usesNames, hasHelps } from "../../src/engine.js";
-import { RENAMED_NOTEN, RENAMED_AKKORDE } from "../../src/store.js";
+import { RENAMED_NOTEN, RENAMED_AKKORDE, fresh, setKlasse, isUnlocked, addDays, today } from "../../src/store.js";
+import { setStoff } from "../../src/repeat.js";
 import { VZ_WERTE, VZ_STANDARD, NEUE_PAKET_ID, dranFor, buildLink } from "../../src/klasse.js";
 import { STUFEN_MIT_VZ } from "../../src/packs/dreiklang-kern.js";
 import { optionsFor } from "../../src/views/lehrkraft.js";
@@ -63,6 +76,8 @@ const WIDTHS = (process.env.BREITEN || "320,420").split(",").map(Number);
 const ROUNDS = +(process.env.RUNDEN || 4);
 const SELFTEST_ONLY = process.argv.includes("--selftest");
 const NUR = process.env.NUR ? new RegExp(process.env.NUR) : null;
+// NUR_STOFF=1: nur „Wiederholen nach Stoff“ (stoffStates und stoffMeasure), kein vollständiger Lauf
+const NUR_STOFF = process.env.NUR_STOFF === "1";
 
 // läuft in der Seite: Liste der Treffer
 const FIND = (rootSel) => {
@@ -312,6 +327,35 @@ const MIXED_CHECK = async () => {
   return bad.length ? `${q.from.id}: ${bad.join(", ")}` : "";
 };
 
+// Probe-Stände „Wiederholen nach Stoff“ (Welle 15 C, AP 6), alle aus fresh(); ihre Bedeutung prüft stoffStates vor dem
+// Lauf in der Seite mit STOFF_EXPECT (Funktionen der App).
+// - STOFF_ALLE: „Alle Stufen offen“ im Stand (unlockAll), nichts gewählt → alle 37 Stufen wählbar
+// - stoffJahrgang(): Jahrgang 7 (Voreinstellung aus dranFor) → ein Teil der Stufen ohne Hilfen gesperrt; gemerkt sind
+//   die erste offene und die erste gesperrte Stufe (die gesperrte steht gewählt und grau da); due: dazu ist die erste
+//   offene Stufe seit gestern fällig (Karte „Heute“ mit vier Knöpfen)
+const STOFF_ALLE = () => ({ ...fresh(), unlockAll: true });
+function stoffJahrgang({ due = false } = {}) {
+  const s = fresh();
+  setKlasse(s, { jahrgang: 7, zweig: null, dran: dranFor(7) });
+  const open = STOFF_IDS.filter((id) => isUnlocked(s, PACKS.find((p) => p.levels.some((l) => l.id === id)), id));
+  const shut = STOFF_IDS.filter((id) => !open.includes(id));
+  if (!open.length || !shut.length) throw new Error(`ueberlauf.mjs: Jahrgang 7 – ${open.length} offen, ${shut.length} gesperrt (gebraucht: beides)`);
+  setStoff(s, PACKS, [open[0], shut[0]]);
+  if (due) { const t = today(); s.rep[open[0]] = { fach: 2, faellig: addDays(t, -1), zuletzt: addDays(t, -4) }; }
+  return { s, open, shut };
+}
+// Messstand (stoffMeasure): aus fresh(), in „Noten lesen“ die Stufen bis zur ersten ohne Hilfen geschafft (9 von 10),
+// diese ist aktuell und seit gestern fällig → Paket „Noten lesen“ offen, Karte „Heute“ mit vier Knöpfen
+function stoffMessStand() {
+  const s = fresh(), t = today();
+  const first = NOTEN.find(inBox);
+  for (const l of NOTEN.slice(0, NOTEN.indexOf(first) + 1)) s.levels[l.id] = { stars: 3, best: 9, played: 1, last: 9, day: addDays(t, -2) };
+  s.rep[first.id] = { fach: 1, faellig: addDays(t, -1), zuletzt: addDays(t, -2) };
+  s.current = first.id;
+  return { s, first: first.id };
+}
+const SET_STATE = ([k, v]) => localStorage.setItem(k, v);
+
 // Selbsttest der Überlappungs-Prüfung (320 px, dunkel): ohne Eingriff 0 Treffer in der Statistik; die alte Regel
 // min-width: 0 (Prüfung Schritt 8) und ein verschobenes Wort werden gefunden; gewollte Fälle (Marke mit negativem
 // Abstand, aria-hidden, Größe null, großer QR-Code als Dialog über der Seite) nicht. Gibt eine Fehlerliste zurück.
@@ -474,6 +518,7 @@ async function run(browser, width, scheme) {
   };
   // eine Aufgabe beantworten (aktuelle Aufgabe über engine.currentQuestion), nach jedem Schritt prüfen
   const answer = (w, right) => answerQuestion(pg, right, (label) => chk(`${w} ${label}`), errs);
+  if (NUR_STOFF) { await stoffStates(pg, chk, errs); await ctx.close(); return { hits: [...all.values()], errs }; }
   await chk("Start (gesperrt)");
   await openAll(pg); await chk("Start (offen)");
   // Welle 15 B: Pakete zugeklappt, offen nur das aktuelle; dann alle aufgeklappt (Überlauf in jedem Paketkopf)
@@ -603,6 +648,11 @@ async function run(browser, width, scheme) {
     if (!(await visible("#pNeeds")) || (await visible("#pBasicsWhy"))) errs.push(`${lid}: Startkarte ohne Empfehlung stimmt nicht`);
     await chk(`${lid} Startkarte ohne Empfehlung`);
   }
+  // „Wiederholen nach Stoff“ (Welle 15 C, AP 6): eigene Probe-Stände, danach wieder der Stand von hier (die Statistik
+  // unten braucht die Kästchen aus den Runden oben)
+  { const saved = await pg.evaluate((k) => localStorage.getItem(k), KEY);
+    await stoffStates(pg, chk, errs);
+    await pg.evaluate(SET_STATE, [KEY, saved]); await pg.reload(); await pg.waitForTimeout(600); }
   // „Lernen“ je Reiter (Welle 11, W3) und, wo die Schlüsselwahl sichtbar ist, je Schlüssel, mit allen Vorführungen
   await pg.click('.tab[data-view="learn"]'); await pg.waitForTimeout(300);
   const ltabs = await pg.evaluate("[...document.querySelectorAll('#lTabs [role=tab]')].map((e) => e.dataset.tab)");
@@ -741,6 +791,146 @@ async function run(browser, width, scheme) {
   return { hits: [...all.values()], errs };
 }
 
+// „Wiederholen nach Stoff“ (Welle 15 C, AP 6; Probe-Stände oben): chk(where) prüft Überlauf und Überlappung wie überall
+const STOFF_LINES = [];   // Ausgabe je Breite: was stoffStates gespielt hat
+async function stoffStates(pg, chk, errs) {
+  const out = [];
+  const visible = (sel) => vis(pg, sel);
+  const setState = async (s) => { await pg.evaluate(SET_STATE, [KEY, JSON.stringify(s)]); await pg.reload(); await pg.waitForTimeout(500); };
+  const expect = (arg = {}) => pg.evaluate(STOFF_EXPECT, arg);
+  const cardCheck = async (where) => {
+    const diff = stoffCardDiff(await expect(), await pg.evaluate(STOFF_CARD));
+    diff.forEach((d) => errs.push(`${where}: ${d}`));
+    await chk(where);
+  };
+  // eine gemischte Runde bis zur Ergebniskarte; Aufgaben abwechselnd richtig und daneben, je Aufgabe Herkunft und
+  // Eingabeart (MIXED_CHECK); gibt { id: Zahl der Aufgaben } zurück
+  const playStoff = async (w) => {
+    const seen = {};
+    for (let k = 0; k < 14 && !(await visible("#pResult")); k++) {
+      const info = await pg.evaluate(CUR);
+      if (!info) break;
+      seen[info.id] = (seen[info.id] || 0) + 1;
+      const bad = await pg.evaluate(MIXED_CHECK);
+      if (bad) errs.push(`${w} Aufgabe ${k + 1}: ${bad}`);
+      await chk(`${w} Aufgabe ${k + 1} Frage`);
+      await answerQuestion(pg, k % 2 === 0, (label) => chk(`${w} Aufgabe ${k + 1} ${label}`), errs);
+      await goOn(pg);
+    }
+    if (!(await visible("#pResult"))) errs.push(`${w}: keine Ergebniskarte`);
+    return seen;
+  };
+  const planCheck = (w, plan, seen) => {
+    out.push(`${w}: ${Object.entries(seen).map(([id, n]) => `${id} ×${n}`).join(", ")}`);
+    const want = plan.map((p) => `${p.id}:${p.n}`).sort().join(), got = Object.entries(seen).map(([id, n]) => `${id}:${n}`).sort().join();
+    if (want !== got) errs.push(`${w}: gespielt ${got} statt Plan ${want}`);
+  };
+
+  // 1. alle Stufen offen (unlockAll im Stand), nichts gewählt; dann je Paket „alle“ → alle 37 gewählt
+  await setState(STOFF_ALLE());
+  let e = await expect();
+  if (e.levels.length !== STOFF_IDS.length || e.levels.some((l) => !l.open) || e.chosen.length) throw new Error(`ueberlauf.mjs: Stand „alle offen“ – ${e.levels.filter((l) => l.open).length} von ${e.levels.length} offen, ${e.chosen.length} gewählt`);
+  await openStoffCard(pg);
+  await cardCheck("Stoff Auswahlkarte alle offen, nichts gewählt");
+  const alls = await pg.locator("#pStoff [data-st-all]").count();
+  for (let i = 0; i < alls; i++) {
+    const box = pg.locator("#pStoff [data-st-all]").nth(i);
+    if (!(await box.isChecked())) { await box.click(); await pg.waitForTimeout(60); }
+  }
+  e = await expect();
+  if (e.chosen.length !== STOFF_IDS.length) errs.push(`Stoff: nach „alle“ in jedem Paket ${e.chosen.length} statt ${STOFF_IDS.length} gewählt`);
+  await cardCheck("Stoff Auswahlkarte alle offen, alle gewählt");
+
+  // 2. Jahrgang 7: ein Teil gesperrt, die erste gesperrte Stufe gemerkt (grau, gewählt); „Vorschlag für Jahrgang 7“
+  const J = stoffJahrgang();
+  await setState(J.s);
+  e = await expect();
+  const offen = e.levels.filter((l) => l.open).map((l) => l.id);
+  if (offen.join() !== J.open.join()) throw new Error(`ueberlauf.mjs: Jahrgang 7 – offen in der Seite ${offen.length}, im Skript ${J.open.length}`);
+  if (e.chosen.join() !== [J.open[0], J.shut[0]].join()) throw new Error(`ueberlauf.mjs: Jahrgang 7 – gewählt ${e.chosen.join(", ")}`);
+  if (!e.suggest.length) throw new Error("ueberlauf.mjs: Jahrgang 7 – kein Vorschlag (stoffSuggest leer)");
+  let card = await openStoffCard(pg);
+  if (!card.suggest) errs.push("Stoff Jahrgang 7: kein Knopf „Vorschlag für Jahrgang 7“");
+  await cardCheck(`Stoff Auswahlkarte Jahrgang 7, ${J.shut.length} gesperrt, eine gesperrte gemerkt`);
+  await pg.click("#stSuggest"); await pg.waitForTimeout(250);
+  e = await expect();
+  if (e.chosen.join() !== e.suggest.join()) errs.push(`Stoff Vorschlag: gewählt ${e.chosen.join(", ")} statt ${e.suggest.join(", ")}`);
+  await cardCheck("Stoff Auswahlkarte nach „Vorschlag für Jahrgang 7“");
+
+  // 3. Runde aus dem Vorschlag bis zur Ergebniskarte, „Noch eine Runde“ bis zur zweiten, dann „Auswahl ändern“
+  let plan = e.plan;
+  if (!plan.length) throw new Error("ueberlauf.mjs: Plan der Stoff-Runde leer");
+  await pg.click("#stStart"); await pg.waitForTimeout(300);
+  let seen = await playStoff("Stoff-Runde 1");
+  planCheck("Stoff-Runde 1", plan, seen);
+  const lines = await pg.locator("#pResult .review-item").count();
+  if (lines !== plan.length) errs.push(`Stoff-Runde 1: ${lines} Zeilen statt ${plan.length}`);
+  await chk("Stoff-Runde 1 Ergebnis „Stoff wiederholt“");
+  const done = await pg.evaluate(async (p) => (await import("./src/views/practice.js")).stoffDone([], p), plan);
+  plan = (await expect({ done })).plan;
+  await pg.click("#rStoffMore"); await pg.waitForTimeout(300);
+  seen = await playStoff("Stoff-Runde 2 (Noch eine Runde)");
+  planCheck("Stoff-Runde 2", plan, seen);
+  await chk("Stoff-Runde 2 Ergebnis");
+  await pg.click("#rStoffChange"); await pg.waitForTimeout(300);
+  if (!(await visible("#pStoff"))) errs.push("Stoff: „Auswahl ändern“ zeigt die Auswahlkarte nicht");
+  await chk("Stoff Auswahlkarte nach „Auswahl ändern“");
+
+  // 4. Startseite: „Dieses Paket wiederholen“ im offenen Paket, dann in allen Paketen; der Knopf startet eine Runde
+  //    nur aus seinen Stufen und ändert die gemerkte Auswahl nicht
+  await pg.click('.tab[data-view="home"]'); await pg.waitForTimeout(250);
+  if (!(await visible("#levelList details[open] .st-pack-btn"))) errs.push("Startseite: kein „Dieses Paket wiederholen“ im offenen Paket");
+  await chk("Startseite mit „Dieses Paket wiederholen“ im offenen Paket");
+  await openAllPacks(pg); await chk("Startseite alle Pakete offen mit „Dieses Paket wiederholen“");
+  const before = (await expect()).chosen;
+  const btn = pg.locator("#levelList .st-pack-btn").first();
+  const ids = (await btn.getAttribute("data-stoff-ids")).split(" "), packId = await btn.getAttribute("data-stoff-pack");
+  plan = (await expect({ ids })).plan;
+  await btn.click(); await pg.waitForTimeout(300);
+  seen = await playStoff(`Stoff-Runde Paket ${packId}`);
+  planCheck("Stoff-Runde Paket", plan, seen);
+  if (Object.keys(seen).some((id) => !ids.includes(id))) errs.push(`Stoff-Runde Paket: Stufen außerhalb des Pakets (${Object.keys(seen).join(", ")})`);
+  if ((await expect()).chosen.join() !== before.join()) errs.push("„Dieses Paket wiederholen“ hat die gemerkte Auswahl geändert");
+  await chk("Stoff-Runde Paket Ergebnis");
+
+  // 5. Karte „Heute“ mit vier Knöpfen (etwas fällig)
+  await setState(stoffJahrgang({ due: true }).s);
+  e = await expect();
+  if (!e.due.length) throw new Error("ueberlauf.mjs: Stand mit fälliger Stufe – nichts fällig");
+  for (const sel of ["#homeReview", "#homeContinue", "#homeLearn", "#homeStoff"]) if (!(await visible(sel))) errs.push(`Karte „Heute“ (fällig): ${sel} nicht sichtbar`);
+  await chk("Startseite Karte „Heute“ mit vier Knöpfen");
+  STOFF_LINES.push(`  Stoff: Auswahlkarte ${STOFF_IDS.length} Stufen (alle offen; Jahrgang 7 mit ${J.shut.length} gesperrten); ${out.join("; ")}`);
+}
+
+// Lage der Knöpfe bei 640 px Höhe (Welle 15 C, Feinplan: „Karte Heute mit 4 Knöpfen bei 320 px messen“): Karte „Heute“
+// mit etwas Fälligem (oberer/unterer Rand je Knopf, erster Bildschirm bis innerHeight − Tab-Leiste) und „Dieses Paket
+// wiederholen“ im offenen Paket „Noten lesen“ (oberer Rand im Dokument, in Bildschirmen)
+const STOFF_POS = () => {
+  const r = (sel) => { const e = document.querySelector(sel); if (!e) return null; const b = e.getBoundingClientRect(); return { top: Math.round(b.top + scrollY), bottom: Math.round(b.bottom + scrollY), shown: b.height > 0 }; };
+  return { lim: innerHeight - document.querySelector(".tabs").offsetHeight, h: innerHeight,
+    btns: Object.fromEntries(["#homeReview", "#homeContinue", "#homeLearn", "#homeStoff"].map((s) => [s, r(s)])),
+    pack: r('#levelList details[open] .st-pack-btn[data-stoff-pack="noten"]') };
+};
+async function stoffMeasure(browser, width, scheme) {
+  const ctx = await browser.newContext({ viewport: { width, height: 640 }, colorScheme: scheme, serviceWorkers: "block" });
+  const pg = await ctx.newPage();
+  const errs = [];
+  pg.on("pageerror", (e) => errs.push(String(e)));
+  await pg.goto(BASE); await pg.waitForTimeout(400);
+  const M = stoffMessStand();
+  await pg.evaluate(SET_STATE, [KEY, JSON.stringify(M.s)]); await pg.reload(); await pg.waitForTimeout(500);
+  const e = await pg.evaluate(STOFF_EXPECT, {});
+  if (!e.due.includes(M.first)) throw new Error(`ueberlauf.mjs: Messstand – ${M.first} nicht fällig`);
+  await pg.evaluate(() => window.scrollTo(0, 0));
+  const p = await pg.evaluate(STOFF_POS);
+  const b = p.btns;
+  if (Object.values(b).some((x) => !x || !x.shown)) errs.push(`Messung ${width} px: Karte „Heute“ ohne alle vier Knöpfe (${JSON.stringify(b)})`);
+  if (!p.pack) errs.push(`Messung ${width} px: kein „Dieses Paket wiederholen“ im offenen Paket „Noten lesen“`);
+  const fmt = (k, x) => `${k} ${x.top}–${x.bottom}`;
+  await ctx.close();
+  return { errs, lines: [`  Stoff ${width} × 640 (erster Bildschirm bis ${p.lim} px): Karte „Heute“ mit vier Knöpfen ${Object.entries(b).filter(([, x]) => x).map(([k, x]) => fmt(k, x)).join(", ")}; „Weiter üben“ ${b["#homeContinue"] && b["#homeContinue"].bottom <= p.lim ? "ganz" : "nicht ganz"} im ersten Bildschirm; „Dieses Paket wiederholen“ in „Noten lesen“ ${p.pack ? `oben bei ${p.pack.top} px (${(p.pack.top / p.h).toFixed(2)} Bildschirmhöhen)` : "fehlt"}`] };
+}
+
 // „Schwache Stellen“ mit jedem Eintrag „(gehört)“ einzeln (Welle 14, AP 6; PLAN Welle 14, Abschnitt 11; LESSONS
 // 04.12.2026): je Eintrag ein Spielstand mit nur diesem Eintrag (3× daneben), Statistik in der Breite width; geprüft
 // mit FIND und OVERLAP (wie oben), dazu ob der Eintrag dasteht. Die Breite des Namens und die Zahl seiner Zeilen stehen
@@ -793,13 +983,18 @@ if (!SELFTEST_ONLY) {
   for (const width of WIDTHS) {
     const scheme = width <= 360 ? "dark" : "light";
     const { hits, errs } = await run(browser, width, scheme);
-    const sc = await startCards(browser, width, scheme);
+    const sc = NUR_STOFF ? { errs: [], lines: [] } : await startCards(browser, width, scheme);
     errs.push(...sc.errs);
-    const wk = await weakKeys(browser, width, scheme);
-    errs.push(...wk.errs); sc.lines.push(...wk.lines);
+    if (!NUR_STOFF) {
+      const wk = await weakKeys(browser, width, scheme);
+      errs.push(...wk.errs); sc.lines.push(...wk.lines);
+    }
+    const sm = await stoffMeasure(browser, width, scheme);
+    errs.push(...sm.errs); sc.lines.push(...sm.lines);
     bad += hits.length + errs.length;
     const over = hits.filter((h) => h.kind === "Überlappung").length;
     console.log(`${width} px (${scheme === "dark" ? "dunkel" : "hell"}): ${hits.length} Treffer (davon ${over} Überlappung), ${errs.length} Konsolenfehler`);
+    sc.lines.push(...STOFF_LINES.splice(0));
     sc.lines.forEach((l) => console.log(l));
     errs.slice(0, 10).forEach((e) => console.log(`  Fehler: ${e}`));
     hits.sort((a, b) => Math.max(b.rechts, b.links) - Math.max(a.rechts, a.links)).forEach((h) => {

@@ -282,3 +282,104 @@ test("Skripte: uhr40.mjs mit Hörprobe in jedem Browser-Kontext und ohne erwarte
   assert.match(c, /if \(H\.vor \|\| H\.nach \|\| H\.ohne\)/);
   assert.doesNotMatch(c, /["'`]hoeren-\d+/);
 });
+
+/* ---------- Welle 15 C, AP 6: Bausteine „Wiederholen nach Stoff“ (spiel.mjs) ohne Browser ---------- */
+
+import { STOFF_IDS, stoffCardDiff, stoffBoxDiff } from "../docs/screens/spiel.mjs";
+import { fresh, addDays, isUnlocked } from "../src/store.js";
+import { boxIds, stoffOf, setStoff, afterStoffLevels, isDueEntry } from "../src/repeat.js";
+import { stoffLabel } from "../src/views/practice.js";
+
+test("Stoff: STOFF_IDS sind alle Stufen ohne Hilfen aus PACKS (37), in der Reihenfolge der Pakete", () => {
+  assert.deepEqual(STOFF_IDS, PACKS.flatMap((p) => p.levels.filter(inBox).map((l) => l.id)));
+  assert.deepEqual(STOFF_IDS, boxIds(PACKS));
+  assert.equal(STOFF_IDS.length, 37);
+});
+
+// Erwartung wie STOFF_EXPECT in der Seite, hier mit denselben Funktionen der App gerechnet
+const stoffExp = (s) => ({ levels: PACKS.flatMap((p) => p.levels.filter(inBox).map((l) => ({ id: l.id, open: isUnlocked(s, p, l.id), label: stoffLabel(l) }))),
+  chosen: stoffOf(s, PACKS) });
+// Karte, wie sie die App zeigen soll (Beschriftung mit geschützten Leerzeichen wie im DOM)
+const stoffCardOf = (exp) => ({ levels: exp.levels.map((l) => ({ id: l.id, label: l.label, checked: exp.chosen.includes(l.id), locked: !l.open })),
+  start: exp.levels.some((l) => l.open && exp.chosen.includes(l.id)), none: !exp.levels.some((l) => l.open && exp.chosen.includes(l.id)) });
+
+test("Stoff: stoffCardDiff – richtige Karte ohne Fehler; jede einzelne Abweichung wird mit der Stufe gemeldet", () => {
+  // aus fresh(): die erste Stufe ohne Hilfen gespielt (offen), die übrigen nach den Regeln der App
+  const s = fresh();
+  s.levels[STOFF_IDS[0]] = { stars: 2, best: 7, played: 1, last: 7, day: "2026-12-07" };
+  setStoff(s, PACKS, [STOFF_IDS[0], STOFF_IDS.at(-1)]);
+  const exp = stoffExp(s);
+  assert.ok(exp.levels.some((l) => l.open) && exp.levels.some((l) => !l.open), "Stand mit offenen und gesperrten Stufen");
+  assert.deepEqual(stoffCardDiff(exp, stoffCardOf(exp)), []);
+  assert.deepEqual(stoffCardDiff(exp, null), ["Auswahlkarte nicht sichtbar"]);
+  for (const [i, l] of exp.levels.entries()) {
+    for (const [k, v] of [["checked", null], ["locked", null], ["label", "Stufe 99 · falsch"]]) {
+      const card = stoffCardOf(exp);
+      card.levels[i] = { ...card.levels[i], [k]: v === null ? !card.levels[i][k] : v };
+      const errs = stoffCardDiff(exp, card);
+      assert.ok(errs.some((e) => e.startsWith(`${l.id}: `)), `${l.id} ${k}: ${errs.join(" | ")}`);
+    }
+  }
+  // fehlende und überzählige Stufe, Reihenfolge
+  const card = stoffCardOf(exp);
+  assert.match(stoffCardDiff(exp, { ...card, levels: card.levels.slice(1) }).join(), /fehlen: /);
+  assert.match(stoffCardDiff(exp, { ...card, levels: [...card.levels].reverse() }).join(), /^Stufen 37 statt 37/);
+  // Startknopf und Satz
+  assert.match(stoffCardDiff(exp, { ...card, start: !card.start }).join(), /Startknopf/);
+  assert.match(stoffCardDiff(exp, { ...card, none: !card.none }).join(), /Wähle mindestens eine Stufe/);
+  // gewählt, aber gesperrt: Start bleibt gesperrt
+  const t = fresh(), locked = exp.levels.find((l) => !l.open).id;
+  setStoff(t, PACKS, [locked]);
+  const e2 = stoffExp(t), c2 = stoffCardOf(e2);
+  assert.equal(c2.start, false);
+  assert.deepEqual(stoffCardDiff(e2, c2), []);
+  assert.match(stoffCardDiff(e2, { ...c2, start: true }).join(), /Startknopf frei, erwartet gesperrt/);
+});
+
+// Stand mit vier Arten von Stufen im Kasten bzw. davor (aus STOFF_IDS, ohne Hilfen, keine Ratestufe)
+function stoffBoxState(heute) {
+  const [due, later, never, played] = STOFF_IDS.filter((id) => !LEVELS[id].guess);
+  const s = { ...fresh(), unlockAll: true };
+  s.rep = { [due]: { fach: 2, faellig: addDays(heute, -1), zuletzt: addDays(heute, -4) }, [later]: { fach: 3, faellig: addDays(heute, 3), zuletzt: addDays(heute, -4) } };
+  s.levels = { [played]: { stars: 1, best: 6, played: 1, last: 6, day: addDays(heute, -2) } };
+  setStoff(s, PACKS, [due, later, never, played]);
+  return { s, ids: { due, later, never, played } };
+}
+
+test("Stoff: stoffBoxDiff – über alle Zustände (fällig, nicht fällig, nie gespielt, gespielt ohne Eintrag) und Ergebnisse mit afterStoffLevels ohne Fehler", () => {
+  const heute = "2026-12-08";
+  const seen = { vor: 0, neu: 0, gleich: 0, faelligNicht: 0, nieMitFehler: 0 };
+  for (const n of [2, 3, 4]) for (let ok = 0; ok <= n; ok++) {
+    const { s, ids } = stoffBoxState(heute);
+    assert.ok(isDueEntry(s.rep[ids.due], heute) && !isDueEntry(s.rep[ids.later], heute));
+    const before = structuredClone(s);
+    const perLevel = Object.values(ids).map((id) => ({ id, n, ok }));
+    afterStoffLevels(s, PACKS, perLevel, heute);
+    const r = stoffBoxDiff(before, s, perLevel, heute);
+    assert.deepEqual(r.errs, [], `n ${n}, ok ${ok}`);
+    for (const k of Object.keys(seen)) seen[k] += r.kinds[k];
+  }
+  // jede Art kam vor (sonst prüfte die Schleife nur einen Teil)
+  for (const [k, v] of Object.entries(seen)) assert.ok(v > 0, k);
+});
+
+test("Stoff: stoffBoxDiff meldet Zurückstufen, fehlendes Vorrücken, falsches Aufnehmen, fremde Änderungen, levels und stoff", () => {
+  const heute = "2026-12-08";
+  const run = (mutate, ok = 3) => {
+    const { s, ids } = stoffBoxState(heute);
+    const before = structuredClone(s), perLevel = Object.values(ids).map((id) => ({ id, n: 3, ok }));
+    afterStoffLevels(s, PACKS, perLevel, heute);
+    mutate(s, ids);
+    return stoffBoxDiff(before, s, perLevel, heute).errs.join(" | ");
+  };
+  assert.equal(run(() => {}), "");
+  assert.match(run((s, i) => { s.rep[i.later].fach = 2; }), /zurückgestuft/);
+  assert.match(run((s, i) => { s.rep[i.due] = { fach: 2, faellig: addDays(heute, -1), zuletzt: addDays(heute, -4) }; }), /erwartet \{"fach":3/);
+  assert.match(run((s, i) => { s.rep[i.played] = { fach: 1, faellig: addDays(heute, 1), zuletzt: heute }; }), /erwartet null/);
+  assert.match(run((s, i) => { delete s.rep[i.never]; }), /erwartet \{"fach":1/);
+  assert.match(run((s, i) => { s.rep[i.never] = { fach: 1, faellig: addDays(heute, 1), zuletzt: heute }; }, 2), /erwartet null/);
+  assert.match(run((s) => { s.rep[STOFF_IDS.at(-1)] = { fach: 1, faellig: heute, zuletzt: heute }; }), /nicht in der Runde/);
+  assert.match(run((s, i) => { delete s.rep[i.later]; }), /verschwunden/);
+  assert.match(run((s, i) => { s.levels[i.never] = { stars: 3, best: 10, played: 1 }; }), /state\.levels/);
+  assert.match(run((s) => { s.stoff = []; }), /gemerkte Auswahl/);
+});
