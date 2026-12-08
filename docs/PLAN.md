@@ -7336,6 +7336,14 @@ Frage: Wie sollen Hilfen und Rückmeldungen Dur und Moll beschreiben?
   `~/Documents/Sandra-Cowork/PROJECTS/notenheld/2026-12-08_Problem_Wiederholen-nach-Stoff.md`. Sandras Ja 08.12.2026, dazu
   Frage 8 „Haltbarkeit der Daten“ (nur `localStorage`; wie bleibt der Fortschritt über Jahre?). An Fable gegeben (Plan).
 
+- Fables Plan: `~/Documents/Sandra-Cowork/PROJECTS/notenheld/2026-12-08_Fable_Plan_Welle15C_Wiederholen-nach-Stoff.md`.
+- **Sandra entschieden 08.12.2026:** F1 (a) Stoff = Stufe ohne Hilfen, nach Paket gruppiert, Paket-Kopf „alle“
+  (Fables Voreinstellungen); F2 (a) erst die Schülerin wählt in der App, Lehrkraft-Link später (Welle 15 E).
+  **F11 (a) Speichern über mebis/ByCS:** Notenheld als SCORM-2004-Lernpaket im mebis-Kurs (Welle 15 F, Login und
+  Gerätewechsel über das ByCS-Konto, kein eigener Server) + Sicherung als Datei (Welle 15 D). Kein Supabase für
+  Schülerdaten. Vor dem Bau von 15 F: 15-Minuten-Test in einem echten mebis-Kurs durch einen Kollegen (Sandra hat
+  gerade keine Klassen) [OFFEN Sandra]. F3–F10, F12–F14: [OFFEN Sandra].
+
 ## Später (nicht geplant, nur notiert)
 
 - Altschlüssel für Bratsche als Stufen in „Noten lesen“.
