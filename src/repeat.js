@@ -276,28 +276,36 @@ export function basicsPlan(packs, levelId, n = RUNDE_GRUNDLAGEN, only = null) {
 
 // Warum eine Voraussetzung empfohlen wird ("nie" | "faellig" | "schwach") oder null. seit (optional): Tag der letzten
 // Grundlagen-Runde mit höchstens einem Fehler; dann zählt nur ein Auslöser, der danach neu zutraf:
-// - „nie gespielt“ kann danach nicht neu zutreffen (die Grundlagen-Runde trägt keine Runde in s.levels ein);
+// - „nie geübt“ kann danach nicht neu zutreffen (die Grundlagen-Runde trägt keine Runde in s.levels ein, wohl aber
+//   den Merker geuebt, practiced);
 // - „wieder dran“ nur, wenn die Stufe erst nach jenem Tag fällig wurde (faellig > seit);
 // - „unter 8 von 10“ nur, wenn die letzte normale Runde der Stufe nach jenem Tag lag (day > seit). Gezählt wird
 //   in ganzen Tagen: eine schwache Runde am selben Tag wie die Grundlagen-Runde weckt die Empfehlung nicht.
 // „zuletzt“ ist level.last (seit Welle 11, Schritt 7); ältere Stände ohne last zählen mit der besten Runde.
-// Eine über den Jahrgang geöffnete, nie gespielte Stufe zählt als „nie gespielt“.
+// Eine über den Jahrgang geöffnete, nie geübte Stufe zählt als „nie“.
 // seit ist der spätere von zwei Tagen (Korrektur W-B4 a): der Merker der Zielstufe (state.basics[levelId]) und der
 // Tag, an dem in einer Grundlagen-Runde alle Aufgaben genau dieser Voraussetzung stimmten (state.basicsOk[id],
 // afterBasicsLevels) – gezeigtes Können zählt so auch für Nachbarstufen mit denselben Voraussetzungen.
+// Korrektur nach der Prüfung Welle 15 C (B1, Sandra 08.12.2026): „nie“ heißt nie geübt (practiced: keine normale
+// Runde und keine beantwortete Aufgabe in einer gemischten Runde). Eine nur in gemischten Runden geübte Stufe kann nur
+// „faellig“ sein: „unter 8 von 10“ setzt eine normale Runde voraus, die es nicht gibt.
 function needTrigger(state, id, heute, seit) {
   const st = (state.levels || {})[id] || {};
   const e = (state.rep || {})[id];
-  if (!((st.played || 0) > 0)) return seit ? null : "nie";
   const f = dueDay(e, heute);
-  if (f && f <= heute && (!seit || f > seit)) return "faellig";
+  const faellig = !!f && f <= heute && (!seit || f > seit);
+  if (!((st.played || 0) > 0)) {
+    if (!practiced(state, id)) return seit ? null : "nie";
+    return faellig ? "faellig" : null;
+  }
+  if (faellig) return "faellig";
   const last = typeof st.last === "number" ? st.last : st.best || 0;
   if (last < GUT && (!seit || (typeof st.day === "string" && st.day > seit))) return "schwach";
   return null;
 }
 
 // Angebot „Grundlagen wiederholen“ auf der Startkarte von levelId: { show, recommend, reason }.
-// show: die Stufe hat Voraussetzungen. recommend: eine Voraussetzung wurde nie gespielt, ist fällig (Karteikasten)
+// show: die Stufe hat Voraussetzungen. recommend: eine Voraussetzung wurde nie geübt (practiced), ist fällig (Karteikasten)
 // oder lag zuletzt unter 8 von 10 – und seit der letzten Grundlagen-Runde zu dieser Stufe mit höchstens einem
 // Fehler (state.basics[levelId], Tag) traf kein Auslöser neu zu (needTrigger). reason: { kind, id } zur ersten
 // solchen Voraussetzung (Reihenfolge von needsOf) oder null.
@@ -312,8 +320,29 @@ export function basicsOffer(state, packs, levelId, heute) {
   return { show: needs.length > 0, recommend: false, reason: null };
 }
 
-// Tag aus einem Merker-Objekt (state.basics, state.basicsOk) oder null
+// Tag aus einem Merker-Objekt (state.basics, state.basicsOk, state.geuebt) oder null
 const dayOf = (map, id) => (map && typeof map === "object" && !Array.isArray(map) && typeof map[id] === "string" ? map[id] : null);
+
+// Merker „geübt“ je Stufe (Korrektur nach der Prüfung Welle 15 C, B1; Sandra 08.12.2026: Merker je Stufe).
+// state.geuebt = { Stufen-ID: "JJJJ-MM-TT" }: Tag der letzten beantworteten Aufgabe der Stufe in einer gemischten Runde
+// (Wiederholen, Grundlagen, Stoff). Fehlt in fresh() (alte Stände: fehlt = nichts gemerkt, keine Umstellung);
+// store.reset löscht es (Fortschritt). s.levels bleibt unberührt (keine Sterne, keine Freischaltung, played bleibt 0).
+// Gelesen nur über practiced, geschrieben nur über markPracticed.
+// practiced: eine normale Runde gespielt (played > 0) oder ein Eintrag in state.geuebt. Danach richten sich die Marke
+// „noch nie geübt“ (Auswahlkarte) und der Tipp „… hast du in der App noch nicht geübt.“ (needTrigger „nie“). Die
+// Kasten-Regel der Stoff-Runde (nie gespielt + alles richtig → Fach 1, afterStoffLevels) bleibt bei played.
+export const practiced = (state, id) =>
+  ((((state && state.levels) || {})[id] || {}).played || 0) > 0 || dayOf(state && state.geuebt, id) !== null;
+
+// Nach jeder gemischten Runde (perLevel = [{ id, n, ok }] aus engine): jede Stufe mit mindestens einer Aufgabe (n > 0)
+// bekommt geuebt[id] = heute. Ein kaputtes Feld (kein Objekt, Array) wird ersetzt. Gibt die gemerkten IDs zurück.
+export function markPracticed(state, perLevel, heute) {
+  const ids = (perLevel || []).filter((e) => e && typeof e.id === "string" && e.n > 0).map((e) => e.id);
+  if (!ids.length) return [];
+  if (!state.geuebt || typeof state.geuebt !== "object" || Array.isArray(state.geuebt)) state.geuebt = {};
+  for (const id of ids) state.geuebt[id] = heute;
+  return ids;
+}
 
 // Nach einer Grundlagen-Runde zu levelId: mit höchstens einem Fehler den Merker state.basics[levelId] = heute setzen
 // (die Empfehlung verschwindet, bis ein Auslöser neu zutrifft). Gibt true zurück, wenn der Merker gesetzt wurde.
@@ -325,7 +354,8 @@ export function afterBasics(state, levelId, correct, total, heute) {
   return true;
 }
 
-// Nach jeder Grundlagen-Runde (auch nur zu einem Teil der Grundlagen), je Voraussetzung (Korrektur W-B4).
+// Nach jeder Grundlagen-Runde (auch nur zu einem Teil der Grundlagen), je Voraussetzung (Korrektur W-B4), und seit
+// Welle 15 C nach jeder Stoff-Runde (afterStoffLevels ruft diese Funktion zuerst auf; dort je gewählte Stufe).
 // perLevel = [{ id, n, ok }] aus engine (n Aufgaben dieser Voraussetzung, ok davon richtig).
 // (a) Stimmten alle ihre Aufgaben: state.basicsOk[id] = heute (basicsOffer nimmt den späteren Tag aus diesem und
 //     dem Merker der Zielstufe; die Empfehlung kommt dann auch bei Nachbarstufen erst wieder, wenn danach ein

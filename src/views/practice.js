@@ -4,7 +4,7 @@ import * as engine from "../engine.js";
 import * as audio from "../audio.js";
 import { needsOf, skillOf, basicsPlan, basicsOffer, afterBasics, afterBasicsLevels, gapsOf, RUNDE_GRUNDLAGEN,
   reviewPlan, applyReview, afterRound, dueText, inBox, withGuess, due, isHearLevel, RUNDE_WIEDERHOLEN, MAX_STUFEN,
-  stoffOf, setStoff, stoffPlan, afterStoffLevels, stoffSuggest } from "../repeat.js";
+  stoffOf, setStoff, stoffPlan, afterStoffLevels, stoffSuggest, practiced, markPracticed } from "../repeat.js";
 import { packShort, lockText, AGAIN_TEXT, HEAR_WAIT_TEXT, HEAR_NONE_TEXT } from "./home.js";
 
 const $ = (s) => document.querySelector(s);
@@ -376,6 +376,8 @@ function startBasics(levelId, only) {
   const plan = basicsPlan(ctx.packs, levelId, RUNDE_GRUNDLAGEN, only);
   if (!plan.length) { ctx.state.current = levelId; return render(); }
   return playMixed("grundlagen", plan, MIXED_HEAD.grundlagen, basicsTitle(ctx.packs, levelId), (res) => {
+    // Merker „geübt“ je Stufe mit mindestens einer Aufgabe (B1, Korrektur nach der Prüfung Welle 15 C)
+    markPracticed(ctx.state, res.perLevel, today());
     // Der Merker gilt für alle Voraussetzungen: nach einer Runde mit nur einem Teil (Fehlermuster) bleibt die
     // Empfehlung zu den übrigen stehen
     const all = needsOf(ctx.packs, levelId);
@@ -454,6 +456,7 @@ function startReview() {
   const plan = reviewPlan(ctx.state, ctx.packs, today(), { sound: audio.available() });
   if (!plan.length) return ctx.show("home");
   return playMixed("wiederholen", plan, MIXED_HEAD.wiederholen, reviewTitle(plan), (res) => {
+    markPracticed(ctx.state, res.perLevel, today());
     // Urteil je Stufe in den Karteikasten (Fach weiter bzw. zurück); Sterne trägt die Runde bei keiner Stufe ein
     const verdicts = applyReview(ctx.state, withGuess(res.perLevel, plan), today());
     ctx.save();
@@ -477,13 +480,14 @@ export const suggestLabel = (jahrgang) => `Vorschlag für Jahrgang ${jahrgang}`;
 export const stoffLabel = (level) => `Stufe\u00a0${level.no} · ${skillOf(level)}`;
 
 // Marken einer offenen Stufe (rein, getestet): „beste Runde 9/10“ (normale Runde gespielt) bzw. „noch nie geübt“ (nie
-// gespielt und nicht im Karteikasten – eine Stufe, die eine Stoff-Runde in den Kasten gebracht hat, ist geübt), dazu
-// „↻ wieder dran“, wenn sie fällig ist (dueSet aus repeat.due). [{ k: "best" | "never" | "due", text }]
+// geübt – repeat.practiced: keine normale Runde und keine beantwortete Aufgabe in einer gemischten Runde, Korrektur B1 –
+// und nicht im Karteikasten, z. B. Einträge aus der Umstellung in Welle 12), dazu „↻ wieder dran“, wenn sie fällig ist
+// (dueSet aus repeat.due). [{ k: "best" | "never" | "due", text }]
 export function stoffMarks(state, id, dueSet = new Set()) {
   const st = ((state && state.levels) || {})[id] || {};
   const out = [];
   if ((st.played || 0) > 0) out.push({ k: "best", text: stoffBest(st.best || 0) });
-  else if (!((state && state.rep) || {})[id]) out.push({ k: "never", text: STOFF_NEVER });
+  else if (!practiced(state, id) && !((state && state.rep) || {})[id]) out.push({ k: "never", text: STOFF_NEVER });
   if (dueSet.has(id)) out.push({ k: "due", text: AGAIN_TEXT });
   return out;
 }
@@ -641,6 +645,7 @@ function startStoff(ids, done) {
   const plan = stoffPlan(ctx.state, ctx.packs, today(), { sound: audio.available() }, { ids, done });
   if (!plan.length) return showStoffCard();
   return playMixed("stoff", plan, MIXED_HEAD.stoff, reviewTitle(plan), (res) => {
+    markPracticed(ctx.state, res.perLevel, today());
     // Kasten wie bei den Grundlagen, dazu nie gespielt mit allem richtig → Fach 1 (repeat.afterStoffLevels)
     const counted = afterStoffLevels(ctx.state, ctx.packs, res.perLevel, today());
     ctx.save();

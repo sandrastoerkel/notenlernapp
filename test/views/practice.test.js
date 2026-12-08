@@ -956,3 +956,78 @@ test("CSS: Abschnitt „Wiederholen nach Stoff“ nur mit Klassen st-, Farben ü
   }
   assert.match(body, /\.st-pack-btn \{/);
 });
+
+/* ---------- Welle 15 C, Korrektur nach der Prüfung (B1, Sandra 08.12.2026): „noch nie geübt“ über practiced ---------- */
+import { practiced, markPracticed, afterStoffLevels, afterBasicsLevels, applyReview, withGuess } from "../../src/repeat.js";
+
+test("B1: Marke „noch nie geübt“ über alle Zustände – nie, gemischt mit Fehler, gemischt alles richtig, normale Runde", () => {
+  const marks = (s, id) => stoffMarks(s, id, new Set()).map((m) => m.k);
+  const id = "noten-5";
+  // nie geübt
+  assert.deepEqual(marks(fresh(), id), ["never"]);
+  // Stoff-Runde mit Fehler (Ablauf wie in practice.js: markPracticed, dann afterStoffLevels) → kein Kasten, keine Marke
+  {
+    const s = fresh();
+    const per = [{ id, n: 10, ok: 9 }];
+    markPracticed(s, per, ST_DAY); afterStoffLevels(s, PACKS, per, ST_DAY);
+    assert.deepEqual(s.rep, {});
+    assert.deepEqual(marks(s, id), []);
+  }
+  // Grundlagen-Runde mit Fehler, Wiederholen-Runde (gemischt) – derselbe Merker
+  {
+    const s = fresh();
+    const per = [{ id, n: 3, ok: 1 }];
+    markPracticed(s, per, ST_DAY); afterBasicsLevels(s, PACKS, per, ST_DAY);
+    assert.deepEqual(marks(s, id), []);
+    const w = fresh();
+    w.rep = { [id]: { fach: 1, faellig: ST_DAY, zuletzt: null } };
+    markPracticed(w, [{ id, n: 4, ok: 1 }], ST_DAY); applyReview(w, withGuess([{ id, n: 4, ok: 1 }], [{ id, n: 4 }]), ST_DAY);
+    assert.ok(practiced(w, id));
+    assert.deepEqual(marks(w, id), []);
+  }
+  // Stoff-Runde alles richtig → Fach 1, keine Marke
+  {
+    const s = fresh();
+    const per = [{ id, n: 10, ok: 10 }];
+    markPracticed(s, per, ST_DAY); afterStoffLevels(s, PACKS, per, ST_DAY);
+    assert.equal(s.rep[id].fach, 1);
+    assert.deepEqual(marks(s, id), []);
+  }
+  // normale Runde → beste Runde
+  {
+    const s = fresh();
+    s.levels[id] = { stars: 0, best: 4, played: 1 };
+    assert.deepEqual(marks(s, id), ["best"]);
+  }
+  // alter Stand ohne geuebt und ohne Kasten: wie vorher „noch nie geübt“; Eintrag aus der Umstellung: keine Marke
+  {
+    const s = fresh();
+    assert.equal("geuebt" in s, false);
+    assert.deepEqual(marks(s, id), ["never"]);
+    s.rep = { [id]: { fach: 1, faellig: "2026-12-20", zuletzt: null } };
+    assert.deepEqual(marks(s, id), []);
+  }
+  // die Karte zeigt die Marke nach der Runde mit Fehler nicht mehr
+  {
+    const s = { ...fresh(), unlockAll: true };
+    assert.ok(stoffCardHtml(stoffModel(s, PACKS, ST_DAY)).includes(`data-st-id="${id}"`));
+    const vorher = allLevels(stoffModel(s, PACKS, ST_DAY)).find((l) => l.id === id).marks.map((m) => m.k);
+    markPracticed(s, [{ id, n: 10, ok: 3 }], ST_DAY);
+    const nachher = allLevels(stoffModel(s, PACKS, ST_DAY)).find((l) => l.id === id).marks.map((m) => m.k);
+    assert.deepEqual([vorher, nachher], [["never"], []]);
+  }
+});
+
+test("B1, Quelltext: jede gemischte Runde (Grundlagen, Wiederholen, Stoff) merkt zuerst markPracticed, vor dem Kasten", () => {
+  const src = stoffSrc();
+  const calls = [...src.matchAll(/return playMixed\("(\w+)", [^\n]*\(res\) => \{\n((?:\s*\/\/[^\n]*\n)*)\s*markPracticed\(ctx\.state, res\.perLevel, today\(\)\);/g)].map((m) => m[1]);
+  assert.deepEqual(calls, ["grundlagen", "wiederholen", "stoff"]);
+  assert.equal((src.match(/return playMixed\(/g) || []).length, 3, "keine weitere gemischte Runde ohne Merker");
+  assert.equal((src.match(/markPracticed\(/g) || []).length, 3);
+  // geuebt wird in den Ansichten nie direkt gelesen oder geschrieben
+  for (const f of ["practice.js", "home.js", "stats.js", "learn.js"]) {
+    let t = "";
+    try { t = readFileSync(new URL(`../../src/views/${f}`, import.meta.url), "utf8"); } catch { continue; }
+    assert.ok(!/\.geuebt\b|\["geuebt"\]/.test(t.replace(/\/\/[^\n]*/g, "")), f);
+  }
+});

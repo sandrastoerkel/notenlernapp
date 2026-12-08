@@ -41,11 +41,15 @@ export const fresh = () => ({
   // „Grundlagen wiederholen“ (Welle 11, Schritt 7, repeat.js afterBasics): je Stufe der Tag der letzten
   // Grundlagen-Runde mit höchstens einem Fehler. Fortschritt: wird beim Zurücksetzen gelöscht.
   basics: {},
-  // Je Voraussetzung der Tag, an dem in einer Grundlagen-Runde alle ihre Aufgaben stimmten (Korrektur W-B4,
-  // repeat.afterBasicsLevels). Fortschritt: wird beim Zurücksetzen gelöscht.
+  // Je Voraussetzung der Tag, an dem in einer Grundlagen-Runde (seit Welle 15 C auch in einer Stoff-Runde, je gewählte
+  // Stufe) alle ihre Aufgaben stimmten (Korrektur W-B4, repeat.afterBasicsLevels). Fortschritt: wird beim Zurücksetzen
+  // gelöscht.
   basicsOk: {},
   // Bewusst nicht hier: stoff (Welle 15 C, Auswahl „Wiederholen nach Stoff“, Liste von Stufen-IDs). Das Feld fehlt,
   // solange nichts gewählt ist; gelesen nur über repeat.stoffOf, geschrieben nur über repeat.setStoff.
+  // Ebenso nicht hier: geuebt (Welle 15 C, Korrektur B1: { Stufen-ID: "JJJJ-MM-TT" }, Tag der letzten beantworteten
+  // Aufgabe in einer gemischten Runde). Fehlt, bis eine gemischte Runde endet; gelesen nur über repeat.practiced,
+  // geschrieben nur über repeat.markPracticed. Fortschritt: reset löscht es.
 });
 
 // Alte Daten (Stufen 1 bis 8 als Zahl) in das Format mit Stufen-IDs übernehmen
@@ -621,7 +625,8 @@ export function recordBlitz(s, score, bestCombo, now = new Date()) {
 
 // Zurücksetzen: Ton, Eingabeart, Merksprüche, der Jahrgang der Lehrkraft (klasse) und seine Hochwassermarke
 // (klasseOffen) bleiben erhalten (Einstellungen, kein Fortschritt); der Karteikasten (rep) wird gelöscht, ebenso die
-// Auswahl „Wiederholen nach Stoff“ (stoff, Welle 15 C: nicht in fresh() und nicht in dieser Liste, also weg).
+// Auswahl „Wiederholen nach Stoff“ (stoff, Welle 15 C: nicht in fresh() und nicht in dieser Liste, also weg) und der
+// Merker „geübt“ je Stufe (geuebt, Welle 15 C Korrektur B1: ebenso).
 export const reset = (s) => Object.assign(fresh(), {
   muted: s.muted, input: s.input, sprueche: s.sprueche && typeof s.sprueche === "object" ? s.sprueche : {},
   klasse: s.klasse && typeof s.klasse === "object" ? s.klasse : null,

@@ -937,3 +937,37 @@ test("Feld stoff (Welle 15 C): alter Stand ohne Feld lädt unverändert und wird
   assert.deepEqual(load(mit, now, BOX).stoff, ["noten-3", "intervall-2"]);
   assert.equal(writes, 0);
 });
+
+/* ---------- Welle 15 C, Korrektur nach der Prüfung (B1): Feld geuebt im Spielstand ---------- */
+import { practiced, markPracticed } from "../src/repeat.js";
+
+test("Feld geuebt (B1): fehlt in fresh(), reset löscht es, alter Stand ohne Feld lädt unverändert ohne Speichern", () => {
+  assert.equal("geuebt" in fresh(), false);
+  const s = fresh();
+  s.muted = true;
+  markPracticed(s, [{ id: "noten-5", n: 3, ok: 1 }], "2026-12-08");
+  assert.deepEqual(s.geuebt, { "noten-5": "2026-12-08" });
+  const r = reset(s);
+  assert.equal("geuebt" in r, false, "Fortschritt: geht mit dem Zurücksetzen");
+  assert.equal(practiced(r, "noten-5"), false);
+  assert.equal(r.muted, true);
+  // alter Stand ohne das Feld: unverändert, kein Schreibversuch, nichts gilt als geübt außer gespielten Stufen
+  const now = new Date("2026-12-08T10:00:00Z");
+  const BOX = PACKS.flatMap((p) => p.levels.filter((l) => !(l.helps && l.helps.length)).map((l) => l.id));
+  const alt = fresh();
+  alt.levels["noten-3"] = { stars: 2, best: 8, played: 1 };
+  const raw = JSON.stringify(alt);
+  let writes = 0;
+  const st = memStorage({ [KEY_V2]: raw });
+  st.setItem = () => { writes++; };
+  const geladen = load(st, now, BOX);
+  assert.deepEqual(geladen, JSON.parse(raw));
+  assert.equal(writes, 0);
+  assert.equal(practiced(geladen, "noten-3"), true);
+  assert.equal(practiced(geladen, "noten-5"), false);
+  // ein Stand mit dem Feld: kommt unverändert zurück
+  const mit = memStorage({ [KEY_V2]: JSON.stringify({ ...alt, geuebt: { "noten-5": "2026-12-07" } }) });
+  mit.setItem = () => { writes++; };
+  assert.deepEqual(load(mit, now, BOX).geuebt, { "noten-5": "2026-12-07" });
+  assert.equal(writes, 0);
+});
