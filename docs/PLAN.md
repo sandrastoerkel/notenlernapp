@@ -7339,7 +7339,10 @@ Frage: Wie sollen Hilfen und Rückmeldungen Dur und Moll beschreiben?
 - Unabhängige Prüfung (Opus, 08.12.2026): A0 · B4 · C8. Behoben: B1 (Tasten), B2 (Verhaltens- statt Quelltext-Tests),
   B3/B4 (Doku), C1 (Pfeil vorgelesen), C3 (Fokus), C5 (unbekannte Stufe), C7 (Kommentar). Offen: C2/C4 am iPhone mit
   VoiceOver/Safari ansehen, C6 Hinweis „n Noten sitzen noch nicht“ steht im zugeklappten Paket „Noten lesen“, C8 Tippfläche
-  „← Start“ 34 px wie der Ton-Knopf [OFFEN Sandra].
+  „← Start“ 34 px wie der Ton-Knopf.
+- **Sandra 08.12.2026 nach dem Push (iPhone):** Startseite „besser“, Pfeil „wunderbar“ (C2/C4 erledigt); C6 ja – der Hinweis
+  „n Noten sitzen noch nicht“ darf im zugeklappten Paket verschwinden; C8 ja – 34 px reichen. Frage „Rahmen beim offenen
+  Paket weg (breitere Stufenkarten bei 320 px)?“ war unklar, neu gestellt [OFFEN Sandra].
 
 ### Welle 15 C (später, Plan durch Fable): Wiederholen nach Stoff
 - **Sandra gewünscht 08.12.2026:** Die Wiederholung muss stoffangepasst möglich sein – man klickt an, was man
