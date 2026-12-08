@@ -7517,6 +7517,50 @@ Das heißt (a): Stoff = Stufe ohne Hilfen (`inBox`, 37 Stufen), nach Paket grupp
   Runde (Wiederholen, Grundlagen, Stoff) für Einträge mit `n > 0`; `reset` löscht es (Fortschritt). `s.levels` bleibt
   unberührt. Die Kasten-Regel „nie gespielt + alles richtig → Fach 1“ bleibt bei `played` (F4 unverändert).
 
+##### Korrektur nach der Prüfung (Opus, 08.12.2026)
+- **B1 (Sandra: Merker je Stufe)** (77a2cf6): `repeat.practiced(state, id)` (= `played > 0` oder Tag in `state.geuebt`)
+  und `repeat.markPracticed(state, perLevel, heute)` (je Eintrag mit `n > 0`, kaputtes Feld wird ersetzt), Feldform wie
+  oben; `practice.js` ruft `markPracticed` als Erstes in den drei `onFinish` (Grundlagen, Wiederholen, Stoff), vor dem
+  Kasten. `stoffMarks`: „noch nie geübt“ nur ohne `practiced` und ohne Kasteneintrag (Einträge aus der Umstellung in
+  Welle 12 zeigen wie bisher keine Marke). `needTrigger`: „nie“ nur ohne `practiced`; eine nur gemischt geübte Stufe
+  kann nur „faellig“ sein (mit der `seit`-Regel), **nie „schwach“** – „lag zuletzt unter 8 von 10“ wäre ohne normale
+  Runde eine neue falsche Zusage. Folge (zur Kenntnis): Nach einer Grundlagen-Runde mit zwei und mehr Fehlern zu einer
+  nie gespielten Voraussetzung verschwindet die Empfehlung, bis die Stufe fällig wird oder eine normale Runde unter 8
+  bleibt. Kasten-Regel „nie gespielt + alles richtig → Fach 1“ bleibt bei `played` (Test: erst mit Fehler gemischt
+  geübt, später alles richtig → trotzdem Fach 1). `reset` löscht `geuebt` (nicht in `fresh()`, nicht in der Liste).
+  `grep` aller Zusagen: „noch nicht gespielt“/„noch keine eigene Runde“ in der Statistik (`stats.js`, zählt Runden,
+  stimmt weiter), „noch nicht geübt“ der Notenkarte (`heatCell`, liest `s.notes`, die gemischte Runden füllen, stimmt);
+  `pruefung.mjs`/`uhr40.mjs` nutzen Stände aus `fresh()` ohne `geuebt` – ihre „nie gespielt“-Stände bleiben wahr.
+- **Paket-Knopf (Sandra: oben)** (6c4089a): „Dieses Paket wiederholen“ ist die erste Zeile in `div.levels`, **vor** dem
+  Hinweis „n Noten sitzen noch nicht. Sie kommen in den Runden öfter dran.“ – wörtlich Sandras „erste Zeile im
+  aufgeklappten Paket“, gleiche Lage in allen Paketen (nur „Noten lesen“ hat den Hinweis), und der Hinweis spricht von
+  den Runden der Stufen und bleibt direkt über ihnen. CSS `margin-bottom` statt `margin-top`. `home.test.js` Z. 358/368
+  und 187–190 unverändert; ausdrücklich geändert (Kommentar „geändert nach Sandras Entscheidung“) nur die zwei eigenen
+  AP-4-Tests zur Lage (Knopf vor der ersten Stufe; Quelltext-Reihenfolge), dazu ein neuer Test Knopf → Hinweis →
+  Stufen. `ueberlauf.mjs` `stoffMeasure`: prüft „erste Zeile“ und Abstand zum Kopf (≤ 40 px) und gibt ihn aus;
+  Bildtext in `pruefung.mjs` „über den Stufen (erste Zeile)“.
+- **C1** (a1081f2): nach „Vorschlag“ Fokus auf `#stSuggest` (`stoffFocusAfterSuggest`, sonst `#stStart`).
+  **C2**: „n gewählt“ zählt nur offene Stufen; eine gemerkte gesperrte Stufe bleibt angehakt und **abwählbar** (Häkchen
+  nicht `disabled`), `stoffToggle` nimmt eine gesperrte nie wieder dazu; das Paket ist aufgeklappt, solange eine
+  gemerkte gesperrte darin steht. Nicht gewählt: kein Beschneiden beim Aufbau über `setStoff` – das widerspräche
+  „gesperrte Stufen bleiben gemerkt“ (Feinplan) und dem Lehrkraft-Link in 15 E. **C5**: `stoffStartLabel` mit
+  `RUNDE_WIEDERHOLEN`. **C8**: `hearRetry = null` entfernt (Kommentar an `hearRetry`). **C6**: Kommentare zu `basicsOk`
+  in `store.js` und `afterBasicsLevels` (77a2cf6). **C4**: dazu ein Ablauf-Test der Auswahlkarte mit Ersatz-DOM
+  (`render({ mode: "stoff-wahl" })`, Häkchen speichert, Vorschlag mit Fokus, Start, gesperrter Start, leerer Plan →
+  Karte, „alle“ aus); die Quelltext-Muster bleiben. **C3** (alter Satz „Für diese Stufe brauchst du Ton.“ im Ton-Tor
+  gemischter Runden): bleibt, ein eigener Satz nur nach Sandras Wortlaut.
+- **C9** (a10ecce): `opacity: .55` gemessen (WCAG, auf `--surface`): Zeile „frei ab 8/10 …“ (`--muted`) **2,28 : 1
+  hell, 2,97 : 1 dunkel**, Name (`--fg`) 3,66 / 5,27. Jetzt ohne `opacity`, Name in `--muted`: **5,57 : 1 hell, 6,67 : 1
+  dunkel** (beide Zeilen); Test rechnet die Tokens nach. Gleiches Muster `.level.locked { opacity: .55 }` auf der
+  Startseite (seit Welle 10, nicht Teil von 15 C) → offen für Sandra.
+- **C7** (b539168): ARCHITEKTUR mit dem Zustand „im Kasten, nie gespielt“, Feld `geuebt`, `practiced`/`markPracticed`;
+  dazu KONZEPT, README, CLAUDE.md „Stand“.
+- Tests 993 → 1006, alle grün (repeat 61, store 44, practice 57, home 38, css 19, screens 18, repeat.sim 5, sw 18 einzeln
+  grün). `vergleich.mjs 7447a6b`: 592 Runden, kein Unterschied. Gegenproben in `/private/tmp/claude-501/gp-korr`
+  (`mut.py`): **30 Veränderungen ganzer Code-Stellen, 30 rot** (practiced/markPracticed/needTrigger je Zweig, Marke,
+  `markPracticed` in jedem `onFinish` – diese vier nur über den Quelltext-Test –, C1, C2 ×4, C5, C9 ×2, Knopf-Lage ×2,
+  reset/fresh). Cache bleibt `notenheld-v0.2.0-19` (nie veröffentlicht).
+
 ## Später (nicht geplant, nur notiert)
 
 - Altschlüssel für Bratsche als Stufen in „Noten lesen“.
