@@ -45,6 +45,7 @@
           <button class="btn primary" id="homeReview" hidden>Wiederholung starten</button>
           <button class="btn primary" id="homeContinue">Weiter üben</button>
           <button class="btn ghost" id="homeLearn">Erst anschauen</button>
+          <button class="btn ghost" id="homeStoff">Nach Stoff wiederholen</button>
         </div>
         <p class="small muted" id="homeSmall" hidden></p>
       </div>
@@ -59,7 +60,7 @@
 
   <!-- ÜBEN -->
   <section id="view-practice" hidden>
-    <div class="row between">
+    <div class="row between" id="pHead">
       <div>
         <p class="eyebrow" id="pLevelNo">Stufe 1</p>
         <h2 id="pLevelTitle">Linien im Violinschlüssel</h2>
@@ -104,6 +105,9 @@
     </div>
 
     <div id="pResult" class="card result" hidden></div>
+
+    <!-- Auswahlkarte „Wiederholen nach Stoff“ (Welle 15 C, AP 3): Inhalt aus practice.stoffCardHtml -->
+    <div id="pStoff" class="card stack st-card" hidden></div>
   </section>
 
   <!-- LERNEN -->

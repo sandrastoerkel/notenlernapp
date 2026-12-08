@@ -841,6 +841,41 @@ svg.ok .beam { fill: var(--ok); } svg.bad .beam { fill: var(--bad); }
 #lClefs { justify-self: start; }
 #lTip { margin: 0 0 -8px; }
 
+/* ===== Wiederholen nach Stoff (Welle 15 C, AP 3; nur Klassen mit dem Vorsatz st-) ===== */
+/* Auswahlkarte #pStoff (practice.stoffCardHtml): je Paket ein aufklappbarer Block wie die Pakete der Startseite, „alle“
+   rechts im Kopf (außerhalb von <summary>, per position über den Kopf gelegt), darunter echte Häkchen mit <label> –
+   jede Zeile mindestens 44 px hoch. Gesperrte Stufen grau. Steht vor den Abschnitten „Hören: …“: test/css.test.js verlangt
+   die fünf Abschnitte der Welle 13 als letzte, test/packs/hoeren.test.js „Hören“ direkt vor „Lehrkräfte: Tonarten“. */
+.st-title { margin: 0; }
+.st-intro { margin: 0; }
+.st-suggest { justify-self: start; }
+.st-packs { display: grid; gap: 8px; }
+.st-pack { position: relative; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); min-width: 0; }
+.st-details > summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px;
+  align-items: baseline; min-height: 44px; padding: 10px 84px 10px 14px; box-sizing: border-box; }
+.st-details > summary::-webkit-details-marker { display: none; }
+.st-details > summary::before { content: "▸"; content: "▸" / ""; color: var(--muted); grid-row: 1 / span 2; }
+.st-details[open] > summary::before { content: "▾"; content: "▾" / ""; }
+.st-pack-title { font-weight: 800; font-size: 1.05rem; min-width: 0; overflow-wrap: anywhere; }
+.st-count { grid-column: 2; }
+.st-all { position: absolute; top: 0; right: 0; z-index: 1; display: flex; align-items: center; gap: 6px; min-height: 44px; min-width: 44px;
+  padding: 0 14px 0 8px; font-weight: 700; cursor: pointer; }
+.st-levels { display: grid; gap: 2px; padding: 0 8px 8px; }
+.st-level { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; align-items: start; min-height: 44px;
+  padding: 8px 6px; border-radius: 10px; cursor: pointer; box-sizing: border-box; min-width: 0; }
+.st-level:hover { background: var(--surface-2); }
+.st-level input, .st-all input { width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--accent); flex: none; }
+.st-text { display: grid; min-width: 0; }
+.st-name { font-weight: 700; overflow-wrap: anywhere; }
+.st-marks { overflow-wrap: anywhere; }
+.st-again { color: var(--accent); font-weight: 700; white-space: nowrap; }
+.st-locked { opacity: .55; cursor: not-allowed; }
+.st-locked:hover { background: transparent; }
+.st-none { margin: 0; }
+.st-hear { margin: 0; }
+/* Knopf „Dieses Paket wiederholen“ im aufgeklappten Paket der Startseite (AP 4, home.js packsHtml): am Ende der Stufen */
+.st-pack-btn { justify-self: start; margin-top: 4px; }
+
 /* ===== Hören: Baukasten (Welle 14, AP 1; nur Klassen mit dem Vorsatz hr-bk-) ===== */
 /* Steht vor den Abschnitten der Welle 13, nicht am Dateiende: test/css.test.js verlangt die fünf Abschnitte der Welle 13
    als letzte (vorhandene Tests bleiben unverändert). „▶ Nochmal anhören“ (#pHear) über den Antworten: Knopf in voller
