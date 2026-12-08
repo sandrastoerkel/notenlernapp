@@ -474,7 +474,7 @@ export const stoffChosen = (n) => `${n} gewählt`;
 export const stoffBest = (best) => `beste Runde ${best}/10`;
 export const suggestLabel = (jahrgang) => `Vorschlag für Jahrgang ${jahrgang}`;
 // „Stufe 3 · Notenstufen zählen (Prime bis Oktave)“ (Fähigkeit, sonst Titel; Zahl und „Stufe“ bleiben zusammen)
-export const stoffLabel = (level) => `Stufe ${level.no} · ${skillOf(level)}`;
+export const stoffLabel = (level) => `Stufe\u00a0${level.no} · ${skillOf(level)}`;
 
 // Marken einer offenen Stufe (rein, getestet): „beste Runde 9/10“ (normale Runde gespielt) bzw. „noch nie geübt“ (nie
 // gespielt und nicht im Karteikasten – eine Stufe, die eine Stoff-Runde in den Kasten gebracht hat, ist geübt), dazu
@@ -548,7 +548,7 @@ export function stoffDone(done, plan) {
 
 const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const markHtml = (m) => (m.k === "due"
-  ? `<span class="st-again"><span aria-hidden="true">↻</span> ${m.text}</span>`
+  ? `<span class="st-again"><span aria-hidden="true">↻</span>\u00a0${m.text}</span>`
   : `<span class="st-mark">${m.text}</span>`);
 
 // Auswahlkarte als HTML (rein, getestet; nur eigene Texte). Echte Häkchen mit <label>; „alle“ steht im Kopf des Pakets
