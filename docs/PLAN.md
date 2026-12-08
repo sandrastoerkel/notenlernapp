@@ -7503,11 +7503,19 @@ Das heißt (a): Stoff = Stufe ohne Hilfen (`inBox`, 37 Stufen), nach Paket grupp
 - 993 Tests grün, `vergleich.mjs 7447a6b` 0 Unterschiede, Gegenproben 59/60 (die grüne trifft toten Code), Simulation
   „Noch eine Runde“ über 3000 Auswahlen ohne Abweichung, Browser 320 px ohne Konsolenfehler.
 - B1: Marke „noch nie geübt“ (und der Tipp „… hast du in der App noch nicht geübt.“) bleibt nach einer Stoff-Runde mit
-  Fehler stehen – Zusage stärker als der Code [OFFEN Sandra: Text bzw. Merker].
+  Fehler stehen – Zusage stärker als der Code (Sandra: Merker je Stufe, siehe unten).
 - C1 Fokus nach „Vorschlag“, C2 gesperrte gemerkte Stufe zählt in „n gewählt“, C3 Ton-Tor „diese Stufe“ (alt), C4 Ablauf nur
   über Quelltext-Muster getestet, C5 `ROUND_LENGTH` vs. `RUNDE_WIEDERHOLEN`, C6 Kommentare `basicsOk`, C7 ARCHITEKTUR „im
   Kasten, nie gespielt“, C8 toter Code `hearRetry = null`, C9 Kontrast gesperrter Zeilen.
-- [OFFEN Sandra] Lage des Knopfs „Dieses Paket wiederholen“ (Noten lesen: 4,6 Bildschirmhöhen unter dem Kopf bei 320 px).
+- Lage des Knopfs „Dieses Paket wiederholen“ (Noten lesen: 4,6 Bildschirmhöhen unter dem Kopf bei 320 px).
+- **Sandra entschieden 08.12.2026 (Knöpfe):** B1 – **Merker je Stufe**: Die App merkt sich, sobald in einer Stufe eine
+  Aufgabe beantwortet wurde (auch in gemischten Runden); „noch nie geübt“ und der Tipp „… noch nicht geübt“ richten sich
+  danach. Paket-Knopf – **oben über den Stufen** (erste Zeile im aufgeklappten Paket, nicht im Kopf).
+- Feldform (Claude Code, vor dem Bau): `state.geuebt` = Objekt `{ Stufen-ID: "JJJJ-MM-TT" }` (Tag der letzten beantworteten
+  Aufgabe in einer gemischten Runde), **fehlt** in `fresh()`, gelesen nur über `repeat.practiced(state, id)` (= `played > 0`
+  oder Eintrag in `geuebt`), geschrieben nur über `repeat.markPracticed(state, perLevel, heute)` nach jeder gemischten
+  Runde (Wiederholen, Grundlagen, Stoff) für Einträge mit `n > 0`; `reset` löscht es (Fortschritt). `s.levels` bleibt
+  unberührt. Die Kasten-Regel „nie gespielt + alles richtig → Fach 1“ bleibt bei `played` (F4 unverändert).
 
 ## Später (nicht geplant, nur notiert)
 
