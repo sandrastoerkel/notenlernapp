@@ -869,7 +869,11 @@ svg.ok .beam { fill: var(--ok); } svg.bad .beam { fill: var(--bad); }
 .st-name { font-weight: 700; overflow-wrap: anywhere; }
 .st-marks { overflow-wrap: anywhere; }
 .st-again { color: var(--accent); font-weight: 700; white-space: nowrap; }
-.st-locked { opacity: .55; cursor: not-allowed; }
+/* Gesperrt (Korrektur C9): kein opacity – .55 ergab für die Zeile „frei ab 8/10 in Stufe n“ (--muted auf --surface)
+   nur 2,28 : 1 (hell) bzw. 2,97 : 1 (dunkel). Jetzt der Name in --muted (5,57 : 1 hell, 6,67 : 1 dunkel), die Zeile
+   darunter wie bisher --muted; das Häkchen ist disabled und zeigt das selbst. */
+.st-locked { cursor: not-allowed; }
+.st-locked .st-name { color: var(--muted); }
 .st-locked:hover { background: transparent; }
 .st-none { margin: 0; }
 .st-hear { margin: 0; }

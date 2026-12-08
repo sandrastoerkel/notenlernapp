@@ -1137,3 +1137,23 @@ test("Ablauf der Auswahlkarte (Ersatz-DOM): öffnen, Häkchen speichert, Vorschl
     assert.equal(saves, 3);
   });
 });
+
+test("C9: gesperrte Zeilen der Auswahlkarte ohne opacity, Name in --muted; --muted auf --surface mindestens 4,5 : 1 (hell und dunkel)", () => {
+  const css = readFileSync(new URL("../../css/style.css", import.meta.url), "utf8");
+  const head = css.indexOf("/* ===== Wiederholen nach Stoff");
+  const body = css.slice(head, css.indexOf("/* =====", head + 10)).replace(/\/\*[\s\S]*?\*\//g, "");
+  const rule = (sel) => (body.match(new RegExp(`(?:^|\\n)${sel.replace(/[.]/g, "\\.")} \\{([^}]*)\\}`)) || [])[1] || "";
+  assert.ok(!/opacity/.test(rule(".st-locked")), rule(".st-locked"));
+  assert.ok(!/\.st-locked[^{]*\{[^}]*opacity/.test(body));
+  assert.match(rule(".st-locked .st-name"), /color: var\(--muted\)/);
+  const tok = (block, name) => block.match(new RegExp(`--${name}: (#[0-9a-f]{6})`))[1];
+  const lum = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  const light = css.slice(css.indexOf(":root {"), css.indexOf("@media (prefers-color-scheme: dark)"));
+  const dark = css.slice(css.indexOf(':root[data-theme="dark"]'));
+  for (const [name, block] of [["hell", light], ["dunkel", dark]]) {
+    const r = ratio(tok(block, "muted"), tok(block, "surface"));
+    assert.ok(r >= 4.5, `${name}: ${r.toFixed(2)}`);
+  }
+});
