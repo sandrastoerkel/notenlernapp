@@ -36,6 +36,9 @@ function renderTop() {
   audio.setMuted(ctx.state.muted);
 }
 
+// Ansichten mit „← Start“ in der Kopfleiste (Welle 15 B, Entscheidung Sandra 08.12.2026)
+const BACK_VIEWS = ["practice", "learn"];
+
 // arg (optional) geht an render der Ansicht, z. B. { tab } für „Lernen“ (Welle 11, Schritt 2)
 function show(v, arg) {
   if (!VIEWS[v]) v = "home";
@@ -51,6 +54,9 @@ function show(v, arg) {
   if (v !== "lehrkraft" && location.hash === TEACHER_HASH) history.replaceState(null, "", location.pathname + location.search);
   Object.keys(VIEWS).forEach((x) => { $("#view-" + x).hidden = x !== v; });
   document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("on", t.dataset.view === v));
+  // „← Start“ in der Kopfleiste nur in Üben und Lernen, dort statt des Logos (Welle 15 B)
+  const back = BACK_VIEWS.includes(v);
+  $("#backBtn").hidden = !back; $(".logo").hidden = back;
   VIEWS[v].render(arg);
   window.scrollTo({ top: 0 });
 }

@@ -186,8 +186,10 @@ const unsureHtml = (pack, unsure) => (pack.id === "noten" && unsure ? `<p class=
 // „↻ wieder dran“, wenn eine der Stufen fällig ist. Gezählt werden nur die Stufen ids (mit Jahrgang je Abschnitt).
 export function packSummary(s, ids, dueSet = new Set()) {
   const done = ids.filter((id) => geschafft(s, id)).length;
-  return `${done} von ${ids.length} geschafft${ids.some((id) => dueSet.has(id)) ? ` · ${againHtml()}` : ""}`;
+  return `${done} von ${ids.length} geschafft${ids.some((id) => dueSet.has(id)) ? ` · ${packAgainHtml()}` : ""}`;
 }
+// Marke im Paketkopf: wie againHtml, aber Klasse pack-again (.again zählt die fälligen Stufen, Browser-Skripte)
+export const packAgainHtml = () => `<span class="pack-again"><span aria-hidden="true">↻</span>\u00a0${AGAIN_TEXT}</span>`;
 // Offen ist nur das Paket mit der Stufe von „Weiter üben“ (cur, continueId); bei jedem Aufbau neu, nichts gespeichert
 export const packOpen = (ids, cur) => ids.includes(cur);
 

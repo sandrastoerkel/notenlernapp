@@ -7342,7 +7342,11 @@ Frage: Wie sollen Hilfen und Rückmeldungen Dur und Moll beschreiben?
   **F11 (a) Speichern über mebis/ByCS:** Notenheld als SCORM-2004-Lernpaket im mebis-Kurs (Welle 15 F, Login und
   Gerätewechsel über das ByCS-Konto, kein eigener Server) + Sicherung als Datei (Welle 15 D). Kein Supabase für
   Schülerdaten. Vor dem Bau von 15 F: 15-Minuten-Test in einem echten mebis-Kurs durch einen Kollegen (Sandra hat
-  gerade keine Klassen) [OFFEN Sandra]. F3–F10, F12–F14: [OFFEN Sandra].
+  gerade keine Klassen) [OFFEN Sandra]. **F3–F10 und F12–F14: jeweils (a), Fables Voreinstellungen (Sandra
+  08.12.2026)** – u. a. F3 10 Aufgaben/höchstens 3 Stufen, F4 wie Grundlagen + nie Gespieltes mit allem richtig → Fach 1,
+  F7 nur offene Stufen wählbar, F10 persist + Hinweis + Datei, F12 keine Bewertung an Moodle, F13 Anzeige im Rahmen nach
+  bestandener Hörprobe, F14 Reihenfolge 15 C → 15 D → 15 F. Testpaket für den mebis-Kurs:
+  `~/Documents/Sandra-Cowork/PROJECTS/notenheld/mebis-test/`.
 
 ## Später (nicht geplant, nur notiert)
 

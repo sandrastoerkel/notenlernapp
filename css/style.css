@@ -748,8 +748,11 @@ svg.ok .beam { fill: var(--ok); } svg.bad .beam { fill: var(--bad); }
 .pack > summary > h2, .pack > summary > h3 { font-size: 1.05rem; min-width: 0; overflow-wrap: anywhere; }
 .pack > summary .pack-sum { grid-column: 2; }
 .pack > .levels { padding: 0 8px 8px; }
-/* „← Start“ oben in Üben und Lernen (Welle 15 B) */
-.back-btn { justify-self: start; align-self: start; padding: 6px 12px; }
+/* „← Start“ in der Kopfleiste, in Üben und Lernen statt des Logos (Welle 15 B) */
+.back-btn { flex: none; min-height: 34px; padding: 4px 12px; white-space: nowrap; }
+.logo[hidden], .back-btn[hidden] { display: none; }
+/* „↻ wieder dran“ im Kopf eines zugeklappten Pakets: wie .again, eigene Klasse (Zählung je Stufe bleibt) */
+.pack-again { color: var(--accent); font-weight: 700; white-space: nowrap; }
 
 /* ---------- Noten lesen: Schritte (Welle 12, Schritt 3) ---------- */
 /* Auflösung der zweischrittigen Stufen (noten.js, revealSvgFor): Schritt 1 violett an der Zeile, darunter beide

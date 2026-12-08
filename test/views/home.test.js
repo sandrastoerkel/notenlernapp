@@ -327,7 +327,7 @@ test("todayCard ohne Web Audio bzw. Ton aus: Zeile zu den Hörstufen auch neben 
 });
 
 /* ---------- Welle 15 B: aufklappbare Pakete und „← Start“ (Entscheidung Sandra 08.12.2026) ---------- */
-import { packSummary, packOpen } from "../../src/views/home.js";
+import { packSummary, packOpen, packAgainHtml } from "../../src/views/home.js";
 
 test("Paket zugeklappt: „n von m geschafft“ zählt nur die Stufen des Abschnitts, ab 8 von 10", () => {
   const ids = ["dreiklang-1", "dreiklang-2", "dreiklang-3"];
@@ -340,7 +340,7 @@ test("Paket zugeklappt: „n von m geschafft“ zählt nur die Stufen des Abschn
 
 test("Paket zugeklappt: „↻ wieder dran“ nur, wenn eine Stufe des Abschnitts fällig ist", () => {
   const ids = ["intervall-2", "intervall-4"];
-  assert.ok(packSummary(fresh(), ids, new Set(["intervall-4"])).endsWith(` · ${againHtml()}`));
+  assert.ok(packSummary(fresh(), ids, new Set(["intervall-4"])).endsWith(` · ${packAgainHtml()}`));
   assert.ok(!packSummary(fresh(), ids, new Set(["tonleitern-5"])).includes("wieder dran"));
   assert.ok(!packSummary(fresh(), ids).includes("wieder dran"));
 });
@@ -365,14 +365,19 @@ test("Startseite baut jedes Paket als <details> mit packOpen und packSummary; �
   assert.match(src, /dueSet, unsure, "h2", continueId\(s, ctx\.packs\)\)/);
 });
 
-test("„← Start“ steht oben in Üben und Lernen und führt zur Startseite", () => {
+test("„← Start“ steht in der Kopfleiste, sichtbar nur in Üben und Lernen (statt des Logos), führt zur Startseite", () => {
   const html = readFileSync(new URL("../../index.html", import.meta.url), "utf8");
-  for (const v of ["practice", "learn"]) {
-    const sec = html.slice(html.indexOf(`<section id="view-${v}"`));
-    const first = sec.slice(sec.indexOf(">") + 1).trim();
-    assert.ok(first.startsWith('<button class="btn ghost small back-btn" data-back>← Start</button>'), v);
-  }
-  assert.equal((html.match(/data-back/g) || []).length, 2);
+  const top = html.slice(html.indexOf('<header class="top">'), html.indexOf("</header>"));
+  assert.ok(top.includes('<button class="btn ghost small back-btn" id="backBtn" data-back hidden>← Start</button>'));
+  assert.equal((html.match(/data-back/g) || []).length, 1);
   const app = readFileSync(new URL("../../src/app.js", import.meta.url), "utf8");
+  assert.match(app, /const BACK_VIEWS = \["practice", "learn"\];/);
+  assert.match(app, /\$\("#backBtn"\)\.hidden = !back; \$\("\.logo"\)\.hidden = back;/);
   assert.match(app, /querySelectorAll\("\[data-back\]"\)\.forEach\(\(b\) => b\.addEventListener\("click", \(\) => show\("home"\)\)\)/);
+});
+
+test("Marke im Paketkopf hat eine eigene Klasse (die Zählung „.again“ bleibt je Stufe)", () => {
+  assert.ok(packAgainHtml().startsWith('<span class="pack-again">'));
+  assert.ok(!packAgainHtml().includes('class="again"'));
+  assert.ok(packAgainHtml().includes("wieder dran"));
 });

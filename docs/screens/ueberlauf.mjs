@@ -645,8 +645,9 @@ async function run(browser, width, scheme) {
     const bis = dranFor(j)[DK.id] || 0;
     for (const l of DK.levels.filter((x) => x.no > bis)) {
       const w = await pg.evaluate((id) => { const b = document.querySelector(`#levelList .level[data-id="${id}"]`); const d = b && b.closest("details[data-sec]");
-        return b ? { sec: d ? d.dataset.sec : "", open: d ? d.open : true } : null; }, l.id);
-      if (!w || w.sec !== "hinaus" || w.open) errs.push(`Jahrgang ${j}: ${l.id} nicht im zugeklappten Abschnitt „Darüber hinaus“ (${JSON.stringify(w)})`);
+        return b ? { sec: d ? d.dataset.sec : "", open: d ? d.open : true, cur: !!(d && d.querySelector(".level.current")) } : null; }, l.id);
+      // zu, außer die Stufe von „Weiter üben“ steht dort (dann offen, Welle 15 B)
+      if (!w || w.sec !== "hinaus" || w.open !== w.cur) errs.push(`Jahrgang ${j}: ${l.id} nicht im zugeklappten Abschnitt „Darüber hinaus“ (${JSON.stringify(w)})`);
     }
     if (j === 7) {
       const last = DK.levels.filter((x) => x.no > bis).at(-1);
