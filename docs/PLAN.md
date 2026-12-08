@@ -7490,7 +7490,13 @@ Das heißt (a): Stoff = Stufe ohne Hilfen (`inBox`, 37 Stufen), nach Paket grupp
   „Nach Stoff wiederholen“ 376–421. „Dieses Paket wiederholen“ im offenen Paket „Noten lesen“ (15 Stufen) oben bei
   3322 px (5,19 Bildschirmhöhen); bei 420 px 2496 px (3,90).
 - Tests 987 → 993, alle grün; `vergleich.mjs 7447a6b`: 592 Runden, kein Unterschied. App-Code nicht geändert.
-- Zahlen der langen Läufe (ueberlauf 320/420, uhr40, pruefung): eigener Commit.
+- Läufe (Stand 1386c4f, Server `python3 -m http.server 8080 --bind 127.0.0.1`): Selbsttest in Ordnung; `BREITEN=320` und
+  `BREITEN=420` je 0 Treffer, 0 Konsolenfehler (Hörprobe 320: 51 vor / 59 nach, 420: 51 / 60). `uhr40.mjs` Kuala Lumpur
+  und Berlin: erster Lauf wie erwartet (Runden 1, 4, 5, 8, 11, 27; 119 Prüfungen); Stoff-Lauf wie erwartet – 13
+  Stoff-Runden, 7 Runden „Wiederholen“, Kasten 7× vorgerückt, 2× neu in Fach 1, 10× fällig nicht bestanden (blieb),
+  3× nie gespielt mit Fehler (blieb draußen), 27× unverändert, 67 Prüfungen, nie zurückgestuft, `levels` unverändert.
+  `pruefung.mjs`: 1190 Bilder (595 Ansichten × 2), 275 Teilbilder, keine Fehler; neu Nr. 591–595 (Szene „stoff“) in
+  `/tmp/notenheld-pruefung-w14/`.
 
 ## Später (nicht geplant, nur notiert)
 
