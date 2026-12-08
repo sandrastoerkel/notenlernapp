@@ -128,7 +128,8 @@ test("Tastatur-Hinweis: Ziffern bei Stufen mit digits", () => {
 test("Hilfen: nur während der Runde, eigener Bereich unter der Notenzeile", () => {
   const src = readFileSync(new URL("../../src/views/practice.js", import.meta.url), "utf8");
   assert.match(src, /helps: \$\("#pHelps"\), helpsTitle: \$\("#pHelps summary"\), helpsBody: \$\("#pHelpsBody"\)/);
-  assert.equal((src.match(/\$\("#pHelps"\)\.hidden = true/g) || []).length, 4, "render, Ergebniskarte, Ergebniskarten „Grundlagen wiederholen“ und „Wiederholen“ (Welle 11)");
+  // geändert in Welle 15 C (AP 3): 4 → 6, dazu Auswahlkarte und Ergebniskarte „Wiederholen nach Stoff“
+  assert.equal((src.match(/\$\("#pHelps"\)\.hidden = true/g) || []).length, 6, "render, Ergebniskarte, Ergebniskarten „Grundlagen wiederholen“ und „Wiederholen“ (Welle 11), Auswahl- und Ergebniskarte „Wiederholen nach Stoff“ (Welle 15 C)");
   const html = readFileSync(new URL("../../index.html", import.meta.url), "utf8");
   const i = html.indexOf('id="pStaff"'), j = html.indexOf('id="pHelps"'), k = html.indexOf('id="pIntro"'), p = html.indexOf('id="pPiano"');
   assert.ok(i < j && j < k && k < p, "Hilfen zwischen Notenzeile und Startkarte, getrennt von #pPiano");
@@ -215,7 +216,8 @@ test("Ergebniskarte: die Freischalt-Zeile stimmt in jeder Stufe jedes Pakets mit
 });
 
 test("Gemischte Runde (vorläufig, Welle 11, Schritt 6): Kopf und Zeile je Stufe", () => {
-  assert.deepEqual(MIXED_HEAD, { wiederholen: "Wiederholen", grundlagen: "Grundlagen wiederholen" });
+  // geändert in Welle 15 C (AP 3): Kopf der Runde „Wiederholen nach Stoff“ dazu
+  assert.deepEqual(MIXED_HEAD, { wiederholen: "Wiederholen", grundlagen: "Grundlagen wiederholen", stoff: "Wiederholen nach Stoff" });
   assert.equal(perLevelLine(PACKS, { id: "intervall-2", n: 3, ok: 3 }), "Intervalle 2 · 3 von 3");
   assert.equal(perLevelLine(PACKS, { id: "noten-12", n: 4, ok: 2 }), "Noten lesen 12 · 2 von 4");
   // Kurzname des Pakets (J-C4)
@@ -693,4 +695,264 @@ test("Startkarte: Satz zum Stummmodus in jeder Hörstufe, sonst nicht; ohne Web 
   // unter den Startknöpfen (vor #pNeeds; kein Text zwischen den Knöpfen), nicht im Hinweis
   assert.match(src, /\$\("#pNeeds"\)\.before\(silent\);\s*silent\.textContent = hearSilent\(level, \{ available: audio\.available\(\) \}\);\s*silent\.hidden = !silent\.textContent;/);
   assert.ok(!startHint(ALLE_PACKS.find((p) => p.id === "hoeren").levels[0], { state: {} }).includes("Stummmodus"));
+});
+
+/* ---------- „Wiederholen nach Stoff“ (Welle 15 C, AP 3): Auswahlkarte, Runde, Ergebniskarte ---------- */
+import { STOFF_INTRO, STOFF_NONE, STOFF_NEVER, STOFF_RESULT, STOFF_MORE, STOFF_CHANGE, stoffChosen, stoffBest, suggestLabel,
+  stoffLabel, stoffMarks, stoffModel, stoffToggle, stoffDone, stoffCardHtml, stoffResultPlan } from "../../src/views/practice.js";
+import { HEAR_WAIT_TEXT, HEAR_NONE_TEXT } from "../../src/views/home.js";
+import { setKlasse } from "../../src/store.js";
+import { dranFor } from "../../src/klasse.js";
+import { inBox, boxIds, stoffOf, setStoff, stoffSuggest, skillOf } from "../../src/repeat.js";
+
+const ST_DAY = "2026-12-08";
+const stoffSrc = () => readFileSync(new URL("../../src/views/practice.js", import.meta.url), "utf8");
+const allLevels = (m) => m.groups.flatMap((g) => g.levels);
+
+test("Stoff: Texte der Auswahl- und Ergebniskarte wörtlich wie im Feinplan", () => {
+  assert.equal(MIXED_HEAD.stoff, "Wiederholen nach Stoff");
+  assert.equal(STOFF_INTRO, "Hake an, was du wiederholen willst. Eine Runde hat 10 Aufgaben aus höchstens 3 Stufen.");
+  assert.equal(STOFF_NONE, "Wähle mindestens eine Stufe.");
+  assert.equal(STOFF_NEVER, "noch nie geübt");
+  assert.equal(stoffBest(9), "beste Runde 9/10");
+  assert.equal(stoffChosen(2), "2 gewählt");
+  assert.equal(suggestLabel(6), "Vorschlag für Jahrgang 6");
+  assert.equal(startLabel(), "Runde starten · 10 Aufgaben");
+  assert.equal(STOFF_RESULT, "Stoff wiederholt");
+  assert.equal(STOFF_MORE, "Noch eine Runde");
+  assert.equal(STOFF_CHANGE, "Auswahl ändern");
+  // „Stufe n · {skill, sonst Titel}“, Zahl und „Stufe“ zusammen
+  assert.equal(stoffLabel({ no: 3, skill: "Notenstufen zählen", title: "T" }), `Stufe${NB}3 · Notenstufen zählen`);
+  assert.equal(stoffLabel({ no: 5, title: "Nur Titel" }), `Stufe${NB}5 · Nur Titel`);
+  for (const p of PACKS) for (const l of p.levels.filter(inBox)) assert.equal(stoffLabel(l), `Stufe${NB}${l.no} · ${skillOf(l)}`, l.id);
+  // die Karte nennt alles wörtlich
+  const h = stoffCardHtml(stoffModel(fresh(), PACKS, ST_DAY));
+  for (const t of ["<h2 class=\"st-title\">Wiederholen nach Stoff</h2>", STOFF_INTRO, STOFF_NONE, "Runde starten · 10 Aufgaben", ">alle</label>", "0 gewählt"]) assert.ok(h.includes(t), t);
+});
+
+test("Stoff: Auswahlkarte zeigt genau die 37 Stufen ohne Hilfen, je Paket in der Reihenfolge der Pakete", () => {
+  const m = stoffModel(fresh(), PACKS, ST_DAY);
+  assert.deepEqual(allLevels(m).map((l) => l.id), boxIds(PACKS));
+  assert.equal(allLevels(m).length, 37);
+  assert.deepEqual(m.groups.map((g) => g.id), PACKS.filter((p) => p.levels.some(inBox)).map((p) => p.id));
+  const h = stoffCardHtml(m);
+  assert.equal((h.match(/<input type="checkbox" data-st-id=/g) || []).length, 37);
+  assert.equal((h.match(/<label class="st-level/g) || []).length, 37, "jedes Häkchen in einem <label>");
+  assert.equal((h.match(/<details class="st-details"/g) || []).length, m.groups.length);
+  // „alle“ nicht im <summary> (kein Bedienelement im Knopf zum Aufklappen)
+  for (const sum of h.match(/<summary[\s\S]*?<\/summary>/g)) assert.ok(!sum.includes("<input"), sum);
+});
+
+test("Stoff: gesperrte Stufen grau, nicht wählbar, mit „frei ab 8/10 in Stufe n“; offene ohne Sperre", () => {
+  const s = fresh();
+  const m = stoffModel(s, PACKS, ST_DAY);
+  for (const p of PACKS) for (const l of p.levels.filter(inBox)) {
+    const x = allLevels(m).find((y) => y.id === l.id);
+    assert.equal(x.locked, !isUnlocked(s, p, l.id), l.id);
+    assert.equal(x.lock, x.locked ? lockText(p, l) : "", l.id);
+  }
+  assert.ok(allLevels(m).every((l) => l.locked), "frischer Stand: alle Stufen ohne Hilfen gesperrt");
+  const h = stoffCardHtml(m);
+  assert.equal((h.match(/class="st-level st-locked"/g) || []).length, 37);
+  assert.equal((h.match(/data-st-id="[^"]+" disabled/g) || []).length, 37);
+  assert.ok(h.includes(keepStufe(lockText(noten, noten.levels[2]))));
+  // Demo-Freischaltung: alles offen, keine Sperre, kein disabled
+  const o = { ...fresh(), unlockAll: true };
+  const ho = stoffCardHtml(stoffModel(o, PACKS, ST_DAY));
+  assert.ok(!ho.includes("st-locked") && !/data-st-id="[^"]+"[^>]*disabled/.test(ho));
+  assert.ok(!/data-st-all="[^"]+"[^>]*disabled/.test(ho));
+  // Paket ohne offene Stufe: „alle“ gesperrt
+  assert.equal((h.match(/data-st-all="[^"]+"[^>]*disabled/g) || []).length, m.groups.length);
+});
+
+test("Stoff: Marken „beste Runde 9/10“, „noch nie geübt“, „↻ wieder dran“", () => {
+  const s = { ...fresh(), unlockAll: true };
+  s.levels["noten-3"] = { stars: 3, best: 9, played: 2 };
+  s.levels["noten-5"] = { stars: 1, best: 6, played: 1 };
+  s.rep = { "noten-3": { fach: 2, faellig: ST_DAY, zuletzt: "2026-12-05" }, "noten-8": { fach: 1, faellig: "2026-12-20", zuletzt: ST_DAY } };
+  const dueSet = new Set(["noten-3"]);
+  assert.deepEqual(stoffMarks(s, "noten-3", dueSet), [{ k: "best", text: "beste Runde 9/10" }, { k: "due", text: "wieder dran" }]);
+  assert.deepEqual(stoffMarks(s, "noten-5", dueSet), [{ k: "best", text: "beste Runde 6/10" }]);
+  assert.deepEqual(stoffMarks(s, "noten-10", dueSet), [{ k: "never", text: "noch nie geübt" }]);
+  // nie in einer normalen Runde gespielt, aber über eine Stoff-Runde im Kasten: nicht „noch nie geübt“
+  assert.deepEqual(stoffMarks(s, "noten-8", dueSet), []);
+  const m = stoffModel(s, PACKS, ST_DAY);
+  assert.deepEqual(allLevels(m).find((l) => l.id === "noten-3").marks.map((x) => x.k), ["best", "due"]);
+  const h = stoffCardHtml(m);
+  assert.ok(h.includes(`<span class="st-mark">beste Runde 9/10</span> · <span class="st-again"><span aria-hidden="true">↻</span>${NB}wieder dran</span>`));
+  assert.ok(h.includes('<span class="st-mark">noch nie geübt</span>'));
+  // die Zählung „.again“ der Browser-Skripte (je Stufe auf der Startseite) bleibt unberührt
+  assert.ok(!h.includes('class="again"'));
+  // gesperrte Stufen: nur die Sperre, keine Marken
+  const z = fresh(); z.rep = { "noten-3": { fach: 1, faellig: ST_DAY, zuletzt: "2026-12-07" } };
+  assert.deepEqual(allLevels(stoffModel(z, PACKS, ST_DAY)).find((l) => l.id === "noten-3").marks, []);
+});
+
+test("Stoff: Startknopf gesperrt mit „Wähle mindestens eine Stufe.“, solange keine offene Stufe gewählt ist", () => {
+  const s = fresh();
+  let m = stoffModel(s, PACKS, ST_DAY);
+  assert.equal(m.canStart, false);
+  let h = stoffCardHtml(m);
+  assert.match(h, /<p class="small muted st-none" id="stNone">Wähle mindestens eine Stufe\.<\/p>/);
+  assert.match(h, /<button class="btn primary wide st-start" id="stStart" disabled>Runde starten · 10 Aufgaben<\/button>/);
+  // gewählt, aber gesperrt: weiter gesperrt (gesperrte Stufen bleiben gemerkt)
+  setStoff(s, PACKS, ["noten-3"]);
+  m = stoffModel(s, PACKS, ST_DAY);
+  assert.equal(m.canStart, false);
+  assert.equal(allLevels(m).find((l) => l.id === "noten-3").checked, true);
+  // offen und gewählt: frei
+  s.levels["noten-2"] = { stars: 2, best: 8, played: 1 };
+  m = stoffModel(s, PACKS, ST_DAY);
+  assert.equal(m.canStart, true);
+  h = stoffCardHtml(m);
+  assert.match(h, /id="stNone" hidden>/);
+  assert.match(h, /id="stStart">Runde starten/);
+});
+
+test("Stoff: Paket-Kopf „n gewählt“, „alle“ und aufgeklappt nur mit Auswahl", () => {
+  const s = { ...fresh(), unlockAll: true };
+  setStoff(s, PACKS, ["intervall-2", "intervall-4"]);
+  let m = stoffModel(s, PACKS, ST_DAY);
+  const iv = m.groups.find((g) => g.id === "intervalle");
+  assert.deepEqual([iv.count, iv.all, iv.some, iv.open], [2, false, true, true]);
+  for (const g of m.groups.filter((x) => x.id !== "intervalle")) assert.deepEqual([g.count, g.all, g.some, g.open], [0, false, false, false], g.id);
+  let h = stoffCardHtml(m);
+  assert.ok(h.includes('<span class="small muted st-count" data-st-count="intervalle">2 gewählt</span>'));
+  assert.equal((h.match(/<details class="st-details" open>/g) || []).length, 1);
+  // „alle“ an: alle offenen Stufen des Pakets; aus: keine Stufe des Pakets
+  const allIds = intervalle.levels.filter(inBox).map((l) => l.id);
+  setStoff(s, PACKS, stoffToggle(s, PACKS, stoffOf(s, PACKS), { pack: "intervalle", on: true }));
+  assert.deepEqual(stoffOf(s, PACKS), allIds);
+  m = stoffModel(s, PACKS, ST_DAY);
+  assert.deepEqual([m.groups.find((g) => g.id === "intervalle").all, m.groups.find((g) => g.id === "intervalle").some], [true, false]);
+  h = stoffCardHtml(m);
+  assert.match(h, /data-st-all="intervalle" aria-label="Intervalle: alle" checked>/);
+  setStoff(s, PACKS, stoffToggle(s, PACKS, [...stoffOf(s, PACKS), "noten-3"], { pack: "intervalle", on: false }));
+  assert.deepEqual(stoffOf(s, PACKS), ["noten-3"]);
+});
+
+test("stoffToggle: einzelne Stufe an/aus; „alle“ an nimmt nur offene Stufen, aus auch gemerkte gesperrte", () => {
+  const s = fresh();
+  s.levels["noten-2"] = { stars: 2, best: 8, played: 1 }; // noten-3 offen
+  assert.deepEqual(stoffToggle(s, PACKS, [], { id: "noten-3", on: true }), ["noten-3"]);
+  assert.deepEqual(stoffToggle(s, PACKS, ["noten-3", "intervall-2"], { id: "noten-3", on: false }), ["intervall-2"]);
+  assert.deepEqual(stoffToggle(s, PACKS, [], { pack: "noten", on: true }), ["noten-3"], "nur die offene");
+  assert.deepEqual(stoffToggle(s, PACKS, ["noten-3", "noten-15", "intervall-2"], { pack: "noten", on: false }), ["intervall-2"]);
+  assert.deepEqual(stoffToggle(s, PACKS, ["x"], { pack: "gibt-es-nicht", on: true }), ["x"]);
+  assert.deepEqual(stoffToggle(s, PACKS, ["x"], {}), ["x"]);
+});
+
+test("Stoff: Knopf „Vorschlag für Jahrgang n“ nur mit Jahrgang und nicht leerem Vorschlag", () => {
+  assert.equal(stoffModel(fresh(), PACKS, ST_DAY).suggest, null);
+  assert.ok(!stoffCardHtml(stoffModel(fresh(), PACKS, ST_DAY)).includes("stSuggest"));
+  const s7 = fresh();
+  setKlasse(s7, { jahrgang: 7, zweig: null, dran: dranFor(7) });
+  const m = stoffModel(s7, PACKS, ST_DAY);
+  assert.deepEqual(m.suggest, { label: "Vorschlag für Jahrgang 7", ids: stoffSuggest(s7, PACKS) });
+  assert.ok(m.suggest.ids.length > 0);
+  assert.ok(stoffCardHtml(m).includes('<button class="btn ghost st-suggest" id="stSuggest">Vorschlag für Jahrgang 7</button>'));
+  // Jahrgang 8: Vorschlag leer → kein Knopf
+  const s8 = fresh();
+  setKlasse(s8, { jahrgang: 8, zweig: null, dran: dranFor(8) });
+  assert.deepEqual(stoffSuggest(s8, PACKS), []);
+  assert.equal(stoffModel(s8, PACKS, ST_DAY).suggest, null);
+  // der Knopf ersetzt die Auswahl (Quelltext: setStoff mit den IDs des Vorschlags)
+  assert.match(stoffSrc(), /if \(m\.suggest\) \{ setStoff\(ctx\.state, ctx\.packs, m\.suggest\.ids\); ctx\.save\(\); \}/);
+});
+
+test("Stoff: Zeile zu Hörstufen nur, wenn offene Hörstufen gewählt sind und kein Ton da ist", () => {
+  const s = { ...fresh(), unlockAll: true };
+  setStoff(s, PACKS, ["noten-3"]);
+  for (const muted of [false, true]) for (const available of [false, true]) assert.equal(stoffModel({ ...s, muted }, PACKS, ST_DAY, { available }).hear, "");
+  setStoff(s, PACKS, ["noten-3", "hoeren-2"]);
+  assert.equal(stoffModel({ ...s, muted: false }, PACKS, ST_DAY, { available: true }).hear, "");
+  assert.equal(stoffModel({ ...s, muted: true }, PACKS, ST_DAY, { available: true }).hear, HEAR_WAIT_TEXT);
+  assert.equal(stoffModel({ ...s, muted: false }, PACKS, ST_DAY, { available: false }).hear, HEAR_NONE_TEXT);
+  assert.equal(stoffModel({ ...s, muted: true }, PACKS, ST_DAY, { available: false }).hear, HEAR_NONE_TEXT);
+  // gesperrte Hörstufe gewählt: keine Zeile
+  const z = fresh(); setStoff(z, PACKS, ["hoeren-2"]);
+  assert.equal(stoffModel({ ...z, muted: true }, PACKS, ST_DAY).hear, "");
+  const h = stoffCardHtml(stoffModel({ ...s, muted: true }, PACKS, ST_DAY));
+  assert.ok(h.includes(`<p class="hr-bk-need st-hear" id="stHear">${HEAR_WAIT_TEXT}</p>`));
+  assert.match(stoffCardHtml(stoffModel(s, PACKS, ST_DAY)), /id="stHear" hidden><\/p>/);
+});
+
+test("stoffDone: „Noch eine Runde“ geht reihum durch die Auswahl", () => {
+  assert.deepEqual(stoffDone([], [{ id: "a" }, { id: "b" }]), ["a", "b"]);
+  assert.deepEqual(stoffDone(["a", "b"], [{ id: "c" }]), ["a", "b", "c"]);
+  assert.deepEqual(stoffDone(undefined, [{ id: "a" }]), ["a"]);
+  // stoffPlan hat von vorn begonnen (eine Stufe war schon dran): nur diese Runde zählt
+  assert.deepEqual(stoffDone(["a", "b", "c"], [{ id: "a" }, { id: "b" }]), ["a", "b"]);
+  // mit stoffPlan: 5 gewählte Stufen, Runden mit 3, 2, 3, 2 Stufen – jede kommt dran, keine Runde wiederholt die vorige
+  const s = { ...fresh(), unlockAll: true };
+  setStoff(s, PACKS, ["noten-3", "noten-5", "noten-8", "noten-10", "noten-12"]);
+  let done = [];
+  const runden = [];
+  for (let i = 0; i < 4; i++) {
+    const plan = stoffPlanFor(s, done);
+    runden.push(plan.map((p) => p.id));
+    done = stoffDone(done, plan);
+  }
+  assert.deepEqual(runden.map((r) => r.length), [3, 2, 3, 2]);
+  assert.deepEqual(new Set(runden[0].concat(runden[1])).size, 5);
+  assert.deepEqual(runden[2], runden[0]);
+  assert.deepEqual(runden[3], runden[1]);
+});
+import { stoffPlan } from "../../src/repeat.js";
+const stoffPlanFor = (s, done) => stoffPlan(s, PACKS, ST_DAY, { sound: true }, { done });
+
+test("stoffResultPlan: Zeilen wie „Grundlagen wiederholt“, neu aufgenommene mit „geschafft · morgen zum Wiederholen“, kein Knopf hervorgehoben", () => {
+  const res = { correct: 6, total: 10, gained: 60, perLevel: [{ id: "noten-3", n: 4, ok: 4 }, { id: "intervall-2", n: 3, ok: 0 }, { id: "noten-12", n: 3, ok: 2 }] };
+  const counted = [{ id: "noten-3", n: 4, richtig: 4, urteil: "sitzt", sitzt: true, neu: true, fach: 1, inTagen: 1 }];
+  const p = stoffResultPlan(PACKS, res, counted);
+  const OK = `<span aria-hidden="true">✓</span>${NB}`;
+  assert.deepEqual(p.lines.map((l) => l.text), [`Noten lesen${NB}3 · 4${NB}von${NB}4 · ${OK}geschafft · morgen zum Wiederholen`,
+    "Intervalle 2 · 0 von 3", "Noten lesen 12 · 2 von 3"]);
+  assert.deepEqual(p.lines.map((l) => l.offer && l.offer.id), [null, "intervall-1", "noten-11"]);
+  assert.ok(p.lines.every((l) => l.main === false));
+  // gleiche Zeilen und Knöpfe wie basicsResultPlan
+  assert.deepEqual(p.lines.map((l) => [l.text, l.offer]), basicsResultPlan(PACKS, res, counted).lines.map((l) => [l.text, l.offer]));
+});
+
+test("Quelltext: Runde „Wiederholen nach Stoff“ über playMixed, Ergebnis über afterStoffLevels, Knöpfe der Ergebniskarte", () => {
+  const src = stoffSrc();
+  assert.match(src, /if \(arg && arg\.mode === "stoff-wahl"\) return showStoffCard\(\);/);
+  assert.match(src, /if \(arg && arg\.mode === "stoff"\) return startStoff\(arg\.ids \?\? null, arg\.done \|\| \[\]\);/);
+  assert.match(src, /function startStoff\(ids, done\) \{\s*hearRetry = \{ mode: "stoff", ids, done \};\s*const plan = stoffPlan\(ctx\.state, ctx\.packs, today\(\), \{ sound: audio\.available\(\) \}, \{ ids, done \}\);\s*if \(!plan\.length\) return showStoffCard\(\);\s*return playMixed\("stoff", plan, MIXED_HEAD\.stoff, reviewTitle\(plan\), /);
+  assert.match(src, /const counted = afterStoffLevels\(ctx\.state, ctx\.packs, res\.perLevel, today\(\)\);\s*ctx\.save\(\);\s*showStoffResult\(res, counted, \{ mode: "stoff", ids, done: stoffDone\(done, plan\) \}\);/);
+  assert.match(src, /<button class="btn primary" id="rStoffMore">\$\{STOFF_MORE\}<\/button>/);
+  assert.match(src, /\$\("#rStoffMore"\)\.addEventListener\("click", \(\) => ctx\.show\("practice", again\)\);/);
+  assert.match(src, /\$\("#rStoffChange"\)\.addEventListener\("click", \(\) => ctx\.show\("practice", \{ mode: "stoff-wahl" \}\)\);/);
+  assert.match(src, /<p class="eyebrow">\$\{STOFF_RESULT\}<\/p>/);
+  // jede Änderung wird gespeichert; Start nur aus einem freien Knopf
+  assert.match(src, /setStoff\(ctx\.state, ctx\.packs, stoffToggle\(ctx\.state, ctx\.packs, stoffOf\(ctx\.state, ctx\.packs\), what\)\);\s*ctx\.save\(\);/);
+  assert.match(src, /if \(start && !start\.disabled\) ctx\.show\("practice", \{ mode: "stoff" \}\);/);
+  // jede Ansicht blendet die Auswahlkarte aus und Kopf und Notenzeile ein
+  assert.match(src, /engine\.stop\(\);\s*\/\/[^\n]*\n\s*\$\("#pStoff"\)\.hidden = true; \$\("#pHead"\)\.hidden = false; \$\("#pStaff"\)\.hidden = false;\s*if \(arg && arg\.mode === "stoff-wahl"\)/);
+});
+
+test("index.html: Knopf „Nach Stoff wiederholen“ in der Karte „Heute“ nach „Erst anschauen“; Auswahlkarte #pStoff in Üben", () => {
+  const html = readFileSync(new URL("../../index.html", import.meta.url), "utf8");
+  assert.match(html, /<button class="btn ghost" id="homeLearn">Erst anschauen<\/button>\s*<button class="btn ghost" id="homeStoff">Nach Stoff wiederholen<\/button>/);
+  assert.equal((html.match(/id="homeStoff"/g) || []).length, 1);
+  const practice = html.slice(html.indexOf('<section id="view-practice"'), html.indexOf("</section>", html.indexOf('<section id="view-practice"')));
+  assert.match(practice, /<div id="pStoff" class="card stack st-card" hidden><\/div>/);
+  assert.match(practice, /<div class="row between" id="pHead">/);
+});
+
+test("CSS: Abschnitt „Wiederholen nach Stoff“ nur mit Klassen st-, Farben über Tokens, Häkchen-Zeilen mindestens 44 px, .st-pack-btn", () => {
+  const css = readFileSync(new URL("../../css/style.css", import.meta.url), "utf8");
+  const head = css.indexOf("/* ===== Wiederholen nach Stoff");
+  assert.ok(head >= 0 && head < css.indexOf("/* ===== Hören: Baukasten") && head < css.indexOf("/* ===== Lehrkräfte: Tonarten"));
+  const body = css.slice(css.indexOf("*/", head) + 2, css.indexOf("/* =====", head + 10)).replace(/\/\*[\s\S]*?\*\//g, "");
+  const klassen = [...body.matchAll(/\.([a-zA-Z_][\w-]*)/g)].map((m) => m[1]);
+  assert.ok(klassen.length >= 10);
+  klassen.forEach((k) => assert.ok(k.startsWith("st-"), k));
+  assert.ok(!/#[0-9a-f]{3,8}\b|rgb\(|hsl\(/i.test(body), "keine festen Farben");
+  for (const sel of [".st-level", ".st-all", ".st-details > summary"]) {
+    const m = body.match(new RegExp(`(?:^|\\n)${sel.replace(/[.>]/g, (c) => `\\${c}`)} \\{([^}]*)\\}`));
+    assert.ok(m, sel);
+    assert.match(m[1], /min-height: 44px/, sel);
+  }
+  assert.match(body, /\.st-pack-btn \{/);
 });

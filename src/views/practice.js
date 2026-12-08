@@ -3,8 +3,9 @@ import { isUnlocked, unlockedBy, unlocks, today, starsFor } from "../store.js";
 import * as engine from "../engine.js";
 import * as audio from "../audio.js";
 import { needsOf, skillOf, basicsPlan, basicsOffer, afterBasics, afterBasicsLevels, gapsOf, RUNDE_GRUNDLAGEN,
-  reviewPlan, applyReview, afterRound, dueText, inBox, withGuess } from "../repeat.js";
-import { packShort } from "./home.js";
+  reviewPlan, applyReview, afterRound, dueText, inBox, withGuess, due, isHearLevel, RUNDE_WIEDERHOLEN, MAX_STUFEN,
+  stoffOf, setStoff, stoffPlan, afterStoffLevels, stoffSuggest } from "../repeat.js";
+import { packShort, lockText, AGAIN_TEXT, HEAR_WAIT_TEXT, HEAR_NONE_TEXT } from "./home.js";
 
 const $ = (s) => document.querySelector(s);
 let ctx = null;
@@ -175,6 +176,9 @@ export function init(c) {
   $("#inKeys").addEventListener("click", () => setInput("keys"));
   $("#pStart").addEventListener("click", startRound);
   $("#pBasics").addEventListener("click", () => ctx.show("practice", { mode: "grundlagen", levelId: ctx.state.current }));
+  // Auswahlkarte „Wiederholen nach Stoff“ (Welle 15 C): ein Zuhörer je Ereignis für die ganze Karte
+  $("#pStoff").addEventListener("change", onStoffChange);
+  $("#pStoff").addEventListener("click", onStoffClick);
   // „Dafür brauchst du: …“: jeder Eintrag öffnet die Startkarte jener Stufe
   $("#pNeeds").addEventListener("click", (e) => {
     const b = e.target.closest("[data-need]");
@@ -188,9 +192,14 @@ export function init(c) {
 // Startkarte der aktuellen Stufe (bricht eine laufende Runde ab). arg (optional, über ctx.show("practice", arg)):
 // { mode: "grundlagen", levelId, only } startet „Grundlagen wiederholen“ zur Stufe levelId (only: nur diese
 // Grundlage(n), nach einem Fehlermuster); { mode: "wiederholen" } startet die Runde „Wiederholen“ aus dem
-// Karteikasten (repeat.reviewPlan; ist nichts fällig, geht es zur Startseite).
+// Karteikasten (repeat.reviewPlan; ist nichts fällig, geht es zur Startseite); { mode: "stoff-wahl" } öffnet die
+// Auswahlkarte „Wiederholen nach Stoff“, { mode: "stoff", ids?, done? } startet deren Runde (Welle 15 C).
 export function render(arg) {
   engine.stop();
+  // Auswahlkarte zu, Kopf und Notenzeile da (nur die Auswahlkarte blendet beide aus)
+  $("#pStoff").hidden = true; $("#pHead").hidden = false; $("#pStaff").hidden = false;
+  if (arg && arg.mode === "stoff-wahl") return showStoffCard();
+  if (arg && arg.mode === "stoff") return startStoff(arg.ids ?? null, arg.done || []);
   if (arg && arg.mode === "grundlagen") return startBasics(arg.levelId || ctx.state.current, arg.only || null);
   if (arg && arg.mode === "wiederholen") return startReview();
   const { pack, level } = current();
@@ -452,10 +461,229 @@ function startReview() {
   });
 }
 
+/* ---------- „Wiederholen nach Stoff“ (Welle 15 C, AP 3; PLAN „Feinplan Welle 15 C“, Texte von Sandra freigegeben) ---------- */
+
+// Texte der Auswahlkarte und der Ergebniskarte (rein, getestet)
+export const STOFF_INTRO = `Hake an, was du wiederholen willst. Eine Runde hat ${RUNDE_WIEDERHOLEN} Aufgaben aus höchstens ${MAX_STUFEN} Stufen.`;
+export const STOFF_NONE = "Wähle mindestens eine Stufe.";
+export const STOFF_NEVER = "noch nie geübt";
+export const STOFF_RESULT = "Stoff wiederholt";
+export const STOFF_MORE = "Noch eine Runde";
+export const STOFF_CHANGE = "Auswahl ändern";
+export const stoffChosen = (n) => `${n} gewählt`;
+export const stoffBest = (best) => `beste Runde ${best}/10`;
+export const suggestLabel = (jahrgang) => `Vorschlag für Jahrgang ${jahrgang}`;
+// „Stufe 3 · Notenstufen zählen (Prime bis Oktave)“ (Fähigkeit, sonst Titel; Zahl und „Stufe“ bleiben zusammen)
+export const stoffLabel = (level) => `Stufe ${level.no} · ${skillOf(level)}`;
+
+// Marken einer offenen Stufe (rein, getestet): „beste Runde 9/10“ (normale Runde gespielt) bzw. „noch nie geübt“ (nie
+// gespielt und nicht im Karteikasten – eine Stufe, die eine Stoff-Runde in den Kasten gebracht hat, ist geübt), dazu
+// „↻ wieder dran“, wenn sie fällig ist (dueSet aus repeat.due). [{ k: "best" | "never" | "due", text }]
+export function stoffMarks(state, id, dueSet = new Set()) {
+  const st = ((state && state.levels) || {})[id] || {};
+  const out = [];
+  if ((st.played || 0) > 0) out.push({ k: "best", text: stoffBest(st.best || 0) });
+  else if (!((state && state.rep) || {})[id]) out.push({ k: "never", text: STOFF_NEVER });
+  if (dueSet.has(id)) out.push({ k: "due", text: AGAIN_TEXT });
+  return out;
+}
+
+// Inhalt der Auswahlkarte (rein, getestet): je Paket mit Stufen ohne Hilfen (repeat.inBox) eine Gruppe
+// { id, title, open, count, all, some, allOff, levels: [{ id, label, checked, locked, lock, marks }] }.
+// - checked: gemerkte Auswahl (repeat.stoffOf; gesperrte bleiben gemerkt und stehen als gesperrt da)
+// - locked: store.isUnlocked nein → grau, nicht wählbar, „frei ab 8/10 in Stufe n“ (lockText)
+// - Paket-Kopf: count = Zahl der Häkchen; „alle“ an, wenn alle offenen Stufen gewählt sind (some: nur ein Teil);
+//   allOff: keine offene Stufe im Paket; open: aufgeklappt, wenn im Paket etwas gewählt ist
+// Dazu: suggest ({ label, ids } mit Jahrgang und nicht leerem repeat.stoffSuggest, sonst null), canStart (mindestens
+// eine offene Stufe gewählt), hear (Zeile bei gewählten offenen Hörstufen ohne Ton: HEAR_NONE_TEXT ohne Web Audio,
+// HEAR_WAIT_TEXT bei Ton aus, sonst "").
+export function stoffModel(state, packs, heute, { available = true } = {}) {
+  const chosen = new Set(stoffOf(state, packs));
+  const dueSet = new Set(due(state, packs, heute));
+  const groups = packs.map((pack) => {
+    const levels = pack.levels.filter(inBox).map((l) => {
+      const open = isUnlocked(state, pack, l.id);
+      return { id: l.id, label: stoffLabel(l), checked: chosen.has(l.id), locked: !open, lock: open ? "" : lockText(pack, l),
+        marks: open ? stoffMarks(state, l.id, dueSet) : [], hear: isHearLevel(l) };
+    });
+    const offen = levels.filter((l) => !l.locked);
+    const count = levels.filter((l) => l.checked).length;
+    const all = offen.length > 0 && offen.every((l) => l.checked);
+    return { id: pack.id, title: pack.title, open: count > 0, count, all, some: !all && offen.some((l) => l.checked), allOff: !offen.length, levels };
+  }).filter((g) => g.levels.length);
+  const picked = groups.flatMap((g) => g.levels.filter((l) => l.checked && !l.locked));
+  const ids = stoffSuggest(state, packs);
+  const k = state && state.klasse;
+  const suggest = ids.length && k ? { label: suggestLabel(k.jahrgang), ids } : null;
+  const hearPicked = picked.some((l) => l.hear);
+  const hear = !hearPicked ? "" : !available ? HEAR_NONE_TEXT : state && state.muted ? HEAR_WAIT_TEXT : "";
+  return { groups, suggest, canStart: picked.length > 0, hear };
+}
+
+// Neue Auswahl nach einem Häkchen (rein, getestet): { id, on } eine Stufe; { pack, on } „alle“ im Paket-Kopf – an nimmt
+// alle offenen Stufen ohne Hilfen des Pakets dazu, aus nimmt alle Stufen des Pakets heraus (auch gemerkte gesperrte).
+// Gespeichert wird über repeat.setStoff (bereinigt, Reihenfolge der Pakete).
+export function stoffToggle(state, packs, chosen, { id = null, pack = null, on = false } = {}) {
+  const set = new Set(chosen || []);
+  if (pack) {
+    const p = packs.find((x) => x.id === pack);
+    for (const l of p ? p.levels.filter(inBox) : []) {
+      if (!on) set.delete(l.id);
+      else if (isUnlocked(state, p, l.id)) set.add(l.id);
+    }
+  } else if (id) {
+    if (on) set.add(id); else set.delete(id);
+  }
+  return [...set];
+}
+
+// Was in dieser Sitzung schon dran war, für „Noch eine Runde“ (rein, getestet): done ∪ Stufen der Runde. Begann
+// stoffPlan von vorn (eine Stufe der Runde war schon in done – das tut es nur, wenn alle schon dran waren), zählt nur
+// die Runde selbst; sonst bliebe done voll und jede weitere Runde begänne wieder mit denselben Stufen.
+export function stoffDone(done, plan) {
+  const ids = plan.map((p) => p.id), before = Array.isArray(done) ? done : [];
+  if (ids.some((id) => before.includes(id))) return ids;
+  return [...new Set([...before, ...ids])];
+}
+
+const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const markHtml = (m) => (m.k === "due"
+  ? `<span class="st-again"><span aria-hidden="true">↻</span> ${m.text}</span>`
+  : `<span class="st-mark">${m.text}</span>`);
+
+// Auswahlkarte als HTML (rein, getestet; nur eigene Texte). Echte Häkchen mit <label>; „alle“ steht im Kopf des Pakets
+// (per CSS rechts neben der Überschrift), liegt aber außerhalb von <summary>, damit es kein Bedienelement im Knopf
+// zum Aufklappen gibt.
+export function stoffCardHtml(model) {
+  const level = (l) => `<label class="st-level${l.locked ? " st-locked" : ""}">
+          <input type="checkbox" data-st-id="${l.id}"${l.checked ? " checked" : ""}${l.locked ? " disabled" : ""}>
+          <span class="st-text"><span class="st-name">${l.label}</span>${l.locked
+            ? (l.lock ? `<span class="small muted st-marks">${engine.keepStufe(l.lock)}</span>` : "")
+            : l.marks.length ? `<span class="small muted st-marks">${l.marks.map(markHtml).join(" · ")}</span>` : ""}</span>
+        </label>`;
+  const group = (g) => `<div class="st-pack" data-st-pack="${g.id}">
+      <label class="st-all"><input type="checkbox" data-st-all="${g.id}" aria-label="${esc(`${g.title}: alle`)}"${g.all ? " checked" : ""}${g.allOff ? " disabled" : ""}>alle</label>
+      <details class="st-details"${g.open ? " open" : ""}>
+        <summary class="st-sum"><span class="st-pack-title">${g.title}</span><span class="small muted st-count" data-st-count="${g.id}">${stoffChosen(g.count)}</span></summary>
+        <div class="st-levels">
+        ${g.levels.map(level).join("")}
+        </div>
+      </details>
+    </div>`;
+  return `<h2 class="st-title">${MIXED_HEAD.stoff}</h2>
+    <p class="muted st-intro">${STOFF_INTRO}</p>
+    ${model.suggest ? `<button class="btn ghost st-suggest" id="stSuggest">${model.suggest.label}</button>` : ""}
+    <div class="st-packs">
+    ${model.groups.map(group).join("")}
+    </div>
+    <p class="hr-bk-need st-hear" id="stHear"${model.hear ? "" : " hidden"}>${model.hear}</p>
+    <p class="small muted st-none" id="stNone"${model.canStart ? " hidden" : ""}>${STOFF_NONE}</p>
+    <button class="btn primary wide st-start" id="stStart"${model.canStart ? "" : " disabled"}>${startLabel()}</button>`;
+}
+
+const stoffNow = () => stoffModel(ctx.state, ctx.packs, today(), { available: audio.available() });
+
+// Auswahlkarte zeigen (Kopf der Ansicht und Notenzeile aus; render blendet sie beim nächsten Aufruf wieder ein)
+function showStoffCard() {
+  hearRetry = null;
+  $("#pHead").hidden = true; $("#pStaff").hidden = true;
+  $("#pIntro").hidden = true; $("#pPlay").hidden = true; $("#pResult").hidden = true;
+  $("#pHelps").hidden = true; $("#pOrigin").hidden = true; $("#pNext").hidden = true;
+  const box = $("#pStoff");
+  box.innerHTML = stoffCardHtml(stoffNow());
+  box.hidden = false;
+  applyStoff(stoffNow());
+  ctx.renderTop();
+}
+
+// Auswahlkarte nach einem Häkchen nachführen, ohne sie neu aufzubauen (Fokus und aufgeklappte Pakete bleiben)
+function applyStoff(model) {
+  const box = $("#pStoff");
+  for (const g of model.groups) {
+    const all = box.querySelector(`[data-st-all="${g.id}"]`);
+    if (all) { all.checked = g.all; all.indeterminate = g.some; }
+    const count = box.querySelector(`[data-st-count="${g.id}"]`);
+    if (count) count.textContent = stoffChosen(g.count);
+    for (const l of g.levels) {
+      const c = box.querySelector(`[data-st-id="${l.id}"]`);
+      if (c) c.checked = l.checked;
+    }
+  }
+  $("#stHear").textContent = model.hear; $("#stHear").hidden = !model.hear;
+  $("#stNone").hidden = model.canStart;
+  $("#stStart").disabled = !model.canStart;
+}
+
+function onStoffChange(e) {
+  const c = e.target;
+  if (!c || c.type !== "checkbox") return;
+  const what = c.dataset.stAll ? { pack: c.dataset.stAll, on: c.checked } : { id: c.dataset.stId, on: c.checked };
+  setStoff(ctx.state, ctx.packs, stoffToggle(ctx.state, ctx.packs, stoffOf(ctx.state, ctx.packs), what));
+  ctx.save();
+  applyStoff(stoffNow());
+}
+
+function onStoffClick(e) {
+  if (e.target.closest("#stSuggest")) {
+    const m = stoffNow();
+    if (m.suggest) { setStoff(ctx.state, ctx.packs, m.suggest.ids); ctx.save(); }
+    showStoffCard();
+    return;
+  }
+  const start = e.target.closest("#stStart");
+  if (start && !start.disabled) ctx.show("practice", { mode: "stoff" });
+}
+
+// Runde „Wiederholen nach Stoff“: ids aus dem Knopf im Paket (ändern die gemerkte Auswahl nicht), done aus „Noch eine
+// Runde“. Ohne Plan (nichts Offenes gewählt) die Auswahlkarte.
+function startStoff(ids, done) {
+  hearRetry = { mode: "stoff", ids, done };
+  const plan = stoffPlan(ctx.state, ctx.packs, today(), { sound: audio.available() }, { ids, done });
+  if (!plan.length) return showStoffCard();
+  return playMixed("stoff", plan, MIXED_HEAD.stoff, reviewTitle(plan), (res) => {
+    // Kasten wie bei den Grundlagen, dazu nie gespielt mit allem richtig → Fach 1 (repeat.afterStoffLevels)
+    const counted = afterStoffLevels(ctx.state, ctx.packs, res.perLevel, today());
+    ctx.save();
+    showStoffResult(res, counted, { mode: "stoff", ids, done: stoffDone(done, plan) });
+  });
+}
+
+// Inhalt der Karte „Stoff wiederholt“ (rein, getestet): Zeilen wie basicsResultPlan (gezählte und neu aufgenommene
+// Stufen über reviewLine, bei Fehlern ein Knopf zum Üben), aber kein Knopf darin hervorgehoben – Hauptknopf ist
+// „Noch eine Runde“ (Feinplan).
+export const stoffResultPlan = (packs, res, counted = []) =>
+  ({ lines: basicsResultPlan(packs, res, counted).lines.map((l) => ({ ...l, main: false })) });
+
+function showStoffResult(res, counted, again) {
+  const plan = stoffResultPlan(ctx.packs, res, counted);
+  $("#pPlay").hidden = true; $("#pHelps").hidden = true; $("#pOrigin").hidden = true;
+  $("#pResult").hidden = false;
+  $("#pResult").innerHTML = `
+      <p class="eyebrow">${STOFF_RESULT}</p>
+      <p class="big num">${res.correct} / ${res.total}</p>
+      <p class="small muted num">+${res.gained} XP</p>
+      ${plan.lines.map((l, i) => `<div class="review-item stack">
+        <p class="review-line">${l.text}</p>
+        ${l.offer ? `<button class="btn" data-stoff-open="${i}">${l.offer.label}</button>` : ""}
+      </div>`).join("")}
+      <div class="row" style="justify-content:center">
+        <button class="btn primary" id="rStoffMore">${STOFF_MORE}</button>
+        <button class="btn" id="rStoffChange">${STOFF_CHANGE}</button>
+        <button class="btn ghost" id="rHome">Übersicht</button>
+      </div>`;
+  $("#pResult").querySelectorAll("[data-stoff-open]").forEach((b) => b.addEventListener("click", () => {
+    ctx.state.current = plan.lines[+b.dataset.stoffOpen].offer.id; ctx.save(); ctx.show("practice");
+  }));
+  $("#rStoffMore").addEventListener("click", () => ctx.show("practice", again));
+  $("#rStoffChange").addEventListener("click", () => ctx.show("practice", { mode: "stoff-wahl" }));
+  $("#rHome").addEventListener("click", () => ctx.show("home"));
+  ctx.renderTop();
+}
+
 // Für die Konsole und die Browserprüfung (docs/screens/ueberlauf.mjs): ctx.show("practice", arg)
 export const open = (arg) => ctx.show("practice", arg);
 
-export const MIXED_HEAD = { wiederholen: "Wiederholen", grundlagen: "Grundlagen wiederholen" };
+export const MIXED_HEAD = { wiederholen: "Wiederholen", grundlagen: "Grundlagen wiederholen", stoff: "Wiederholen nach Stoff" };
 
 // Ergebniszeile je Stufe der gemischten Runde (rein, getestet): „Intervalle 2 · 3 von 3“; Kurzname des Pakets wie
 // auf der Karte „Heute“ (J-C4): „Dreiklänge 1 · 2 von 3“
