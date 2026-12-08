@@ -7456,6 +7456,20 @@ Das heißt (a): Stoff = Stufe ohne Hilfen (`inBox`, 37 Stufen), nach Paket grupp
 - Gegenproben in einer Kopie (`/private/tmp/claude-501/gp-15c`): 42 Veränderungen (u. a. inBox-Filter, offen-Filter, Hör-Rückfall, `opts.sound`, `done`-Neustart, Reihenfolge-Kriterien, `dueDay`, `played`-Prüfung, `>=` → `>`, `afterBasicsLevels` weg, `stoffSuggest` ohne offen-Filter, `MIXED_KINDS`, reset/fresh), 42/42 rot. Im ersten Lauf blieb „fällige nicht nach Tag sortiert“ grün → Test „am längsten fällig zuerst, auch gegen die Paketreihenfolge“ ergänzt.
 
 
+##### Umgesetzt AP 3 ∥ AP 4 (Opus in Worktrees wt-15c-3/-4, 08.12.2026; zusammengeführt 2795d13)
+- AP 3 (`practice.js`, `index.html`, `css/style.css`): Auswahlkarte `#pStoff` aus reinen Bausteinen (`stoffModel`,
+  `stoffCardHtml`, `stoffToggle`, `stoffMarks`, `stoffLabel`), Runde `{ mode: "stoff", ids?, done? }`, Ergebnis
+  `stoffResultPlan`/`showStoffResult`, `MIXED_HEAD.stoff`; `#homeStoff` in der Karte „Heute“, `id="pHead"` an der Kopfzeile.
+  Gegenproben 31/31, Browser 320/420: alle 37 Beschriftungen ohne Überlauf, 0 Konsolenfehler.
+- AP 4 (`home.js`): `packStoffIds`, `stoffPackBtnHtml`, `stoffPackIds`, `STOFF_PACK_TEXT`; Knopf trägt die IDs seines
+  Abschnitts (`data-stoff-ids`), ändert weder `stoff` noch `current`. Gegenproben 20/20.
+- Abweichungen vom Feinplan (Claude Code): CSS-Abschnitt steht vor „Hören: Baukasten“ (`hoeren.test.js` Z. 836 verlangt die
+  vier Hör-Abschnitte direkt vor „Lehrkräfte“); „Noch eine Runde“ führt `done` nach einem Neubeginn nur mit der eben
+  gespielten Runde weiter (`stoffDone`), sonst kämen nach dem ersten Umlauf immer dieselben drei Stufen; „noch nie geübt“
+  nur ohne Kasteneintrag; „alle“-Häkchen außerhalb von `<summary>` mit `aria-label` „{Paket}: alle“. Zusätzlich
+  ausdrücklich geänderter Test: `practice.test.js` „Hilfen: nur während der Runde“ (4 → 6 Stellen `#pHelps` verborgen).
+- Nach dem Zusammenführen: 987 Tests grün, `vergleich.mjs 7447a6b` 592 Runden ohne Unterschied.
+
 ## Später (nicht geplant, nur notiert)
 
 - Altschlüssel für Bratsche als Stufen in „Noten lesen“.
