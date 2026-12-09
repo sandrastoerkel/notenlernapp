@@ -7357,7 +7357,7 @@ Frage: Wie sollen Hilfen und Rückmeldungen Dur und Moll beschreiben?
   (Fables Voreinstellungen); F2 (a) erst die Schülerin wählt in der App, Lehrkraft-Link später (Welle 15 E).
   **F11 (a) Speichern über mebis/ByCS:** Notenheld als SCORM-2004-Lernpaket im mebis-Kurs (Welle 15 F, Login und
   Gerätewechsel über das ByCS-Konto, kein eigener Server) + Sicherung als Datei (Welle 15 D). Kein Supabase für
-  Schülerdaten. Vor dem Bau von 15 F: 15-Minuten-Test in einem echten mebis-Kurs durch einen Kollegen (Sandra hat
+  Schülerdaten. ~~Vor dem Bau von 15 F~~ (geändert 09.12.2026, Sandra: am Ende, wenn die App fertig ist): 15-Minuten-Test in einem echten mebis-Kurs durch einen Kollegen (Sandra hat
   gerade keine Klassen) [OFFEN Sandra]. **F3–F10 und F12–F14: jeweils (a), Fables Voreinstellungen (Sandra
   08.12.2026)** – u. a. F3 10 Aufgaben/höchstens 3 Stufen, F4 wie Grundlagen + nie Gespieltes mit allem richtig → Fach 1,
   F7 nur offene Stufen wählbar, F10 persist + Hinweis + Datei, F12 keine Bewertung an Moodle, F13 Anzeige im Rahmen nach
@@ -7774,7 +7774,7 @@ Entschieden (Koordinator, Startwert; Sandra: Prüfer bei Fable-Limit = unabhäng
   success, live `sw.js` `notenheld-v0.2.0-21`.
 
 ### Welle 15 F: Notenheld als mebis-Lernpaket (SCORM 2004, F11 a)
-- **Sandra entschieden 09.12.2026 (Knöpfe, Plan-Modus):** (1) Das Paket entsteht über einen **Knopf auf „Für Lehrkräfte“** im Gerät aus der laufenden Version, mit der gewählten Einstellung; keine ZIP im Repo. (2) **Erst planen, gebaut wird nach dem Kollegentest** in einem echten mebis-Kurs [OFFEN Sandra]. (3) Heute nur Opus: Plan von Opus, Planprüfung durch einen unabhängigen Opus-Agenten statt Fable (A5 B8 C2, alles eingearbeitet). Feinplan mit allen Texten von Sandra freigegeben 09.12.2026.
+- **Sandra entschieden 09.12.2026 (Knöpfe, Plan-Modus):** (1) Das Paket entsteht über einen **Knopf auf „Für Lehrkräfte“** im Gerät aus der laufenden Version, mit der gewählten Einstellung; keine ZIP im Repo. (2) ~~Erst planen, gebaut wird nach dem Kollegentest~~ **geändert 09.12.2026 abends (Sandra): Bau beginnt am 10.12.2026; der Kollegentest in einem echten mebis-Kurs kommt ganz ans Ende, wenn die App fertig entwickelt ist** (siehe unten „Kollegentest (am Ende)“). (3) Heute nur Opus: Plan von Opus, Planprüfung durch einen unabhängigen Opus-Agenten statt Fable (A5 B8 C2, alles eingearbeitet). Feinplan mit allen Texten von Sandra freigegeben 09.12.2026.
 
 #### Feinplan Welle 15 F (Claude Code, Plan-Modus; von Sandra freigegeben 09.12.2026, mit allen Texten)
 
@@ -7810,13 +7810,13 @@ Entschieden (Koordinator, Startwert; Sandra: Prüfer bei Fable-Limit = unabhäng
 - **AP 3 Verdrahtung:** `src/app.js`, `src/views/stats.js`, `src/sicherung.js` (mebis-Dialogzeilen als zusätzliche Konstanten). Tests `test/views/stats.test.js`, `test/sicherung.test.js` (nur anhängen) + Test „Web-Modus unverändert“. Benannte Ausnahme: `test/views/stats.test.js:706-709` soll grün bleiben; muss AP 3 es doch ändern → „geändert (15 F)“ und im Bericht nennen.
 - **AP 4 Abschluss:** `docs/screens/mebis.mjs` (Chromium: Lehrkraft-Seite → ZIP → `python3 -m zipfile -t` → entpacken → Ersatz-Moodle-Rahmen mit `API_1484_11` und Grenze → Runde, Neuladen, Stand zurück; großer Stand über `z1:`; manipulierte `suspend_data` → Leiste, kein Schreiben, `cmi.exit` gesetzt; `localStorage` bleibt leer; 320/420 ohne Überlauf im Rahmen; ohne die `localStorage`-Helfer aus `spiel.mjs`), `test/screens.test.js:14` (`SCRIPTS`), `docs/screens/pruefung.mjs` (mebis-Zustände), Doku (`ARCHITEKTUR`, `KONZEPT`, `README`, `CLAUDE.md` „Stand“, `PLAN`), Lehrkraft-Anleitung für das echte Paket im Cowork-Ordner `mebis-test/` (Hinweis: Vorschau-Modus speichert nicht).
 
-##### Kollegentest (vor dem Bau), erweitert
-- Testpaket `mebis-test/` prüft Lernpaket, 20.000 Zeichen, Ton im Rahmen, zweites Gerät. Nicht abgedeckt: ES-Module aus `pluginfile.php`, Schriften im Unterordner, Herunterladen/Teilen im Rahmen, Paket ersetzen. Startwert: zweites Mini-Paket in `mebis-test/` (ein Modul, eine Schrift, ein Download-Knopf; danach Paket ersetzen, Stand bleibt?) – nur Cowork-Ordner, kein App-Code; Anleitungstext mit Sandras Ja.
-
 ##### Prüfung
 - Je AP: `npm test` + jede Testdatei einzeln mit `timeout`; `vergleich.mjs d740da8` = 0; Gegenproben in Repo-Kopie (grün → Test). Browser: `mebis.mjs`, `ueberlauf.mjs` 320/420, `pruefung.mjs`.
 - Danach unabhängige Prüfung (drei Perspektiven, Zusagen gegen Code), Korrektur, Sandra. Kein Push ohne Sandras Ja.
-- [OFFEN Sandra] echtes mebis mit dem echten Paket: Hochladen, Ton am iPhone im Rahmen, zweites Gerät, Paket ersetzen behält den Stand.
+- [OFFEN Sandra, am Ende] echtes mebis mit dem echten Paket: Hochladen, Ton am iPhone im Rahmen, zweites Gerät, Paket ersetzen behält den Stand (siehe „Kollegentest (am Ende)“).
+
+##### Kollegentest (am Ende, wenn die App fertig ist – Sandra 09.12.2026)
+- Testpaket `mebis-test/` prüft Lernpaket, 20.000 Zeichen, Ton im Rahmen, zweites Gerät. Nicht abgedeckt: ES-Module aus `pluginfile.php`, Schriften im Unterordner, Herunterladen/Teilen im Rahmen, Paket ersetzen. Dafür gebaut (09.12.2026, Sandras Ja): zweites Testpaket `mebis-test/notenheld-mebis-test2-v1.zip`/`-v2.zip` mit Anleitung `ANLEITUNG-Test-2-fuer-Kollegen.md` (Modul, Schrift, Herunterladen/Teilen, Paket ersetzen; im Ersatz-Rahmen geprüft). Am Ende testet der Kollege am besten gleich das echte Paket (Knopf „Als mebis-Lernpaket herunterladen“) mit denselben Punkten; Ergebnis kann Korrekturen nach sich ziehen, vor dem Push auf `main`.
 
 ## Später (nicht geplant, nur notiert)
 
