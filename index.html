@@ -189,8 +189,17 @@
       <div class="row between"><h3>Je Stufe</h3><span class="small muted">beste Runde von 10</span></div>
       <div class="stack" id="sLevels"></div>
     </div>
+    <!-- Fortschritt sichern (Welle 15 D, Texte aus src/sicherung.js; Verdrahtung in src/views/stats.js) -->
     <div class="card soft stack">
-      <p class="small muted">Der Fortschritt wird nur auf diesem Gerät im Browser gespeichert.</p>
+      <h3 id="sSichernTitel">Fortschritt sichern</h3>
+      <p class="small muted" id="sSichernText">Dein Fortschritt wird nur auf diesem Gerät im Browser gespeichert. Speichere ab und zu eine Sicherung als Datei. Damit holst du ihn auf ein anderes Gerät oder nach dem Löschen zurück.</p>
+      <div class="row sicherung-actions">
+        <button class="btn" id="sBackup">Sicherung speichern</button>
+        <button class="btn" id="sRestore">Sicherung laden</button>
+      </div>
+      <input type="file" id="sFile" accept=".json,application/json" hidden>
+      <p class="small sicherung-msg" id="sBackupMsg" aria-live="polite"></p>
+      <p class="small sicherung-tip" id="sHomeTip" hidden></p>
       <div class="row" id="sResetRow">
         <button class="btn ghost" id="sReset">Fortschritt zurücksetzen</button>
       </div>
@@ -286,6 +295,20 @@
     <div class="row klasse-actions">
       <button class="btn primary" id="klasseYes" value="ja">Übernehmen</button>
       <button class="btn ghost" id="klasseNo" value="nein">Nicht übernehmen</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Bestätigung vor dem Laden einer Sicherung (src/views/stats.js, Welle 15 D): erst „Laden“ ersetzt den Fortschritt -->
+<dialog class="klasse-dialog" id="sicherungDialog" aria-labelledby="sicherungTitle" aria-describedby="sicherungDatei sicherungGeraet sicherungNote">
+  <form method="dialog" class="stack">
+    <h2 id="sicherungTitle">Sicherung laden?</h2>
+    <p id="sicherungDatei"></p>
+    <p id="sicherungGeraet"></p>
+    <p id="sicherungNote">Dein Fortschritt auf diesem Gerät wird durch die Sicherung ersetzt.</p>
+    <div class="row klasse-actions">
+      <button class="btn primary" id="sicherungYes" value="ja">Laden</button>
+      <button class="btn ghost" id="sicherungNo" value="nein">Nicht laden</button>
     </div>
   </form>
 </dialog>

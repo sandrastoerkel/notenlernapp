@@ -1,4 +1,5 @@
-// Statistik: Kacheln, Notenkarte, schwache Noten, Ergebnisse je Stufe (nach Paketen), Zurücksetzen
+// Statistik: Kacheln, Notenkarte, schwache Noten, Ergebnisse je Stufe (nach Paketen), Fortschritt sichern (Welle 15 D),
+// Zurücksetzen
 import { reset, accuracy, today } from "../store.js";
 import { starsHtml, keepTogether } from "../engine.js";
 import { gName, helm } from "../music.js";
@@ -7,6 +8,12 @@ import { status, recent, MIN_ANTWORTEN, QUOTE_SICHER, LANGSAM_SEK, FENSTER } fro
 import { HEAT_NOTES, statKey } from "../packs/noten.js";
 import { inBox, dayText, FAECHER, ABSTAENDE, practiced } from "../repeat.js";
 import { klasseText } from "../klasse.js";
+import { boxIds } from "../repeat.js";
+import {
+  backupText, backupName, readBackup, mergeImport, summary, homeTip, saveFile, askPersist, msgFor, dlgDatei, dlgGeraet,
+  MAX_BYTES, MSG_ERSTELLT, MSG_GELADEN, MSG_KEINE, SICHERN_TITEL, SICHERN_TEXT, BTN_SPEICHERN, BTN_LADEN,
+  DLG_TITEL, DLG_ERSETZT, DLG_LADEN, DLG_NICHT,
+} from "../sicherung.js";
 
 const $ = (s) => document.querySelector(s);
 let ctx = null;
@@ -155,10 +162,102 @@ export const heatX = (i) => 88 + i * (200 / 6);
 // Hinweis am Ende: „Jahrgang 6 (über den Link deiner Lehrkraft)“ bzw. "" ohne Jahrgang (Welle 11, Schritt 12)
 export const klasseNote = (k) => (klasseText(k) ? `${klasseText(k)} (über den Link deiner Lehrkraft)` : "");
 
+/* ---------- Fortschritt sichern (Welle 15 D, AP 2): Abläufe ohne DOM, getestet in test/views/stats.test.js ---------- */
+
+// „Sicherung speichern“: Datei über saveFile (Teilen-Blatt oder Download); Meldung „Sicherung erstellt: …“ nur, wenn die
+// Datei geteilt oder heruntergeladen wurde – nach einem Abbruch im Teilen-Blatt (und ohne Weg) bleibt es still ("").
+// Der Stand wird nur gelesen.
+export async function backupSave(state, { now = new Date(), save = saveFile, nav = globalThis.navigator, doc = globalThis.document } = {}) {
+  const name = backupName(now);
+  const weg = await save(backupText(state, now), name, { nav, doc });
+  return weg === "teilen" || weg === "download" ? MSG_ERSTELLT(name) : "";
+}
+
+// Gewählte Datei prüfen und lesen (noch nichts laden): zu groß, nicht lesbar oder keine Sicherung → { msg } (Meldung,
+// der Stand bleibt); sonst { stand, datei, geraet } mit den beiden Zeilen des Dialogs (Sicherung gegen dieses Gerät).
+// file.size wird vor dem Lesen gegen MAX_BYTES geprüft. Rein bis auf file.text(); state wird nur gelesen.
+export async function backupPick(file, state, packs, now = new Date()) {
+  if (!file) return null;
+  if (!(file.size <= MAX_BYTES)) return { msg: MSG_KEINE };
+  let text;
+  try { text = await file.text(); } catch (e) { return { msg: MSG_KEINE }; }
+  const r = readBackup(text, boxIds(packs), now);
+  if (!r.ok) return { msg: msgFor(r.grund) };
+  return { stand: r.stand, datei: dlgDatei(r.tag, summary(r.stand, packs)), geraet: dlgGeraet(summary(state, packs)) };
+}
+
+// Antwort im Dialog: nur „Laden“ (returnValue "ja") ergibt den neuen Stand (mergeImport: alles aus der Sicherung, Jahrgang
+// des Geräts bleibt, klasseOffen als Maximum); „Nicht laden“, Escape → null (nichts ändert sich).
+export const backupAnswer = (returnValue, device, stand) => (returnValue === "ja" && stand ? mergeImport(device, stand) : null);
+
+// Nach dem Speichern (src/app.js, ctx.save): dauerhaften Speicher erst anfragen, wenn schon eine Aufgabe beantwortet ist
+// (nicht beim ersten Öffnen); askPersist fragt höchstens einmal je Sitzung. Nicht abgewartet (die Antwort des Browsers
+// ändert nichts an der App). true, wenn askPersist aufgerufen wurde.
+export function persistAfterSave(state, nav = globalThis.navigator, ask = askPersist) {
+  if (!(state && state.answered > 0)) return false;
+  try { Promise.resolve(ask(nav)).catch(() => {}); } catch (e) { /* der Browser entscheidet; nichts zu tun */ }
+  return true;
+}
+
 /* ---------- Ansicht ---------- */
+
+// Gelesener Stand, der auf die Antwort im Dialog wartet (null ohne offene Frage)
+let pending = null;
+const setMsg = (t) => { $("#sBackupMsg").textContent = t; };
+
+// Texte der Karte und des Dialogs aus src/sicherung.js (index.html trägt dieselben, ein Test prüft die Gleichheit)
+function backupTexts() {
+  $("#sSichernTitel").textContent = SICHERN_TITEL;
+  $("#sSichernText").textContent = SICHERN_TEXT;
+  $("#sBackup").textContent = BTN_SPEICHERN;
+  $("#sRestore").textContent = BTN_LADEN;
+  $("#sicherungTitle").textContent = DLG_TITEL;
+  $("#sicherungNote").textContent = DLG_ERSETZT;
+  $("#sicherungYes").textContent = DLG_LADEN;
+  $("#sicherungNo").textContent = DLG_NICHT;
+}
+
+// Knöpfe und Dialog einmal in init verdrahten (sie liegen außerhalb von #sResetRow, render baut sie nicht neu)
+function initBackup() {
+  backupTexts();
+  $("#sBackup").addEventListener("click", async () => {
+    setMsg("");
+    const msg = await backupSave(ctx.state);
+    if (msg) setMsg(msg);
+  });
+  $("#sRestore").addEventListener("click", () => { setMsg(""); $("#sFile").click(); });
+  $("#sFile").addEventListener("change", async () => {
+    const input = $("#sFile");
+    const file = input.files && input.files[0];
+    // dieselbe Datei soll ein zweites Mal wählbar sein (sonst kein change)
+    input.value = "";
+    const r = await backupPick(file, ctx.state, ctx.packs);
+    if (!r) return;
+    if (r.msg) { setMsg(r.msg); return; }
+    pending = r.stand;
+    $("#sicherungDatei").textContent = r.datei;
+    $("#sicherungGeraet").textContent = r.geraet;
+    const dlg = $("#sicherungDialog");
+    dlg.returnValue = "";
+    if (!dlg.open) dlg.showModal();
+    // Fokus auf „Nicht laden“: Enter ersetzt nichts aus Versehen
+    $("#sicherungNo").focus();
+  });
+  $("#sicherungDialog").addEventListener("close", () => {
+    const stand = pending;
+    pending = null;
+    const neu = backupAnswer($("#sicherungDialog").returnValue, ctx.state, stand);
+    if (!neu) return;
+    ctx.state = neu;
+    ctx.save();
+    render();
+    setMsg(MSG_GELADEN);
+  });
+}
 
 export function init(c) {
   ctx = c;
+  initBackup();
   // Antippen einer Note in der Notenkarte zeigt die Einzelwerte (Delegation, Liste entsteht bei render neu)
   $("#sHeat").addEventListener("click", (e) => {
     const b = e.target.closest("[data-detail]");
@@ -215,6 +314,11 @@ export function render() {
   $("#sLevels").innerHTML = (anyBox ? `<p class="small muted">${BOX_NOTE}</p>` : "") + groups.map((g) => `<div class="stack level-group"><div class="row between"><p class="eyebrow">${g.title}</p><span class="small muted num">${g.played} / ${g.rows.length} gespielt · ${g.stars} / ${g.maxStars} Sterne</span></div>`
     + g.rows.map((r) => `<div class="list-row level-stat${r.played ? "" : " muted"}"><span class="level-stat-name"><span class="small">Stufe ${r.no} · ${keepTogether(r.title)}</span>${r.fach ? `<span class="small muted box-line">${boxHtml(r.fach)}${r.zuletzt ? `<span>${lastText(r.zuletzt)}</span>` : ""}</span>` : ""}</span><div class="bar ok"><i style="width:${r.pct}%"></i></div><span class="row level-stat-end"><span class="small muted num">${levelRowText(r)}</span>${starsHtml(r.stars)}</span></div>`).join("")
     + `</div>`).join("");
+  // Fortschritt sichern: alte Meldung weg; Tipp „Zum Home-Bildschirm“ nur auf iPhone/iPad im Browser
+  setMsg("");
+  const tip = homeTip(globalThis.navigator, globalThis.window);
+  $("#sHomeTip").textContent = tip;
+  $("#sHomeTip").hidden = !tip;
   $("#sKlasse").textContent = klasseNote(s.klasse);
   $("#sKlasse").hidden = !s.klasse;
   // Zurücksetzen mit Rückfrage direkt in der Karte (wie in der ersten Fassung)

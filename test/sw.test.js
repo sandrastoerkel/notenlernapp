@@ -160,3 +160,11 @@ test("Cache-Version seit Welle 15 C (Wiederholen nach Stoff) mindestens -19", ()
   const n = +sw.match(/^const CACHE = "notenheld-v[\d.]+-(\d+)";$/m)[1];
   assert.ok(n >= 19, String(n));
 });
+
+test("Cache-Version seit Welle 15 D (Sicherungsdatei) mindestens -20", () => {
+  // neues Modul src/sicherung.js, Karte „Fortschritt sichern“ in index.html und stats.js, Dialog, CSS-Abschnitt:
+  // installierte Geräte müssen neu laden
+  const n = +sw.match(/^const CACHE = "notenheld-v[\d.]+-(\d+)";$/m)[1];
+  assert.ok(n >= 20, String(n));
+  assert.ok(list.includes("./src/sicherung.js"));
+});

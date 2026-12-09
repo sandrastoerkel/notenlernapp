@@ -39,6 +39,8 @@ export const startHint = (level, ctx) => {
 /* ---------- Hörstufen auf der Startkarte (Welle 14, AP 1; PLAN Welle 14, Abschnitt 6, Ablauf 1) ---------- */
 export const HEAR_NOTE = "Du hörst zuerst, dann antwortest du. Am besten mit Kopfhörern.";
 export const HEAR_NEED = "Für diese Stufe brauchst du Ton.";
+// Ton-Tor gemischter Runden (C3, Sandra 09.12.2026): „Runde“ statt „Stufe“ (Startkarte einer Hörstufe bleibt HEAR_NEED)
+export const HEAR_NEED_MIXED = "Für diese Runde brauchst du Ton.";
 export const HEAR_ON_START = "Ton einschalten und starten";
 export const HEAR_NONE = "Auf diesem Gerät kann die App keinen Ton spielen.";
 // Satz zum Stummmodus (Entscheidung Sandra 07.12.2026, Korrektur M4): klein unter den Startknöpfen jeder Hörstufe, damit
@@ -48,11 +50,12 @@ export const HEAR_SILENT = "Hörst du nichts? Prüfe am iPhone, ob der Stummmodu
 export const hearSilent = (level, { available = true } = {}) => (level && level.hear && available ? HEAR_SILENT : "");
 // Darf eine Runde mit diesen Stufen starten? (rein, getestet) null = ja (keine Hörstufe dabei oder Ton an);
 // { kind: "muted", text, button } = erst den Ton einschalten (Knopf schaltet ein und startet);
-// { kind: "none", text, button: null } = kein Web Audio, kein Startknopf (nichts anderes hängt an „Hören“)
-export function hearGate(levels, { muted = false, available = true } = {}) {
+// { kind: "none", text, button: null } = kein Web Audio, kein Startknopf (nichts anderes hängt an „Hören“).
+// mixed: gemischte Runde (playMixed) → Satz HEAR_NEED_MIXED statt HEAR_NEED (C3)
+export function hearGate(levels, { muted = false, available = true, mixed = false } = {}) {
   if (!(levels || []).some(engine.isHear)) return null;
   if (!available) return { kind: "none", text: HEAR_NONE, button: null };
-  if (muted) return { kind: "muted", text: HEAR_NEED, button: HEAR_ON_START };
+  if (muted) return { kind: "muted", text: mixed ? HEAR_NEED_MIXED : HEAR_NEED, button: HEAR_ON_START };
   return null;
 }
 // Startkarte einer Hörstufe (rein, getestet; Prüfung M1): need = Satz über dem Startknopf ("" ohne), hideStart = kein
@@ -333,7 +336,7 @@ function playMixed(kind, plan, head, title, onFinish) {
   // Hör-Aufgaben in der Runde (Welle 14): nur mit Ton; sonst Satz und Knopf „Ton einschalten und starten“ bzw. der
   // Satz „Auf diesem Gerät …“. Der Kontext wird hier entsperrt (wir sind noch im Klick, der die Runde startet).
   const levels = plan.map((p) => engine.findLevel(ctx.packs, p.id).level);
-  const gate = hearGate(levels, { muted: ctx.state.muted, available: audio.available() });
+  const gate = hearGate(levels, { muted: ctx.state.muted, available: audio.available(), mixed: true });
   if (gate) return showHearGate(kind, head, title, gate);
   if (levels.some(engine.isHear)) audio.unlock();
   const items = engine.makeMixed(ctx.packs, plan, { notes: ctx.state.notes, state: ctx.state });

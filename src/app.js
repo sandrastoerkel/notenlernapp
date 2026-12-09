@@ -23,7 +23,9 @@ let view = "home";
 const ctx = {
   // Stufen ohne Hilfen für die einmalige Umstellung „wiederholen“ (Karteikasten, repeat.js)
   state: store.load(undefined, new Date(), boxIds(PACKS)),
-  save: () => store.save(ctx.state),
+  // nach dem Speichern einmal je Sitzung dauerhaften Speicher anfragen, sobald eine Aufgabe beantwortet ist (Welle 15 D;
+  // nicht abgewartet, keine Anzeige)
+  save: () => { store.save(ctx.state); stats.persistAfterSave(ctx.state, navigator); },
   show,
   renderTop,
   packs: PACKS,
@@ -77,8 +79,8 @@ $("#muteBtn").addEventListener("click", () => {
 // Tastatur: an die aktive Ansicht weitergeben (ohne Strg, Alt, Cmd)
 document.addEventListener("keydown", (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
-  // offene Bestätigung (Jahrgang) oder großer QR-Code: Tasten gehören dem Dialog
-  if ($("#klasseDialog").open || $("#qrBig").open) return;
+  // offene Bestätigung (Jahrgang, Sicherung laden) oder großer QR-Code: Tasten gehören dem Dialog
+  if ($("#klasseDialog").open || $("#qrBig").open || $("#sicherungDialog").open) return;
   const v = VIEWS[view];
   if (v && v.handleKey) v.handleKey(e);
 });

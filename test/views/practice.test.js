@@ -1254,3 +1254,57 @@ test("C2 im Ablauf (Ersatz-DOM, Gegenprobe der Nachprüfung): Abwählen einer ge
     assert.match(get("#pStoff").innerHTML, /data-st-id="noten-5" disabled>/);
   });
 });
+
+/* ---------- Welle 15 D, AP 2 (C3, Sandra 09.12.2026): Ton-Tor gemischter Runden „Für diese Runde brauchst du Ton.“ ---------- */
+import { HEAR_NEED_MIXED } from "../../src/views/practice.js";
+
+test("C3: hearGate mit mixed sagt „Runde“, ohne mixed (Startkarte einer Stufe) weiter „Stufe“; „none“ unverändert", () => {
+  assert.equal(HEAR_NEED_MIXED, "Für diese Runde brauchst du Ton.");
+  assert.notEqual(HEAR_NEED_MIXED, HEAR_NEED);
+  const other = { id: "x", input: "choices" };
+  assert.deepEqual(hearGate([HEAR_LEVEL], { muted: true, available: true, mixed: true }), { kind: "muted", text: HEAR_NEED_MIXED, button: HEAR_ON_START });
+  assert.deepEqual(hearGate([other, HEAR_LEVEL], { muted: true, available: true, mixed: true }), { kind: "muted", text: HEAR_NEED_MIXED, button: HEAR_ON_START });
+  assert.deepEqual(hearGate([HEAR_LEVEL], { muted: true, available: true, mixed: false }), { kind: "muted", text: HEAR_NEED, button: HEAR_ON_START });
+  for (const muted of [false, true]) assert.deepEqual(hearGate([HEAR_LEVEL], { muted, available: false, mixed: true }), { kind: "none", text: HEAR_NONE, button: null });
+  assert.equal(hearGate([HEAR_LEVEL], { muted: false, available: true, mixed: true }), null);
+  assert.equal(hearGate([other], { muted: true, available: true, mixed: true }), null);
+  // Startkarte einer Hörstufe: weiter „Für diese Stufe …“
+  assert.equal(hearStartCard({ hear: true }, { muted: true, available: true }).need, HEAR_NEED);
+  // Quelltext: nur playMixed übergibt mixed: true; die Startkarte (hearStartCard) nicht
+  const src = readFileSync(new URL("../../src/views/practice.js", import.meta.url), "utf8");
+  assert.match(src, /function playMixed\([^)]*\) \{[\s\S]*?hearGate\(levels, \{ muted: ctx\.state\.muted, available: audio\.available\(\), mixed: true \}\);\s*if \(gate\) return showHearGate/);
+  assert.equal((src.match(/mixed: true/g) || []).length, 1);
+});
+
+test("C3 im Ersatz-DOM: gemischte Runden mit Hör-Aufgabe bei Ton aus zeigen „Für diese Runde …“, die Startkarte der Hörstufe „Für diese Stufe …“", () => {
+  const had = "window" in globalThis, old = globalThis.window;
+  globalThis.window = { AudioContext: class { constructor() { this.state = "running"; } } };
+  try {
+    withPracticeDom((els, doc, get) => {
+      const hoer = PACKS.find((p) => p.id === "hoeren").levels;
+      const s = { ...fresh(), unlockAll: true, muted: true };
+      practiceInit({ state: s, packs: PACKS, save() {}, show() {}, renderTop() {} });
+      // Stoff-Runde nur aus Hörstufen, Grundlagen einer Hörstufe mit Grundlage
+      const runden = [{ mode: "stoff", ids: [hoer[0].id, hoer[1].id] }];
+      const mitGrundlage = hoer.find((l) => bPlan(PACKS, l.id).some((e) => hoer.some((h) => h.id === e.id)));
+      if (mitGrundlage) runden.push({ mode: "grundlagen", levelId: mitGrundlage.id });
+      for (const arg of runden) {
+        get("#pResult").innerHTML = "";
+        practiceRender(arg);
+        assert.match(get("#pResult").innerHTML, new RegExp(`<p class="hr-bk-need" id="rHearNeed">${HEAR_NEED_MIXED}</p>`), JSON.stringify(arg));
+        assert.ok(get("#pResult").innerHTML.includes(`>${HEAR_ON_START}</button>`));
+        assert.ok(!get("#pResult").innerHTML.includes(HEAR_NEED), "nicht „Stufe“");
+      }
+      assert.ok(runden.length === 2, "Grundlagen einer Hörstufe gefunden");
+      // Startkarte einer einzelnen Hörstufe: „Für diese Stufe …“
+      s.current = hoer[0].id;
+      // die Startkarte setzt Sätze vor/nach Knöpfe: before/after an allen Stubs
+      const mk = doc.createElement;
+      doc.createElement = () => Object.assign(mk(), { before() {}, after() {} });
+      for (const q of ["#pStart", "#pNeeds", "#pBasicsWhy", "#pBasics"]) Object.assign(get(q), { before() {}, after() {} });
+      practiceRender();
+      assert.equal(get("#pHearNeed").textContent, HEAR_NEED);
+      assert.equal(get("#pHearNeed").hidden, false);
+    });
+  } finally { if (had) globalThis.window = old; else delete globalThis.window; }
+});

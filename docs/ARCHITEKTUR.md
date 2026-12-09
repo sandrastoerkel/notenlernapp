@@ -21,6 +21,8 @@ src/
   audio.js              Töne per Web Audio; seit Welle 14 auch Planung auf der Uhr des AudioContext (schedule), Klick,
                         Entsperren aus einem Klick (unlock)
   store.js              Fortschritt: Zustand, Freischaltung, Serie, Persistenz
+  sicherung.js          Sicherungsdatei (seit Welle 15 D): Datei schreiben/lesen, Laden mit Jahrgang des Geräts,
+                        Home-Tipp iPhone/iPad, Teilen/Download, dauerhaften Speicher anfragen
   adapt.js              adaptive Auswahl: Zustand je Note (neu, unsicher, langsam, sicher), Gewichte (seit Paket G)
   engine.js             generischer Rundenablauf (10 Aufgaben, Feedback, Sterne, XP; seit Welle 11 auch gemischte Runden)
   repeat.js             Wiederholung über Tage (Karteikasten), Voraussetzungen, „Grundlagen wiederholen“, Fehlermuster
@@ -62,7 +64,8 @@ src/
                         „Grundlagen wiederholen“; seit Welle 15 C Auswahlkarte und Runde „Wiederholen nach Stoff“
   views/learn.js        Lernen: Reiter je Inhalt (seit Welle 11), Notenzeile zum Antippen, Lerntafeln der Pakete
   views/blitz.js        Blitz (60 Sekunden)
-  views/stats.js        Statistik (mit Notenkarte seit Paket G; Fächer des Karteikastens, Jahrgang seit Welle 11)
+  views/stats.js        Statistik (mit Notenkarte seit Paket G; Fächer des Karteikastens, Jahrgang seit Welle 11;
+                        Karte „Fortschritt sichern“ seit Welle 15 D)
   views/lehrkraft.js    Seite „Für Lehrkräfte“ (#lehrkraft): Link und QR-Code für die Klasse (seit Welle 11)
   app.js                Navigation und Verdrahtung, Adress-Angaben #lehrkraft und #klasse=…
 test/                   node --test; eine Datei je Modul, z. B. test/music.test.js (test/qrleser.js: Leser nur für Tests)
@@ -1047,7 +1050,8 @@ Ablauf: Die Startkarte (`practice.js`) ruft beim Start `audio.unlock()`. Ist der
 Hör-Aufgaben: Satz „Für diese Stufe brauchst du Ton.“ (`HEAR_NEED`) und Knopf „Ton einschalten und starten“
 (`HEAR_ON_START`); ohne Web Audio „Auf diesem Gerät kann die App keinen Ton spielen.“ (`HEAR_NONE`) und kein
 Startknopf (`hearGate`, `hearStartCard`, `hearStartAction`; dasselbe für „Grundlagen wiederholen“ und
-„Wiederholen“ mit Hör-Aufgaben). Erste Zeile jeder Startkarte einer Hörstufe: „Du hörst zuerst, dann antwortest
+„Wiederholen“ mit Hör-Aufgaben – dort seit Welle 15 D (C3) „Für diese Runde brauchst du Ton.“ (`HEAR_NEED_MIXED`,
+`hearGate(levels, { muted, available, mixed: true })` nur aus `playMixed`)). Erste Zeile jeder Startkarte einer Hörstufe: „Du hörst zuerst, dann antwortest
 du. Am besten mit Kopfhörern.“ (`HEAR_NOTE`); Tastatur-Hinweis `hearKeysHint` („1 … 4 wählen · W nochmal
 anhören“); klein unter den Startknöpfen (vor „Dafür brauchst du“) „Hörst du nichts? Prüfe am iPhone, ob der Stummmodus aus ist.“
 (`HEAR_SILENT`, `hearSilent(level, { available })`, `p#pHearSilent`; nicht ohne Web Audio; Korrektur M4). In der Runde klingt jede Aufgabe von selbst (der Kontext läuft seit dem Klick; läuft er nicht, heißt der
@@ -1325,6 +1329,34 @@ Statistik (`src/views/stats.js`, seit Paket F) exportiert reine Hilfsfunktionen
   `recent` (letzte 12 Antworten); weicht das von der Gesamtzahl ab, lautet
   `detail` z. B. „… zuletzt 11 von 12 richtig (insgesamt 30 von 45) …“.
 
+Karte „Fortschritt sichern“ (seit Welle 15 D, AP 2; Texte nur aus `src/sicherung.js`, per `textContent`):
+`#sSichernTitel`, `#sSichernText`, Knöpfe `#sBackup` „Sicherung speichern“ und `#sRestore` „Sicherung laden“ (öffnet
+`<input type="file" id="sFile" hidden>`), Meldung `#sBackupMsg` (`aria-live="polite"`, `render` leert sie), Tipp
+`#sHomeTip` (`homeTip(navigator, window)`, versteckt bei `""`); darunter unverändert `#sResetRow`, `#sKlasse`,
+„Für Lehrkräfte“. Die Knöpfe werden einmal in `init` verdrahtet (liegen außerhalb von `#sResetRow`). Abläufe ohne
+DOM: `backupSave(state, { now, save, nav, doc })` → „Sicherung erstellt: …“ nach Teilen/Download, `""` nach Abbruch;
+`backupPick(file, state, packs, now)` → `null` (keine Datei), `{ msg }` (Größe unbekannt oder über `MAX_BYTES` – vor
+dem Lesen –, nicht lesbar, keine/neuere Sicherung) oder `{ stand, datei, geraet }` (Zeilen des Dialogs);
+`backupAnswer(returnValue, device, stand)` → `mergeImport(device, stand)` nur bei `"ja"`, sonst `null`;
+`persistAfterSave(state, nav, ask)` ruft `askPersist` erst bei `answered > 0` (nicht abgewartet). Dialog
+`<dialog id="sicherungDialog" class="klasse-dialog">` mit `#sicherungDatei`, `#sicherungGeraet`, `#sicherungNote`,
+Knöpfen `#sicherungYes` (`value="ja"`, „Laden“) und `#sicherungNo` („Nicht laden“, bekommt den Fokus); erst `close`
+mit `returnValue === "ja"` setzt `ctx.state`, ruft `ctx.save()` und `render()` und meldet „Sicherung geladen.“;
+`returnValue` wird vor jedem Öffnen geleert, `#sFile.value` nach jeder Wahl (dieselbe Datei noch einmal wählbar).
+
+## Sicherungsdatei (`src/sicherung.js`, seit Welle 15 D)
+
+Datei `{ app: "notenheld", art: "sicherung", format: 1, gespeichert: ISO-Zeit, tag: "JJJJ-MM-TT", stand }`
+(`backupOf`, `backupText`; Name `backupName(now)` = `notenheld-sicherung-JJJJ-MM-TT.json`). `readBackup(text, boxIds,
+now)` → `{ ok: true, stand, tag }` oder `{ ok: false, grund: "keine" | "neuer" }`; der Stand läuft durch
+`store.fromSaved` (derselbe Weg wie `load`). `mergeImport(device, stand)`: alles aus der Sicherung, `klasse` des
+Geräts bleibt (sonst die aus der Datei), `klasseOffen` je Paket als Maximum. `summary(state, packs)` → `{ sterne,
+aufgaben }` für die Dialogzeilen `dlgDatei`/`dlgGeraet`. Gerät: `homeTip(nav, win)` (nur iPhone/iPad im Browser),
+`saveFile(text, name, { nav, doc })` → `"teilen" | "abgebrochen" | "download" | "keiner"`, `askPersist(nav)` (einmal
+je Sitzung, nur wenn `persisted()` false liefert). Kein neues Spielstand-Feld; nur `store.load`/`store.save` greifen
+auf `localStorage` zu. `src/app.js`: `ctx.save` ruft nach `store.save` `stats.persistAfterSave(ctx.state, navigator)`;
+die Tastatur ruht, solange `#sicherungDialog` offen ist.
+
 ## Adaptive Auswahl (`src/adapt.js`, seit Paket G)
 
 Rein, ohne DOM, getestet in `test/adapt.test.js`. Die Startwerte stehen als
@@ -1567,8 +1599,8 @@ hell).
 `PRECACHE` stehen, die Liste genau den Dateibaum abdeckt (nichts fehlt, nichts zu viel; dazu ausdrücklich
 `src/repeat.js`, `src/klasse.js`, `src/qr.js` und `src/views/lehrkraft.js`, damit Seite und QR-Code auch offline
 erscheinen), jeder Eintrag als Datei existiert und die Cache-Version seit Welle 11 mindestens
-`notenheld-v0.2.0-14` ist, seit Welle 13 mindestens `-16`, seit Welle 14 mindestens `-17` (Stand:
-`notenheld-v0.2.0-17`, seit Welle 14 mit den vier Dateien des Pakets „Hören“; seit Welle 13 mit
+`notenheld-v0.2.0-14` ist, seit Welle 13 mindestens `-16`, seit Welle 14 mindestens `-17`, seit Welle 15 C `-19`, seit Welle 15 D `-20` mit
+`src/sicherung.js` (Stand: `notenheld-v0.2.0-20`; seit Welle 14 mit den vier Dateien des Pakets „Hören“; seit Welle 13 mit
 `src/chord.js` und den vier Dateien des Pakets „Dreiklänge“, ohne `src/packs/akkorde.js`; seit Welle 12 mit
 `src/packs/noten-lage.js`, `noten-hilfen.js` und `noten-demo.js`). Beim Aktivieren löscht der Worker alte Caches
 der App und übernimmt die offenen Seiten (`clients.claim`).

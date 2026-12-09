@@ -405,3 +405,349 @@ test("C-N2: „noch nicht gespielt“ nur bei nie geübten Stufen; nur gemischt 
     assert.equal(levelRowText(r) === NOT_PLAYED, nie, r.id);
   }
 });
+
+/* ---------- Welle 15 D, AP 2: Karte „Fortschritt sichern“ (Speichern, Laden mit Dialog, Home-Tipp) ---------- */
+import { backupSave, backupPick, backupAnswer, persistAfterSave } from "../../src/views/stats.js";
+import {
+  backupText as bText, backupName as bName, readBackup as bRead, mergeImport as bMerge, summary as bSum, dlgDatei as bDatei,
+  dlgGeraet as bGeraet, MAX_BYTES as B_MAX, MSG_ERSTELLT as B_ERSTELLT, MSG_GELADEN as B_GELADEN, MSG_KEINE as B_KEINE,
+  MSG_NEUER as B_NEUER, SICHERN_TITEL as B_TITEL, SICHERN_TEXT as B_TEXT, BTN_SPEICHERN as B_BTN_S, BTN_LADEN as B_BTN_L,
+  DLG_TITEL as B_DTITEL, DLG_ERSETZT as B_ERSETZT, DLG_LADEN as B_DLADEN, DLG_NICHT as B_DNICHT, HOME_TIPP as B_TIPP,
+} from "../../src/sicherung.js";
+import { setKlasse as bSetKlasse } from "../../src/store.js";
+
+const B_HTML = readFileSync(new URL("../../index.html", import.meta.url), "utf8");
+const B_SRC = readFileSync(new URL("../../src/views/stats.js", import.meta.url), "utf8");
+const B_APP = readFileSync(new URL("../../src/app.js", import.meta.url), "utf8");
+const B_NOW = new Date("2026-12-09T10:00:00");
+const B_BOX = boxIds(PACKS);
+
+// Spielstand mit Fortschritt (aus fresh(), Marker vollständig); jg: Jahrgang des Geräts (oder ohne)
+function bProbe({ stars = 2, answered = 12, jg = null } = {}) {
+  const s = freshState();
+  s.levels["noten-1"] = { stars, best: 9, played: 3, day: "2026-12-01" };
+  s.answered = answered; s.correct = answered - 2; s.xp = 40;
+  if (jg) bSetKlasse(s, { jahrgang: jg, zweig: null, dran: dranFor(jg) });
+  return s;
+}
+const bFile = (text, size = text.length) => ({ size, text: async () => text });
+const bClone = (x) => JSON.parse(JSON.stringify(x));
+
+// Ersatz-DOM für die Statistik: jedes Element ein Stub mit gemerkten Zuhörern; Dialog mit showModal/open/returnValue;
+// die Datei-Eingabe mit files/value/click. nav/win setzen navigator und window für den Home-Tipp.
+async function withStatsDom(fn, { nav, win } = {}) {
+  const els = {};
+  const doc = { activeElement: null };
+  const el = (sel) => (els[sel] ||= { sel, on: {}, innerHTML: "", textContent: "", hidden: false, value: "", files: null, clicks: 0,
+    open: false, returnValue: "", shows: 0,
+    addEventListener(t, f) { (this.on[t] ||= []).push(f); }, querySelectorAll: () => [],
+    click() { this.clicks++; }, focus() { doc.activeElement = this; },
+    showModal() { this.open = true; this.shows++; },
+    async fire(t) { for (const f of this.on[t] || []) await f({}); } });
+  doc.querySelector = el;
+  const had = { document: "document" in globalThis, window: "window" in globalThis };
+  const old = { document: globalThis.document, window: globalThis.window };
+  const navDesc = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+  globalThis.document = doc;
+  if (win) globalThis.window = win;
+  if (nav) Object.defineProperty(globalThis, "navigator", { value: nav, configurable: true, writable: true });
+  try { return await fn(el, doc); } finally {
+    for (const k of ["document", "window"]) if (had[k]) globalThis[k] = old[k]; else delete globalThis[k];
+    if (nav) { if (navDesc) Object.defineProperty(globalThis, "navigator", navDesc); else delete globalThis.navigator; }
+  }
+}
+// Ansicht starten: ctx mit gezähltem save
+function bStart(state) {
+  const ctx = { state, packs: PACKS, saves: 0, save() { this.saves++; }, renderTop() {} };
+  init(ctx); render();
+  return ctx;
+}
+// Datei wählen (change), Dialog beantworten (close mit returnValue)
+async function bPickFile(el, file) { el("#sFile").files = file ? [file] : []; el("#sFile").value = "C:\\fakepath\\x.json"; await el("#sFile").fire("change"); }
+async function bAnswer(el, rv) { const d = el("#sicherungDialog"); d.returnValue = rv; d.open = false; await d.fire("close"); }
+
+test("index.html: Karte „Fortschritt sichern“ und Dialog tragen die Texte aus src/sicherung.js, Reihenfolge der Karte", () => {
+  const txt = (id) => B_HTML.match(new RegExp(`id="${id}"[^>]*>([^<]*)<`))[1];
+  assert.equal(txt("sSichernTitel"), B_TITEL);
+  assert.equal(txt("sSichernText"), B_TEXT);
+  assert.equal(txt("sBackup"), B_BTN_S);
+  assert.equal(txt("sRestore"), B_BTN_L);
+  assert.equal(txt("sicherungTitle"), B_DTITEL);
+  assert.equal(txt("sicherungNote"), B_ERSETZT);
+  assert.equal(txt("sicherungYes"), B_DLADEN);
+  assert.equal(txt("sicherungNo"), B_DNICHT);
+  assert.ok(!B_HTML.includes("Der Fortschritt wird nur auf diesem Gerät im Browser gespeichert."), "alter Satz ersetzt");
+  // Datei-Eingabe, Meldung (aria-live) und Tipp (versteckt); Knöpfe „Laden“ (value ja) / „Nicht laden“
+  assert.match(B_HTML, /<input type="file" id="sFile" accept="\.json,application\/json" hidden>/);
+  assert.match(B_HTML, /<p class="small[^"]*" id="sBackupMsg" aria-live="polite"><\/p>/);
+  assert.match(B_HTML, /<p class="small[^"]*" id="sHomeTip" hidden><\/p>/);
+  assert.match(B_HTML, /<button class="btn primary" id="sicherungYes" value="ja">/);
+  assert.match(B_HTML, /<button class="btn ghost" id="sicherungNo" value="nein">/);
+  assert.match(B_HTML, /<dialog class="klasse-dialog" id="sicherungDialog"[^>]*>\s*<form method="dialog"/);
+  // Reihenfolge in der Karte: Titel, Satz, Knöpfe, Datei, Meldung, Tipp, dann unverändert Zurücksetzen, Jahrgang, Lehrkräfte
+  const order = ["sSichernTitel", "sSichernText", "sBackup", "sRestore", "sFile", "sBackupMsg", "sHomeTip", "sResetRow", "sKlasse", 'href="#lehrkraft"'];
+  const pos = order.map((x) => B_HTML.indexOf(x.startsWith("href") ? x : `id="${x}"`));
+  assert.ok(pos.every((p, i) => p > 0 && (i === 0 || p > pos[i - 1])), JSON.stringify(pos));
+  // ein Dialog dieser ID, Knöpfe nur einmal
+  for (const id of ["sicherungDialog", "sBackup", "sRestore", "sFile", "sBackupMsg", "sHomeTip"]) assert.equal(B_HTML.split(`id="${id}"`).length, 2, id);
+});
+
+test("Ansicht: init setzt die Texte aus src/sicherung.js per textContent; render baut #sResetRow neu, Knöpfe nur einmal verdrahtet", async () => {
+  await withStatsDom(async (el) => {
+    bStart(bProbe());
+    assert.equal(el("#sSichernTitel").textContent, B_TITEL);
+    assert.equal(el("#sSichernText").textContent, B_TEXT);
+    assert.equal(el("#sBackup").textContent, B_BTN_S);
+    assert.equal(el("#sRestore").textContent, B_BTN_L);
+    assert.equal(el("#sicherungTitle").textContent, B_DTITEL);
+    assert.equal(el("#sicherungNote").textContent, B_ERSETZT);
+    assert.equal(el("#sicherungYes").textContent, B_DLADEN);
+    assert.equal(el("#sicherungNo").textContent, B_DNICHT);
+    for (let i = 0; i < 3; i++) render();
+    for (const s of ["#sBackup", "#sRestore"]) assert.equal(el(s).on.click.length, 1, s);
+    assert.equal(el("#sFile").on.change.length, 1);
+    assert.equal(el("#sicherungDialog").on.close.length, 1);
+    // „Sicherung laden“ öffnet die Dateiwahl
+    await el("#sRestore").fire("click");
+    assert.equal(el("#sFile").clicks, 1);
+  });
+  // Quelltext: kein innerHTML für die Texte der Sicherung
+  assert.ok(!/(sBackupMsg|sHomeTip|sicherungDatei|sicherungGeraet)"\)\.innerHTML/.test(B_SRC));
+});
+
+test("Speichern: Meldung „Sicherung erstellt: …“ nach Teilen oder Download, nichts nach Abbruch; Stand unverändert", async () => {
+  for (const [weg, msg] of [["teilen", B_ERSTELLT(bName(B_NOW))], ["download", B_ERSTELLT(bName(B_NOW))], ["abgebrochen", ""], ["keiner", ""]]) {
+    const s = bProbe(), vorher = bClone(s);
+    const calls = [];
+    const save = async (text, name, opt) => { calls.push([text, name, opt]); return weg; };
+    assert.equal(await backupSave(s, { now: B_NOW, save, nav: "N", doc: "D" }), msg, weg);
+    assert.deepEqual(calls, [[bText(s, B_NOW), bName(B_NOW), { nav: "N", doc: "D" }]]);
+    assert.deepEqual(s, vorher);
+  }
+  // in der Ansicht: Meldung per textContent, nach Abbruch leer (eine alte Meldung verschwindet)
+  for (const share of [true, false]) {
+    const nav = share ? { canShare: () => true, share: async () => { const e = new Error("x"); e.name = "AbortError"; throw e; } } : {};
+    await withStatsDom(async (el) => {
+      const ctx = bStart(bProbe());
+      el("#sBackupMsg").textContent = "alt";
+      const vorher = bClone(ctx.state);
+      // ohne Teilen: Download über document (Stub mit createElement/body)
+      globalThis.document.createElement = () => ({ click() {}, remove() {} });
+      globalThis.document.body = { appendChild() {} };
+      const urlAlt = globalThis.URL.createObjectURL;
+      globalThis.URL.createObjectURL = () => "blob:x";
+      try { await el("#sBackup").fire("click"); } finally { globalThis.URL.createObjectURL = urlAlt; }
+      assert.equal(el("#sBackupMsg").textContent, share ? "" : B_ERSTELLT(bName(new Date())), `share ${share}`);
+      assert.deepEqual(ctx.state, vorher);
+      assert.equal(ctx.saves, 0);
+    }, { nav });
+  }
+});
+
+test("backupPick: zu groß (vor dem Lesen), nicht lesbar, keine Sicherung, neuere Version → Meldung; sonst Dialogzeilen", async () => {
+  const dev = bProbe({ stars: 1, answered: 1 });
+  const vorher = bClone(dev);
+  assert.equal(await backupPick(null, dev, PACKS, B_NOW), null);
+  let read = 0;
+  const big = { size: B_MAX + 1, text: async () => { read++; return bText(dev, B_NOW); } };
+  assert.deepEqual(await backupPick(big, dev, PACKS, B_NOW), { msg: B_KEINE });
+  assert.equal(read, 0, "zu große Datei wird nicht gelesen");
+  assert.deepEqual(await backupPick({ size: 10, text: async () => { throw new Error("x"); } }, dev, PACKS, B_NOW), { msg: B_KEINE });
+  assert.deepEqual(await backupPick({ text: async () => "{}" }, dev, PACKS, B_NOW), { msg: B_KEINE }, "ohne size");
+  assert.deepEqual(await backupPick(bFile("kein json"), dev, PACKS, B_NOW), { msg: B_KEINE });
+  const neuer = JSON.parse(bText(dev, B_NOW)); neuer.format = 2;
+  assert.deepEqual(await backupPick(bFile(JSON.stringify(neuer)), dev, PACKS, B_NOW), { msg: B_NEUER });
+  // genau MAX_BYTES ist erlaubt (size), dann entscheidet readBackup
+  const quelle = bProbe({ stars: 3, answered: 40 });
+  const ok = await backupPick(bFile(bText(quelle, B_NOW), B_MAX), dev, PACKS, B_NOW);
+  const r = bRead(bText(quelle, B_NOW), B_BOX, B_NOW);
+  assert.deepEqual(ok, { stand: r.stand, datei: bDatei("2026-12-09", bSum(r.stand, PACKS)), geraet: bGeraet(bSum(dev, PACKS)) });
+  assert.equal(ok.datei, "Sicherung vom 09.12.2026: 3 Sterne, 40 Aufgaben.");
+  assert.equal(ok.geraet, "Auf diesem Gerät: 1 Stern, 1 Aufgabe.");
+  assert.deepEqual(dev, vorher);
+});
+
+test("Laden in der Ansicht: falsche Datei → Meldung; „Nicht laden“/Escape → unverändert; „Laden“ → ersetzt (Jahrgang des Geräts bleibt)", async () => {
+  await withStatsDom(async (el, doc) => {
+    const dev = bProbe({ stars: 1, answered: 5, jg: 7 });
+    const ctx = bStart(dev);
+    const vorher = bClone(ctx.state);
+    // falsche Datei: Meldung, kein Dialog, Stand und Speicher unberührt, Eingabe geleert
+    await bPickFile(el, bFile('{"app":"andere"}'));
+    assert.equal(el("#sBackupMsg").textContent, B_KEINE);
+    assert.equal(el("#sicherungDialog").shows, 0);
+    assert.equal(el("#sFile").value, "");
+    assert.equal(ctx.state, dev); assert.deepEqual(ctx.state, vorher); assert.equal(ctx.saves, 0);
+    // gute Datei (anderer Stand, Jahrgang 5): Dialog mit beiden Zeilen, Fokus „Nicht laden“, noch nichts geändert
+    const quelle = bProbe({ stars: 3, answered: 40, jg: 5 });
+    quelle.levels["noten-2"] = { stars: 2, best: 8, played: 1 };
+    const text = bText(quelle, B_NOW);
+    await bPickFile(el, bFile(text));
+    assert.equal(el("#sicherungDialog").shows, 1);
+    assert.equal(el("#sicherungDialog").open, true);
+    assert.equal(el("#sicherungDialog").returnValue, "");
+    assert.match(el("#sicherungDatei").textContent, /^Sicherung vom \d\d\.\d\d\.\d{4}: 5 Sterne, 40 Aufgaben\.$/);
+    assert.equal(el("#sicherungGeraet").textContent, "Auf diesem Gerät: 1 Stern, 5 Aufgaben.");
+    assert.equal(doc.activeElement, el("#sicherungNo"));
+    assert.equal(el("#sFile").value, "", "dieselbe Datei ist wieder wählbar");
+    assert.deepEqual(ctx.state, vorher); assert.equal(ctx.saves, 0);
+    // „Nicht laden“ und Escape (returnValue leer): nichts ändert sich
+    await bAnswer(el, "nein");
+    assert.equal(ctx.state, dev); assert.deepEqual(ctx.state, vorher); assert.equal(ctx.saves, 0);
+    await bPickFile(el, bFile(text));
+    await bAnswer(el, "");
+    assert.equal(ctx.state, dev); assert.deepEqual(ctx.state, vorher); assert.equal(ctx.saves, 0);
+    // ein zweites close ohne neue Wahl lädt nichts (der gelesene Stand ist verbraucht)
+    await bAnswer(el, "ja");
+    assert.equal(ctx.state, dev); assert.equal(ctx.saves, 0);
+    // dieselbe Datei noch einmal, „Laden“: Stand ersetzt nach mergeImport, gespeichert, neu gezeichnet, Meldung
+    await bPickFile(el, bFile(text));
+    assert.equal(el("#sicherungDialog").shows, 3);
+    await bAnswer(el, "ja");
+    const erwartet = bMerge(vorher, bRead(text, B_BOX, new Date()).stand);
+    assert.deepEqual(ctx.state, erwartet);
+    assert.equal(ctx.state.klasse.jahrgang, 7, "Jahrgang des Geräts bleibt");
+    assert.deepEqual(ctx.state.levels, bRead(text, B_BOX, new Date()).stand.levels, "Fortschritt aus der Sicherung");
+    assert.equal(ctx.state.answered, 40);
+    assert.equal(ctx.saves, 1);
+    assert.equal(el("#sBackupMsg").textContent, B_GELADEN);
+    assert.match(el("#sTiles").innerHTML, /<p class="eyebrow">Aufgaben beantwortet<\/p><p class="big num">40<\/p>/);
+    // ohne Jahrgang auf dem Gerät: der aus der Datei
+    const ctx2 = bStart(bProbe());
+    await bPickFile(el, bFile(text)); await bAnswer(el, "ja");
+    assert.equal(ctx2.state.klasse.jahrgang, 5);
+    // nächstes render (Statistik neu geöffnet) nimmt die Meldung weg
+    render();
+    assert.equal(el("#sBackupMsg").textContent, "");
+  });
+});
+
+test("Zusage „ersetzt erst nach Laden“: über alle Wege (Datei × Antwort) ändert nur „Laden“ mit gültiger Datei den Stand", async () => {
+  const quelle = bProbe({ stars: 3, answered: 40, jg: 5 });
+  const gut = bText(quelle, B_NOW);
+  const neuer = JSON.parse(gut); neuer.format = 2;
+  const ohneTag = JSON.parse(gut); delete ohneTag.tag;
+  const dateien = {
+    keine: null, gross: bFile(gut, B_MAX + 1), kaputt: { size: 5, text: async () => { throw new Error("x"); } }, muell: bFile("]["),
+    fremd: bFile('{"app":"x","art":"sicherung","format":1,"tag":"2026-12-09","stand":{"levels":{}}}'), neuer: bFile(JSON.stringify(neuer)),
+    ohneTag: bFile(JSON.stringify(ohneTag)), ohneLevels: bFile(gut.replace('"levels":', '"lvl":')), gut: bFile(gut),
+  };
+  for (const [name, file] of Object.entries(dateien)) for (const rv of ["ja", "nein", ""]) for (const jg of [null, 7]) {
+    await withStatsDom(async (el) => {
+      const dev = bProbe({ stars: 1, answered: 5, jg });
+      const ctx = bStart(dev);
+      const vorher = bClone(dev);
+      await bPickFile(el, file);
+      const offen = el("#sicherungDialog").shows === 1;
+      assert.equal(offen, name === "gut", `${name}: Dialog nur bei gültiger Datei`);
+      // vor der Antwort ist nichts geändert
+      assert.deepEqual(ctx.state, vorher, name); assert.equal(ctx.saves, 0, name);
+      if (offen) await bAnswer(el, rv);
+      const geladen = name === "gut" && rv === "ja";
+      if (geladen) {
+        assert.deepEqual(ctx.state, bMerge(vorher, bRead(gut, B_BOX, new Date()).stand));
+        assert.equal(ctx.saves, 1);
+        assert.equal(el("#sBackupMsg").textContent, B_GELADEN);
+      } else {
+        assert.equal(ctx.state, dev, `${name}/${rv}`); assert.deepEqual(ctx.state, vorher, `${name}/${rv}`); assert.equal(ctx.saves, 0);
+        assert.notEqual(el("#sBackupMsg").textContent, B_GELADEN);
+        if (file) assert.equal(el("#sBackupMsg").textContent, name === "gut" ? "" : name === "neuer" ? B_NEUER : B_KEINE, name);
+      }
+    });
+  }
+  // backupAnswer: nur "ja" mit Stand
+  const dev = bProbe();
+  assert.equal(backupAnswer("nein", dev, quelle), null);
+  assert.equal(backupAnswer("", dev, quelle), null);
+  assert.equal(backupAnswer("ja", dev, null), null);
+  assert.deepEqual(backupAnswer("ja", dev, quelle), bMerge(dev, quelle));
+});
+
+test("Home-Tipp: auf iPhone/iPad im Browser sichtbar (Text aus HOME_TIPP), sonst und in der Home-Bildschirm-App versteckt", async () => {
+  const iphone = { userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1", platform: "iPhone", maxTouchPoints: 5 };
+  const ipad = { userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605.1.15", platform: "MacIntel", maxTouchPoints: 5 };
+  const mac = { userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605.1.15", platform: "MacIntel", maxTouchPoints: 0 };
+  const android = { userAgent: "Mozilla/5.0 (Linux; Android 14) Chrome/120 Mobile", platform: "Linux armv8l", maxTouchPoints: 5 };
+  const browser = { matchMedia: () => ({ matches: false }) }, app = { matchMedia: () => ({ matches: true }) };
+  for (const [nav, win, zeigt] of [[iphone, browser, true], [ipad, browser, true], [iphone, app, false], [ipad, app, false],
+    [mac, browser, false], [android, browser, false]]) {
+    await withStatsDom(async (el) => {
+      bStart(bProbe());
+      assert.equal(el("#sHomeTip").hidden, !zeigt, nav.platform);
+      assert.equal(el("#sHomeTip").textContent, zeigt ? B_TIPP : "");
+    }, { nav, win });
+  }
+});
+
+test("persistAfterSave: dauerhaften Speicher erst nach der ersten Antwort anfragen; app.js ruft es in ctx.save nach store.save", () => {
+  const calls = [];
+  const ask = (nav) => { calls.push(nav); return Promise.resolve(true); };
+  assert.equal(persistAfterSave(freshState(), "N", ask), false);
+  assert.equal(persistAfterSave({ answered: 0 }, "N", ask), false);
+  assert.equal(persistAfterSave(null, "N", ask), false);
+  assert.deepEqual(calls, []);
+  assert.equal(persistAfterSave({ answered: 1 }, "N", ask), true);
+  assert.deepEqual(calls, ["N"]);
+  // Fehler (auch synchron) bleiben still
+  assert.equal(persistAfterSave({ answered: 3 }, "N", () => { throw new Error("x"); }), true);
+  assert.equal(persistAfterSave({ answered: 3 }, "N", () => Promise.reject(new Error("x"))), true);
+  // app.js: ctx.save speichert zuerst, dann persistAfterSave mit dem aktuellen Stand und navigator (nicht abgewartet)
+  assert.match(B_APP, /save: \(\) => \{ store\.save\(ctx\.state\); stats\.persistAfterSave\(ctx\.state, navigator\); \},/);
+  assert.ok(!/await[^\n]*persistAfterSave|await[^\n]*askPersist/.test(B_APP));
+  // Tasten gehören auch dem Dialog „Sicherung laden?“
+  assert.match(B_APP, /if \(\$\("#klasseDialog"\)\.open \|\| \$\("#qrBig"\)\.open \|\| \$\("#sicherungDialog"\)\.open\) return;/);
+});
+
+test("persistAfterSave mit dem echten askPersist: einmal je Sitzung, erst nach answered > 0", async () => {
+  let persists = 0;
+  const nav = { storage: { persisted: async () => false, persist: async () => { persists++; return true; } } };
+  persistAfterSave({ answered: 0 }, nav);
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(persists, 0, "vor der ersten Antwort nicht");
+  persistAfterSave({ answered: 1 }, nav);
+  persistAfterSave({ answered: 2 }, nav);
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(persists, 1, "einmal je Sitzung");
+});
+
+// Gegenproben AP 2 (Repo-Kopie, 38 Veränderungen, 3 grün geblieben) → drei Tests
+import { MIGRATION_WIEDERHOLEN as B_MIG_W } from "../../src/store.js";
+
+test("Gegenprobe: Datei ohne bekannte Größe wird nicht gelesen (nur size ≤ MAX_BYTES zählt)", async () => {
+  for (const size of [undefined, NaN, "x", B_MAX + 1]) {
+    let read = 0;
+    const f = { size, text: async () => { read++; return bText(bProbe(), B_NOW); } };
+    assert.deepEqual(await backupPick(f, bProbe(), PACKS, B_NOW), { msg: B_KEINE }, String(size));
+    assert.equal(read, 0, String(size));
+  }
+});
+
+test("Gegenprobe: Escape nach einem früheren „Laden“ lädt nicht noch einmal (returnValue wird vor dem Öffnen geleert)", async () => {
+  await withStatsDom(async (el) => {
+    const ctx = bStart(bProbe({ stars: 1, answered: 5 }));
+    const text = bText(bProbe({ stars: 3, answered: 40 }), B_NOW);
+    await bPickFile(el, bFile(text));
+    await bAnswer(el, "ja");
+    assert.equal(ctx.saves, 1);
+    const nachLaden = bClone(ctx.state);
+    ctx.state.xp = 999; // Änderung nach dem Laden (z. B. eine Runde): darf nicht überschrieben werden
+    // dieselbe Datei, dann Escape: der Browser schließt ohne neuen returnValue
+    await bPickFile(el, bFile(text));
+    assert.equal(el("#sicherungDialog").returnValue, "");
+    el("#sicherungDialog").open = false;
+    await el("#sicherungDialog").fire("close");
+    assert.equal(ctx.saves, 1);
+    assert.deepEqual(ctx.state, { ...nachLaden, xp: 999 });
+  });
+});
+
+test("Gegenprobe: Laden stellt einen alten Stand mit den Stufen des Kastens um (boxIds der Pakete, wie store.load)", async () => {
+  const alt = bProbe({ stars: 2, answered: 9 });
+  alt.levels["noten-3"] = { stars: 2, best: 8, played: 1, day: "2026-11-20" };
+  alt.migrated = alt.migrated.filter((m) => m !== B_MIG_W);
+  const text = bText(alt, B_NOW);
+  const r = await backupPick(bFile(text), freshState(), PACKS, B_NOW);
+  assert.deepEqual(r.stand, bRead(text, B_BOX, B_NOW).stand);
+  assert.notDeepEqual(r.stand, bRead(text, [], B_NOW).stand, "ohne boxIds anders (sonst prüft der Test nichts)");
+  assert.ok(r.stand.migrated.includes(B_MIG_W));
+});

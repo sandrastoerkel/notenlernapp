@@ -285,3 +285,21 @@ test("Paket-Knopf „Dieses Paket wiederholen“ (erste Zeile, Sandra 08.12.2026
   assert.match(r, /margin-bottom: \d+px/);
   assert.ok(!/margin-top|margin:/.test(r), r);
 });
+
+/* ---------- Welle 15 D, AP 2: Karte „Fortschritt sichern“ ---------- */
+test("CSS „Fortschritt sichern“: nur Tokens, Knöpfe brechen um und teilen die Zeile, Meldung und Tipp brechen an jeder Stelle", () => {
+  const head = css.indexOf("/* Fortschritt sichern (Statistik");
+  assert.ok(head >= 0);
+  const body = css.slice(css.indexOf("*/", head) + 2, css.indexOf("/*", css.indexOf("*/", head) + 2));
+  const regeln = Object.fromEntries([...body.matchAll(/([^{}]+)\{([^}]*)\}/g)].map((m) => [m[1].trim(), m[2]]));
+  assert.ok(!/#[0-9a-f]{3,8}\b|\b(rgba?|hsla?)\(/i.test(body), "keine festen Farben");
+  for (const v of body.matchAll(/var\((--[a-z0-9-]+)\)/g)) assert.match(css, new RegExp(`:root[^{]*\\{[^}]*${v[1]}\\s*:`), v[1]);
+  assert.match(regeln[".sicherung-actions .btn"] || "", /flex:\s*1 1 auto/);
+  assert.match(regeln[".sicherung-msg, .sicherung-tip"] || "", /overflow-wrap:\s*anywhere/);
+  // die Knopfreihe ist eine .row (flex-wrap: wrap); der Dialog nutzt .klasse-dialog (Breite min(420px, 100vw − 32px))
+  assert.match(css, /\.row \{[^}]*flex-wrap: wrap/);
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /<div class="row sicherung-actions">/);
+  assert.match(html, /<dialog class="klasse-dialog" id="sicherungDialog"/);
+  assert.match(css, /\.klasse-dialog \{[^}]*width: min\(420px, calc\(100vw - 32px\)\)/);
+});

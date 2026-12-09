@@ -704,6 +704,13 @@ svg.ok .beam { fill: var(--ok); } svg.bad .beam { fill: var(--bad); }
 .klasse-what[hidden], .klasse-dialog p[hidden] { display: none; }
 .klasse-actions .btn { flex: 1 1 auto; }
 
+/* Fortschritt sichern (Statistik, src/views/stats.js, Welle 15 D): Knöpfe teilen sich die Zeile und brechen bei 320 px
+   um; Meldung mit Dateinamen und Tipp brechen an jeder Stelle (der Dateiname hat keine Leerzeichen). Der Dialog
+   #sicherungDialog nutzt .klasse-dialog. Farben nur über Tokens. */
+.sicherung-actions .btn { flex: 1 1 auto; }
+.sicherung-msg, .sicherung-tip { margin: 0; overflow-wrap: anywhere; }
+.sicherung-tip { padding: 8px 10px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); }
+
 /* Seite „Für Lehrkräfte“ (src/views/lehrkraft.js, Welle 11, Schritt 12) */
 .field { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
 .check { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
