@@ -7728,8 +7728,12 @@ Korrektur nach der Prüfung, entschieden: (Startwert, Sandras Regel 08.12.2026 �
 - Auf später gesetzt (Startwert, Sandras Regel 08.12.2026; nur über eine selbst manipulierte Datei erreichbar bzw. Wartung):
   C-N1 Obergrenzen für Zähler/Zeiten und `correct ≤ answered` in `standOk`; C-N2 Test, der neue Spielstand-Felder ohne
   Eintrag in `STAND_FELDER` findet (Regelvorschlag für CLAUDE.md: „neues Feld → `STAND_FELDER`, `FELD_OK`,
-  `SICHERUNG_FORMAT` + 1“, wartet auf Sandras Ja); C-N3 Reihenfolge `persistOnBackup`/`backupSave` (Kommentar oder Test).
+  `SICHERUNG_FORMAT` + 1“, Sandra: ja 09.12.2026, in CLAUDE.md); C-N3 Reihenfolge `persistOnBackup`/`backupSave` (Kommentar oder Test).
 - [OFFEN Sandra] iPhone: Speichern (Teilen-Blatt), Laden aus „Dateien“, Home-Bildschirm-App mit Sicherung befüllen.
+
+##### Rückblick und Entscheidungen nach dem Push (09.12.2026)
+- Rückblick: LESSONS.md (Import = neue Eingabe-Fläche; neues Feld im Spielstand), 01_STATUS.md.
+- Sandra (Knöpfe, 09.12.2026): als Nächstes C-N1 bis C-N3 als kleine Folgekorrektur, danach Welle 15 F planen; Regel „neues Feld → `STAND_FELDER`, `FELD_OK`, `SICHERUNG_FORMAT` + 1“ ja; Regel vom 07.12. (Tests über alle `PACKS`, Oszillatoren/Zeitgeber) ja; Abschnitt „Stand“ in CLAUDE.md gekürzt (Einzelheiten hier und in ARCHITEKTUR).
 
 ## Später (nicht geplant, nur notiert)
 

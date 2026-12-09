@@ -45,15 +45,14 @@
 
 ## Regelvorschläge
 
-- 2026-12-07 (Welle 14, AP 7; offen für Sandra) | Regel: Die Regel in CLAUDE.md, Abschnitt „Arbeitsweise“ („Der Plan ordnet vor parallelen Schritten jede Datei genau einem Schritt zu … jede Liste in einer fremden Testdatei …“), um einen Satz ergänzen: „Dazu gehören auch Tests, die über alle `PACKS` eine Eigenschaft verlangen, und Ablauf-Tests, die Oszillatoren oder Zeitgeber zählen; der Prüfer des Schritts davor sucht danach am Anfang seiner Prüfung.“
-  Ort: CLAUDE.md, Abschnitt „Arbeitsweise“
-  Grund: Lehre mit Zähler 3 – Welle 14, M1 B3, AP 5 und AP 6.
-- 2026-12-09 (Welle 15 D, Nachprüfung C-N2; offen für Sandra) | Regel: Die Regel in CLAUDE.md, Abschnitt „Regeln“ („Der Plan legt für jedes neue Feld (Aufgabe, Link, Spielstand) die genaue Form fest …“), um einen Satz ergänzen: „Ein neues Feld im Spielstand kommt im selben Arbeitspaket in `STAND_FELDER` und mit seiner Form in `FELD_OK` (`src/sicherung.js`), und `SICHERUNG_FORMAT` steigt um 1 – sonst gilt jede Sicherung mit diesem Feld als „keine Sicherung“.“
-  Ort: CLAUDE.md, Abschnitt „Regeln“ (Ergänzung einer vorhandenen Regel, keine neue Zeile)
-  Grund: Lehre „neues Feld im Spielstand“ (Zähler 1) aus der Nachprüfung; Vorschlag des Prüfers. Ein Test (C-N2) kann `STAND_FELDER` und `FELD_OK` absichern, nicht aber `SICHERUNG_FORMAT` + 1 – dafür braucht es die Regel.
-
 ## Übernommene Regeln
 
+- 2026-12-07 (Welle 14, AP 7 | Sandra: ja, 09.12.2026) | Regel: Die Regel in CLAUDE.md, Abschnitt „Arbeitsweise“ („Der Plan ordnet vor parallelen Schritten jede Datei genau einem Schritt zu … jede Liste in einer fremden Testdatei …“), um einen Satz ergänzen: „Dazu gehören auch Tests, die über alle `PACKS` eine Eigenschaft verlangen, und Ablauf-Tests, die Oszillatoren oder Zeitgeber zählen; der Prüfer des Schritts davor sucht danach am Anfang seiner Prüfung.“
+  Ort: CLAUDE.md, Abschnitt „Arbeitsweise“
+  Grund: Lehre mit Zähler 3 – Welle 14, M1 B3, AP 5 und AP 6.
+- 2026-12-09 (Welle 15 D, Nachprüfung C-N2 | Sandra: ja, 09.12.2026) | Regel: Die Regel in CLAUDE.md, Abschnitt „Regeln“ („Der Plan legt für jedes neue Feld (Aufgabe, Link, Spielstand) die genaue Form fest …“), um einen Satz ergänzen: „Ein neues Feld im Spielstand kommt im selben Arbeitspaket in `STAND_FELDER` und mit seiner Form in `FELD_OK` (`src/sicherung.js`), und `SICHERUNG_FORMAT` steigt um 1 – sonst gilt jede Sicherung mit diesem Feld als „keine Sicherung“.“
+  Ort: CLAUDE.md, Abschnitt „Regeln“ (Ergänzung einer vorhandenen Regel, keine neue Zeile)
+  Grund: Lehre „neues Feld im Spielstand“ (Zähler 1) aus der Nachprüfung; Vorschlag des Prüfers. Ein Test (C-N2) kann `STAND_FELDER` und `FELD_OK` absichern, nicht aber `SICHERUNG_FORMAT` + 1 – dafür braucht es die Regel.
 - 2026-11-27 (Sandra: ja, 04.12.2026) | Regel: Der Plan legt für jedes neue Feld (Aufgabe, Link, Spielstand) die genaue Form fest, bevor gebaut wird – auch, ob es bei der Voreinstellung dasteht oder fehlt und über welche Funktion es gelesen wird; und er prüft diese Form gegen die Vorgabe „vorhandene Tests bleiben unverändert“.
   Ort: CLAUDE.md, Abschnitt „Regeln“
   Grund: Lehre mit Zähler 2 – Welle 12, Schritt 3 (`q.spruch` für die Vorführung) und Welle 13, Schritt 1 (`vz`: „liefert immer“ gegen „Tests nur anhängen“).
