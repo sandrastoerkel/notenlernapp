@@ -7770,6 +7770,8 @@ Entschieden (Koordinator, Startwert; Sandra: Prüfer bei Fable-Limit = unabhäng
 - C2 (Suche liest Kommentare und Texte mit; heute kein Treffer, künftig höchstens ein lauter Fehlalarm) → später.
 - Hinweise ohne Handlungsbedarf: Blitz meldet an 10^9 jede Runde „Rekord“ (unerreichbar); `#xpVal` zeigt höchstens
   zehn Stellen.
+- Push mit Sandras Ja (09.12.2026): `main` 258cc75 → d740da8 (Fast-Forward, 7 Commits inkl. `retro-15d`), Pages-Deploy
+  success, live `sw.js` `notenheld-v0.2.0-21`.
 
 ## Später (nicht geplant, nur notiert)
 
