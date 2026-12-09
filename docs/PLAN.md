@@ -7612,11 +7612,79 @@ Das heißt (a): Stoff = Stufe ohne Hilfen (`inBox`, 37 Stufen), nach Paket grupp
     `applyStoff`, `stoffBoxDiff`). Keine Browser-Läufe (`uhr40.mjs`, `ueberlauf.mjs` nicht gelaufen). Cache bleibt
     `notenheld-v0.2.0-19`.
 
+### Welle 15 D: Sicherungsdatei (F10 a)
+- **Sandra entschieden 09.12.2026 (Fragerunde im Plan-Modus):** Wortlaut der Karte „Fortschritt sichern“ wie unten; Home-Tipp nur auf iPhone/iPad; beim Laden behält das Gerät seinen Jahrgang (sonst der aus der Datei), `klasseOffen` = Maximum aus beiden; **C3 entschieden:** Ton-Tor gemischter Runden sagt „Für diese Runde brauchst du Ton.“ (Startkarte einer Hörstufe bleibt „Für diese Stufe …“).
+
+#### Feinplan Welle 15 D (Claude Code, Plan-Modus; von Sandra freigegeben 09.12.2026, mit allen Texten)
+
+##### Context
+Der Fortschritt liegt nur in `localStorage` („notenheld.v2“). Safari löscht ihn nach 7 Tagen ohne Besuch; die Home-Bildschirm-App auf iOS hat einen eigenen, leeren Speicher; Gerätewechsel geht nicht. Sandra hat F10 (a) entschieden (08.12.2026): `navigator.storage.persist()` anfragen, Hinweis „Zum Home-Bildschirm“, Export/Import des Fortschritts als Datei. Danach folgt 15 F (mebis-Paket). Basis: `main` 417608f, Branch `welle-15d`.
+
+##### Sandras Antworten in dieser Fragerunde (09.12.2026) → PLAN + HANDOFF/Übergabe + 01_STATUS
+1. Karte „Fortschritt sichern“: Wortlaut wie vorgelegt (unten).
+2. Home-Tipp nur auf iPhone/iPad (nicht in der Home-Bildschirm-App selbst).
+3. Laden: Jahrgang des Geräts bleibt, wenn gesetzt, sonst der aus der Datei; `klasseOffen` = Maximum aus beiden je Paket; alles andere aus der Datei.
+4. C3: Ton-Tor gemischter Runden sagt „Für diese Runde brauchst du Ton.“ (Startkarte einer Hörstufe bleibt „Für diese Stufe …“).
+
+##### Leitsätze
+- Kein neues Spielstand-Feld, keine Umstellung, kein neuer Marker. `fresh()`, `load`, `save` behalten ihr Verhalten (`vergleich.mjs 417608f`: 0 Unterschiede).
+- Nur `store.load`/`store.save` greifen auf `localStorage` zu (bleibt so). Die Datei verlässt das Gerät nur, wenn die Schülerin sie selbst speichert/teilt.
+- Laden ersetzt erst nach „Laden“ im Dialog; Fehler und „Nicht laden“ lassen den Stand unverändert (Test über alle Wege).
+- Keine Statusanzeige zu `persist()` (keine Zusage, die der Browser nicht hält).
+
+##### Genaue Formen
+**Datei** (JSON, UTF-8, `JSON.stringify(…, null, 1)` nicht nötig → kompakt):
+```
+{ "app": "notenheld", "art": "sicherung", "format": 1, "gespeichert": "<ISO-Zeit>", "tag": "JJJJ-MM-TT", "stand": { …Spielstand wie in localStorage… } }
+```
+- Dateiname `notenheld-sicherung-JJJJ-MM-TT.json` (örtlicher Tag über `store.today`).
+- `SICHERUNG_FORMAT = 1`, `MAX_BYTES = 2_000_000`.
+
+**Neues Modul `src/sicherung.js`** (rein bis auf `saveFile`/`askPersist`, die `navigator`/`document` übergeben bekommen):
+- `backupOf(state, now)` → Objekt oben (Kopie des Stands, `stand` = `JSON.parse(JSON.stringify(state))`).
+- `backupName(now)` → Dateiname.
+- `readBackup(text, boxIds, now)` → `{ ok: true, stand, tag }` oder `{ ok: false, grund: "keine" | "neuer" }`. Prüft: Länge ≤ MAX_BYTES, JSON, Objekt, `app === "notenheld"`, `art === "sicherung"`, `format` ganze Zahl ≥ 1 (> FORMAT → „neuer“), `stand` einfaches Objekt mit `levels` als Objekt. Stand läuft durch **denselben Weg wie `load`**: neue Funktion `store.fromSaved(parsed, boxIds, now)` (aus `load` herausgezogen: `Object.assign(fresh(), parsed, { migrated })` + `migrateAll`); `load` ruft sie auf, Verhalten gleich.
+- `mergeImport(device, stand)` → neuer Stand: alles aus `stand`; `klasse` = `device.klasse ?? stand.klasse`; `klasseOffen` = je Paket `max(device, stand)`.
+- `summary(state, packs)` → `{ sterne, aufgaben }` (Sterne über vorhandenes `starsTotal`/`levelGroups` aus `views/stats.js` bzw. Summe `levels[*].stars`; Aufgaben = `answered`).
+- `isAppleMobile(nav)` (iPhone/iPad/iPod oder `MacIntel` mit `maxTouchPoints > 1`), `isStandalone(win)` (`matchMedia("(display-mode: standalone)")` oder `navigator.standalone`), `homeTip(nav, win)` → Text oder `""`.
+- `saveFile(text, name, { nav, doc })`: wenn `nav.canShare?.({ files: [file] })` → `nav.share({ files })` (Abbruch = still), sonst Blob + `<a download>`.
+- `askPersist(nav)`: einmal je Sitzung; nur wenn `nav.storage?.persist` da ist und `persisted()` false liefert; Fehler werden geschluckt.
+
+**Verdrahtung**
+- `src/app.js`: `ctx.save` ruft nach dem Speichern einmal je Sitzung `askPersist(navigator)`, sobald `state.answered > 0` (also nach der ersten Antwort, nicht beim ersten Öffnen); neuer Dialog `#sicherungDialog` sperrt Tasten wie `#klasseDialog`.
+- `index.html`: Statistik-Karte `card soft stack` umgebaut (unten), `<input type="file" id="sFile" accept=".json,application/json" hidden>`, `<dialog id="sicherungDialog">` (wie `#klasseDialog`).
+- `src/views/stats.js`: Knöpfe `#sBackup`, `#sRestore`, Meldung `#sBackupMsg` (`aria-live="polite"`, per `textContent`), Tipp `#sHomeTip`; nach „Laden“: `ctx.state = mergeImport(…)`, `ctx.save()`, `render()`, Meldung „Sicherung geladen.“.
+- `css/style.css`: nur Tokens; Knopfreihe bricht bei 320 px um.
+- `sw.js`: `./src/sicherung.js` in PRECACHE, Cache `notenheld-v0.2.0-20`.
+- C3: `src/views/practice.js` neue Konstante `HEAR_NEED_MIXED = "Für diese Runde brauchst du Ton."`; `hearGate(levels, { …, mixed })` bzw. `showHearGate` nutzt sie für gemischte Runden. Test `practice.test.js:567/578` bleibt unverändert (Stufe), neuer Test für gemischt.
+
+##### Texte (freigegeben 09.12.2026)
+- Überschrift „Fortschritt sichern“; Satz „Dein Fortschritt wird nur auf diesem Gerät im Browser gespeichert. Speichere ab und zu eine Sicherung als Datei. Damit holst du ihn auf ein anderes Gerät oder nach dem Löschen zurück.“
+- Knöpfe „Sicherung speichern“, „Sicherung laden“.
+- Meldungen: „Sicherung erstellt: {Dateiname}“ · „Sicherung geladen.“ · „Diese Datei ist keine Sicherung von Notenheld.“ · „Diese Sicherung stammt aus einer neueren Version von Notenheld. Lade die App neu und versuche es noch einmal.“
+- Dialog: „Sicherung laden?“ · „Sicherung vom TT.MM.JJJJ: n Sterne, m Aufgaben.“ · „Auf diesem Gerät: n Sterne, m Aufgaben.“ · „Dein Fortschritt auf diesem Gerät wird durch die Sicherung ersetzt.“ · „Laden“ / „Nicht laden“.
+- iPhone/iPad (nicht in der Home-Bildschirm-App): „Tipp für iPhone und iPad: Tippe in Safari auf „Teilen“ → „Zum Home-Bildschirm“. Safari kann den Fortschritt löschen, wenn du die Seite 7 Tage nicht öffnest – in der App auf dem Home-Bildschirm nicht. Die App fängt aber leer an: Speichere hier eine Sicherung und lade sie dort.“
+- Darunter unverändert „Fortschritt zurücksetzen“, Jahrgangszeile, „Für Lehrkräfte“.
+
+##### Arbeitspakete (nacheinander, je ein Opus-Agent, Worktree vom Branch `welle-15d`)
+**AP 1 Kern** — `src/sicherung.js` (rein), `src/store.js` (nur `fromSaved` herausziehen), `test/sicherung.test.js` (neu), `test/store.test.js` (nur anhängen). Tests: Dateiform, Name, Rundweg Export→Import = gleicher Stand, alter Stand ohne Marker wird umgestellt wie bei `load`, Müll/fremde App/`format` 2/zu groß/`stand` ohne `levels`, `mergeImport` (Jahrgang beide Fälle, Marke Maximum, nie kleiner), `homeTip` (iPhone, iPad als MacIntel, Android, Standalone), `askPersist` (fehlt, schon persistent, Fehler, nur einmal), `saveFile` (Teilen / Download / Abbruch). Commit.
+**AP 2 Oberfläche + C3** — `index.html`, `src/views/stats.js`, `src/app.js`, `css/style.css`, `sw.js`, `src/views/practice.js` (nur C3); Tests `test/views/stats.test.js`, `test/views/practice.test.js` (nur anhängen), `test/sw.test.js`/`css.test.js` falls Listen. Ablauf-Test im Ersatz-DOM: Laden → Dialog → „Nicht laden“ ändert nichts; „Laden“ ersetzt; fehlerhafte Datei ändert nichts. Commit.
+**AP 3 Abschluss** — Doku (`docs/ARCHITEKTUR.md`, `KONZEPT.md`, `README.md`, `CLAUDE.md` „Stand“, `docs/PLAN.md` Welle 15 D mit Antworten), Browser-Skripte `docs/screens/ueberlauf.mjs`/`pruefung.mjs` (Statistik mit Tipp (iPhone-UA), Meldungen, Dialog), `test/screens.test.js` falls Liste. PLAN-Einträge sofort committen, Zahlen aus Läufen als eigener Commit.
+
+##### Prüfung
+- Je AP: `npm test` + jede Testdatei einzeln mit `timeout`; `node docs/screens/vergleich.mjs 417608f` = 0; Gegenproben (ganze Code-Stellen) in Repo-Kopie, grüne → Test.
+- Browser (lokaler Server `python3 -m http.server`): `ueberlauf.mjs` BREITEN=320 und 420 (Hintergrund, ≥ 30 Min.), `uhr40.mjs`, `pruefung.mjs`; Rundweg Export→Import im echten Chromium (Download abfangen, Datei wieder laden).
+- Danach unabhängige Opus-Prüfung (Diff + Testergebnisse, drei Perspektiven, Zusagen gegen Code), Korrektur, dann Sandra fragen. Kein Push ohne Sandras Ja.
+- [OFFEN Sandra, später] iPhone: Speichern (Teilen-Blatt), Laden aus „Dateien“, Home-Bildschirm-App mit Sicherung befüllen.
+
+##### Status/Doku
+- Sofort nach Freigabe: Antworten 1–4 in `docs/PLAN.md` (Welle 15 D) auf `welle-15d` committen, `01_STATUS.md` Eintrag + „Jetzt dran“, Übergabe-Datei; C3 in `UEBERGABE-nach-welle-15C.md`/`01_STATUS.md` als entschieden markieren (grep „C3“, „[OFFEN]“).
+
 ## Später (nicht geplant, nur notiert)
 
 - Altschlüssel für Bratsche als Stufen in „Noten lesen“.
 - Gehörbildung: Note hören und auf der Zeile setzen.
-- Export und Import des Fortschritts als Datei.
+- Export und Import des Fortschritts als Datei → Welle 15 D (09.12.2026).
 - Lehrkraft-Modus mit Klassen-Code und Klassenübersicht (bräuchte einen Server, bewusst
   zurückgestellt; den Jahrgang setzt seit Welle 11 der Lehrkraft-Link ohne Server).
 
