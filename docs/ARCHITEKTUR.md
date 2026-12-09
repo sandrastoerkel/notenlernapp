@@ -1351,7 +1351,8 @@ Datei `{ app: "notenheld", art: "sicherung", format: 1, gespeichert: ISO-Zeit, t
 now)` → `{ ok: true, stand, tag }` oder `{ ok: false, grund: "keine" | "neuer" }`; der Stand läuft durch
 `store.fromSaved` (derselbe Weg wie `load`). `mergeImport(device, stand)`: alles aus der Sicherung, `klasse` des
 Geräts bleibt (sonst die aus der Datei), `klasseOffen` je Paket als Maximum. `summary(state, packs)` → `{ sterne,
-aufgaben }` für die Dialogzeilen `dlgDatei`/`dlgGeraet`. Gerät: `homeTip(nav, win)` (nur iPhone/iPad im Browser),
+aufgaben }` für die Dialogzeilen `dlgDatei`/`dlgGeraet` (zwischen Zahl und Wort ein geschütztes Leerzeichen, seit AP 3:
+kein Umbruch „5 / Sterne“ bei 320 px). Gerät: `homeTip(nav, win)` (nur iPhone/iPad im Browser),
 `saveFile(text, name, { nav, doc })` → `"teilen" | "abgebrochen" | "download" | "keiner"`, `askPersist(nav)` (einmal
 je Sitzung, nur wenn `persisted()` false liefert). Kein neues Spielstand-Feld; nur `store.load`/`store.save` greifen
 auf `localStorage` zu. `src/app.js`: `ctx.save` ruft nach `store.save` `stats.persistAfterSave(ctx.state, navigator)`;
@@ -1964,6 +1965,14 @@ in `npm test`; Aufruf bei laufendem Server, Adresse über `BASE=…`, eigener Br
   offen und mit Jahrgang 7, Vorschlag, zwei Stoff-Runden, „Auswahl ändern“, „Dieses Paket wiederholen“, Karte „Heute“
   mit vier Knöpfen, dazu `stoffMeasure` (Lage der Knöpfe bei 640 px Höhe). `uhr40.mjs` (`runStoff`, je Zone): jeden
   dritten Tag eine Stoff-Runde, danach der Kasten gegen `stoffBoxDiff`. `pruefung.mjs`: Szene „stoff“.
+- Karte „Fortschritt sichern“ in den Skripten (seit Welle 15 D, AP 3): Bausteine in `spiel.mjs` (`IPHONE_UA`,
+  `sicherungProbe(now)` – Gerätestand und Sicherung aus `fresh()` mit Sternen an allen Stufen und fünf- bzw.
+  sechsstelliger Zahl der Aufgaben, Dateien Sicherung/„neuer“ (`format` + 1)/fremd, erwartete Texte aus den Konstanten
+  von `src/sicherung.js` –, `SICHERUNG_VIEW`, `sicherungDiff`, `sicherungWaehlen` (über „Sicherung laden“ und den
+  Dateidialog), `sicherungSpeichern` (Download); die reinen in `test/screens.test.js` getestet). `ueberlauf.mjs`
+  (`sicherungStates` je Breite ohne und mit iPhone-`userAgent`, `NUR_SICHERUNG=1`): Statistik, Meldungen „erstellt“,
+  „keine“, „neuer“, Dialog mit großen Zahlen (dazu: keine Zahl in einer anderen Zeile als ihr Wort), „geladen“.
+  `pruefung.mjs`: Szene „sicherung“ (sieben Bilder je Ordner).
 - `vergleich.mjs` (seit Welle 13, Prüfung Schritt 2; ohne Browser und ohne Server): `node docs/screens/vergleich.mjs
   <Basis-Commit> [--fokus]` legt den alten Stand als Arbeitsbaum daneben, spielt mit festem Zufall jede Stufe aus
   `PACKS` als ganze Runde im Ersatz-DOM (beide Eingabearten, zwei Zufallsfolgen, Antworten richtig und daneben) und

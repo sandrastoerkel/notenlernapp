@@ -38,6 +38,12 @@ Hören braucht Ton, am besten mit Kopfhörern. Ist der Ton aus, startet eine Hö
 
 Die Klänge entstehen synthetisch im Gerät (keine Aufnahmen). Lautstärke, Klick und Tempo sind Startwerte; wie es auf einem Handy klingt, prüft Sandra am Gerät. Später (eigene Wellen): Auflösung des Dominantseptakkords und einfache Kadenz, Intervalle über die Quinte hinaus, Tonleitern hören, Noten hören und auf der Zeile setzen, Taktarten, Liedanfänge als Merkhilfe.
 
+## Fortschritt sichern (Sandra, 08./09.12.2026; gebaut in Welle 15 D)
+
+Der Fortschritt liegt nur auf dem Gerät, im Speicher des Browsers; es gibt keinen Server und kein Konto. Der Browser kann diesen Speicher löschen (Safari zum Beispiel, wenn die Seite 7 Tage nicht geöffnet wurde), und auf ein anderes Gerät kommt er von selbst nicht. Deshalb kann die Schülerin in der Statistik unter „Fortschritt sichern“ eine Sicherung als Datei speichern (wo der Browser Dateien teilen kann, etwa auf iPhone, iPad und Android, über das Teilen-Blatt, sonst als Download) und sie auf demselben oder einem anderen Gerät wieder laden. Laden ersetzt den Fortschritt erst, wenn sie im Dialog „Sicherung laden?“ auf „Laden“ tippt; der Dialog nennt vorher Sterne und Aufgaben der Sicherung und des Geräts. Ein Jahrgang, der auf dem Gerät schon gesetzt ist, bleibt dabei (sonst gilt der aus der Datei); Stufen, die auf dem Gerät über den Jahrgang offen waren, bleiben offen. Eine Datei, die keine Sicherung ist oder aus einer neueren Version stammt, ändert nichts. Die Datei verlässt das Gerät nur, wenn die Schülerin sie selbst speichert oder teilt. Ob sie gemacht wird, hängt an ihr: Die App erinnert nicht von selbst daran.
+
+Auf iPhone und iPad (im Browser, nicht in der App auf dem Home-Bildschirm) steht dort zusätzlich ein Tipp „Zum Home-Bildschirm“: Die App auf dem Home-Bildschirm ist von der 7-Tage-Regel nicht betroffen, fängt aber mit leerem Speicher an – die Sicherung bringt den Fortschritt dorthin. Sobald mindestens eine Aufgabe beantwortet ist, bittet die App den Browser beim Speichern einmal je Sitzung, ihren Speicher nicht von selbst zu löschen (`navigator.storage.persist()`, nur wenn er das noch nicht zugesagt hat); ob er es tut, entscheidet der Browser, die App zeigt dazu nichts an und verspricht nichts.
+
 ## Eingabe
 
 - Buchstaben C bis H (deutsche Namen, H statt B)
@@ -59,6 +65,6 @@ Die Grundmechanik (Aufgabe zeigen, antworten, Feedback, Sterne) bleibt gleich. D
 ## Mögliche technische Ausbaustufen
 
 - Installierbar als Progressive Web App (Manifest und Service Worker) für Handy und Tablet
-- Export und Import des Fortschritts als Datei
+- Export und Import des Fortschritts als Datei (gebaut in Welle 15 D, „Fortschritt sichern“)
 - Lehrkraft-Modus mit Klassen-Code und Auswertung (bräuchte einen Server; den Jahrgang setzt seit Welle 11 der Lehrkraft-Link ohne Server)
 - Verpackung als Desktop-App, zum Beispiel mit Tauri
