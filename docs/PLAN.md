@@ -7548,7 +7548,7 @@ Das heißt (a): Stoff = Stufe ohne Hilfen (`inBox`, 37 Stufen), nach Paket grupp
   in `store.js` und `afterBasicsLevels` (77a2cf6). **C4**: dazu ein Ablauf-Test der Auswahlkarte mit Ersatz-DOM
   (`render({ mode: "stoff-wahl" })`, Häkchen speichert, Vorschlag mit Fokus, Start, gesperrter Start, leerer Plan →
   Karte, „alle“ aus); die Quelltext-Muster bleiben. **C3** (alter Satz „Für diese Stufe brauchst du Ton.“ im Ton-Tor
-  gemischter Runden): bleibt, ein eigener Satz nur nach Sandras Wortlaut.
+  gemischter Runden): bleibt, ein eigener Satz nur nach Sandras Wortlaut. → Entschieden 09.12.2026: „Für diese Runde brauchst du Ton.“ (Welle 15 D).
 - **C9** (a10ecce): `opacity: .55` gemessen (WCAG, auf `--surface`): Zeile „frei ab 8/10 …“ (`--muted`) **2,28 : 1
   hell, 2,97 : 1 dunkel**, Name (`--fg`) 3,66 / 5,27. Jetzt ohne `opacity`, Name in `--muted`: **5,57 : 1 hell, 6,67 : 1
   dunkel** (beide Zeilen); Test rechnet die Tokens nach. Gleiches Muster `.level.locked { opacity: .55 }` auf der
