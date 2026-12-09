@@ -7720,6 +7720,17 @@ Korrektur nach der Prüfung, entschieden: (Startwert, Sandras Regel 08.12.2026 �
 - Browser (Chromium, Server 8098 aus dem Arbeitsbaum, danach beendet): `NUR_SICHERUNG=1 BREITEN=320` und `BREITEN=420 ueberlauf.mjs` je 0 Treffer (0 Überlappung), 0 Konsolenfehler, je 2 × 6 Zustände, Dialogzeilen je 2 Zeilen, Tipp 176 bzw. 136 px hoch. Playwright mit Chromium- und Mac-Safari-UA bei 320 × 640: drei manipulierte Dateien (`<img onerror>` in `answered`, `dayStreak`, `blitzRecord`, `bestCombo`; Sterne 4; `__proto__` im Stand) → je „Diese Datei ist keine Sicherung von Notenheld.“, kein Dialog, kein Skript (Zähler 0, 0 `img` in der Statistik), `localStorage` unverändert auch nach Neuladen; danach Download `notenheld-sicherung-2026-12-09.json` und eine echte Sicherung lädt („Sicherung geladen.“); 0 Konsolenfehler, 0 Browser-Dialoge. `uhr40.mjs` nicht gelaufen: `store.js` und `repeat.js` unverändert.
 - Offen: iPhone-Prüfung durch Sandra (Teilen-Blatt, Laden aus „Dateien“, Home-Bildschirm-App befüllen) [OFFEN Sandra, später]; Safari am Mac und Firefox (Rückfrage nach der Runde) nur über Unit-Tests geprüft, Playwright hat hier kein WebKit und kein `navigator.share`.
 
+##### Nachprüfung (09.12.2026)
+- Unabhängiger Opus, 86cde7b: **push-bereit, A0 B0 C3**; 1056 Tests, `vergleich.mjs 417608f` 0 Unterschiede, Gegenproben 32/33;
+  17 historische Stände (v1 bis 15 C) über `load` → Sicherung → `readBackup` alle angenommen; ueberlauf 320+420 voll 0/0/0,
+  uhr40 KL+Berlin wie erwartet, pruefung 1204 Bilder. Bericht im Cowork-Ordner
+  `pruefung-3-perspektiven/2026-12-09_Welle15D_Nachpruefung.md`.
+- Auf später gesetzt (Startwert, Sandras Regel 08.12.2026; nur über eine selbst manipulierte Datei erreichbar bzw. Wartung):
+  C-N1 Obergrenzen für Zähler/Zeiten und `correct ≤ answered` in `standOk`; C-N2 Test, der neue Spielstand-Felder ohne
+  Eintrag in `STAND_FELDER` findet (Regelvorschlag für CLAUDE.md: „neues Feld → `STAND_FELDER`, `FELD_OK`,
+  `SICHERUNG_FORMAT` + 1“, wartet auf Sandras Ja); C-N3 Reihenfolge `persistOnBackup`/`backupSave` (Kommentar oder Test).
+- [OFFEN Sandra] iPhone: Speichern (Teilen-Blatt), Laden aus „Dateien“, Home-Bildschirm-App mit Sicherung befüllen.
+
 ## Später (nicht geplant, nur notiert)
 
 - Altschlüssel für Bratsche als Stufen in „Noten lesen“.
