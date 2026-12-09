@@ -1338,7 +1338,7 @@ DOM: `backupSave(state, { now, save, nav, doc })` → „Sicherung erstellt: …
 `backupPick(file, state, packs, now)` → `null` (keine Datei), `{ msg }` (Größe unbekannt oder über `MAX_BYTES` – vor
 dem Lesen –, nicht lesbar, keine/neuere Sicherung) oder `{ stand, datei, geraet }` (Zeilen des Dialogs);
 `backupAnswer(returnValue, device, stand)` → `mergeImport(device, stand)` nur bei `"ja"`, sonst `null`;
-`persistAfterRound(state, nav, ask)` ruft `askPersist` erst bei `answered > 0`, `persistOnBackup(nav, ask)` ohne Bedingung (beide nicht abgewartet; Korrektur C4). Die Kacheln maskieren ihre Werte (`esc`, Korrektur A1). Dialog
+`persistAfterRound(state, nav, ask)` ruft `askPersist` erst bei `answered > 0`, `persistOnBackup(nav, ask)` ohne Bedingung (beide nicht abgewartet; Korrektur C4). „Sicherung speichern“ startet erst `backupSave`, dann `persistOnBackup` – zur Vorsicht, damit das Teilen-Blatt den Klick behält (`askPersist` wartet heute zuerst auf `persisted()`); ein Test verlangt `nav.share` vor dem ersten `persisted()` (Folgekorrektur C-N3). Die Kacheln maskieren ihre Werte (`esc`, Korrektur A1). Dialog
 `<dialog id="sicherungDialog" class="klasse-dialog">` mit `#sicherungDatei`, `#sicherungGeraet`, `#sicherungNote`,
 Knöpfen `#sicherungYes` (`value="ja"`, „Laden“) und `#sicherungNo` („Nicht laden“, bekommt den Fokus); erst `close`
 mit `returnValue === "ja"` setzt `ctx.state`, ruft `ctx.save()` und `render()` und meldet „Sicherung geladen.“;
@@ -1353,7 +1353,21 @@ now)` → `{ ok: true, stand, tag }` oder `{ ok: false, grund: "keine" | "neuer"
 `STAND_FELDER` (`fresh()` plus `stoff`, `geuebt`), jedes in der Form, die die App schreibt (Zahlen ganz und ≥ 0, Sterne
 0–3, `best`/`last` 0–`RUNDE_MAX`, Tage „JJJJ-MM-TT“, Stufen-IDs `/^[a-z]+-\d+$/`, Jahrgang wie `setKlasse`, keine
 Schlüssel `__proto__`/`constructor`/`prototype`); sonst „keine“. Ein neues Feld im Stand verlangt einen Eintrag dort
-und `SICHERUNG_FORMAT` + 1. `mergeImport(device, stand)`: alles aus der Sicherung, `klasse` des
+und `SICHERUNG_FORMAT` + 1. Obergrenzen (Folgekorrektur C-N1): Zähler (`xp`, `dayStreak`, `answered`, `correct`,
+`bestCombo`, `blitzRecord`, `levels[].played`, `notes[].ok`/`bad`) ≤ `store.ZAEHLER_MAX` = 10^9, `notes[].sec` ≤
+`store.SEK_MAX` = `ZEIT_DECKEL · ZAEHLER_MAX`, jede Zeit in `hsec` ≤ `ZEIT_DECKEL`, `correct ≤ answered` (fehlend = 0),
+je Aufgabe `timed ≤ ok`; nicht `sec ≤ ZEIT_DECKEL · timed` (2a1edc9 schrieb `sec` ungedeckelt). Die Schreibwege in
+`store.js` sättigen an denselben Grenzen (`recordAnswer`, `zaehleAntwort` – auch für `engine.countAnswer` –,
+`recordRound`, `recordMixedRound`, `recordBlitz`, `touchStreak`, `mergeLevel`), damit kein Stand aus einer
+angenommenen Datei die nächste eigene Sicherung zu „keine“ macht; für echte Werte ändert sich nichts. `FELD_OK` ist
+exportiert (nur für den Test C-N2). Tests (`test/sicherung.test.js`, „C-N1: …“, „C-N2: …“): ein Stand an allen Grenzen,
+über jeden Schreibweg weitergespielt, ergibt nach jedem Schritt eine Sicherung, die lädt; 17 echte Stände aller
+Fassungen (`test/sicherung-alt.json`, v1 bis Welle 15 C) laden über `load` → Sicherung → `readBackup` unverändert; die
+Schreibstellen am Stand werden im Quelltext gesucht (`src/**/*.js`: `s`, `state`, `ctx.state`, `hooks.state`,
+`c.state`, in `sicherung.js` `out`; `=`, `+=`, `??=`, `++` … auch mit `[…]`/`.x` dahinter, `Object.assign` auf den
+Stand oder `fresh()`; Ausnahmen mit Grund in `KEIN_STANDFELD`), jedes gefundene Feld muss in `STAND_FELDER` und
+`FELD_OK` stehen; `alleSchreibwege()` (`test/sicherung-faelle.js`) läuft jeden Schreibweg einmal, `STAND_FELDER` muss
+genau `fresh()` ∪ diese Felder sein. `mergeImport(device, stand)`: alles aus der Sicherung, `klasse` des
 Geräts bleibt (sonst die aus der Datei), `klasseOffen` je Paket als Maximum. `summary(state, packs)` → `{ sterne,
 aufgaben }` für die Dialogzeilen `dlgDatei`/`dlgGeraet` (zwischen Zahl und Wort ein geschütztes Leerzeichen, seit AP 3:
 kein Umbruch „5 / Sterne“ bei 320 px). Gerät: `homeTip(nav, win)` (nur Safari auf iPhone/iPad, `isIosSafari`, nicht in der
@@ -1607,7 +1621,7 @@ hell).
 `src/repeat.js`, `src/klasse.js`, `src/qr.js` und `src/views/lehrkraft.js`, damit Seite und QR-Code auch offline
 erscheinen), jeder Eintrag als Datei existiert und die Cache-Version seit Welle 11 mindestens
 `notenheld-v0.2.0-14` ist, seit Welle 13 mindestens `-16`, seit Welle 14 mindestens `-17`, seit Welle 15 C `-19`, seit Welle 15 D `-20` mit
-`src/sicherung.js` (Stand: `notenheld-v0.2.0-20`; seit Welle 14 mit den vier Dateien des Pakets „Hören“; seit Welle 13 mit
+`src/sicherung.js`, seit der Folgekorrektur C-N1 bis C-N3 `-21` (Stand: `notenheld-v0.2.0-21`; seit Welle 14 mit den vier Dateien des Pakets „Hören“; seit Welle 13 mit
 `src/chord.js` und den vier Dateien des Pakets „Dreiklänge“, ohne `src/packs/akkorde.js`; seit Welle 12 mit
 `src/packs/noten-lage.js`, `noten-hilfen.js` und `noten-demo.js`). Beim Aktivieren löscht der Worker alte Caches
 der App und übernimmt die offenen Seiten (`clients.claim`).
@@ -1837,8 +1851,9 @@ und `save` greifen auf `localStorage` zu): `KEY_V1`, `KEY_V2`, `fresh()`,
 `MIXED_KINDS`, `recordMixedRound(s, kind, correct, total, now)` → `{ gained, total }` (gemischte Runde: 10 XP je
 richtige Antwort, bei `"wiederholen"` dazu `20 · starsFor(correct)`, bei `"grundlagen"` und `"stoff"` nicht; Tagesserie wie eine normale Runde; kein
 Eintrag in `s.levels`, keine Sterne),
-`recordAnswer(s, key, ok, sec, now)` (`sec` optional, zählt nur bei richtigen Antworten), `recordBlitz(s, score, bestCombo)` →
-`{ record, gained }`, `reset(s)` (behält nur `muted`, `input`, `sprueche`, `klasse` und `klasseOffen`; `rep`,
+`recordAnswer(s, key, ok, sec, now)` (`sec` optional, zählt nur bei richtigen Antworten), `zaehleAntwort(s, ok)`
+(`answered`, bei richtiger Antwort `correct`; auch für `engine.countAnswer`), `recordBlitz(s, score, bestCombo)` →
+`{ record, gained }` (alle Zähler gesättigt an `ZAEHLER_MAX`, `sec` an `SEK_MAX`, Folgekorrektur C-N1), `reset(s)` (behält nur `muted`, `input`, `sprueche`, `klasse` und `klasseOffen`; `rep`,
 `basics`, `basicsOk`, `stoff` und `geuebt` werden gelöscht), `accuracy(s)`.
 
 ## Tests
