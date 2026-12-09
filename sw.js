@@ -21,6 +21,7 @@ const PRECACHE = [
   "./src/music.js",
   "./src/qr.js",
   "./src/repeat.js",
+  "./src/sicherung.js",
   "./src/sprueche.js",
   "./src/staff.js",
   "./src/store.js",

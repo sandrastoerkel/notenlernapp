@@ -971,3 +971,50 @@ test("Feld geuebt (B1): fehlt in fresh(), reset löscht es, alter Stand ohne Fel
   assert.deepEqual(load(mit, now, BOX).geuebt, { "noten-5": "2026-12-07" });
   assert.equal(writes, 0);
 });
+
+// Welle 15 D (AP 1): fromSaved ist der aus load herausgezogene Weg (fehlende Felder aus fresh(), Marker nur aus dem
+// gespeicherten Stand, migrateAll mit örtlichem Tag und Verschiebung von now); die Sicherungsdatei liest ihren Stand
+// genauso (sicherung.readBackup).
+import { fromSaved } from "../src/store.js";
+
+test("fromSaved: gleicher Weg wie load (Felder aus fresh(), Marker nur aus dem Stand, Umstellungen mit örtlichem Tag)", () => {
+  // Uhr in Kuala Lumpur (UTC+8), unabhängig vom Testrechner: 9.12. 02:30 örtlich = 8.12. 18:30 UTC
+  class KL extends Date { getTimezoneOffset() { return -480; } }
+  const now = new KL("2026-12-08T18:30:00Z");
+  // Stand von vor Welle 11 (ohne "wiederholen"), letzte Runde „vorgestern“ in UTC-Zählung: wird gestern (nur östlich)
+  const alt = { xp: 70, lastDay: "2026-12-07", dayStreak: 4, levels: { "noten-5": { stars: 3, best: 10, played: 1 } },
+    migrated: [MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_NOTEN, MIGRATION_DREIKLANG] };
+  const { s, changed } = fromSaved(JSON.parse(JSON.stringify(alt)), BOX, now);
+  assert.equal(changed, true);
+  assert.equal(s.lastDay, "2026-12-08");
+  assert.deepEqual(s.rep, { "noten-5": { fach: 1, faellig: "2026-12-09", zuletzt: null } });
+  assert.deepEqual(s.migrated, [...alt.migrated, MIGRATION_WIEDERHOLEN]);
+  assert.equal(s.xp, 70);
+  assert.deepEqual(s.sprueche, {});
+  assert.equal(s.input, "letters");
+  // dasselbe Ergebnis wie load, und load speichert genau dann, wenn changed
+  const st = memStorage({ [KEY_V2]: JSON.stringify(alt) });
+  assert.deepEqual(load(st, now, BOX), s);
+  assert.deepEqual(JSON.parse(st.data[KEY_V2]), s);
+  // westlich (New York): lastDay bleibt
+  class NY extends Date { getTimezoneOffset() { return 300; } }
+  assert.equal(fromSaved(JSON.parse(JSON.stringify(alt)), BOX, new NY("2026-12-09T12:00:00Z")).s.lastDay, "2026-12-07");
+  // frischer Stand: nichts zu tun
+  const f = fromSaved(JSON.parse(JSON.stringify(fresh())), BOX, now);
+  assert.equal(f.changed, false);
+  assert.deepEqual(f.s, fresh());
+  // ohne Marker bzw. mit unbrauchbarem migrated: alle Umstellungen laufen (Marker nicht aus fresh())
+  for (const migrated of [undefined, "x", { 0: MIGRATION_WIEDERHOLEN }, null]) {
+    const r = fromSaved({ levels: {}, ...(migrated === undefined ? {} : { migrated }) }, BOX, now);
+    assert.equal(r.changed, true);
+    assert.deepEqual(r.s.migrated, [MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_NOTEN, MIGRATION_DREIKLANG, MIGRATION_WIEDERHOLEN]);
+  }
+  // ohne Liste der Kasten-Stufen: keine Umstellung „wiederholen“ (wie load ohne Liste)
+  const ohne = fromSaved(JSON.parse(JSON.stringify(alt)), null, now);
+  assert.equal(ohne.changed, false);
+  assert.equal(ohne.s.lastDay, "2026-12-07");
+  // parsed selbst bekommt keine neuen Felder auf oberster Ebene
+  const p = JSON.parse(JSON.stringify(alt));
+  fromSaved(p, BOX, now);
+  assert.deepEqual(Object.keys(p), Object.keys(alt));
+});

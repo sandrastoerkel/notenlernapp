@@ -381,18 +381,28 @@ export function migrateAll(s, boxIds, heute = today(), offsetMin = new Date().ge
 
 const defaultStorage = () => { try { return globalThis.localStorage || null; } catch (e) { return null; } };
 
+// Gespeicherten v2-Stand (schon aus JSON gelesen) in einen vollständigen Stand verwandeln: fehlende Felder aus fresh(),
+// Marker nur aus dem gespeicherten Stand (nicht aus fresh(): ältere Stände haben keine), dann alle Umstellungen
+// (migrateAll mit boxIds und dem örtlichen Tag von now). s teilt verschachtelte Felder mit parsed (die Umstellungen
+// dürfen sie verändern) – parsed also immer frisch aus JSON.parse übergeben. Gemeinsamer Weg für load und das Laden
+// einer Sicherung (Welle 15 D, sicherung.readBackup). changed: true, wenn eine Umstellung etwas geändert hat (load
+// speichert dann).
+export function fromSaved(parsed, boxIds, now = new Date()) {
+  const s = Object.assign(fresh(), parsed, { migrated: Array.isArray(parsed.migrated) ? parsed.migrated : [] });
+  const changed = migrateAll(s, boxIds, today(now), now.getTimezoneOffset());
+  return { s, changed };
+}
+
 // Zustand laden: zuerst v2, sonst v1 übernehmen und als v2 speichern (v1 bleibt unverändert).
-// Danach die einmaligen Umstellungen (migrateAll: migrateIntervalle, migrateTonleitern, migrateNotenwerte,
+// Danach die einmaligen Umstellungen (fromSaved → migrateAll: migrateIntervalle, migrateTonleitern, migrateNotenwerte,
 // migrateNoten, migrateDreiklang, migrateWiederholen mit boxIds und dem örtlichen Tag von now); geändert wird nur einmal gespeichert.
 export function load(storage = defaultStorage(), now = new Date(), boxIds = null) {
   try {
     if (!storage) return fresh();
     const raw = storage.getItem(KEY_V2);
     if (raw) {
-      // Marker nur aus dem gespeicherten Stand, nicht aus fresh(): ältere Stände haben keine
-      const parsed = JSON.parse(raw);
-      const s = Object.assign(fresh(), parsed, { migrated: Array.isArray(parsed.migrated) ? parsed.migrated : [] });
-      if (migrateAll(s, boxIds, today(now), now.getTimezoneOffset())) save(s, storage);
+      const { s, changed } = fromSaved(JSON.parse(raw), boxIds, now);
+      if (changed) save(s, storage);
       return s;
     }
     const old = storage.getItem(KEY_V1);
