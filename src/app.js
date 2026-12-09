@@ -23,9 +23,10 @@ let view = "home";
 const ctx = {
   // Stufen ohne Hilfen für die einmalige Umstellung „wiederholen“ (Karteikasten, repeat.js)
   state: store.load(undefined, new Date(), boxIds(PACKS)),
-  // nach dem Speichern einmal je Sitzung dauerhaften Speicher anfragen, sobald eine Aufgabe beantwortet ist (Welle 15 D;
-  // nicht abgewartet, keine Anzeige)
-  save: () => { store.save(ctx.state); stats.persistAfterSave(ctx.state, navigator); },
+  save: () => store.save(ctx.state),
+  // nach einer beendeten Runde (Ergebniskarte) einmal je Sitzung dauerhaften Speicher anfragen, sobald eine Aufgabe
+  // beantwortet ist (Welle 15 D, Korrektur C4: nicht mitten in der Runde; nicht abgewartet, keine Anzeige)
+  roundDone: () => { stats.persistAfterRound(ctx.state, navigator); },
   show,
   renderTop,
   packs: PACKS,

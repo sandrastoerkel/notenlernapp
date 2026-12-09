@@ -1026,7 +1026,7 @@ test("B1/C-N1, Quelltext: alle gemischten Runden laufen über playMixed, das je 
   const calls = [...src.matchAll(/return playMixed\("(\w+)", /g)].map((m) => m[1]);
   assert.deepEqual(calls, ["grundlagen", "wiederholen", "stoff"]);
   assert.equal((src.match(/engine\.startMixed\(/g) || []).length, 1, "nur playMixed startet eine gemischte Runde");
-  assert.match(src, /const onAnswer = \(a\) => afterMixedAnswer\(ctx\.state, ctx\.packs, kind, a, today\(\)\);\n\s*engine\.startMixed\(\{ kind, items, plan \}, playUi\(\), \{ state: ctx\.state, save: ctx\.save, onAnswer, onFinish \}\);/);
+  assert.match(src, /const onAnswer = \(a\) => afterMixedAnswer\(ctx\.state, ctx\.packs, kind, a, today\(\)\);\n\s*engine\.startMixed\(\{ kind, items, plan \}, playUi\(\), \{ state: ctx\.state, save: ctx\.save, onAnswer, onFinish: \(res\) => \{ onFinish\(res\); roundDone\(\); \} \}\);/);
   // geuebt wird in den Ansichten nie direkt gelesen oder geschrieben
   for (const f of ["practice.js", "home.js", "stats.js", "learn.js"]) {
     let t = "";

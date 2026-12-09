@@ -5,17 +5,21 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   SICHERUNG_FORMAT, MAX_BYTES, backupOf, backupText, backupName, readBackup, mergeImport, summary,
-  isAppleMobile, isStandalone, homeTip, saveFile, askPersist, msgFor, datumText, dlgDatei, dlgGeraet,
+  isAppleMobile, isStandalone, homeTip, saveFile, askPersist, isMobile, isIosSafari, standOk, STAND_FELDER, RUNDE_MAX, FAECHER_MAX, msgFor, datumText, dlgDatei, dlgGeraet,
   SICHERN_TITEL, SICHERN_TEXT, BTN_SPEICHERN, BTN_LADEN, MSG_ERSTELLT, MSG_GELADEN, MSG_KEINE, MSG_NEUER,
   DLG_TITEL, DLG_ERSETZT, DLG_LADEN, DLG_NICHT, HOME_TIPP,
 } from "../src/sicherung.js";
 import {
   fresh, load, KEY_V2, MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_WIEDERHOLEN,
-  recordRound,
+  recordRound, reset,
 } from "../src/store.js";
 import { PACKS } from "../src/packs/index.js";
 import { boxIds } from "../src/repeat.js";
 import { levelGroups, starsTotal } from "../src/views/stats.js";
+import { ROUND_LENGTH } from "../src/engine.js";
+import { FAECHER } from "../src/repeat.js";
+import { sicherungProbe } from "../docs/screens/spiel.mjs";
+import { boeseStaende, gespielt } from "./sicherung-faelle.js";
 
 const BOX = boxIds(PACKS);
 const PLAN = readFileSync(new URL("../docs/PLAN.md", import.meta.url), "utf8");
@@ -40,7 +44,7 @@ function probe() {
   s.answered = 37; s.correct = 30; s.muted = true; s.input = "keys";
   s.sprueche = { "violin-linien": { wahl: 2 } };
   s.rep = { "noten-1": { fach: 2, faellig: "2026-12-04", zuletzt: "2026-12-01" } };
-  s.klasse = { jahrgang: 6, zweig: "allgemein", dran: { noten: 6 } };
+  s.klasse = { jahrgang: 6, zweig: null, dran: { noten: 6 } };
   s.klasseOffen = { noten: 6 };
   s.basics = { "noten-3": "2026-12-01" };
   s.stoff = ["noten-1", "noten-2"];
@@ -112,7 +116,7 @@ test("alter Stand ohne Marker wird beim Lesen genauso umgestellt wie bei load", 
     { xp: 70, levels: { "noten-3": { stars: 3, best: 10, played: 1 }, "intervall-2": { stars: 2, best: 8, played: 1 } },
       migrated: [MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE], lastDay: "2026-12-07" },
     { xp: 10, answered: 12, levels: { "noten-2": { stars: 1, best: 6, played: 2 }, "tonleitern-3": { stars: 2, best: 8, played: 1 } } },
-    { levels: {}, migrated: "kaputt", klasse: { jahrgang: 7, zweig: "allgemein", dran: { noten: 8 } } },
+    { levels: {}, migrated: [], klasse: { jahrgang: 7, zweig: null, dran: { noten: 8, akkorde: 6 } } },
   ];
   for (const Uhr of [KLDate, NYDate]) {
     const now = new Uhr("2026-12-09T02:30:00Z");
@@ -176,7 +180,7 @@ test("readBackup: Müll, fremde Dateien, falsches Format, zu groß, Stand ohne l
   assert.equal(msgFor(undefined), MSG_KEINE);
 });
 
-test("readBackup: kaputte Einträge wie bei load; stand nur mit levels bekommt fresh(); Umstellung wirft → keine", () => {
+test("readBackup: stand nur mit levels bekommt fresh(); kaputte Einträge → keine (Korrektur A1/B1); Umstellung wirft → keine", () => {
   const now = new KLDate("2026-12-09T08:00:00Z");
   const r = readBackup(als(rahmen({ stand: { levels: {} } })), BOX, now);
   assert.equal(r.ok, true);
@@ -186,16 +190,108 @@ test("readBackup: kaputte Einträge wie bei load; stand nur mit levels bekommt f
   const ohne = { ...r.stand, migrated: [], levels: {} };
   assert.deepEqual(ohne, { ...fresh(), migrated: [] });
   assert.deepEqual(r.stand.levels, { "dreiklang-2": { stars: 0, best: 0, played: 0, offen: true } });
-  // kaputte Einträge: gelesen wie load sie liest
+  // kaputte Einträge, die load still hinnimmt: in einer Sicherung abgelehnt (die Datei kommt von außen)
   for (const stand of [{ levels: { "noten-3": null }, rep: 5 }, { levels: { "intervalle-5": null }, klasseOffen: null, migrated: [] },
-    { levels: { "noten-1": { best: "x" } }, klasse: { jahrgang: 7, dran: { noten: 3 } }, klasseOffen: 5 }]) {
-    const x = readBackup(als(rahmen({ stand })), BOX, now);
-    assert.equal(x.ok, true);
-    assert.deepEqual(x.stand, load(memStorage({ [KEY_V2]: als(stand) }), now, BOX));
+    { levels: { "noten-1": { best: "x" } }, klasse: { jahrgang: 7, dran: { noten: 3 } }, klasseOffen: 5 },
+    { levels: {}, migrated: "kaputt" }, { levels: {}, klasse: { jahrgang: 7, zweig: "allgemein", dran: { noten: 8 } } }]) {
+    assert.deepEqual(readBackup(als(rahmen({ stand })), BOX, now), { ok: false, grund: "keine" }, JSON.stringify(stand));
   }
   // wirft eine Umstellung (hier über eine Liste der Kasten-Stufen, die beim Durchlaufen wirft), ist es keine Sicherung
   const boese = new Proxy([], { get: (t, k) => { if (k === Symbol.iterator) throw new Error("kaputt"); return t[k]; } });
   assert.deepEqual(readBackup(als(rahmen({ stand: { levels: {} } })), boese, now), { ok: false, grund: "keine" });
+});
+
+/* ---------- Korrektur nach der Prüfung (A1, B1, C1): strenge Prüfung des Stands ---------- */
+
+test("A1/B1: HTML, falsche Typen und Werte außerhalb der Grenzen in jedem Feld → keine Sicherung, Gerät unverändert", () => {
+  const now = new KLDate("2026-12-09T08:00:00Z");
+  const faelle = [...boeseStaende(fresh()), ...boeseStaende(gespielt())];
+  // jedes Feld des Stands kommt vor (aus fresh() abgeleitet, dazu stoff und geuebt)
+  for (const k of [...Object.keys(fresh()), "stoff", "geuebt"]) assert.ok(faelle.some(([was]) => was.startsWith(`${k} = `)), k);
+  assert.ok(faelle.length > 400, String(faelle.length));
+  const geraet = probe(), vorher = snap(geraet);
+  for (const [was, stand] of faelle) {
+    const text = als(rahmen({ stand }));
+    assert.deepEqual(readBackup(text, BOX, now), { ok: false, grund: "keine" }, was);
+    assert.equal(standOk(JSON.parse(text).stand), false, was);
+  }
+  assert.deepEqual(geraet, vorher);
+  // die Gegenstücke ohne Fehler laden (die Fälle treffen also wirklich nur das eine Feld)
+  for (const basis of [fresh(), gespielt()]) assert.equal(readBackup(als(rahmen({ stand: basis })), BOX, now).ok, true);
+  // B1 im Einzelnen: Sterne 4, −1, 1.5, "3", null
+  for (const stars of [4, -1, 1.5, "3", null]) {
+    const stand = fresh(); stand.levels["noten-1"] = { stars, best: 10, played: 1 };
+    assert.equal(readBackup(als(rahmen({ stand })), BOX, now).ok, false, String(stars));
+  }
+  // kein Prototyp verändert
+  assert.equal({}.answered, undefined);
+  assert.equal(Object.prototype.stars, undefined);
+});
+
+test("Echte Stände laden weiter: fresh(), gespielt über die Schreibwege der App, probe, sicherungProbe (Browser-Skript), nach load, v1", () => {
+  const now = new KLDate("2026-12-09T08:00:00Z");
+  const sp = sicherungProbe(now);
+  const staende = [fresh(), gespielt(), probe(), sp.geraet, sp.sicherung, reset(gespielt())];
+  for (const s of staende) {
+    assert.equal(standOk(s), true);
+    const r = readBackup(backupText(s, now), BOX, now);
+    assert.equal(r.ok, true);
+    assert.deepEqual(r.stand, s);
+  }
+  // die Datei des Browser-Skripts selbst
+  assert.equal(readBackup(sp.files.datei, BOX, now).ok, true);
+  // über load geladen (auch ein alter v1-Stand), dann gesichert
+  const v1 = { xp: 120, dayStreak: 2, lastDay: "2026-11-30", levels: { 1: { stars: 3, best: 9, played: 2 }, 2: { stars: 1, best: 5, played: 1 } },
+    notes: { e: { ok: 4, bad: 1 } }, answered: 5, correct: 4, bestCombo: 3, blitzRecord: 7, unlockAll: false, muted: false, input: "letters", current: 2 };
+  for (const init of [{ [KEY_V2]: als(gespielt()) }, { "notenheld.v1": als(v1) }]) {
+    const geladen = load(memStorage(init), now, BOX);
+    assert.equal(standOk(geladen), true);
+    assert.deepEqual(readBackup(backupText(geladen, now), BOX, now).stand, geladen);
+  }
+  // der gespielte Stand trägt jedes Feld (die Prüfung sieht also jedes einmal mit Inhalt)
+  const g = gespielt();
+  for (const k of STAND_FELDER) assert.ok(k in g, k);
+  for (const k of ["levels", "notes", "sprueche", "rep", "klasseOffen", "basics", "basicsOk", "geuebt"]) assert.ok(Object.keys(g[k]).length > 0, k);
+  assert.ok(g.klasse && g.klasse.zweig === null && g.stoff.length === 2 && g.lastDay && g.notes["G (g', Violin)"].hsec.length > 0);
+});
+
+test("Gegenprobe Korrektur: auch der Stand nach den Umstellungen wird geprüft (Uhr im Jahr 9999 → Fälligkeit „+010000-…“)", () => {
+  // Ohne den Marker „wiederholen“ legt die Umstellung für jede geschaffte Stufe einen Kasteneintrag an, je Tag 3; am
+  // 31.12.9999 fällt der vierte auf einen Tag, den kein „JJJJ-MM-TT“ mehr beschreibt. Der Stand der Datei selbst ist gültig.
+  const ende = new Date("9999-12-31T12:00:00Z");
+  ende.getTimezoneOffset = () => 0;
+  const stand = { levels: {}, migrated: fresh().migrated.filter((m) => m !== MIGRATION_WIEDERHOLEN) };
+  for (const id of BOX.slice(0, 4)) stand.levels[id] = { stars: 3, best: 10, played: 1 };
+  assert.equal(standOk(stand), true);
+  assert.deepEqual(readBackup(als(rahmen({ stand })), BOX, ende), { ok: false, grund: "keine" });
+  // mit drei Stufen (alle heute fällig) lädt dieselbe Datei
+  delete stand.levels[BOX[3]];
+  const r = readBackup(als(rahmen({ stand })), BOX, ende);
+  assert.equal(r.ok, true);
+  assert.deepEqual(Object.values(r.stand.rep).map((e) => e.faellig), ["9999-12-31", "9999-12-31", "9999-12-31"]);
+});
+
+test("Prüfung des Stands: Felder und Grenzen wie im Code (fresh, ROUND_LENGTH, FAECHER, Marker), fremde Felder abgelehnt", () => {
+  assert.deepEqual(STAND_FELDER, [...Object.keys(fresh()), "stoff", "geuebt"]);
+  assert.equal(RUNDE_MAX, ROUND_LENGTH);
+  assert.equal(FAECHER_MAX, FAECHER);
+  // alle Marker aus fresh() sind erlaubt, ein fremder nicht
+  assert.equal(standOk({ levels: {}, migrated: fresh().migrated }), true);
+  assert.equal(standOk({ levels: {}, migrated: [...fresh().migrated, "neu"] }), false);
+  // fehlende Felder sind erlaubt (fromSaved nimmt sie aus fresh()), levels nicht
+  assert.equal(standOk({ levels: {} }), true);
+  assert.equal(standOk({}), false);
+  for (const x of [null, [], "x", 5, undefined]) assert.equal(standOk(x), false);
+  // Grenzwerte gerade noch gültig
+  const s = fresh();
+  s.levels["noten-1"] = { stars: 3, best: RUNDE_MAX, played: 0, last: 0, day: "2026-12-09", offen: true };
+  s.rep["noten-1"] = { fach: FAECHER_MAX, faellig: "2026-12-10", zuletzt: "2026-12-09" };
+  s.sprueche = { kreuze: { eigen: "x".repeat(80) }, "violin-linien": { wahl: 0 } };
+  s.klasse = { jahrgang: 13, zweig: "mug", dran: { noten: 0 }, vz: 7 };
+  s.notes = { x: { hist: "1".repeat(12), hsec: Array(12).fill(10), sec: 0.5 } };
+  assert.equal(standOk(s), true);
+  s.klasse = { jahrgang: 5, zweig: null, dran: {}, vz: 2 };
+  assert.equal(standOk(s), true);
 });
 
 // Zusage (PLAN Welle 15 D, Leitsätze): eine fehlerhafte oder fremde Datei ändert nichts. readBackup ist rein: der Stand
@@ -370,10 +466,37 @@ test("homeTip: nur auf iPhone/iPad im Browser, nicht in der Home-Bildschirm-App"
   assert.equal(isStandalone(null), false);
 });
 
+test("C5: Home-Tipp nur in Safari auf iPhone/iPad; Chrome, Firefox, Edge, Opera, Google-App, DuckDuckGo auf iOS ohne Tipp", () => {
+  const ios = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko)";
+  const andere = {
+    chrome: `${ios} CriOS/131.0.6778.73 Mobile/15E148 Safari/604.1`,
+    firefox: `${ios} FxiOS/133.0 Mobile/15E148 Safari/605.1.15`,
+    edge: `${ios} EdgiOS/131.0.2903.68 Version/18.0 Mobile/15E148 Safari/604.1`,
+    opera: `${ios} OPiOS/16.0.14.122053 Mobile/15E148 Safari/9537.53`,
+    operaTouch: `${ios} Version/18.0 OPT/5.0.3 Mobile/15E148 Safari/604.1`,
+    googleApp: `${ios} GSA/343.0.695551749 Mobile/15E148 Safari/604.1`,
+    duckduckgo: `${ios} Version/18.1 Mobile/15E148 DuckDuckGo/7 Safari/605.1.15`,
+    ipadChrome: "Mozilla/5.0 (iPad; CPU OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0 Mobile/15E148 Safari/604.1",
+  };
+  for (const [was, ua] of Object.entries(andere)) {
+    const n = { userAgent: ua, platform: "iPhone", maxTouchPoints: 5 };
+    assert.equal(isAppleMobile(n), true, was);
+    assert.equal(isIosSafari(n), false, was);
+    assert.equal(homeTip(n, win()), "", was);
+  }
+  // Safari auf iPhone, altem iPad und iPadOS (meldet sich wie ein Mac): Tipp; Text unverändert
+  for (const n of [{ userAgent: UA.iphone }, { userAgent: UA.ipadAlt }, { userAgent: UA.mac, platform: "MacIntel", maxTouchPoints: 5 }]) {
+    assert.equal(isIosSafari(n), true, n.userAgent);
+    assert.equal(homeTip(n, win()), HOME_TIPP);
+  }
+  for (const n of [{ userAgent: UA.mac, platform: "MacIntel", maxTouchPoints: 0 }, { userAgent: UA.android }, null, undefined]) assert.equal(isIosSafari(n), false);
+});
+
 /* ---------- saveFile ---------- */
 
 // Ersatz für document, Blob, File, URL und navigator
-function umgebung({ canShare, share } = {}) {
+// nav ist ein iPhone (Teilen nur auf Handy/Tablet, C2), außer nav wird mit ua/uaData/platform anders gesetzt
+function umgebung({ canShare, share, ua = UA.iphone, uaData, platform, maxTouchPoints } = {}) {
   const log = [];
   const doc = {
     body: { appendChild: (a) => { log.push(["append", a.download]); a.parent = true; } },
@@ -389,7 +512,10 @@ function umgebung({ canShare, share } = {}) {
     revokeObjectURL: (h) => log.push(["revoke", h]),
   };
   const later = [];
-  const nav = {};
+  const nav = { userAgent: ua };
+  if (uaData !== undefined) nav.userAgentData = uaData;
+  if (platform !== undefined) nav.platform = platform;
+  if (maxTouchPoints !== undefined) nav.maxTouchPoints = maxTouchPoints;
   if (canShare) nav.canShare = canShare;
   if (share) nav.share = async (data) => { log.push(["share", data.files.map((f) => [f.name, f.type, f.parts.join("")])]); return share(data); };
   return { log, later, opt: { nav, doc, BlobCtor, FileCtor, url, later: (f) => later.push(f) } };
@@ -428,6 +554,37 @@ test("saveFile: Teilen-Blatt, wenn es Dateien nimmt; Abbruch still; sonst Downlo
   u = umgebung();
   assert.equal(await saveFile(text, name, { ...u.opt, doc: null }), "keiner");
   assert.deepEqual(u.log, []);
+});
+
+test("C2: Teilen-Blatt nur auf Handy und Tablet; Safari am Mac und andere Computer laden herunter", async () => {
+  const name = "notenheld-sicherung-2026-12-09.json", text = '{"app":"notenheld"}';
+  const teilt = { canShare: () => true, share: () => undefined };
+  const faelle = [
+    // [Beschreibung, Umgebung, Weg]
+    ["iPhone", { ua: UA.iphone }, "teilen"],
+    ["iPad alt", { ua: UA.ipadAlt }, "teilen"],
+    ["iPadOS (meldet sich als Mac, mit Touchscreen)", { ua: UA.mac, platform: "MacIntel", maxTouchPoints: 5 }, "teilen"],
+    ["Android-Handy", { ua: UA.android }, "teilen"],
+    ["Android-Tablet (ohne „Mobile“)", { ua: "Mozilla/5.0 (Linux; Android 14; SM-X710) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36" }, "teilen"],
+    ["userAgentData.mobile", { ua: "X", uaData: { mobile: true } }, "teilen"],
+    ["Safari am Mac (ohne Touchscreen)", { ua: UA.mac, platform: "MacIntel", maxTouchPoints: 0 }, "download"],
+    ["Safari am Mac ohne platform", { ua: UA.mac }, "download"],
+    ["Windows", { ua: UA.windows, platform: "Win32", maxTouchPoints: 0 }, "download"],
+    ["Chrome am Computer mit userAgentData", { ua: UA.windows, uaData: { mobile: false } }, "download"],
+    ["leerer userAgent", { ua: "" }, "download"],
+  ];
+  for (const [was, opt, weg] of faelle) {
+    const u = umgebung({ ...teilt, ...opt });
+    assert.equal(await saveFile(text, name, u.opt), weg, was);
+    assert.equal(u.log.some((l) => l[0] === "share"), weg === "teilen", was);
+  }
+  for (const [n, mobil] of [[{ userAgent: UA.iphone }, true], [{ userAgent: UA.android }, true], [{ userAgent: UA.mac, platform: "MacIntel", maxTouchPoints: 0 }, false],
+    [{ userAgent: UA.windows }, false], [{ userAgentData: { mobile: true } }, true], [{ userAgentData: { mobile: "ja" } }, false], [{}, false], [null, false], [undefined, false]]) {
+    assert.equal(isMobile(n), mobil, JSON.stringify(n));
+  }
+  // Android-Chrome teilt application/json nicht (canShare false): Download (C3)
+  const u = umgebung({ ua: UA.android, canShare: () => false, share: () => { throw new Error("darf nicht teilen"); } });
+  assert.equal(await saveFile(text, name, u.opt), "download");
 });
 
 /* ---------- askPersist ---------- */

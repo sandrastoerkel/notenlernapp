@@ -331,6 +331,9 @@ function renderBasicsOffer(pack, level) {
   if (offer.recommend) { start.before(why); start.before(btn); } else start.after(btn);
 }
 
+// Nach der Ergebniskarte (app.js ctx.roundDone: Bitte um dauerhaften Speicher, Welle 15 D Korrektur C4)
+const roundDone = () => { if (ctx.roundDone) ctx.roundDone(); };
+
 // Gemischte Runde im Üben-Bereich starten (Kopf, Eingabewahl verborgen, Runde über engine.startMixed)
 function playMixed(kind, plan, head, title, onFinish) {
   // Hör-Aufgaben in der Runde (Welle 14): nur mit Ton; sonst Satz und Knopf „Ton einschalten und starten“ bzw. der
@@ -348,7 +351,7 @@ function playMixed(kind, plan, head, title, onFinish) {
   // Merker „geübt“ (und bei Fehlern in Grundlagen/Stoff der Kasten, B2) schon je beantworteter Aufgabe, nicht erst am
   // Ende: auch eine mit „← Start“ abgebrochene Runde zählt (repeat.afterMixedAnswer; Nachprüfung Welle 15 C, C-N1)
   const onAnswer = (a) => afterMixedAnswer(ctx.state, ctx.packs, kind, a, today());
-  engine.startMixed({ kind, items, plan }, playUi(), { state: ctx.state, save: ctx.save, onAnswer, onFinish });
+  engine.startMixed({ kind, items, plan }, playUi(), { state: ctx.state, save: ctx.save, onAnswer, onFinish: (res) => { onFinish(res); roundDone(); } });
   ctx.renderTop();
   return items;
 }
@@ -927,7 +930,7 @@ function startRound() {
     audio.unlock();
   }
   $("#pIntro").hidden = true; $("#pResult").hidden = true; $("#pPlay").hidden = false;
-  engine.startRound(level, playUi(), { state: ctx.state, save: ctx.save, onFinish: showResult });
+  engine.startRound(level, playUi(), { state: ctx.state, save: ctx.save, onFinish: (res) => { showResult(res); roundDone(); } });
 }
 
 // Ergebniskarte einer normalen Runde. Mit Fehlermuster (J-B7/W-B6): ein Satz zum Muster, darunter genau ein

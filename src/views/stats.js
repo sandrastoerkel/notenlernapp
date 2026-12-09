@@ -190,14 +190,21 @@ export async function backupPick(file, state, packs, now = new Date()) {
 // des Geräts bleibt, klasseOffen als Maximum); „Nicht laden“, Escape → null (nichts ändert sich).
 export const backupAnswer = (returnValue, device, stand) => (returnValue === "ja" && stand ? mergeImport(device, stand) : null);
 
-// Nach dem Speichern (src/app.js, ctx.save): dauerhaften Speicher erst anfragen, wenn schon eine Aufgabe beantwortet ist
-// (nicht beim ersten Öffnen); askPersist fragt höchstens einmal je Sitzung. Nicht abgewartet (die Antwort des Browsers
-// ändert nichts an der App). true, wenn askPersist aufgerufen wurde.
-export function persistAfterSave(state, nav = globalThis.navigator, ask = askPersist) {
-  if (!(state && state.answered > 0)) return false;
+// Dauerhaften Speicher anfragen (Korrektur nach der Prüfung, C4, 09.12.2026): nicht mitten in einer Runde (Firefox fragt
+// dort selbst nach), sondern erst (a) nach einer beendeten Runde, wenn schon eine Aufgabe beantwortet ist
+// (persistAfterRound, app.js ctx.roundDone: Ergebniskarte von Üben, gemischten Runden und Blitz), oder (b) beim Tippen auf
+// „Sicherung speichern“ (persistOnBackup) – was zuerst kommt; askPersist fragt höchstens einmal je Sitzung. Nie beim
+// ersten Öffnen. Nicht abgewartet (die Antwort des Browsers ändert nichts an der App). true, wenn askPersist aufgerufen
+// wurde.
+const frage = (nav, ask) => {
   try { Promise.resolve(ask(nav)).catch(() => {}); } catch (e) { /* der Browser entscheidet; nichts zu tun */ }
   return true;
+};
+export function persistAfterRound(state, nav = globalThis.navigator, ask = askPersist) {
+  if (!(state && state.answered > 0)) return false;
+  return frage(nav, ask);
 }
+export const persistOnBackup = (nav = globalThis.navigator, ask = askPersist) => frage(nav, ask);
 
 /* ---------- Ansicht ---------- */
 
@@ -222,7 +229,11 @@ function initBackup() {
   backupTexts();
   $("#sBackup").addEventListener("click", async () => {
     setMsg("");
-    const msg = await backupSave(ctx.state);
+    // erst die Datei (das Teilen-Blatt braucht den Klick), dann die Bitte um dauerhaften Speicher (C4; ctx.askPersist
+    // nur in Tests, sonst askPersist)
+    const p = backupSave(ctx.state);
+    persistOnBackup(globalThis.navigator, ctx.askPersist);
+    const msg = await p;
     if (msg) setMsg(msg);
   });
   $("#sRestore").addEventListener("click", () => { setMsg(""); $("#sFile").click(); });
@@ -300,10 +311,11 @@ export function render() {
   // Je Stufe: nach Paketen gruppiert (auch Grundlage der Sterne-Kachel)
   const groups = levelGroups(ctx.packs, s.levels, s.rep, today(), s);
   const sum = starsTotal(groups);
+  // Werte maskiert (Korrektur nach der Prüfung, A1: zusätzlich zur Prüfung der Sicherung in sicherung.standOk)
   $("#sTiles").innerHTML = [
     ["Aufgaben beantwortet", s.answered], ["Trefferquote", acc === null ? "–" : acc + " %"], ["Sterne", `${sum.stars} / ${sum.max}`],
     ["Tage in Folge", s.dayStreak], ["Blitz-Rekord", s.blitzRecord], ["Längste Serie", s.bestCombo],
-  ].map(([k, v]) => `<div class="tile"><p class="eyebrow">${k}</p><p class="big num">${v}</p></div>`).join("");
+  ].map(([k, v]) => `<div class="tile"><p class="eyebrow">${k}</p><p class="big num">${esc(v)}</p></div>`).join("");
   $("#sHeat").innerHTML = heatHtml(s.notes);
   const weak = weakList(s.notes, 6);
   // Lange Wörter mit weichem Trennzeichen (wie die Titel, CLAUDE.md): „Dominantseptakkord in Grundstellung“ lief bei

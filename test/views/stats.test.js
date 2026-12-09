@@ -407,7 +407,7 @@ test("C-N2: „noch nicht gespielt“ nur bei nie geübten Stufen; nur gemischt 
 });
 
 /* ---------- Welle 15 D, AP 2: Karte „Fortschritt sichern“ (Speichern, Laden mit Dialog, Home-Tipp) ---------- */
-import { backupSave, backupPick, backupAnswer, persistAfterSave } from "../../src/views/stats.js";
+import { backupSave, backupPick, backupAnswer, persistAfterRound, persistOnBackup } from "../../src/views/stats.js";
 import {
   backupText as bText, backupName as bName, readBackup as bRead, mergeImport as bMerge, summary as bSum, dlgDatei as bDatei,
   dlgGeraet as bGeraet, MAX_BYTES as B_MAX, MSG_ERSTELLT as B_ERSTELLT, MSG_GELADEN as B_GELADEN, MSG_KEINE as B_KEINE,
@@ -419,6 +419,8 @@ import { setKlasse as bSetKlasse } from "../../src/store.js";
 const B_HTML = readFileSync(new URL("../../index.html", import.meta.url), "utf8");
 const B_SRC = readFileSync(new URL("../../src/views/stats.js", import.meta.url), "utf8");
 const B_APP = readFileSync(new URL("../../src/app.js", import.meta.url), "utf8");
+const B_PRACTICE = readFileSync(new URL("../../src/views/practice.js", import.meta.url), "utf8");
+const B_BLITZ = readFileSync(new URL("../../src/views/blitz.js", import.meta.url), "utf8");
 const B_NOW = new Date("2026-12-09T10:00:00");
 const B_BOX = boxIds(PACKS);
 
@@ -458,7 +460,7 @@ async function withStatsDom(fn, { nav, win } = {}) {
 }
 // Ansicht starten: ctx mit gezähltem save
 function bStart(state) {
-  const ctx = { state, packs: PACKS, saves: 0, save() { this.saves++; }, renderTop() {} };
+  const ctx = { state, packs: PACKS, saves: 0, save() { this.saves++; }, renderTop() {}, asks: [], askPersist(nav) { ctx.asks.push(nav); return Promise.resolve(false); } };
   init(ctx); render();
   return ctx;
 }
@@ -526,7 +528,8 @@ test("Speichern: Meldung „Sicherung erstellt: …“ nach Teilen oder Download
   }
   // in der Ansicht: Meldung per textContent, nach Abbruch leer (eine alte Meldung verschwindet)
   for (const share of [true, false]) {
-    const nav = share ? { canShare: () => true, share: async () => { const e = new Error("x"); e.name = "AbortError"; throw e; } } : {};
+    // Teilen nur auf Handy/Tablet (C2): hier ein iPhone
+    const nav = share ? { userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) Mobile/15E148", canShare: () => true, share: async () => { const e = new Error("x"); e.name = "AbortError"; throw e; } } : {};
     await withStatsDom(async (el) => {
       const ctx = bStart(bProbe());
       el("#sBackupMsg").textContent = "alt";
@@ -540,6 +543,8 @@ test("Speichern: Meldung „Sicherung erstellt: …“ nach Teilen oder Download
       assert.equal(el("#sBackupMsg").textContent, share ? "" : B_ERSTELLT(bName(new Date())), `share ${share}`);
       assert.deepEqual(ctx.state, vorher);
       assert.equal(ctx.saves, 0);
+      // „Sicherung speichern“ bittet um dauerhaften Speicher (C4), auch nach einem Abbruch im Teilen-Blatt
+      assert.deepEqual(ctx.asks, [nav]);
     }, { nav });
   }
 });
@@ -680,35 +685,86 @@ test("Home-Tipp: auf iPhone/iPad im Browser sichtbar (Text aus HOME_TIPP), sonst
   }
 });
 
-test("persistAfterSave: dauerhaften Speicher erst nach der ersten Antwort anfragen; app.js ruft es in ctx.save nach store.save", () => {
+test("C4: dauerhaften Speicher nach einer beendeten Runde (ab answered > 0) oder bei „Sicherung speichern“ anfragen, nicht in ctx.save", () => {
   const calls = [];
   const ask = (nav) => { calls.push(nav); return Promise.resolve(true); };
-  assert.equal(persistAfterSave(freshState(), "N", ask), false);
-  assert.equal(persistAfterSave({ answered: 0 }, "N", ask), false);
-  assert.equal(persistAfterSave(null, "N", ask), false);
+  assert.equal(persistAfterRound(freshState(), "N", ask), false);
+  assert.equal(persistAfterRound({ answered: 0 }, "N", ask), false);
+  assert.equal(persistAfterRound(null, "N", ask), false);
   assert.deepEqual(calls, []);
-  assert.equal(persistAfterSave({ answered: 1 }, "N", ask), true);
+  assert.equal(persistAfterRound({ answered: 1 }, "N", ask), true);
   assert.deepEqual(calls, ["N"]);
+  // „Sicherung speichern“: ohne Bedingung (das Kind denkt gerade ans Sichern)
+  assert.equal(persistOnBackup("M", ask), true);
+  assert.deepEqual(calls, ["N", "M"]);
   // Fehler (auch synchron) bleiben still
-  assert.equal(persistAfterSave({ answered: 3 }, "N", () => { throw new Error("x"); }), true);
-  assert.equal(persistAfterSave({ answered: 3 }, "N", () => Promise.reject(new Error("x"))), true);
-  // app.js: ctx.save speichert zuerst, dann persistAfterSave mit dem aktuellen Stand und navigator (nicht abgewartet)
-  assert.match(B_APP, /save: \(\) => \{ store\.save\(ctx\.state\); stats\.persistAfterSave\(ctx\.state, navigator\); \},/);
-  assert.ok(!/await[^\n]*persistAfterSave|await[^\n]*askPersist/.test(B_APP));
+  for (const f of [() => { throw new Error("x"); }, () => Promise.reject(new Error("x"))]) {
+    assert.equal(persistAfterRound({ answered: 3 }, "N", f), true);
+    assert.equal(persistOnBackup("N", f), true);
+  }
+  // app.js: ctx.save speichert nur; ctx.roundDone fragt mit dem aktuellen Stand und navigator (nicht abgewartet)
+  assert.match(B_APP, /\n  save: \(\) => store\.save\(ctx\.state\),\n/);
+  assert.match(B_APP, /roundDone: \(\) => \{ stats\.persistAfterRound\(ctx\.state, navigator\); \},/);
+  assert.equal((B_APP.match(/persistAfterRound|askPersist|persistOnBackup/g) || []).length, 1);
+  assert.ok(!/await[^\n]*persistAfter|await[^\n]*askPersist/.test(B_APP));
+  // Üben (normale und gemischte Runde) und Blitz: roundDone nach der Ergebniskarte
+  assert.match(B_PRACTICE, /onFinish: \(res\) => \{ showResult\(res\); roundDone\(\); \}/);
+  assert.match(B_PRACTICE, /onFinish: \(res\) => \{ onFinish\(res\); roundDone\(\); \}/);
+  assert.match(B_PRACTICE, /const roundDone = \(\) => \{ if \(ctx\.roundDone\) ctx\.roundDone\(\); \};/);
+  assert.equal((B_PRACTICE.match(/roundDone\(\)/g) || []).length, 3);
+  assert.match(B_BLITZ, /ctx\.renderTop\(\);\n[^\n]*\n  if \(ctx\.roundDone\) ctx\.roundDone\(\);\n\}/);
   // Tasten gehören auch dem Dialog „Sicherung laden?“
   assert.match(B_APP, /if \(\$\("#klasseDialog"\)\.open \|\| \$\("#qrBig"\)\.open \|\| \$\("#sicherungDialog"\)\.open\) return;/);
 });
 
-test("persistAfterSave mit dem echten askPersist: einmal je Sitzung, erst nach answered > 0", async () => {
+test("C4 mit dem echten askPersist: einmal je Sitzung, nach der Runde erst ab answered > 0", async () => {
   let persists = 0;
   const nav = { storage: { persisted: async () => false, persist: async () => { persists++; return true; } } };
-  persistAfterSave({ answered: 0 }, nav);
+  persistAfterRound({ answered: 0 }, nav);
   await new Promise((r) => setTimeout(r, 0));
   assert.equal(persists, 0, "vor der ersten Antwort nicht");
-  persistAfterSave({ answered: 1 }, nav);
-  persistAfterSave({ answered: 2 }, nav);
+  persistAfterRound({ answered: 1 }, nav);
+  persistOnBackup(nav);
+  persistAfterRound({ answered: 2 }, nav);
   await new Promise((r) => setTimeout(r, 0));
   assert.equal(persists, 1, "einmal je Sitzung");
+});
+
+// Korrektur nach der Prüfung (A1/B1): manipulierte Sicherungen über den echten Weg der Ansicht
+import { boeseStaende as bBoese, gespielt as bGespielt, HTML as B_HTML_BOESE } from "../sicherung-faelle.js";
+
+test("A1/B1 in der Ansicht: jede manipulierte Sicherung → „keine Sicherung“, kein Dialog, Stand und Speicher unberührt, auch nach „Laden“", async () => {
+  await withStatsDom(async (el) => {
+    const ctx = bStart(bGespielt());
+    const dev = ctx.state, vorher = bClone(dev);
+    const faelle = bBoese(bGespielt());
+    for (const [was, stand] of faelle) {
+      const text = JSON.stringify({ app: "notenheld", art: "sicherung", format: 1, gespeichert: "2026-12-09T08:00:00.000Z", tag: "2026-12-09", stand });
+      await bPickFile(el, bFile(text));
+      assert.equal(el("#sBackupMsg").textContent, B_KEINE, was);
+      // auch ein „Laden“ danach (ohne offene Frage) lädt nichts
+      await bAnswer(el, "ja");
+    }
+    assert.equal(el("#sicherungDialog").shows, 0);
+    assert.equal(ctx.state, dev); assert.deepEqual(ctx.state, vorher); assert.equal(ctx.saves, 0);
+    render();
+    for (const sel of ["#sTiles", "#sWeak", "#sLevels", "#sHeat"]) assert.ok(!el(sel).innerHTML.includes("<img"), sel);
+  });
+});
+
+test("A1 zusätzlich: Werte der Kacheln werden maskiert (falls je ein Stand ungeprüft hineinkommt)", async () => {
+  await withStatsDom(async (el) => {
+    const s = freshState();
+    Object.assign(s, { answered: B_HTML_BOESE, dayStreak: B_HTML_BOESE, blitzRecord: B_HTML_BOESE, bestCombo: B_HTML_BOESE });
+    bStart(s);
+    const html = el("#sTiles").innerHTML;
+    assert.ok(!html.includes("<img"), html);
+    assert.equal(html.split("&lt;img").length - 1, 4);
+    // normale Werte unverändert
+    const t = freshState(); t.answered = 37; t.dayStreak = 3; t.blitzRecord = 12; t.bestCombo = 7;
+    bStart(t);
+    for (const v of ["37", "3", "12", "7"]) assert.ok(el("#sTiles").innerHTML.includes(`<p class="big num">${v}</p>`), v);
+  });
 });
 
 // Gegenproben AP 2 (Repo-Kopie, 38 Veränderungen, 3 grün geblieben) → drei Tests

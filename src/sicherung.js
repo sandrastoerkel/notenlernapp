@@ -2,7 +2,13 @@
 // auf iPhone/iPad, einmal je Sitzung dauerhaften Speicher anfragen. Rein bis auf saveFile und askPersist, die navigator
 // und document übergeben bekommen; nur store.load/store.save greifen auf localStorage zu (bleibt so). Die Datei verlässt
 // das Gerät nur, wenn die Schülerin sie selbst speichert oder teilt. Kein neues Spielstand-Feld, kein neuer Marker.
-import { today, fromSaved } from "./store.js";
+import {
+  today, fromSaved, fresh, MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_NOTEN,
+  MIGRATION_DREIKLANG, MIGRATION_WIEDERHOLEN,
+} from "./store.js";
+import { FENSTER } from "./adapt.js";
+import { VZ_MIN, VZ_MAX } from "./klasse.js";
+import { SPRUCH_MAX } from "./sprueche.js";
 
 // Dateiform { app, art, format, gespeichert, tag, stand } (PLAN, Welle 15 D, „Genaue Formen“)
 export const SICHERUNG_APP = "notenheld";
@@ -64,12 +70,102 @@ export const backupText = (state, now = new Date()) => JSON.stringify(backupOf(s
 // „notenheld-sicherung-JJJJ-MM-TT.json“ (örtlicher Tag über store.today)
 export const backupName = (now = new Date()) => `notenheld-sicherung-${today(now)}.json`;
 
+/* ---------- Prüfung des Stands (Korrektur nach der Prüfung, A1/B1/C1, 09.12.2026) ---------- */
+
+// Eine Sicherung kommt aus einer fremden Datei (AirDrop, Messenger). Deshalb wird der ganze Stand streng gegen die
+// Felder und Formen geprüft, die die App selbst schreibt (fresh() in store.js, dazu stoff und geuebt aus repeat.js);
+// was nicht passt, macht die ganze Datei zu „keine Sicherung“ (nichts wird bereinigt, nichts geladen). Damit kommen
+// weder HTML noch Zahlen außerhalb der Grenzen (starsHtml: 0–3) noch fremde Schlüssel in den Stand.
+// Unbekannte Felder oben im Stand: abgelehnt. Seit Welle 1 ist nie ein Feld aus dem Stand verschwunden (git-Verlauf,
+// 09.12.2026), echte Stände tragen also keine fremden Felder. Kommt künftig ein Feld dazu, muss es in STAND_FELDER und
+// SICHERUNG_FORMAT steigt um 1: dann meldet eine ältere App „neuere Version“ statt „keine Sicherung“. Ein Test
+// vergleicht STAND_FELDER mit fresh().
+export const STAND_FELDER = Object.freeze([...Object.keys(fresh()), "stoff", "geuebt"]);
+// Höchstwert für best und last je Stufe: Richtige einer normalen Runde (engine.ROUND_LENGTH; hier als Zahl, damit
+// dieser Kern nicht vom Rundenablauf abhängt – ein Test prüft die Gleichheit)
+export const RUNDE_MAX = 10;
+// Fächer des Karteikastens (repeat.FAECHER; ein Test prüft die Gleichheit)
+export const FAECHER_MAX = 5;
+// Bekannte Marker der Umstellungen (fresh().migrated; ein Test prüft die Gleichheit)
+const MARKER = new Set([MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_NOTEN,
+  MIGRATION_DREIKLANG, MIGRATION_WIEDERHOLEN]);
+// Schlüssel, die nie vorkommen dürfen (Prototyp)
+const VERBOTEN = new Set(["__proto__", "constructor", "prototype"]);
+// Stufen-IDs („noten-3“, „dreiklang-16“, alt „intervalle-5“) und Paket-IDs („noten“, alt „akkorde“)
+const STUFE = /^[a-z]+-\d+$/;
+const PAKET = /^[a-z]+$/;
+
+const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+const zahl = (n) => Number.isSafeInteger(n) && n >= 0;
+const zahlBis = (n, max) => zahl(n) && n <= max;
+const kommazahl = (n) => typeof n === "number" && Number.isFinite(n) && n >= 0;
+const tag = (d) => typeof d === "string" && TAG.test(d);
+// Einfaches Objekt, dessen eigene Schlüssel alle erlaubt sind (keyOk) und deren Werte valOk erfüllen
+const map = (o, keyOk, valOk) => isPlain(o)
+  && Object.keys(o).every((k) => !VERBOTEN.has(k) && keyOk(k) && valOk(o[k]));
+// Einfaches Objekt nur mit den Feldern aus felder (je Prüfung), Pflichtfelder müssen da sein
+const form = (o, felder, pflicht = []) => isPlain(o)
+  && Object.keys(o).every((k) => own(felder, k) && !VERBOTEN.has(k) && felder[k](o[k]))
+  && pflicht.every((k) => own(o, k));
+const jeder = () => true;
+
+// Eintrag je Stufe (store.recordRound, migrateNoten/migrateDreiklang: Merker offen)
+const stufeOk = (e) => form(e, {
+  stars: (n) => zahlBis(n, 3), best: (n) => zahlBis(n, RUNDE_MAX), played: zahl,
+  last: (n) => zahlBis(n, RUNDE_MAX), day: tag, offen: (b) => b === true,
+}, ["stars", "best", "played"]);
+// Eintrag je Aufgabe (store.recordAnswer; ältere Einträge haben nur ok und bad)
+const noteOk = (e) => form(e, {
+  ok: zahl, bad: zahl, timed: zahl, sec: kommazahl, last: tag,
+  hist: (h) => typeof h === "string" && h.length <= FENSTER && /^[01]*$/.test(h),
+  hsec: (a) => Array.isArray(a) && a.length <= FENSTER && a.every(kommazahl),
+});
+// Karteikasten (repeat.js: enter, applyReview; store.migrateWiederholen mit zuletzt: null)
+const repOk = (e) => form(e, {
+  fach: (n) => Number.isSafeInteger(n) && n >= 1 && n <= FAECHER_MAX, faellig: tag, zuletzt: (d) => d === null || tag(d),
+}, ["fach", "faellig", "zuletzt"]);
+// Merkspruch (sprueche.js waehle, setzeEigen): genau { wahl: n } oder { eigen: "…" } mit höchstens SPRUCH_MAX Zeichen
+const spruchOk = (e) => isPlain(e) && Object.keys(e).length === 1
+  && form(e, { wahl: zahl, eigen: (t) => typeof t === "string" && t.length <= SPRUCH_MAX });
+// Jahrgang (wie store.setKlasse ihn prüft und schreibt): null oder { jahrgang, zweig, dran, vz? }
+const klasseOk = (k) => k === null || form(k, {
+  jahrgang: (j) => Number.isSafeInteger(j) && j >= 5 && j <= 13,
+  zweig: (z) => z === null || z === "mug",
+  dran: (d) => map(d, (id) => PAKET.test(id), zahl),
+  vz: (v) => v === null || (Number.isSafeInteger(v) && v >= VZ_MIN && v <= VZ_MAX),
+}, ["jahrgang", "dran"]);
+
+// Form je Feld des Stands
+const FELD_OK = {
+  xp: zahl, dayStreak: zahl, answered: zahl, correct: zahl, bestCombo: zahl, blitzRecord: zahl,
+  lastDay: (d) => d === null || tag(d),
+  levels: (m) => map(m, (id) => STUFE.test(id), stufeOk),
+  notes: (m) => map(m, jeder, noteOk),
+  unlockAll: (b) => typeof b === "boolean", muted: (b) => typeof b === "boolean",
+  input: (t) => t === "letters" || t === "keys",
+  current: (t) => typeof t === "string" && STUFE.test(t),
+  migrated: (a) => Array.isArray(a) && a.every((m) => MARKER.has(m)),
+  sprueche: (m) => map(m, (id) => /^[a-z0-9-]+$/.test(id), spruchOk),
+  rep: (m) => map(m, (id) => STUFE.test(id), repOk),
+  klasse: klasseOk,
+  klasseOffen: (m) => map(m, (id) => PAKET.test(id), zahl),
+  basics: (m) => map(m, (id) => STUFE.test(id), tag),
+  basicsOk: (m) => map(m, (id) => STUFE.test(id), tag),
+  stoff: (a) => Array.isArray(a) && a.every((id) => typeof id === "string" && STUFE.test(id)),
+  geuebt: (m) => map(m, (id) => STUFE.test(id), tag),
+};
+
+// Passt der Stand? Nur eigene Schlüssel aus STAND_FELDER, jeder mit seiner Form; levels muss da sein. Fehlende Felder
+// sind erlaubt (fromSaved nimmt sie aus fresh(), wie bei load). Rein.
+export const standOk = (stand) => isPlain(stand) && own(stand, "levels")
+  && Object.keys(stand).every((k) => STAND_FELDER.includes(k) && own(FELD_OK, k) && FELD_OK[k](stand[k]));
+
 // Datei lesen: { ok: true, stand, tag } oder { ok: false, grund: "keine" | "neuer" }. Rein: liest nur text, der Stand
 // entsteht neu aus JSON.parse und läuft durch denselben Weg wie store.load (fromSaved: fehlende Felder aus fresh(),
 // Marker nur aus der Datei, alle Umstellungen mit boxIds und dem örtlichen Tag von now). Geprüft wird zuerst die Form
 // des Rahmens, dann das Format (größer als SICHERUNG_FORMAT → „neuer“, vor dem Stand: ein neueres Format darf einen
-// anders gebauten Stand tragen), dann der Stand (einfaches Objekt mit levels als einfaches Objekt). tag muss ein Tag
-// "JJJJ-MM-TT" sein (der Dialog nennt ihn); jede Datei von backupText hat einen.
+// anders gebauten Stand tragen), dann der Stand (standOk, streng), und nach den Umstellungen noch einmal der fertige
+// Stand. tag muss ein Tag "JJJJ-MM-TT" sein (der Dialog nennt ihn); jede Datei von backupText hat einen.
 export function readBackup(text, boxIds, now = new Date()) {
   const keine = { ok: false, grund: "keine" };
   if (typeof text !== "string" || text.length > MAX_BYTES) return keine;
@@ -79,9 +175,10 @@ export function readBackup(text, boxIds, now = new Date()) {
   if (!Number.isInteger(d.format) || d.format < 1) return keine;
   if (d.format > SICHERUNG_FORMAT) return { ok: false, grund: "neuer" };
   if (typeof d.tag !== "string" || !TAG.test(d.tag)) return keine;
-  if (!isPlain(d.stand) || !isPlain(d.stand.levels)) return keine;
+  if (!standOk(d.stand)) return keine;
   try {
-    return { ok: true, stand: fromSaved(d.stand, boxIds, now).s, tag: d.tag };
+    const s = fromSaved(d.stand, boxIds, now).s;
+    return standOk(s) ? { ok: true, stand: s, tag: d.tag } : keine;
   } catch (e) { return keine; }
 }
 
@@ -129,19 +226,34 @@ export function isStandalone(win) {
   return !!(win.navigator && win.navigator.standalone === true);
 }
 
-// Tipp „Zum Home-Bildschirm“ nur auf iPhone/iPad im Browser (nicht in der Home-Bildschirm-App selbst), sonst ""
-export const homeTip = (nav, win) => (isAppleMobile(nav) && !isStandalone(win) ? HOME_TIPP : "");
+// Andere Browser auf iPhone/iPad (Chrome, Firefox, Edge, Opera, Google-App, DuckDuckGo) nennen sich im userAgent
+// zusätzlich so; der Tipp spricht von Safari (Korrektur nach der Prüfung, C5)
+const NICHT_SAFARI = /CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|GSA\/|DuckDuckGo\//;
+export const isIosSafari = (nav) => isAppleMobile(nav) && !NICHT_SAFARI.test(nav.userAgent || "");
 
-// Datei speichern: wo das Teilen-Blatt Dateien nimmt (iPhone, iPad, Android), über nav.share; Abbruch dort bleibt still.
-// Sonst (oder wenn share mit einem anderen Fehler scheitert) als Download über Blob und <a download>; die Adresse wird
-// danach wieder freigegeben (later: verzögert, damit der Browser den Download noch beginnen kann). Gibt den Weg zurück:
-// "teilen", "abgebrochen", "download" oder "keiner" (ohne Blob/document).
+// Tipp „Zum Home-Bildschirm“ nur in Safari auf iPhone/iPad (nicht in der Home-Bildschirm-App selbst), sonst ""
+export const homeTip = (nav, win) => (isIosSafari(nav) && !isStandalone(win) ? HOME_TIPP : "");
+
+// Handy oder Tablet (Korrektur nach der Prüfung, C2): iPhone/iPad (isAppleMobile), sonst navigator.userAgentData.mobile
+// oder „Android“/„Mobile“ im userAgent. Ein Mac mit Safari (ohne Touchscreen) ist es nicht.
+export function isMobile(nav) {
+  if (!nav) return false;
+  if (isAppleMobile(nav)) return true;
+  if (nav.userAgentData && nav.userAgentData.mobile === true) return true;
+  return /Android|Mobile/.test(nav.userAgent || "");
+}
+
+// Datei speichern: auf Handy und Tablet (isMobile), wo das Teilen-Blatt Dateien nimmt, über nav.share; Abbruch dort
+// bleibt still. Sonst (am Computer immer, auch in Safari auf dem Mac; oder wenn share mit einem anderen Fehler
+// scheitert) als Download über Blob und <a download>; die Adresse wird danach wieder freigegeben (later: verzögert, damit
+// der Browser den Download noch beginnen kann). Chrome auf Android teilt application/json nicht (canShare false) und lädt
+// deshalb herunter. Gibt den Weg zurück: "teilen", "abgebrochen", "download" oder "keiner" (ohne Blob/document).
 export async function saveFile(text, name, {
   nav = globalThis.navigator, doc = globalThis.document, BlobCtor = globalThis.Blob, FileCtor = globalThis.File,
   url = globalThis.URL, later = (f) => setTimeout(f, 1000),
 } = {}) {
   const type = "application/json";
-  if (nav && typeof nav.share === "function" && typeof nav.canShare === "function" && typeof FileCtor === "function") {
+  if (isMobile(nav) && typeof nav.share === "function" && typeof nav.canShare === "function" && typeof FileCtor === "function") {
     let files = null;
     try {
       const f = [new FileCtor([text], name, { type })];

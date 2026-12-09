@@ -1338,7 +1338,7 @@ DOM: `backupSave(state, { now, save, nav, doc })` → „Sicherung erstellt: …
 `backupPick(file, state, packs, now)` → `null` (keine Datei), `{ msg }` (Größe unbekannt oder über `MAX_BYTES` – vor
 dem Lesen –, nicht lesbar, keine/neuere Sicherung) oder `{ stand, datei, geraet }` (Zeilen des Dialogs);
 `backupAnswer(returnValue, device, stand)` → `mergeImport(device, stand)` nur bei `"ja"`, sonst `null`;
-`persistAfterSave(state, nav, ask)` ruft `askPersist` erst bei `answered > 0` (nicht abgewartet). Dialog
+`persistAfterRound(state, nav, ask)` ruft `askPersist` erst bei `answered > 0`, `persistOnBackup(nav, ask)` ohne Bedingung (beide nicht abgewartet; Korrektur C4). Die Kacheln maskieren ihre Werte (`esc`, Korrektur A1). Dialog
 `<dialog id="sicherungDialog" class="klasse-dialog">` mit `#sicherungDatei`, `#sicherungGeraet`, `#sicherungNote`,
 Knöpfen `#sicherungYes` (`value="ja"`, „Laden“) und `#sicherungNo` („Nicht laden“, bekommt den Fokus); erst `close`
 mit `returnValue === "ja"` setzt `ctx.state`, ruft `ctx.save()` und `render()` und meldet „Sicherung geladen.“;
@@ -1348,14 +1348,20 @@ mit `returnValue === "ja"` setzt `ctx.state`, ruft `ctx.save()` und `render()` u
 
 Datei `{ app: "notenheld", art: "sicherung", format: 1, gespeichert: ISO-Zeit, tag: "JJJJ-MM-TT", stand }`
 (`backupOf`, `backupText`; Name `backupName(now)` = `notenheld-sicherung-JJJJ-MM-TT.json`). `readBackup(text, boxIds,
-now)` → `{ ok: true, stand, tag }` oder `{ ok: false, grund: "keine" | "neuer" }`; der Stand läuft durch
-`store.fromSaved` (derselbe Weg wie `load`). `mergeImport(device, stand)`: alles aus der Sicherung, `klasse` des
+now)` → `{ ok: true, stand, tag }` oder `{ ok: false, grund: "keine" | "neuer" }`; der Stand wird vorher und nach
+`store.fromSaved` (derselbe Weg wie `load`) streng geprüft (`standOk`, Korrektur A1/B1/C1): nur Felder aus
+`STAND_FELDER` (`fresh()` plus `stoff`, `geuebt`), jedes in der Form, die die App schreibt (Zahlen ganz und ≥ 0, Sterne
+0–3, `best`/`last` 0–`RUNDE_MAX`, Tage „JJJJ-MM-TT“, Stufen-IDs `/^[a-z]+-\d+$/`, Jahrgang wie `setKlasse`, keine
+Schlüssel `__proto__`/`constructor`/`prototype`); sonst „keine“. Ein neues Feld im Stand verlangt einen Eintrag dort
+und `SICHERUNG_FORMAT` + 1. `mergeImport(device, stand)`: alles aus der Sicherung, `klasse` des
 Geräts bleibt (sonst die aus der Datei), `klasseOffen` je Paket als Maximum. `summary(state, packs)` → `{ sterne,
 aufgaben }` für die Dialogzeilen `dlgDatei`/`dlgGeraet` (zwischen Zahl und Wort ein geschütztes Leerzeichen, seit AP 3:
-kein Umbruch „5 / Sterne“ bei 320 px). Gerät: `homeTip(nav, win)` (nur iPhone/iPad im Browser),
-`saveFile(text, name, { nav, doc })` → `"teilen" | "abgebrochen" | "download" | "keiner"`, `askPersist(nav)` (einmal
+kein Umbruch „5 / Sterne“ bei 320 px). Gerät: `homeTip(nav, win)` (nur Safari auf iPhone/iPad, `isIosSafari`, nicht in der
+Home-Bildschirm-App), `saveFile(text, name, { nav, doc })` → `"teilen" | "abgebrochen" | "download" | "keiner"`
+(Teilen-Blatt nur bei `isMobile(nav)`, sonst Download), `askPersist(nav)` (einmal
 je Sitzung, nur wenn `persisted()` false liefert). Kein neues Spielstand-Feld; nur `store.load`/`store.save` greifen
-auf `localStorage` zu. `src/app.js`: `ctx.save` ruft nach `store.save` `stats.persistAfterSave(ctx.state, navigator)`;
+auf `localStorage` zu. `src/app.js`: `ctx.roundDone` ruft `stats.persistAfterRound(ctx.state, navigator)` nach der Ergebniskarte
+(Üben, gemischte Runden, Blitz), `ctx.save` speichert nur;
 die Tastatur ruht, solange `#sicherungDialog` offen ist.
 
 ## Adaptive Auswahl (`src/adapt.js`, seit Paket G)

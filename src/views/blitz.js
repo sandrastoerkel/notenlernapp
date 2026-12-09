@@ -101,6 +101,8 @@ function finish() {
   $("#bHome").addEventListener("click", () => ctx.show("home"));
   stop();
   ctx.renderTop();
+  // Runde beendet: Bitte um dauerhaften Speicher (app.js ctx.roundDone, Welle 15 D Korrektur C4)
+  if (ctx.roundDone) ctx.roundDone();
 }
 
 // Tastatur: nur Buchstaben; true, wenn die Taste verwendet wurde
