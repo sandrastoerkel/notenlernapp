@@ -7728,12 +7728,22 @@ Korrektur nach der Prüfung, entschieden: (Startwert, Sandras Regel 08.12.2026 �
 - Auf später gesetzt (Startwert, Sandras Regel 08.12.2026; nur über eine selbst manipulierte Datei erreichbar bzw. Wartung):
   C-N1 Obergrenzen für Zähler/Zeiten und `correct ≤ answered` in `standOk`; C-N2 Test, der neue Spielstand-Felder ohne
   Eintrag in `STAND_FELDER` findet (Regelvorschlag für CLAUDE.md: „neues Feld → `STAND_FELDER`, `FELD_OK`,
-  `SICHERUNG_FORMAT` + 1“, Sandra: ja 09.12.2026, in CLAUDE.md); C-N3 Reihenfolge `persistOnBackup`/`backupSave` (Kommentar oder Test).
+  `SICHERUNG_FORMAT` + 1“, Sandra: ja 09.12.2026, in CLAUDE.md); C-N3 Reihenfolge `persistOnBackup`/`backupSave` (Kommentar oder Test). → erledigt in der Folgekorrektur (unten).
 - [OFFEN Sandra] iPhone: Speichern (Teilen-Blatt), Laden aus „Dateien“, Home-Bildschirm-App mit Sicherung befüllen.
 
 ##### Rückblick und Entscheidungen nach dem Push (09.12.2026)
 - Rückblick: LESSONS.md (Import = neue Eingabe-Fläche; neues Feld im Spielstand), 01_STATUS.md.
 - Sandra (Knöpfe, 09.12.2026): als Nächstes C-N1 bis C-N3 als kleine Folgekorrektur, danach Welle 15 F planen; Regel „neues Feld → `STAND_FELDER`, `FELD_OK`, `SICHERUNG_FORMAT` + 1“ ja; Regel vom 07.12. (Tests über alle `PACKS`, Oszillatoren/Zeitgeber) ja; Abschnitt „Stand“ in CLAUDE.md gekürzt (Einzelheiten hier und in ARCHITEKTUR).
+
+##### Folgekorrektur C-N1 bis C-N3 (09.12.2026)
+Entschieden (Koordinator, Startwert; Sandra: Prüfer bei Fable-Limit = unabhängiger Opus-Agent). Zweig `folge-15d` ab `retro-15d` (d7fdcdd). Kein neuer App-Text, keine Änderung an der Oberfläche.
+1. **C-N1** – Obergrenzen in `standOk` und dieselben Grenzen in den Schreibwegen (Sättigung), damit kein Stand aus einer angenommenen Datei später die eigene Sicherung zu „keine Sicherung“ macht:
+   - Zähler `xp`, `dayStreak`, `answered`, `correct`, `bestCombo`, `blitzRecord`, `levels[].played`, `notes[].ok`/`bad`/`timed` ≤ `ZAEHLER_MAX` = 10^9 (`store.js`, von `sicherung.js` eingebunden); `notes[].sec` ≤ `SEK_MAX` = `ZEIT_DECKEL` · `ZAEHLER_MAX`; jeder Eintrag in `hsec` ≤ `ZEIT_DECKEL`; `correct ≤ answered`; je Aufgabe `timed ≤ ok`.
+   - Schreibwege sättigen an derselben Grenze (`recordAnswer`, `engine.countAnswer`, `recordRound`, `recordMixedRound`, `recordBlitz`, `touchStreak`, `mergeLevel`); die Beziehungen bleiben dabei wahr. Für echte Werte ändert sich nichts.
+   - Nur Beziehungen, die der git-Verlauf für jeden je geschriebenen Stand belegt. `sec ≤ ZEIT_DECKEL · timed` bleibt weg (2a1edc9 schrieb `sec` ungedeckelt und lag auf `main`, gedeckelt erst ab caf8d1b); `klasse.dran`, `klasseOffen`, `sprueche[].wahl` ohne neue Grenze (werden nie hochgezählt, nur übernommen).
+2. **C-N2** – Test, der die Felder des Stands aus den Schreibstellen im Quelltext (`src/**/*.js`) und aus allen Schreibwegen ableitet, statt `STAND_FELDER` mit der eigenen Definition zu vergleichen; der alte Test wird „geändert (C-N2)“.
+3. **C-N3** – Test: „Sicherung speichern“ ruft `nav.share` vor dem ersten `persisted()`; Kommentar in `stats.js`: Reihenfolge zur Vorsicht (`askPersist` wartet erst auf `persisted()`, heute gehen beide).
+4. Die 17 historischen Stände der Nachprüfung (v1 bis 15 C) als feste Testdaten (`test/sicherung-alt.json`) mit Test `load` → Sicherung → `readBackup`.
 
 ## Später (nicht geplant, nur notiert)
 
