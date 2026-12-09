@@ -7680,6 +7680,11 @@ Der Fortschritt liegt nur in `localStorage` („notenheld.v2“). Safari löscht
 ##### Status/Doku
 - Sofort nach Freigabe: Antworten 1–4 in `docs/PLAN.md` (Welle 15 D) auf `welle-15d` committen, `01_STATUS.md` Eintrag + „Jetzt dran“, Übergabe-Datei; C3 in `UEBERGABE-nach-welle-15C.md`/`01_STATUS.md` als entschieden markieren (grep „C3“, „[OFFEN]“).
 
+##### Umgesetzt AP 1 (Kern, Commit 02ebb7d, 09.12.2026)
+- `src/sicherung.js` neu (Formen und Texte wie oben), `store.fromSaved(parsed, boxIds, now)` → `{ s, changed }` aus `load` herausgezogen (`load` ruft es auf). Abweichungen: `readBackup` verlangt zusätzlich `tag` als „JJJJ-MM-TT“ (sonst „keine“; der Dialog nennt ihn); Dialogzeilen mit „1 Stern“/„1 Aufgabe“ im Singular; `sw.js` trägt `./src/sicherung.js` schon in PRECACHE (sonst `test/sw.test.js` rot), die Cache-Nummer (-20) erhöht AP 2.
+- Tests: 1015 → 1029 (`test/sicherung.test.js` 13 neu, `test/store.test.js` 44 → 45, `test/sw.test.js` 18 unverändert), alle grün, jede Datei einzeln grün; `vergleich.mjs 417608f`: 592 Runden, kein Unterschied.
+- Gegenproben (Repo-Kopie): 46 Veränderungen an `sicherung.js` und `fromSaved`, 42 sofort rot; 3 grüne als Tests nachgezogen (Sterne über 3, „iPod“ ohne „iPhone“, `persisted()` ohne `false`), 1 gleichwertig (`parsed.migrated || []`: jede Umstellung macht aus einem Nicht-Array wieder eine Liste) → 45/46 rot.
+
 ## Später (nicht geplant, nur notiert)
 
 - Altschlüssel für Bratsche als Stufen in „Noten lesen“.
