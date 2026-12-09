@@ -7773,6 +7773,51 @@ Entschieden (Koordinator, Startwert; Sandra: Prüfer bei Fable-Limit = unabhäng
 - Push mit Sandras Ja (09.12.2026): `main` 258cc75 → d740da8 (Fast-Forward, 7 Commits inkl. `retro-15d`), Pages-Deploy
   success, live `sw.js` `notenheld-v0.2.0-21`.
 
+### Welle 15 F: Notenheld als mebis-Lernpaket (SCORM 2004, F11 a)
+- **Sandra entschieden 09.12.2026 (Knöpfe, Plan-Modus):** (1) Das Paket entsteht über einen **Knopf auf „Für Lehrkräfte“** im Gerät aus der laufenden Version, mit der gewählten Einstellung; keine ZIP im Repo. (2) **Erst planen, gebaut wird nach dem Kollegentest** in einem echten mebis-Kurs [OFFEN Sandra]. (3) Heute nur Opus: Plan von Opus, Planprüfung durch einen unabhängigen Opus-Agenten statt Fable (A5 B8 C2, alles eingearbeitet). Feinplan mit allen Texten von Sandra freigegeben 09.12.2026.
+
+#### Feinplan Welle 15 F (Claude Code, Plan-Modus; von Sandra freigegeben 09.12.2026, mit allen Texten)
+
+##### Leitsätze
+- Web-Version unverändert: ohne mebis-Modus gleiche Wege und gleiches Timing (`vergleich.mjs d740da8` = 0), vorhandene Tests unverändert (einzige benannte Ausnahme in AP 3).
+- mebis-Modus nur über eine Marke im Paket (`<html … data-modus="mebis">`, vom Paketbauer gesetzt), nie aus einer gefundenen API erraten.
+- Im mebis-Modus kein `localStorage` (geteilte Schul-iPads; alle mebis-Pakete teilen einen Ursprung). Neu `store.useStorage(adapter)`: `defaultStorage()` liefert dann den Adapter; `ctx.save` (`app.js:26`) bleibt wörtlich gleich, nur `load`/`save` greifen auf den Speicher zu.
+- Ein Format, eine Prüfung: `cmi.suspend_data` enthält das Sicherungsformat aus 15 D; Lesen über `readBackup(text, boxIds(PACKS), now)`. Kein neues Spielstand-Feld, `SICHERUNG_FORMAT` bleibt 1, art „sicherung“.
+- Nie überschreiben, was sich nicht lesen lässt – aber leer = beschreibbar (`""` mit `GetLastError()==="0"` beim ersten Start).
+- Sicherungsdatei bleibt in mebis (mebis-Stand lebt ein Schuljahr; Datei trägt den Fortschritt Web ↔ mebis).
+
+##### Genaue Formen
+- Status: `ok` | `leer` | `ohne-api` | `unlesbar` | `neuer` | `fehler` (GetValue-Fehler, Zeitlimit, Ausnahme). Geschrieben wird nur bei `ok`/`leer`.
+- `cmi.suspend_data`: `backupText(stand)`, wenn ≤ 64.000 Zeichen (Moodle `CMIString64000`); sonst `"z1:" + base64(deflate-raw)` über `CompressionStream` (Fable gemessen: max. ca. 77.800 → ca. 19.800). Lesen `z1:` → `DecompressionStream`, beim Strömen bei `MAX_BYTES` gedeckelt. Ohne Streams (iOS < 16.4): `z1:` → `unlesbar`; großer Stand nicht schreibbar → `fehler` + Leiste.
+- Adapter: `getItem(KEY_V2)` → `JSON.stringify(r.stand)`; `getItem(KEY_V1)` → `null`; `setItem` merkt den neuesten Wert, Entprellung kodiert einmal und ruft `SetValue`. `load` schreibt nichts zurück; Umstellungen gehen mit dem nächsten Speichern nach mebis.
+- Start nur im mebis-Zweig (`MEBIS ? await scorm.start(…) : undefined`): `findApi` (Elternkette ≤ 10, dann `opener`) → `Initialize` → `GetValue("cmi.suspend_data")` → dekodieren; try/catch mit Zeitlimit 3 s → `fehler`. In jedem Status mit API `cmi.exit = "suspend"` (sonst neuer Versuch, alte Daten weg) und `completion_status` `incomplete` bei `unknown`/`not attempted`. Test: die Ersatz-API sieht nur `cmi.exit`, `cmi.completion_status`, `cmi.suspend_data` (belegt auch „keine Bewertung“, F12).
+- Commit: 10 s nach dem letzten Speichern (Entprellung), bei `visibilitychange` hidden und `pagehide` (dann `Terminate`); `pageshow` mit `persisted` → `location.reload()`. `roundDone` und Statistik-Abläufe bleiben unberührt.
+- Paket (ZIP „stored“): `imsmanifest.xml` (SCORM 2004 4th Ed.; feste Kennungen `notenheld` / `notenheld-org` / `notenheld-item` / `notenheld-res` – Item- und Ressourcen-Kennung tragen die Daten beim Ersetzen [OFFEN Test]); `index.html` mit `data-modus="mebis" data-klasse="…"` (Attribut-escaped), ohne `<link rel="manifest">`; alle Dateien aus `PRECACHE` außer `./`. Dateiname `notenheld-mebis-jahrgang-7.zip` / `…-jahrgang-7-mug.zip` / `…-eigene-auswahl.zip` [Startwert]. Dateien per `fetch` aus der laufenden Version (SW-Cache).
+- Jahrgang aus dem Paket: `parseLink(data-klasse)`; gültig und anders als `state.klasse` → vorhandener Dialog `askKlasse` (Texte unverändert), ohne `clearHash`; ungültig → nichts (keine `#klasseBar`). „Nicht übernehmen“ gilt nur für diesen Seitenaufruf (kein neues Feld) [Startwert].
+- mebis-Modus außerdem: kein Service Worker, kein Home-Tipp, kein `persist()` (Prüfung in `stats.persistAfterRound`/`persistOnBackup`), Link „Für Lehrkräfte“ versteckt.
+- Neue Module ohne lokale Variablen `s`, `state`, `c` mit Feldzuweisungen (Quelltextsuche C-N2, `test/sicherung.test.js:825`).
+
+##### Texte (freigegeben 09.12.2026)
+- Für Lehrkräfte, Überschrift „In mebis als Lernpaket“: „Sie können Notenheld als Lernpaket (SCORM) in Ihren mebis-Kurs legen. Dann speichert mebis den Fortschritt im Kurs – mit dem Konto der Schülerin oder des Schülers, auch auf einem anderen Gerät. Das Paket enthält die Einstellung oben.“ · Knopf „Als mebis-Lernpaket herunterladen“ · „So geht es: Kurs → Bearbeiten einschalten → Material oder Aktivität anlegen → Lernpaket → Datei hineinziehen. Darstellung „Aktuelles Fenster“, „Neuen Versuch erzwingen“: Nein. Notenheld gibt keine Bewertung an mebis. Der Stand bleibt, solange der Kurs ihn aufbewahrt (meist bis zum Schuljahresende) – zusätzlich kann jede Schülerin und jeder Schüler eine Sicherung als Datei speichern.“ · „Lernpaket erstellt: {Dateiname}“ / „Das Lernpaket konnte nicht erstellt werden. Prüfen Sie die Internetverbindung und versuchen Sie es noch einmal.“
+- Karte „Fortschritt sichern“ in mebis (nur bei `ok`/`leer`): „Dein Fortschritt wird in mebis gespeichert, in diesem Kurs. Speichere am Schuljahresende eine Sicherung als Datei – damit kannst du ihn später weiter nutzen.“
+- Sicherung laden in mebis: „Dein Fortschritt in mebis wird durch die Sicherung ersetzt.“ · „In mebis: n Sterne, m Aufgaben.“
+- Jahrgang in der Statistik (mebis): „Jahrgang 6 (aus dem Lernpaket deiner Lehrkraft)“.
+- Leiste (mebis): ohne API/Fehler „mebis antwortet nicht. Dein Fortschritt wird diesmal nicht gespeichert. Speichere am Ende eine Sicherung als Datei.“ · unlesbar „Dein Fortschritt in mebis ließ sich nicht lesen. Er bleibt, wie er ist; diesmal wird nichts gespeichert.“ · neuer „Dein Fortschritt in mebis stammt aus einer neueren Version von Notenheld. Bitte deine Lehrkraft, das Lernpaket zu erneuern.“ · Commit fehlgeschlagen „Speichern in mebis hat nicht geklappt. Speichere zur Sicherheit eine Sicherung als Datei.“
+
+##### Arbeitspakete (nacheinander, je ein Opus-Agent, Worktree vom Branch `welle-15f`; jede Datei genau einem AP)
+- **AP 1 Kern + Dateiliste:** `src/zip.js`, `src/scorm.js`, `src/mebis-paket.js`, `src/store.js` (nur `useStorage`), `sw.js` (drei neue Dateien, Cache `notenheld-v0.2.0-22`). Tests `test/zip.test.js`, `test/scorm.test.js` (Ersatz-Moodle-API mit 64.000-Grenze und Fehlercodes), `test/mebis-paket.test.js` (Liste = `PRECACHE` ohne `./`; Kennungen; genau ein `<html lang="de">`; Jahrgang-Rundweg inkl. `&`), `test/store.test.js`, `test/sw.test.js` (nur anhängen).
+- **AP 2 Lehrkraft-Seite:** `src/views/lehrkraft.js`, `index.html` (Abschnitt, `#mebisBar`), `css/style.css` (nur Tokens). Test `test/views/lehrkraft.test.js` (nur anhängen; `:110-123` bleibt grün).
+- **AP 3 Verdrahtung:** `src/app.js`, `src/views/stats.js`, `src/sicherung.js` (mebis-Dialogzeilen als zusätzliche Konstanten). Tests `test/views/stats.test.js`, `test/sicherung.test.js` (nur anhängen) + Test „Web-Modus unverändert“. Benannte Ausnahme: `test/views/stats.test.js:706-709` soll grün bleiben; muss AP 3 es doch ändern → „geändert (15 F)“ und im Bericht nennen.
+- **AP 4 Abschluss:** `docs/screens/mebis.mjs` (Chromium: Lehrkraft-Seite → ZIP → `python3 -m zipfile -t` → entpacken → Ersatz-Moodle-Rahmen mit `API_1484_11` und Grenze → Runde, Neuladen, Stand zurück; großer Stand über `z1:`; manipulierte `suspend_data` → Leiste, kein Schreiben, `cmi.exit` gesetzt; `localStorage` bleibt leer; 320/420 ohne Überlauf im Rahmen; ohne die `localStorage`-Helfer aus `spiel.mjs`), `test/screens.test.js:14` (`SCRIPTS`), `docs/screens/pruefung.mjs` (mebis-Zustände), Doku (`ARCHITEKTUR`, `KONZEPT`, `README`, `CLAUDE.md` „Stand“, `PLAN`), Lehrkraft-Anleitung für das echte Paket im Cowork-Ordner `mebis-test/` (Hinweis: Vorschau-Modus speichert nicht).
+
+##### Kollegentest (vor dem Bau), erweitert
+- Testpaket `mebis-test/` prüft Lernpaket, 20.000 Zeichen, Ton im Rahmen, zweites Gerät. Nicht abgedeckt: ES-Module aus `pluginfile.php`, Schriften im Unterordner, Herunterladen/Teilen im Rahmen, Paket ersetzen. Startwert: zweites Mini-Paket in `mebis-test/` (ein Modul, eine Schrift, ein Download-Knopf; danach Paket ersetzen, Stand bleibt?) – nur Cowork-Ordner, kein App-Code; Anleitungstext mit Sandras Ja.
+
+##### Prüfung
+- Je AP: `npm test` + jede Testdatei einzeln mit `timeout`; `vergleich.mjs d740da8` = 0; Gegenproben in Repo-Kopie (grün → Test). Browser: `mebis.mjs`, `ueberlauf.mjs` 320/420, `pruefung.mjs`.
+- Danach unabhängige Prüfung (drei Perspektiven, Zusagen gegen Code), Korrektur, Sandra. Kein Push ohne Sandras Ja.
+- [OFFEN Sandra] echtes mebis mit dem echten Paket: Hochladen, Ton am iPhone im Rahmen, zweites Gerät, Paket ersetzen behält den Stand.
+
 ## Später (nicht geplant, nur notiert)
 
 - Altschlüssel für Bratsche als Stufen in „Noten lesen“.
