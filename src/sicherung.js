@@ -79,9 +79,11 @@ export const backupName = (now = new Date()) => `notenheld-sicherung-${today(now
 // Unbekannte Felder oben im Stand: abgelehnt. Seit Welle 1 ist nie ein Feld aus dem Stand verschwunden (git-Verlauf,
 // 09.12.2026), echte Stände tragen also keine fremden Felder. Kommt künftig ein Feld dazu, muss es in STAND_FELDER und
 // SICHERUNG_FORMAT steigt um 1: dann meldet eine ältere App „neuere Version“ statt „keine Sicherung“. Ein Test
-// (Folgekorrektur C-N2) sucht alle Schreibstellen am Stand im Quelltext (src/**/*.js) und verlangt für jedes gefundene
-// Feld einen Eintrag hier und in FELD_OK; ein zweiter läuft alle Schreibwege durch und verlangt, dass STAND_FELDER
-// genau die Felder von fresh() und der Schreibwege sind.
+// (Folgekorrektur C-N2) sucht Schreibstellen am Stand im Quelltext (src/**/*.js) und verlangt für jedes gefundene
+// Feld einen Eintrag hier und in FELD_OK; er erkennt den Stand nur unter den Namen s, state, ctx.state, hooks.state,
+// c.state (und out in mergeImport) – eine Alias-Konstante, ein anderer Parametername oder Object.assign mit einer
+// Variablen entgehen ihm. Ein zweiter Test läuft alle Schreibwege durch, die alleSchreibwege() kennt, und verlangt,
+// dass STAND_FELDER genau die Felder von fresh() und dieser Schreibwege sind.
 export const STAND_FELDER = Object.freeze([...Object.keys(fresh()), "stoff", "geuebt"]);
 // Höchstwert für best und last je Stufe: Richtige einer normalen Runde (engine.ROUND_LENGTH; hier als Zahl, damit
 // dieser Kern nicht vom Rundenablauf abhängt – ein Test prüft die Gleichheit)

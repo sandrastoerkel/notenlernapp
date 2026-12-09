@@ -7755,6 +7755,22 @@ Entschieden (Koordinator, Startwert; Sandra: Prüfer bei Fable-Limit = unabhäng
 - Tests: 1056 → 1063, alle grün; einzeln mit `timeout 120`: `sicherung.test.js` 24, `views/stats.test.js` 38, `sw.test.js` 20, `store.test.js` 45, `engine.test.js` 124. `vergleich.mjs 258cc75`: 592 Runden, kein Unterschied.
 - Gegenproben (Kopie `/private/tmp/claude-501/gp-folge-15d`, Skript `gp-folge-15d-gp.mjs`, Log `gp-folge-15d-gp.log`): 64 Veränderungen (22 Grenzen/Beziehungen, 17 Sättigungen, 9 neue Felder in store/repeat/home/engine/sprueche/mergeImport, 3 an `STAND_FELDER`/`FELD_OK`, 12 an den Mustern der Suche, 1 Reihenfolge in `stats.js`); erster Lauf 58 rot, 6 grün (Grenze `timed`, Grenze `correct`, `xp` in `recordRound` und `recordMixedRound`, `recordAnswer`/`countAnswer` ohne `zaehleAntwort`) → Tests nachgezogen bzw. `timed` vereinfacht → 64/64 rot.
 
+##### Prüfung Folgekorrektur (09.12.2026)
+- Unabhängige Prüfung (Fable, e0ef46c): **push-bereit, A0 B0 C2**; 1063 Tests, `vergleich.mjs 258cc75` 592 Runden, 0
+  Unterschiede; historische Stände 17/17 (Test und `echt.mjs`), dazu 29 eigene Stände (2a1edc9 mit ungedeckeltem
+  `sec`, v1 an den Grenzen, Umstellungen mit summiertem `played`, `mergeImport`, Blitz): 23 angenommen und weitergespielt,
+  6 zu Recht abgelehnt, kein Stand, der später die eigene Sicherung zu „keine Sicherung“ macht. Belege des Umsetzers im
+  git-Verlauf bestätigt. Gegenproben 67, 63 rot, 4 grün (absichtliche Umgehungen der Quelltextsuche, C1). Bericht im
+  Cowork-Ordner `pruefung-3-perspektiven/2026-12-09_Welle15D_Folgekorrektur_Pruefung.md`.
+- C1 (Quelltextsuche C-N2 erkennt den Stand nur unter festen Namen; Alias-Konstante, anderer Parametername,
+  `Object.assign` mit Variable, ungetestete neue Schreibfunktion entgehen ihr; der zweite Test über `alleSchreibwege()`
+  fängt Aliasse innerhalb bekannter Schreibwege): Kommentar in `sicherung.js` ehrlich gemacht (Koordinator, Startwert);
+  Regel-Halbsatz für CLAUDE.md und dritter Test (jede exportierte Schreibfunktion in `alleSchreibwege()`) → später,
+  Regeländerung nur mit Sandras Ja.
+- C2 (Suche liest Kommentare und Texte mit; heute kein Treffer, künftig höchstens ein lauter Fehlalarm) → später.
+- Hinweise ohne Handlungsbedarf: Blitz meldet an 10^9 jede Runde „Rekord“ (unerreichbar); `#xpVal` zeigt höchstens
+  zehn Stellen.
+
 ## Später (nicht geplant, nur notiert)
 
 - Altschlüssel für Bratsche als Stufen in „Noten lesen“.
