@@ -694,6 +694,11 @@ test("C-N1: die Fälle der Nachprüfung (answered = 2^53 − 1, sec = 1e308, cor
   }
   assert.equal(ZAEHLER_MAX, 1e9);
   assert.equal(SEK_MAX, ZEIT_DECKEL * ZAEHLER_MAX);
+  // jedes Feld für sich (FELD_OK): auch correct hat seine eigene Grenze, nicht nur über correct ≤ answered
+  for (const k of ["xp", "dayStreak", "answered", "correct", "bestCombo", "blitzRecord"]) {
+    assert.equal(FELD_OK[k](ZAEHLER_MAX), true, k);
+    assert.equal(FELD_OK[k](ZAEHLER_MAX + 1), false, k);
+  }
 });
 
 test("C-N1: ein Stand an den Grenzen, weitergespielt über die echten Schreibwege, ergibt eine eigene Sicherung, die lädt", () => {
@@ -701,20 +706,31 @@ test("C-N1: ein Stand an den Grenzen, weitergespielt über die echten Schreibweg
   const r0 = readBackup(als(rahmen({ stand: anDerGrenze() })), BOX, now);
   assert.equal(r0.ok, true);
   const s = r0.stand;
-  // jede Schreibstelle eines Zählers einmal (und öfter): Antworten mit und ohne statKey, richtig, falsch, mit langer Zeit
+  // jede Schreibstelle eines Zählers einmal (und öfter): Antworten mit und ohne statKey, richtig, falsch, mit langer
+  // Zeit; nach jedem Schritt muss die eigene Sicherung laden (sonst überdeckte ein späterer Schritt einen früheren)
+  const schritte = [];
   for (let i = 0; i < 3; i++) {
-    recordAnswer(s, "G (g', Violin)", true, 25, now);
-    recordAnswer(s, "G (g', Violin)", false, null, now);
-    recordAnswer(s, "neu", true, 1e308, now);
-    countAnswer(s, { display: "x" }, true);
-    countAnswer(s, { display: "x" }, false);
-    zaehleAntwort(s, true);
+    schritte.push(
+      ["recordAnswer richtig", () => recordAnswer(s, "G (g', Violin)", true, 25, now)],
+      ["recordAnswer falsch", () => recordAnswer(s, "G (g', Violin)", false, null, now)],
+      ["recordAnswer neu", () => recordAnswer(s, "neu", true, 1e308, now)],
+      ["countAnswer richtig", () => countAnswer(s, { display: "x" }, true)],
+      ["countAnswer falsch", () => countAnswer(s, { display: "x" }, false)],
+      ["zaehleAntwort", () => zaehleAntwort(s, true)],
+    );
   }
-  recordRound(s, "noten-1", 10, now);
-  recordMixedRound(s, "wiederholen", 10, 10, now);
-  recordBlitz(s, ZAEHLER_MAX + 5, ZAEHLER_MAX + 5, now);
-  touchStreak(s, now);
-  touchStreak(s, new KLDate("2026-12-10T08:00:00Z"));
+  schritte.push(
+    ["recordRound", () => recordRound(s, "noten-1", 10, now)],
+    ["recordMixedRound", () => recordMixedRound(s, "wiederholen", 10, 10, now)],
+    ["recordBlitz", () => recordBlitz(s, ZAEHLER_MAX + 5, ZAEHLER_MAX + 5, now)],
+    ["touchStreak", () => touchStreak(s, now)],
+    ["touchStreak nächster Tag", () => touchStreak(s, new KLDate("2026-12-10T08:00:00Z"))],
+  );
+  for (const [was, f] of schritte) {
+    f();
+    assert.equal(readBackup(backupText(s, now), BOX, now).ok, true, was);
+    assert.ok(s.answered === ZAEHLER_MAX && s.correct <= s.answered && s.xp === ZAEHLER_MAX, was);
+  }
   // gesättigt, Beziehungen gelten
   for (const k of ["xp", "dayStreak", "answered", "correct", "bestCombo", "blitzRecord"]) assert.equal(s[k], ZAEHLER_MAX, k);
   assert.equal(s.levels["noten-1"].played, ZAEHLER_MAX);

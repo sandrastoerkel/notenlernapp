@@ -118,12 +118,12 @@ const stufeOk = (e) => form(e, {
   stars: (n) => zahlBis(n, 3), best: (n) => zahlBis(n, RUNDE_MAX), played: zaehler,
   last: (n) => zahlBis(n, RUNDE_MAX), day: tag, offen: (b) => b === true,
 }, ["stars", "best", "played"]);
-// Eintrag je Aufgabe (store.recordAnswer; ältere Einträge haben nur ok und bad). Grenzen (C-N1): sec ≤ SEK_MAX, jede
-// Zeit in hsec ≤ ZEIT_DECKEL (hsec kam in caf8d1b zugleich mit dem Deckel, ZEIT_DECKEL war immer 10), timed ≤ ok (timed
-// zählt seit 2a1edc9 nur richtige Antworten, im selben Aufruf wie ok). Nicht geprüft: sec ≤ ZEIT_DECKEL · timed –
-// 2a1edc9 lag ungedeckelt auf main, ein Stand von damals kann mehr tragen.
+// Eintrag je Aufgabe (store.recordAnswer; ältere Einträge haben nur ok und bad). Grenzen (C-N1): ok, bad ≤ ZAEHLER_MAX,
+// timed ≤ ok (timed zählt seit 2a1edc9 nur richtige Antworten, im selben Aufruf wie ok; damit auch timed ≤ ZAEHLER_MAX),
+// sec ≤ SEK_MAX, jede Zeit in hsec ≤ ZEIT_DECKEL (hsec kam in caf8d1b zugleich mit dem Deckel, ZEIT_DECKEL war immer
+// 10). Nicht geprüft: sec ≤ ZEIT_DECKEL · timed – 2a1edc9 lag ungedeckelt auf main, ein Stand von damals kann mehr tragen.
 const noteOk = (e) => form(e, {
-  ok: zaehler, bad: zaehler, timed: zaehler, sec: (n) => kommazahl(n) && n <= SEK_MAX, last: tag,
+  ok: zaehler, bad: zaehler, timed: zahl, sec: (n) => kommazahl(n) && n <= SEK_MAX, last: tag,
   hist: (h) => typeof h === "string" && h.length <= FENSTER && /^[01]*$/.test(h),
   hsec: (a) => Array.isArray(a) && a.length <= FENSTER && a.every((t) => kommazahl(t) && t <= ZEIT_DECKEL),
 }) && (e.timed || 0) <= (e.ok || 0);
