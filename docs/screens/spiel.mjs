@@ -16,7 +16,9 @@ import { join } from "node:path";
 import { execSync } from "node:child_process";
 import { PACKS } from "../../src/packs/index.js";
 import { inBox, needsOf, boxIds, isDueEntry, passed, ABSTAENDE, FAECHER, MIN_AUFGABEN_GRUNDLAGE } from "../../src/repeat.js";
-import { addDays } from "../../src/store.js";
+import { addDays, fresh, today } from "../../src/store.js";
+import { backupText, backupName, readBackup, summary, dlgDatei, dlgGeraet, SICHERUNG_FORMAT, MSG_ERSTELLT, MSG_GELADEN,
+  MSG_KEINE, MSG_NEUER, HOME_TIPP } from "../../src/sicherung.js";
 import { usesNames, hasHelps } from "../../src/engine.js";
 import { VZ_WERTE, VZ_STANDARD } from "../../src/klasse.js";
 
@@ -513,4 +515,81 @@ export function stoffBoxDiff(before, after, perLevel, heute) {
   if (!same(before.levels, after.levels)) errs.push("state.levels hat sich geändert (Sterne/Freischaltung)");
   if (!same(before.stoff, after.stoff)) errs.push(`gemerkte Auswahl geändert: ${JSON.stringify(before.stoff)} → ${JSON.stringify(after.stoff)}`);
   return { errs, kinds };
+}
+
+/* ---------- Welle 15 D, AP 3: Karte „Fortschritt sichern“ (ueberlauf.mjs, pruefung.mjs) ---------- */
+
+// iPhone-Safari (wie in test/sicherung.test.js): mit diesem userAgent zeigt die Statistik den Tipp „Zum Home-Bildschirm“
+export const IPHONE_UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1";
+
+// Probe-Stände und Dateien für die Karte (rein, getestet in test/screens.test.js). Beide Stände aus fresh(), Zahlen
+// erfunden und groß (längste Dialogzeilen): das Gerät mit 2 Sternen je Stufe und fünfstelliger Zahl der Aufgaben, die
+// Sicherung mit 3 Sternen je Stufe und sechsstelliger Zahl. Dateien: die Sicherung (backupText), dieselbe mit format + 1
+// („neuer“) und eine fremde Datei („keine“). Die erwarteten Texte kommen aus src/sicherung.js: Meldungen, Tipp und die
+// Dialogzeilen über readBackup und summary – so wie die App sie rechnet. Bricht ab, wenn die Probe nicht ist, wofür
+// sie gebraucht wird (Datei lesbar, „neuer“ und „keine“ wirklich so gelesen, Zahlen groß).
+export function sicherungProbe(now = new Date()) {
+  const stand = (stars, answered) => {
+    const s = fresh();
+    for (const p of PACKS) for (const l of p.levels) s.levels[l.id] = { stars, best: 10, played: 1, last: 10, day: today(now) };
+    return Object.assign(s, { answered, correct: Math.floor(answered * 0.8), xp: answered * 10 });
+  };
+  const geraet = stand(2, 98765), sicherung = stand(3, 123456);
+  const datei = backupText(sicherung, now);
+  const neuer = JSON.stringify({ ...JSON.parse(datei), format: SICHERUNG_FORMAT + 1 });
+  const fremd = JSON.stringify({ app: "andere", stand: { levels: {} } });
+  const ids = boxIds(PACKS);
+  const r = readBackup(datei, ids, now);
+  if (!r.ok) throw new Error("sicherungProbe: die Sicherung lässt sich nicht lesen");
+  if (readBackup(neuer, ids, now).grund !== "neuer") throw new Error("sicherungProbe: die Datei mit format + 1 gilt nicht als „neuer“");
+  if (readBackup(fremd, ids, now).grund !== "keine") throw new Error("sicherungProbe: die fremde Datei gilt nicht als „keine“");
+  const sumD = summary(r.stand, PACKS), sumG = summary(geraet, PACKS);
+  if (sumD.sterne < 100 || sumD.aufgaben < 100000 || sumG.sterne < 100 || sumG.aufgaben < 10000) throw new Error(`sicherungProbe: Zahlen nicht groß (${JSON.stringify({ sumD, sumG })})`);
+  return {
+    geraet, sicherung, files: { datei, neuer, fremd },
+    expect: {
+      name: backupName(now), erstellt: MSG_ERSTELLT(backupName(now)), geladen: MSG_GELADEN, keine: MSG_KEINE, neuer: MSG_NEUER, tipp: HOME_TIPP,
+      datei: dlgDatei(r.tag, sumD), geraet: dlgGeraet(sumG), aufgaben: sicherung.answered,
+    },
+  };
+}
+
+// läuft in der Seite: was die Karte „Fortschritt sichern“ und der Dialog zeigen (Text, sichtbar, offen)
+export const SICHERUNG_VIEW = () => {
+  const t = (sel) => { const e = document.querySelector(sel); return e ? e.textContent : null; };
+  const shown = (sel) => { const e = document.querySelector(sel); if (!e || e.hidden) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+  const dlg = document.querySelector("#sicherungDialog");
+  return { msg: t("#sBackupMsg"), tip: shown("#sHomeTip") ? t("#sHomeTip") : "", dialog: !!(dlg && dlg.open),
+    datei: t("#sicherungDatei"), geraet: t("#sicherungGeraet"), backup: shown("#sBackup"), restore: shown("#sRestore") };
+};
+
+// Ansicht gegen die Erwartung (rein, getestet in test/screens.test.js): Meldung genau (auch "" ohne Meldung), Tipp genau
+// HOME_TIPP mit iPhone-UA bzw. unsichtbar, Dialog offen genau wie erwartet und dann beide Zeilen genau wie
+// dlgDatei/dlgGeraet (mit den geschützten Leerzeichen zwischen Zahl und Wort), beide Knöpfe sichtbar.
+// want = { msg, tip, dialog, datei?, geraet? }. Gibt Fehlertexte zurück.
+export function sicherungDiff(want, view) {
+  if (!view) return ["Karte „Fortschritt sichern“ nicht gefunden"];
+  const errs = [];
+  if (view.msg !== want.msg) errs.push(`Meldung „${view.msg}“ statt „${want.msg}“`);
+  if (view.tip !== want.tip) errs.push(want.tip ? `Tipp fehlt oder anders („${view.tip}“)` : `Tipp sichtbar, obwohl kein iPhone/iPad („${view.tip}“)`);
+  if (view.dialog !== want.dialog) errs.push(`Dialog ${view.dialog ? "offen" : "zu"}, erwartet ${want.dialog ? "offen" : "zu"}`);
+  if (want.dialog) {
+    if (view.datei !== want.datei) errs.push(`Dialogzeile „${view.datei}“ statt „${want.datei}“`);
+    if (view.geraet !== want.geraet) errs.push(`Dialogzeile „${view.geraet}“ statt „${want.geraet}“`);
+  }
+  if (!view.backup || !view.restore) errs.push("Knopf „Sicherung speichern“ oder „Sicherung laden“ nicht sichtbar");
+  return errs;
+}
+
+// „Sicherung laden“ klicken und im Dateidialog die Datei wählen (wie die Schülerin: der Knopf leert erst die Meldung,
+// dann öffnet er das versteckte <input type="file">)
+export async function sicherungWaehlen(pg, text, name = "probe.json") {
+  const [fc] = await Promise.all([pg.waitForEvent("filechooser", { timeout: 5000 }), pg.click("#sRestore")]);
+  await fc.setFiles({ name, mimeType: "application/json", buffer: Buffer.from(text, "utf8") });
+}
+
+// „Sicherung speichern“ klicken und den Download abwarten (Chromium ohne Teilen-Blatt); gibt den Dateinamen zurück
+export async function sicherungSpeichern(pg) {
+  const [dl] = await Promise.all([pg.waitForEvent("download", { timeout: 5000 }), pg.click("#sBackup")]);
+  return dl.suggestedFilename();
 }

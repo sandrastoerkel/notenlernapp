@@ -23,6 +23,11 @@
 // „noten-lesen“, mit Ton), „hoeren-ohne-ton“ (Startkarte bei Ton aus und ohne Web Audio, je Hörstufe aus PACKS) und
 // „notenwerte-grundschlag“ (jede Stufe, deren Aufgaben q.pulse tragen: eine Aufgabe richtig, Grundschlag geprüft).
 //
+// Welle 15 D, AP 3: neue Szene am Ende „sicherung“ – Statistik mit der Karte „Fortschritt sichern“ ohne und mit Tipp
+// „Zum Home-Bildschirm“ (iPhone-userAgent), die Meldungen nach „Sicherung speichern“ (Download), bei einer fremden Datei,
+// bei einer Datei aus einer neueren Version und nach „Laden“, dazu der Dialog „Sicherung laden?“ mit großen Zahlen
+// (sicherungProbe in spiel.mjs; Texte aus src/sicherung.js, im Lauf mit sicherungDiff gegen die Seite geprüft).
+//
 // Playwright ist KEINE Abhängigkeit der App (siehe spiel.mjs). Aufruf bei laufendem Server:
 //   python3 -m http.server 8080 &
 //   node docs/screens/pruefung.mjs           (oder: BASE=… OUT=… SKALA=2 SEED=7 NUR=lehrkraft node …)
@@ -33,7 +38,8 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { execSync } from "node:child_process";
 import { loadPlaywright, launch, BASE, KEY, SEED_STATE, SEED_RANDOM, HOLD_TIMERS, vis, CUR, answerQuestion, goOn, renamed, packById, openLevel as openLevelOn, VZ_PROBE, hoerprobe, hoerprobeText, HOERPROBE_STAND,
-  STOFF_IDS, STOFF_EXPECT, STOFF_CARD, stoffCardDiff, openStoffCard } from "./spiel.mjs";
+  STOFF_IDS, STOFF_EXPECT, STOFF_CARD, stoffCardDiff, openStoffCard,
+  IPHONE_UA, sicherungProbe, SICHERUNG_VIEW, sicherungDiff, sicherungWaehlen, sicherungSpeichern } from "./spiel.mjs";
 import { HEAR_NEED, HEAR_ON_START, HEAR_NONE, STOFF_RESULT } from "../../src/views/practice.js";
 import { fresh, addDays, starsFor, isUnlocked, RENAMED_NOTEN, PAARE_NOTEN, RENAMED_AKKORDE, ENTFALLEN_AKKORDE, MIGRATION_DREIKLANG, ALTE_VOREINSTELLUNG_AKKORDE } from "../../src/store.js";
 import { inBox, needsOf, due, reviewPlan, ABSTAENDE, setStoff, stoffOf, stoffPlan, stoffSuggest, isDueEntry } from "../../src/repeat.js";
@@ -230,10 +236,11 @@ async function scene(browser, look, name, fn) {
   const contexts = [];
   const taken = (TAKEN[look.dir] ||= new Set());
   // Neue Seite mit Spielstand (null = leerer Speicher) und Adresse (z. B. "#klasse=6")
-  const page = async (state, hash = "", { audio = true } = {}) => {
+  // ua: eigener userAgent (Welle 15 D: iPhone für den Tipp „Zum Home-Bildschirm“)
+  const page = async (state, hash = "", { audio = true, ua = null } = {}) => {
     const ctx = await browser.newContext({
       viewport: { width: look.width, height: 900 }, deviceScaleFactor: SKALA, colorScheme: look.scheme,
-      serviceWorkers: "block", locale: "de-DE", timezoneId: TZ,
+      serviceWorkers: "block", locale: "de-DE", timezoneId: TZ, acceptDownloads: true, ...(ua ? { userAgent: ua } : {}),
     });
     contexts.push(ctx);
     await ctx.addInitScript(SEED_RANDOM, SEED);
@@ -810,6 +817,44 @@ const SCENES = [
       await pg.locator("#levelList details[open] .st-pack-btn").first().scrollIntoViewIfNeeded();
       await shot(pg, "stoff-paket-knopf", `Startseite (Jahrgang 7): im offenen Paket „${packById(pack).title}“ über den Stufen (erste Zeile) „Dieses Paket wiederholen“`);
     }
+  }],
+  // Welle 15 D, AP 3: Karte „Fortschritt sichern“ in der Statistik. Gerätestand und Dateien aus sicherungProbe (beide
+  // Stände aus fresh(), alle Stufen mit Sternen, große Zahlen); jede Beschreibung nennt, was sicherungDiff vorher auf der
+  // Seite geprüft hat (Meldung, Tipp, Dialogzeilen aus src/sicherung.js)
+  ["sicherung", async ({ page, shot }) => {
+    const P = sicherungProbe(UHR);
+    const check = async (pg, what, want) => {
+      sicherungDiff(want, await pg.evaluate(SICHERUNG_VIEW)).forEach((x) => errors.push(`sicherung ${what}: ${x}`));
+    };
+    const stats = async (pg) => { await pg.click('.tab[data-view="stats"]'); await pg.waitForTimeout(400); };
+    let pg = await page(P.geraet);
+    await stats(pg);
+    await check(pg, "ohne Tipp", { msg: "", tip: "", dialog: false });
+    await shot(pg, "sicherung-karte", "Statistik mit der Karte „Fortschritt sichern“ (Satz, „Sicherung speichern“, „Sicherung laden“), ohne Tipp (kein iPhone/iPad), darunter „Fortschritt zurücksetzen“");
+    pg = await page(P.geraet, "", { ua: IPHONE_UA });
+    await stats(pg);
+    const tip = P.expect.tipp;
+    await check(pg, "iPhone", { msg: "", tip, dialog: false });
+    await shot(pg, "sicherung-karte-iphone", "Statistik auf dem iPhone (userAgent): Karte „Fortschritt sichern“ mit dem Tipp „Zum Home-Bildschirm“");
+    const name = await sicherungSpeichern(pg).catch((e) => { errors.push(`sicherung: kein Download (${e.message.split("\n")[0]})`); return null; });
+    await pg.waitForTimeout(200);
+    if (name && name !== P.expect.name) errors.push(`sicherung: Download „${name}“ statt „${P.expect.name}“`);
+    await check(pg, "erstellt", { msg: P.expect.erstellt, tip, dialog: false });
+    await shot(pg, "sicherung-meldung-erstellt", `iPhone, nach „Sicherung speichern“ (Download): Meldung „${P.expect.erstellt}“, darunter der Tipp`);
+    await sicherungWaehlen(pg, P.files.fremd); await pg.waitForTimeout(300);
+    await check(pg, "keine", { msg: P.expect.keine, tip, dialog: false });
+    await shot(pg, "sicherung-meldung-keine", `iPhone, fremde Datei geladen: Meldung „${P.expect.keine}“, Stand unverändert`);
+    await sicherungWaehlen(pg, P.files.neuer); await pg.waitForTimeout(300);
+    await check(pg, "neuer", { msg: P.expect.neuer, tip, dialog: false });
+    await shot(pg, "sicherung-meldung-neuer", `iPhone, Datei aus einer neueren Version: Meldung „${P.expect.neuer}“ (die längste Meldung)`);
+    await sicherungWaehlen(pg, P.files.datei); await pg.waitForTimeout(300);
+    await check(pg, "Dialog", { msg: "", tip, dialog: true, datei: P.expect.datei, geraet: P.expect.geraet });
+    await shot(pg, "sicherung-dialog", `Dialog „Sicherung laden?“ mit großen Zahlen: „${P.expect.datei}“, „${P.expect.geraet}“, „Laden“ / „Nicht laden“ (Fokus)`);
+    await pg.click("#sicherungYes"); await pg.waitForTimeout(400);
+    await check(pg, "geladen", { msg: P.expect.geladen, tip, dialog: false });
+    const got = await pg.evaluate((k) => JSON.parse(localStorage.getItem(k)).answered, KEY);
+    if (got !== P.expect.aufgaben) errors.push(`sicherung: nach „Laden“ ${got} Aufgaben statt ${P.expect.aufgaben}`);
+    await shot(pg, "sicherung-meldung-geladen", `iPhone, nach „Laden“: Meldung „${P.expect.geladen}“, Kacheln mit dem Stand der Sicherung (${P.expect.aufgaben} Aufgaben)`);
   }],
 ];
 

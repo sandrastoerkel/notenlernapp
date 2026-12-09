@@ -452,3 +452,64 @@ test("STOFF_CARD (Ersatz-DOM): liest gesperrt aus st-locked, nicht aus disabled 
     assert.deepEqual(stoffCardDiff(exp, card), []);
   } finally { if (had) globalThis.document = old; else delete globalThis.document; }
 });
+
+/* ---------- Welle 15 D, AP 3: Karte „Fortschritt sichern“ in ueberlauf.mjs und pruefung.mjs ---------- */
+import { sicherungProbe, sicherungDiff, IPHONE_UA } from "../docs/screens/spiel.mjs";
+import { readBackup, summary, dlgDatei, dlgGeraet, homeTip, MSG_ERSTELLT, MSG_GELADEN, MSG_KEINE, MSG_NEUER, HOME_TIPP, backupName } from "../src/sicherung.js";
+
+test("Sicherung: sicherungProbe – Stände aus fresh(), große Zahlen, Dateien und erwartete Texte aus src/sicherung.js", () => {
+  const now = new Date("2026-11-26T10:00:00+01:00");
+  const P = sicherungProbe(now);
+  // alle Felder von fresh() da, jede Stufe aus PACKS mit Sternen
+  for (const s of [P.geraet, P.sicherung]) {
+    for (const k of Object.keys(fresh())) assert.ok(k in s, k);
+    assert.deepEqual(Object.keys(s.levels).sort(), Object.keys(LEVELS).sort());
+  }
+  const ids = boxIds(PACKS);
+  const r = readBackup(P.files.datei, ids, now);
+  assert.equal(r.ok, true);
+  assert.equal(readBackup(P.files.neuer, ids, now).grund, "neuer");
+  assert.equal(readBackup(P.files.fremd, ids, now).grund, "keine");
+  assert.deepEqual(P.expect, {
+    name: backupName(now), erstellt: MSG_ERSTELLT(backupName(now)), geladen: MSG_GELADEN, keine: MSG_KEINE, neuer: MSG_NEUER, tipp: HOME_TIPP,
+    datei: dlgDatei(r.tag, summary(r.stand, PACKS)), geraet: dlgGeraet(summary(P.geraet, PACKS)), aufgaben: P.sicherung.answered,
+  });
+  // große Zahlen: drei- und sechsstellig in der Sicherung, Zahl und Wort mit geschütztem Leerzeichen
+  assert.match(P.expect.datei, /: \d{3} Sterne, \d{6} Aufgaben\.$/);
+  assert.match(P.expect.geraet, /: \d{3} Sterne, \d{5} Aufgaben\.$/);
+  // MSG_NEUER ist die längste Meldung (darum geprüft)
+  assert.ok([MSG_GELADEN, MSG_KEINE, P.expect.erstellt].every((m) => m.length < MSG_NEUER.length));
+  // der iPhone-userAgent der Skripte zeigt den Tipp, ohne ihn kein Tipp
+  assert.equal(homeTip({ userAgent: IPHONE_UA, platform: "iPhone", maxTouchPoints: 5 }, {}), HOME_TIPP);
+});
+
+test("Sicherung: sicherungDiff – richtige Ansicht ohne Fehler; jede einzelne Abweichung wird gemeldet", () => {
+  const P = sicherungProbe();
+  const want = { msg: "", tip: HOME_TIPP, dialog: true, datei: P.expect.datei, geraet: P.expect.geraet };
+  const view = { msg: "", tip: HOME_TIPP, dialog: true, datei: P.expect.datei, geraet: P.expect.geraet, backup: true, restore: true };
+  assert.deepEqual(sicherungDiff(want, view), []);
+  assert.deepEqual(sicherungDiff({ msg: MSG_NEUER, tip: "", dialog: false }, { ...view, msg: MSG_NEUER, tip: "", dialog: false, datei: "alt", geraet: "alt" }), []);
+  assert.equal(sicherungDiff(want, null).length, 1);
+  const falsch = [
+    { msg: MSG_KEINE }, { tip: "" }, { dialog: false }, { datei: P.expect.datei.replace(/ /g, " ") },
+    { geraet: "Auf diesem Gerät: 0 Sterne, 0 Aufgaben." }, { backup: false }, { restore: false },
+  ];
+  for (const f of falsch) assert.equal(sicherungDiff(want, { ...view, ...f }).length, 1, JSON.stringify(f));
+  assert.equal(sicherungDiff({ ...want, tip: "" }, view).length, 1, "Tipp ohne iPhone");
+});
+
+test("Skripte: Karte „Fortschritt sichern“ in ueberlauf (sicherungStates je Breite, ohne und mit iPhone) und pruefung (Szene „sicherung“)", () => {
+  const u = code(src("ueberlauf.mjs")), p = code(src("pruefung.mjs"));
+  assert.match(u, /const sg = await sicherungStates\(browser, width, scheme\);/);
+  assert.match(u, /for \(const iphone of \[false, true\]\)/);
+  assert.match(u, /userAgent: IPHONE_UA/);
+  assert.match(u, /sicherungDiff\(\{ tip, \.\.\.want \}/);
+  assert.match(u, /bricht zwischen Zahl und Wort um/);
+  assert.match(p, /\["sicherung", async/);
+  assert.match(p, /ua: IPHONE_UA/);
+  for (const c of [u, p]) {
+    // Meldungen und Dialogzeilen nur aus sicherungProbe (Konstanten von src/sicherung.js), nie hingeschrieben
+    for (const m of ["P.expect.erstellt", "P.expect.keine", "P.expect.neuer", "P.expect.geladen", "P.expect.datei", "P.expect.geraet"]) assert.ok(c.includes(m), m);
+    assert.doesNotMatch(c, /["'`]Diese (Datei|Sicherung)|["'`]Sicherung (geladen|erstellt|vom)/);
+  }
+});

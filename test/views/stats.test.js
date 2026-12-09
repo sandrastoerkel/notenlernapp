@@ -562,8 +562,9 @@ test("backupPick: zu groß (vor dem Lesen), nicht lesbar, keine Sicherung, neuer
   const ok = await backupPick(bFile(bText(quelle, B_NOW), B_MAX), dev, PACKS, B_NOW);
   const r = bRead(bText(quelle, B_NOW), B_BOX, B_NOW);
   assert.deepEqual(ok, { stand: r.stand, datei: bDatei("2026-12-09", bSum(r.stand, PACKS)), geraet: bGeraet(bSum(dev, PACKS)) });
-  assert.equal(ok.datei, "Sicherung vom 09.12.2026: 3 Sterne, 40 Aufgaben.");
-  assert.equal(ok.geraet, "Auf diesem Gerät: 1 Stern, 1 Aufgabe.");
+  // Zahl und Wort mit geschütztem Leerzeichen (AP 3)
+  assert.equal(ok.datei, "Sicherung vom 09.12.2026: 3\u00a0Sterne, 40\u00a0Aufgaben.");
+  assert.equal(ok.geraet, "Auf diesem Gerät: 1\u00a0Stern, 1\u00a0Aufgabe.");
   assert.deepEqual(dev, vorher);
 });
 
@@ -586,8 +587,8 @@ test("Laden in der Ansicht: falsche Datei → Meldung; „Nicht laden“/Escape 
     assert.equal(el("#sicherungDialog").shows, 1);
     assert.equal(el("#sicherungDialog").open, true);
     assert.equal(el("#sicherungDialog").returnValue, "");
-    assert.match(el("#sicherungDatei").textContent, /^Sicherung vom \d\d\.\d\d\.\d{4}: 5 Sterne, 40 Aufgaben\.$/);
-    assert.equal(el("#sicherungGeraet").textContent, "Auf diesem Gerät: 1 Stern, 5 Aufgaben.");
+    assert.match(el("#sicherungDatei").textContent, /^Sicherung vom \d\d\.\d\d\.\d{4}: 5\u00a0Sterne, 40\u00a0Aufgaben\.$/);
+    assert.equal(el("#sicherungGeraet").textContent, "Auf diesem Gerät: 1\u00a0Stern, 5\u00a0Aufgaben.");
     assert.equal(doc.activeElement, el("#sicherungNo"));
     assert.equal(el("#sFile").value, "", "dieselbe Datei ist wieder wählbar");
     assert.deepEqual(ctx.state, vorher); assert.equal(ctx.saves, 0);

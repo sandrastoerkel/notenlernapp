@@ -54,13 +54,22 @@
 // die Karte damit (stoffCardDiff). Dazu je Breite bei 640 px Höhe die Lage der vier Knöpfe der Karte „Heute“ und von
 // „Dieses Paket wiederholen“ im offenen Paket „Noten lesen“ (stoffMeasure, Ausgabe in Zeilen).
 //
+// Welle 15 D, AP 3: Karte „Fortschritt sichern“ in der Statistik (sicherungStates), je Breite einmal ohne und einmal mit
+// iPhone-userAgent (Tipp „Zum Home-Bildschirm“): Statistik ohne Meldung, nach „Sicherung speichern“ (Download), mit einer
+// fremden Datei, mit einer Datei aus einer neueren Version (MSG_NEUER, die längste Meldung), der offene Dialog „Sicherung
+// laden?“ mit großen Zahlen (sicherungProbe: beide Stände aus fresh(), alle Stufen mit Sternen, fünf- bzw. sechsstellige
+// Zahl der Aufgaben) und nach „Laden“. Was die Karte zeigen soll, kommt aus den Konstanten von src/sicherung.js und
+// wird mit dem verglichen, was zu sehen ist (sicherungDiff); dazu Überlauf und Überlappung wie überall und die Zahl der
+// Zeilen je Dialogzeile in der Ausgabe. NUR_SICHERUNG=1: nur diese Zustände.
+//
 // Playwright ist KEINE Abhängigkeit der App (siehe spiel.mjs). Aufruf bei laufendem Server:
 //   python3 -m http.server 8080 &
 //   node docs/screens/ueberlauf.mjs              (oder: BASE=… BREITEN=320,360,420 RUNDEN=4 node …)
 //   node docs/screens/ueberlauf.mjs --selftest   (nur der Selbsttest der Überlappungs-Prüfung)
 // Ende mit Code 1, wenn es Treffer oder Konsolenfehler gibt. Läuft nicht in `npm test` (braucht einen Browser).
 import { loadPlaywright, launch, BASE, KEY, vis, answerQuestion, goOn, want, renamed, openLevel, openAllPacks, packById, VZ_PROBE, SET_KLASSE, hoerprobe, hoerprobeText,
-  CUR, STOFF_IDS, STOFF_EXPECT, STOFF_CARD, stoffCardDiff, openStoffCard } from "./spiel.mjs";
+  CUR, STOFF_IDS, STOFF_EXPECT, STOFF_CARD, stoffCardDiff, openStoffCard,
+  IPHONE_UA, sicherungProbe, SICHERUNG_VIEW, sicherungDiff, sicherungWaehlen, sicherungSpeichern } from "./spiel.mjs";
 import { alleStatKeys } from "../../src/packs/hoeren-kern.js";
 import { PACKS } from "../../src/packs/index.js";
 import { inBox, needsOf } from "../../src/repeat.js";
@@ -78,6 +87,8 @@ const SELFTEST_ONLY = process.argv.includes("--selftest");
 const NUR = process.env.NUR ? new RegExp(process.env.NUR) : null;
 // NUR_STOFF=1: nur „Wiederholen nach Stoff“ (stoffStates und stoffMeasure), kein vollständiger Lauf
 const NUR_STOFF = process.env.NUR_STOFF === "1";
+// NUR_SICHERUNG=1: nur die Karte „Fortschritt sichern“ (sicherungStates, Welle 15 D), kein vollständiger Lauf
+const NUR_SICHERUNG = process.env.NUR_SICHERUNG === "1";
 
 // läuft in der Seite: Liste der Treffer
 const FIND = (rootSel) => {
@@ -978,6 +989,68 @@ async function weakKeys(browser, width, scheme) {
   return { errs, lines: [`  Schwache Stellen ${width} px, ${keys.length} Einträge „(gehört)“ einzeln (Breite des Namens, Zeilen): ${lines.join(" · ")}`] };
 }
 
+// Karte „Fortschritt sichern“ (Welle 15 D, AP 3; Beschreibung oben): je userAgent ein eigener Kontext mit dem Gerätestand
+// aus sicherungProbe. Ergebnis { hits, errs, lines } – hits in derselben Form wie in run (mit wo).
+async function sicherungStates(browser, width, scheme) {
+  const P = sicherungProbe();
+  const hits = new Map(), errs = [], lines = [];
+  for (const iphone of [false, true]) {
+    const ctx = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: scheme, serviceWorkers: "block",
+      acceptDownloads: true, ...(iphone ? { userAgent: IPHONE_UA } : {}) });
+    const pg = await ctx.newPage();
+    pg.on("console", (m) => { if (m.type() === "error") errs.push(m.text()); });
+    pg.on("pageerror", (e) => errs.push(String(e)));
+    await pg.goto(BASE); await pg.waitForTimeout(400);
+    await pg.evaluate(SET_STATE, [KEY, JSON.stringify(P.geraet)]); await pg.reload(); await pg.waitForTimeout(500);
+    await pg.click('.tab[data-view="stats"]'); await pg.waitForTimeout(400);
+    const ua = iphone ? "iPhone" : "ohne Tipp";
+    const tip = iphone ? P.expect.tipp : "";
+    const chk = async (where, want, rootSel) => {
+      const w = `Sicherung ${ua}: ${where}`;
+      sicherungDiff({ tip, ...want }, await pg.evaluate(SICHERUNG_VIEW)).forEach((x) => errs.push(`${w}: ${x}`));
+      await pg.waitForTimeout(60);
+      const hs = [...await pg.evaluate(FIND, rootSel), ...(rootSel ? await pg.evaluate(FIND) : []), ...await pg.evaluate(OVERLAP)];
+      if (await pg.evaluate("document.documentElement.scrollWidth > innerWidth")) hs.push({ el: "html", what: "Seite", frame: "Fenster", kind: "waagrechter Überlauf", links: 0, rechts: 0, text: "" });
+      for (const h of hs) {
+        const k = [h.el, h.frame, h.what, h.kind].join("|"), old = hits.get(k);
+        if (!old) hits.set(k, { ...h, wo: [w] }); else old.wo.push(w);
+      }
+    };
+    const pick = async (text) => { await sicherungWaehlen(pg, text); await pg.waitForTimeout(300); };
+    await pg.locator("#sBackup").scrollIntoViewIfNeeded();
+    await chk("Statistik", { msg: "", dialog: false });
+    const name = await sicherungSpeichern(pg).catch((e) => { errs.push(`Sicherung ${ua}: kein Download (${e.message.split("\n")[0]})`); return null; });
+    await pg.waitForTimeout(200);
+    if (name && name !== P.expect.name) errs.push(`Sicherung ${ua}: Download „${name}“ statt „${P.expect.name}“`);
+    await chk("Meldung „Sicherung erstellt“", { msg: P.expect.erstellt, dialog: false });
+    await pick(P.files.fremd); await chk("Meldung „keine Sicherung“", { msg: P.expect.keine, dialog: false });
+    await pick(P.files.neuer); await chk("Meldung „neuere Version“ (MSG_NEUER)", { msg: P.expect.neuer, dialog: false });
+    await pick(P.files.datei);
+    await chk("Dialog „Sicherung laden?“ (große Zahlen)", { msg: "", dialog: true, datei: P.expect.datei, geraet: P.expect.geraet }, "#sicherungDialog");
+    // Zeilen je Dialogzeile (Umbruch zwischen Zahl und Wort verhindert das geschützte Leerzeichen)
+    // und ob eine Zahl und ihr Wort („222 Sterne“) in verschiedenen Zeilen stehen (Lage der letzten Ziffer gegen den
+    // ersten Buchstaben des Worts)
+    const rows = await pg.evaluate(() => ["#sicherungDatei", "#sicherungGeraet"].map((sel) => {
+      const el = document.querySelector(sel), node = el.firstChild;
+      const rg = document.createRange(); rg.selectNodeContents(el);
+      const n = new Set([...rg.getClientRects()].map((r) => Math.round(r.top))).size;
+      const top = (i) => { const r = document.createRange(); r.setStart(node, i); r.setEnd(node, i + 1); return Math.round(r.getBoundingClientRect().top); };
+      const split = [...node.data.matchAll(/(\d+)\s(\S+)/g)].filter((m) => top(m.index + m[1].length - 1) !== top(m.index + m[1].length + 1)).map((m) => m[0]);
+      return { n, split };
+    }));
+    rows.forEach((r, i) => { if (r.split.length) errs.push(`Sicherung ${ua}: Dialogzeile ${i + 1} bricht zwischen Zahl und Wort um (${r.split.join("; ")})`); });
+    const dw = await pg.evaluate(() => Math.round(document.querySelector("#sicherungDialog").getBoundingClientRect().width));
+    await pg.click("#sicherungYes"); await pg.waitForTimeout(400);
+    await chk("Meldung „Sicherung geladen“", { msg: P.expect.geladen, dialog: false });
+    const got = await pg.evaluate((k) => JSON.parse(localStorage.getItem(k)).answered, KEY);
+    if (got !== P.expect.aufgaben) errs.push(`Sicherung ${ua}: nach „Laden“ ${got} Aufgaben im Speicher statt ${P.expect.aufgaben}`);
+    const tipH = iphone ? await pg.evaluate(() => Math.round(document.querySelector("#sHomeTip").getBoundingClientRect().height)) : 0;
+    lines.push(`  Sicherung ${width} px ${ua}: 6 Zustände, Dialog ${dw} px breit, Zeilen „${P.expect.datei}“ ${rows[0].n}, „${P.expect.geraet}“ ${rows[1].n}${iphone ? `; Tipp ${tipH} px hoch` : ""}`);
+    await ctx.close();
+  }
+  return { hits: [...hits.values()], errs, lines };
+}
+
 const browser = await launch(playwright);
 let bad = 0;
 const fails = await selftest(browser);
@@ -987,15 +1060,21 @@ bad += fails.length;
 if (!SELFTEST_ONLY) {
   for (const width of WIDTHS) {
     const scheme = width <= 360 ? "dark" : "light";
-    const { hits, errs } = await run(browser, width, scheme);
-    const sc = NUR_STOFF ? { errs: [], lines: [] } : await startCards(browser, width, scheme);
+    const { hits, errs } = NUR_SICHERUNG ? { hits: [], errs: [] } : await run(browser, width, scheme);
+    const sc = NUR_STOFF || NUR_SICHERUNG ? { errs: [], lines: [] } : await startCards(browser, width, scheme);
     errs.push(...sc.errs);
-    if (!NUR_STOFF) {
+    if (!NUR_STOFF && !NUR_SICHERUNG) {
       const wk = await weakKeys(browser, width, scheme);
       errs.push(...wk.errs); sc.lines.push(...wk.lines);
     }
-    const sm = await stoffMeasure(browser, width, scheme);
-    errs.push(...sm.errs); sc.lines.push(...sm.lines);
+    if (!NUR_SICHERUNG) {
+      const sm = await stoffMeasure(browser, width, scheme);
+      errs.push(...sm.errs); sc.lines.push(...sm.lines);
+    }
+    if (!NUR_STOFF) {
+      const sg = await sicherungStates(browser, width, scheme);
+      hits.push(...sg.hits); errs.push(...sg.errs); sc.lines.push(...sg.lines);
+    }
     bad += hits.length + errs.length;
     const over = hits.filter((h) => h.kind === "Überlappung").length;
     console.log(`${width} px (${scheme === "dark" ? "dunkel" : "hell"}): ${hits.length} Treffer (davon ${over} Überlappung), ${errs.length} Konsolenfehler`);

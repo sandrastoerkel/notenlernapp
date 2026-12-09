@@ -36,8 +36,9 @@ export function datumText(tag) {
   return `${d}.${m}.${y}`;
 }
 
-// „n Sterne, m Aufgaben“ (bei 1: „1 Stern“, „1 Aufgabe“)
-const anzahl = (n, eins, viele) => `${n} ${n === 1 ? eins : viele}`;
+// „n Sterne, m Aufgaben“ (bei 1: „1 Stern“, „1 Aufgabe“); zwischen Zahl und Wort ein geschütztes Leerzeichen, damit
+// die Dialogzeile bei 320 px nicht zwischen „5“ und „Sterne“ umbricht (AP 3)
+const anzahl = (n, eins, viele) => `${n}\u00a0${n === 1 ? eins : viele}`;
 const zahlen = (sum) => `${anzahl(sum.sterne, "Stern", "Sterne")}, ${anzahl(sum.aufgaben, "Aufgabe", "Aufgaben")}`;
 // Dialogzeilen: „Sicherung vom TT.MM.JJJJ: n Sterne, m Aufgaben.“ und „Auf diesem Gerät: n Sterne, m Aufgaben.“
 export const dlgDatei = (tag, sum) => `Sicherung vom ${datumText(tag)}: ${zahlen(sum)}.`;

@@ -306,10 +306,17 @@ test("Texte: wie im Plan freigegeben (09.12.2026); Dialogzeilen mit Datum TT.MM.
   assert.equal(datumText("2027-01-31"), "31.01.2027");
   assert.ok(PLAN.includes("„Sicherung vom TT.MM.JJJJ: n Sterne, m Aufgaben.“"));
   assert.ok(PLAN.includes("„Auf diesem Gerät: n Sterne, m Aufgaben.“"));
-  assert.equal(dlgDatei("2026-12-09", { sterne: 12, aufgaben: 340 }), "Sicherung vom 09.12.2026: 12 Sterne, 340 Aufgaben.");
-  assert.equal(dlgGeraet({ sterne: 0, aufgaben: 0 }), "Auf diesem Gerät: 0 Sterne, 0 Aufgaben.");
-  assert.equal(dlgGeraet({ sterne: 1, aufgaben: 1 }), "Auf diesem Gerät: 1 Stern, 1 Aufgabe.");
-  assert.equal(dlgDatei("2026-12-09", { sterne: 2, aufgaben: 1 }), "Sicherung vom 09.12.2026: 2 Sterne, 1 Aufgabe.");
+  // Zahl und Wort hängen mit einem geschützten Leerzeichen zusammen (AP 3: kein Umbruch „5 / Sterne“ bei 320 px); der
+  // Vergleich mit dem Wortlaut im Plan liest es als gewöhnliches Leerzeichen
+  const plain = (t) => t.replace(/\u00a0/g, " ");
+  assert.equal(plain(dlgDatei("2026-12-09", { sterne: 12, aufgaben: 340 })), "Sicherung vom 09.12.2026: 12 Sterne, 340 Aufgaben.");
+  assert.equal(plain(dlgGeraet({ sterne: 0, aufgaben: 0 })), "Auf diesem Gerät: 0 Sterne, 0 Aufgaben.");
+  assert.equal(plain(dlgGeraet({ sterne: 1, aufgaben: 1 })), "Auf diesem Gerät: 1 Stern, 1 Aufgabe.");
+  assert.equal(plain(dlgDatei("2026-12-09", { sterne: 2, aufgaben: 1 })), "Sicherung vom 09.12.2026: 2 Sterne, 1 Aufgabe.");
+  assert.equal(dlgDatei("2026-12-09", { sterne: 12, aufgaben: 340 }), "Sicherung vom 09.12.2026: 12\u00a0Sterne, 340\u00a0Aufgaben.");
+  assert.equal(dlgGeraet({ sterne: 1, aufgaben: 1 }), "Auf diesem Gerät: 1\u00a0Stern, 1\u00a0Aufgabe.");
+  // sonst kein geschütztes Leerzeichen (Datum und „Auf diesem Gerät“ dürfen umbrechen)
+  assert.equal((dlgDatei("2026-12-09", { sterne: 5, aufgaben: 40 }).match(/\u00a0/g) || []).length, 2);
 });
 
 /* ---------- Home-Tipp ---------- */
