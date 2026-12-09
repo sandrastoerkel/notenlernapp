@@ -18,7 +18,7 @@
 // Oben stehen reine Hilfsfunktionen (getestet in test/engine.test.js), unten der DOM-Teil.
 import { LETTERS, NAME_ACCS, N, gName, parseNoteName, midi } from "./music.js";
 import { pianoSvg } from "./staff.js";
-import { recordRound, recordAnswer, recordMixedRound, MIXED_KINDS } from "./store.js";
+import { recordRound, recordAnswer, recordMixedRound, MIXED_KINDS, zaehleAntwort } from "./store.js";
 import { play, playChord, isMuted, BEAT_MS, HEAR_LEAD, TONE_VOL, CHORD_RING, PULSE_BAR, schedule, scheduleLength, running, unlock } from "./audio.js";
 import { mountDemo, stopDemos } from "./demo.js";
 
@@ -152,8 +152,7 @@ export function perLevelOf(log, order = []) {
 // Blitz übergibt keine Zeit, weil dort der Zeitdruck die Werte verfälschen würde.
 export function countAnswer(s, q, ok, sec) {
   if (q.statKey) return recordAnswer(s, q.statKey, ok, sec);
-  s.answered++; if (ok) s.correct++;
-  return s;
+  return zaehleAntwort(s, ok);
 }
 
 // Feedback nach der Antwort. q.reveal (optional) ist ein ganzer Satz für eine falsche Antwort, z. B.

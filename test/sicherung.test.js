@@ -2,24 +2,28 @@
 // summary, Home-Tipp, saveFile, askPersist.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import {
   SICHERUNG_FORMAT, MAX_BYTES, backupOf, backupText, backupName, readBackup, mergeImport, summary,
   isAppleMobile, isStandalone, homeTip, saveFile, askPersist, isMobile, isIosSafari, standOk, STAND_FELDER, RUNDE_MAX, FAECHER_MAX, msgFor, datumText, dlgDatei, dlgGeraet,
+  FELD_OK,
   SICHERN_TITEL, SICHERN_TEXT, BTN_SPEICHERN, BTN_LADEN, MSG_ERSTELLT, MSG_GELADEN, MSG_KEINE, MSG_NEUER,
   DLG_TITEL, DLG_ERSETZT, DLG_LADEN, DLG_NICHT, HOME_TIPP,
 } from "../src/sicherung.js";
 import {
   fresh, load, KEY_V2, MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_WIEDERHOLEN,
   recordRound, reset,
+  recordAnswer, recordBlitz, recordMixedRound, touchStreak, zaehleAntwort, ZAEHLER_MAX, SEK_MAX,
 } from "../src/store.js";
+import { countAnswer } from "../src/engine.js";
+import { ZEIT_DECKEL } from "../src/adapt.js";
 import { PACKS } from "../src/packs/index.js";
 import { boxIds } from "../src/repeat.js";
 import { levelGroups, starsTotal } from "../src/views/stats.js";
 import { ROUND_LENGTH } from "../src/engine.js";
 import { FAECHER } from "../src/repeat.js";
 import { sicherungProbe } from "../docs/screens/spiel.mjs";
-import { boeseStaende, gespielt } from "./sicherung-faelle.js";
+import { boeseStaende, gespielt, alleSchreibwege } from "./sicherung-faelle.js";
 
 const BOX = boxIds(PACKS);
 const PLAN = readFileSync(new URL("../docs/PLAN.md", import.meta.url), "utf8");
@@ -272,7 +276,8 @@ test("Gegenprobe Korrektur: auch der Stand nach den Umstellungen wird geprüft (
 });
 
 test("Prüfung des Stands: Felder und Grenzen wie im Code (fresh, ROUND_LENGTH, FAECHER, Marker), fremde Felder abgelehnt", () => {
-  assert.deepEqual(STAND_FELDER, [...Object.keys(fresh()), "stoff", "geuebt"]);
+  // geändert (C-N2): hier stand assert.deepEqual(STAND_FELDER, [...Object.keys(fresh()), "stoff", "geuebt"]) – wörtlich die
+  // Definition. Abgeleitet aus Quelltext und Schreibwegen wird STAND_FELDER jetzt in den Tests „C-N2: …“ unten geprüft.
   assert.equal(RUNDE_MAX, ROUND_LENGTH);
   assert.equal(FAECHER_MAX, FAECHER);
   // alle Marker aus fresh() sind erlaubt, ein fremder nicht
@@ -642,4 +647,203 @@ test("askPersist: nur wenn die Schnittstelle da ist und noch nicht dauerhaft; Fe
   assert.equal(await askPersist(x.nav), false);
   assert.equal(await askPersist(speicher({ persisted: () => false, persist: () => true }).nav), false);
   assert.equal(x.calls.persist, 1);
+});
+
+/* ---------- Folgekorrektur C-N1 bis C-N3 (09.12.2026) ---------- */
+
+// Stand, in dem jeder Zähler an seiner Grenze steht (C-N1): oben, je Stufe, je Aufgabe; dazu eine Stufe, die bei der
+// Umstellung „intervalle-neu“ mit einer zweiten zusammengeführt wird (mergeLevel zählt played zusammen)
+function anDerGrenze() {
+  const s = fresh();
+  for (const k of ["xp", "dayStreak", "answered", "correct", "bestCombo", "blitzRecord"]) s[k] = ZAEHLER_MAX;
+  s.correct = ZAEHLER_MAX - 1;
+  s.lastDay = "2026-12-08";
+  s.levels["noten-1"] = { stars: 3, best: 10, played: ZAEHLER_MAX };
+  s.notes["G (g', Violin)"] = { ok: ZAEHLER_MAX, bad: ZAEHLER_MAX, timed: ZAEHLER_MAX, sec: SEK_MAX, hist: "1".repeat(12),
+    hsec: Array(12).fill(ZEIT_DECKEL), last: "2026-12-08" };
+  return s;
+}
+
+test("C-N1: die Fälle der Nachprüfung (answered = 2^53 − 1, sec = 1e308, correct > answered) → keine Sicherung", () => {
+  const now = new KLDate("2026-12-09T08:00:00Z");
+  const keine = { ok: false, grund: "keine" };
+  assert.deepEqual(readBackup(als(rahmen({ stand: { ...fresh(), answered: Number.MAX_SAFE_INTEGER, correct: 0 } })), BOX, now), keine);
+  assert.deepEqual(readBackup(als(rahmen({ stand: { ...fresh(), notes: { C: { ok: 1, bad: 0, sec: 1e308, timed: 1 } } } })), BOX, now), keine);
+  assert.deepEqual(readBackup(als(rahmen({ stand: { ...fresh(), answered: 5, correct: 6 } })), BOX, now), keine);
+  // correct ohne answered: fromSaved setzt answered = 0, also ebenfalls keine
+  assert.deepEqual(readBackup(als(rahmen({ stand: { levels: {}, correct: 1 } })), BOX, now), keine);
+  // genau an den Grenzen: angenommen
+  assert.equal(readBackup(als(rahmen({ stand: anDerGrenze() })), BOX, now).ok, true);
+  assert.equal(standOk({ levels: {}, answered: 3, correct: 3, notes: { x: { ok: 2, timed: 2, sec: 2 * ZEIT_DECKEL } } }), true);
+  // je eine Grenze um eins darüber: abgelehnt
+  for (const [was, f] of [
+    ["xp", (s) => { s.xp = ZAEHLER_MAX + 1; }], ["dayStreak", (s) => { s.dayStreak = ZAEHLER_MAX + 1; }],
+    ["answered", (s) => { s.answered = ZAEHLER_MAX + 1; }], ["correct", (s) => { s.correct = ZAEHLER_MAX + 1; }],
+    ["correct > answered", (s) => { s.correct = ZAEHLER_MAX; s.answered = ZAEHLER_MAX - 1; }],
+    ["bestCombo", (s) => { s.bestCombo = ZAEHLER_MAX + 1; }], ["blitzRecord", (s) => { s.blitzRecord = ZAEHLER_MAX + 1; }],
+    ["played", (s) => { s.levels["noten-1"].played = ZAEHLER_MAX + 1; }],
+    ["ok", (s) => { s.notes["G (g', Violin)"].ok = ZAEHLER_MAX + 1; }], ["bad", (s) => { s.notes["G (g', Violin)"].bad = ZAEHLER_MAX + 1; }],
+    ["timed", (s) => { s.notes["G (g', Violin)"].timed = ZAEHLER_MAX + 1; }],
+    ["timed > ok", (s) => { s.notes["G (g', Violin)"].ok = ZAEHLER_MAX - 1; }],
+    ["sec", (s) => { s.notes["G (g', Violin)"].sec = SEK_MAX + 0.01; }],
+    ["hsec", (s) => { s.notes["G (g', Violin)"].hsec[11] = ZEIT_DECKEL + 0.01; }],
+  ]) {
+    const s = anDerGrenze(); f(s);
+    assert.deepEqual(readBackup(als(rahmen({ stand: s })), BOX, now), keine, was);
+    assert.equal(standOk(s), false, was);
+  }
+  assert.equal(ZAEHLER_MAX, 1e9);
+  assert.equal(SEK_MAX, ZEIT_DECKEL * ZAEHLER_MAX);
+});
+
+test("C-N1: ein Stand an den Grenzen, weitergespielt über die echten Schreibwege, ergibt eine eigene Sicherung, die lädt", () => {
+  const now = new KLDate("2026-12-09T08:00:00Z");
+  const r0 = readBackup(als(rahmen({ stand: anDerGrenze() })), BOX, now);
+  assert.equal(r0.ok, true);
+  const s = r0.stand;
+  // jede Schreibstelle eines Zählers einmal (und öfter): Antworten mit und ohne statKey, richtig, falsch, mit langer Zeit
+  for (let i = 0; i < 3; i++) {
+    recordAnswer(s, "G (g', Violin)", true, 25, now);
+    recordAnswer(s, "G (g', Violin)", false, null, now);
+    recordAnswer(s, "neu", true, 1e308, now);
+    countAnswer(s, { display: "x" }, true);
+    countAnswer(s, { display: "x" }, false);
+    zaehleAntwort(s, true);
+  }
+  recordRound(s, "noten-1", 10, now);
+  recordMixedRound(s, "wiederholen", 10, 10, now);
+  recordBlitz(s, ZAEHLER_MAX + 5, ZAEHLER_MAX + 5, now);
+  touchStreak(s, now);
+  touchStreak(s, new KLDate("2026-12-10T08:00:00Z"));
+  // gesättigt, Beziehungen gelten
+  for (const k of ["xp", "dayStreak", "answered", "correct", "bestCombo", "blitzRecord"]) assert.equal(s[k], ZAEHLER_MAX, k);
+  assert.equal(s.levels["noten-1"].played, ZAEHLER_MAX);
+  const e = s.notes["G (g', Violin)"];
+  assert.deepEqual([e.ok, e.bad, e.timed, e.sec], [ZAEHLER_MAX, ZAEHLER_MAX, ZAEHLER_MAX, SEK_MAX]);
+  assert.ok(e.hsec.every((t) => t <= ZEIT_DECKEL));
+  assert.deepEqual([s.notes.neu.sec, s.notes.neu.timed, s.notes.neu.ok], [3 * ZEIT_DECKEL, 3, 3]);
+  // die eigene Sicherung lädt und ist derselbe Stand
+  const r = readBackup(backupText(s, now), BOX, now);
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.stand, snap(s));
+  // Umstellung (mergeLevel): zwei Einträge an der Grenze werden zu einem an der Grenze, die Datei lädt
+  const alt = { ...anDerGrenze(), migrated: fresh().migrated.filter((m) => m !== MIGRATION_INTERVALLE) };
+  alt.levels = { "intervalle-5": { stars: 3, best: 10, played: ZAEHLER_MAX }, "tonleitern-7": { stars: 3, best: 10, played: ZAEHLER_MAX } };
+  const ra = readBackup(als(rahmen({ stand: alt })), BOX, now);
+  assert.equal(ra.ok, true);
+  assert.equal(ra.stand.levels["tonleitern-7"].played, ZAEHLER_MAX);
+  // für echte Werte unverändert
+  const n = fresh();
+  recordAnswer(n, "a", true, 3.456, now); recordAnswer(n, "a", true, 12, now); recordAnswer(n, "a", false, 2, now);
+  countAnswer(n, { display: "x" }, true);
+  assert.deepEqual([n.answered, n.correct], [4, 3]);
+  assert.deepEqual({ ...n.notes.a, last: 0 }, { ok: 2, bad: 1, sec: 13.46, timed: 2, hist: "110", hsec: [3.46, 10], last: 0 });
+  recordRound(n, "noten-1", 9, now); recordBlitz(n, 17, 9, now);
+  assert.deepEqual([n.xp, n.levels["noten-1"].played, n.blitzRecord, n.bestCombo, n.dayStreak], [90 + 60 + 85 + 50, 1, 17, 9, 1]);
+});
+
+test("C-N1: 17 echte Stände aller Fassungen (v1 bis Welle 15 C, test/sicherung-alt.json) → load → Sicherung → readBackup gleich", () => {
+  const { faelle } = JSON.parse(readFileSync(new URL("./sicherung-alt.json", import.meta.url), "utf8"));
+  assert.equal(faelle.length, 17);
+  for (const { name, jetzt, speicher } of faelle) {
+    const now = new KLDate(jetzt);
+    const s = load(memStorage(speicher), now, BOX);
+    assert.equal(standOk(s), true, name);
+    const r = readBackup(backupText(s, now), BOX, now);
+    assert.equal(r.ok, true, name);
+    assert.deepEqual(r.stand, snap(s), name);
+  }
+});
+
+// Schreibstellen am Stand im Quelltext (C-N2): <Name>.<feld> bzw. <Name>["feld"] (auch mit weiteren .x / [i] dahinter),
+// dann =, +=, -=, *=, /=, %=, ??=, ||=, &&=, ++ oder -- (auch ++ davor); Object.assign(<Name> oder fresh(), { feld: … }).
+// Namen des Stands im Code: s, state, ctx.state, hooks.state (engine), c.state (Pakete); in sicherung.js dazu out
+// (mergeImport baut den neuen Stand).
+const ALIAS = ["ctx\\.state", "hooks\\.state", "c\\.state", "state", "s"];
+const ALIAS_JE_DATEI = { "src/sicherung.js": ["out"] };
+// Gefundene Namen, die kein Feld des Stands sind (Name s für etwas anderes): Datei:Feld → Grund
+const KEIN_STANDFELD = {
+  "src/engine.js:onstop": "s ist dort eine Tonquelle (AudioBufferSourceNode)",
+  "src/views/lehrkraft.js:value": "s ist dort ein <select> der Seite „Für Lehrkräfte“",
+  "src/views/practice.js:textContent": "s ist dort ein Element der Ergebniskarte",
+};
+const ID = "[A-Za-z_$][\\w$]*";
+const KETTE = `(?:\\s*(?:\\.\\s*${ID}|\\[[^\\]\\n]*\\]))*`;
+const OP = "\\s*(?:(?:[-+*/%]|\\?\\?|\\|\\||&&)?=(?![=>])|\\+\\+|--)";
+export function schreibstellen(text, datei) {
+  const alias = `(?<![\\w.$])(?:${[...ALIAS, ...(ALIAS_JE_DATEI[datei] || [])].join("|")})`;
+  const feld = `(?:\\.\\s*(${ID})|\\[\\s*(["'\`])(${ID})\\2\\s*\\])`;
+  const out = [];
+  for (const re of [new RegExp(`${alias}${feld}${KETTE}${OP}`, "g"), new RegExp(`(?:\\+\\+|--)\\s*${alias}${feld}`, "g")]) {
+    for (const m of text.matchAll(re)) out.push(m[1] || m[3]);
+  }
+  // Object.assign(<Name> oder fresh(), { … }): Schlüssel der Objekt-Literale (oberste Ebene)
+  for (const m of text.matchAll(new RegExp(`Object\\.assign\\(\\s*(?:${alias}|fresh\\(\\))\\s*,`, "g"))) {
+    let tiefe = 0, i = m.index + m[0].length, schluessel = "";
+    for (; i < text.length; i++) {
+      const ch = text[i];
+      if (ch === "(" || ch === "[" || ch === "{") { tiefe++; if (tiefe === 1 && ch === "{") schluessel = ""; continue; }
+      if (ch === ")" || ch === "]" || ch === "}") { if (tiefe === 0) break; tiefe--; continue; }
+      if (tiefe !== 1) continue;
+      if (ch === ":") { const k = schluessel.trim().match(new RegExp(`^(?:${ID}|"${ID}"|'${ID}')$`)); if (k) out.push(k[0].replace(/["']/g, "")); schluessel = ""; continue; }
+      if (ch === ",") { schluessel = ""; continue; }
+      schluessel += ch;
+    }
+  }
+  return out;
+}
+function quelltextFelder() {
+  const wurzel = new URL("../", import.meta.url);
+  const dateien = (dir) => readdirSync(new URL(dir, wurzel), { withFileTypes: true })
+    .flatMap((d) => (d.isDirectory() ? dateien(`${dir}${d.name}/`) : d.name.endsWith(".js") ? [`${dir}${d.name}`] : []));
+  const felder = new Map();
+  for (const datei of dateien("src/")) {
+    for (const k of schreibstellen(readFileSync(new URL(datei, wurzel), "utf8"), datei)) {
+      if (KEIN_STANDFELD[`${datei}:${k}`]) continue;
+      felder.set(k, [...(felder.get(k) || []), datei]);
+    }
+  }
+  return felder;
+}
+
+test("C-N2: jedes Feld, das irgendwo in src/ am Stand geschrieben wird, steht in STAND_FELDER und hat eine Form in FELD_OK", () => {
+  const felder = quelltextFelder();
+  for (const [k, wo] of felder) {
+    assert.ok(STAND_FELDER.includes(k), `${k} (geschrieben in ${[...new Set(wo)].join(", ")}) fehlt in STAND_FELDER`);
+    assert.ok(Object.prototype.hasOwnProperty.call(FELD_OK, k), `${k} hat keine Form in FELD_OK`);
+  }
+  // die Suche findet die bekannten Schreibstellen (sonst prüfte sie nichts): Zähler, Kasten, Merker, Sprüche, Ansichten
+  for (const k of ["xp", "answered", "correct", "dayStreak", "blitzRecord", "bestCombo", "levels", "notes", "rep", "basics",
+    "basicsOk", "stoff", "geuebt", "sprueche", "klasse", "klasseOffen", "migrated", "current", "lastDay", "muted", "input",
+    "unlockAll"]) assert.ok(felder.has(k), k);
+  // jede Ausnahme trifft wirklich eine Schreibstelle (veraltete Ausnahmen fallen auf)
+  for (const a of Object.keys(KEIN_STANDFELD)) {
+    const [datei, k] = a.split(":");
+    assert.ok(schreibstellen(readFileSync(new URL(`../${datei}`, import.meta.url), "utf8"), datei).includes(k), a);
+  }
+  // die Muster selbst: jede Schreibweise wird gefunden, Vergleiche und Lesen nicht
+  const probe = [
+    "s.a = 1;", "state.b += 2;", "ctx.state.c = [];", "hooks.state.d++;", "c.state.e ??= {};", "--s.f;", "s['g'] = 1;",
+    "state[\"h\"].x = 2;", "s.i[id] = 3;", "s.j.k.l -= 1;", "s.m ||= 0;", "Object.assign(s, { n: 1, o: { p: 2 } });",
+    "Object.assign(fresh(), { q: s.q, r: f(1, 2) });", "s.t\n  = 5;",
+    "if (s.u === 1 || s.v == 2 || s.w >= 3 || s.x !== 4 || s.y <= 5) {}", "const z = (s) => s.aa;", "xs.bb = 1;", "this.s.cc = 1;",
+    "s.dd => 1;",
+  ].join("\n");
+  assert.deepEqual(schreibstellen(probe, "x.js").sort(), ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "m", "n", "o", "q", "r", "t"].sort());
+  assert.deepEqual(schreibstellen("out.neu = 1;", "src/sicherung.js"), ["neu"]);
+  assert.deepEqual(schreibstellen("out.neu = 1;", "src/store.js"), []);
+});
+
+test("C-N2: STAND_FELDER sind genau die Felder von fresh() und der Schreibwege (alle Schreibwege einmal durchlaufen)", () => {
+  const now = new KLDate("2026-12-09T08:00:00Z");
+  const v1 = { xp: 1, dayStreak: 1, lastDay: "2026-11-05", levels: { 1: { stars: 3, best: 10, played: 1 } }, notes: { e: { ok: 1, bad: 0 } },
+    answered: 1, correct: 1, bestCombo: 0, blitzRecord: 0, unlockAll: false, muted: false, input: "letters", current: 1 };
+  const staende = [alleSchreibwege(), reset(alleSchreibwege()), load(memStorage({ "notenheld.v1": als(v1) }), now, BOX),
+    load(memStorage({ [KEY_V2]: als({ levels: { "akkorde-5": { stars: 1, best: 6, played: 1 } }, current: "akkorde-5" }) }), now, BOX)];
+  const geschrieben = new Set(staende.flatMap((s) => Object.keys(s)));
+  // jedes Feld, das der Quelltext schreibt, entsteht auch über die Schreibwege (sonst fehlt hier ein Schreibweg)
+  for (const k of quelltextFelder().keys()) assert.ok(geschrieben.has(k), `${k}: kein Schreibweg in alleSchreibwege()`);
+  assert.deepEqual([...new Set(STAND_FELDER)].sort(), [...new Set([...Object.keys(fresh()), ...geschrieben])].sort());
+  // und jeder dieser Stände ergibt eine Sicherung, die lädt
+  for (const s of staende) assert.equal(readBackup(backupText(s, now), BOX, now).ok, true);
 });

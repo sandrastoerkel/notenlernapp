@@ -3,11 +3,20 @@
 // - gespielt(): ein Stand, der nur über die echten Schreibwege der App entsteht (store, repeat, sprueche) – muss laden.
 // - boeseStaende(): je Feld des Stands (Object.keys(fresh()) plus stoff und geuebt) HTML, falsche Typen und Werte
 //   außerhalb der Grenzen, dazu verbotene und fremde Schlüssel – jeder Fall muss als „keine Sicherung“ abgelehnt werden.
+//   Seit der Folgekorrektur C-N1 auch Werte über ZAEHLER_MAX, SEK_MAX und ZEIT_DECKEL, correct > answered, timed > ok.
+// - alleSchreibwege() (Folgekorrektur C-N2): gespielt() und dazu jeder weitere Schreibweg aus store, repeat, sprueche und
+//   engine.countAnswer – Grundlage für den Test, der STAND_FELDER aus den Schreibwegen ableitet.
 import {
-  fresh, recordRound, recordAnswer, recordBlitz, recordMixedRound, setKlasse, touchStreak,
+  fresh, recordRound, recordAnswer, recordBlitz, recordMixedRound, setKlasse, touchStreak, clearKlasse, zaehleAntwort,
+  ZAEHLER_MAX, SEK_MAX,
 } from "../src/store.js";
-import { enter, applyReview, afterBasics, afterBasicsLevels, setStoff, markPracticed } from "../src/repeat.js";
+import {
+  enter, applyReview, afterBasics, afterBasicsLevels, setStoff, markPracticed, afterRound, enterAfterMistake,
+  afterMixedAnswer, afterStoffLevels,
+} from "../src/repeat.js";
 import { waehle, setzeEigen } from "../src/sprueche.js";
+import { countAnswer } from "../src/engine.js";
+import { ZEIT_DECKEL } from "../src/adapt.js";
 import { PACKS } from "../src/packs/index.js";
 
 export const HTML = '<img src=x onerror="globalThis.__sicherungXss = (globalThis.__sicherungXss || 0) + 1">';
@@ -41,6 +50,22 @@ export function gespielt() {
   return s;
 }
 
+// Alle Schreibwege (C-N2): gespielt() und dazu die übrigen Funktionen, die den Stand schreiben (Jahrgang entfernen, Antwort
+// ohne statKey, Kasten nach Runde/Fehler/gemischter Antwort/Stoff-Runde). Kommt ein Schreibweg mit einem neuen Feld dazu,
+// gehört er hierher.
+export function alleSchreibwege() {
+  const s = gespielt();
+  const lv = (id) => PACKS.flatMap((p) => p.levels).find((l) => l.id === id);
+  countAnswer(s, { display: "x" }, true);
+  zaehleAntwort(s, false);
+  afterRound(s, lv("noten-10"), 9, "2026-12-06");
+  enterAfterMistake(s, PACKS, "noten-12", "2026-12-06");
+  afterMixedAnswer(s, PACKS, "grundlagen", { id: "noten-7", ok: true }, "2026-12-06");
+  afterStoffLevels(s, PACKS, [{ id: "noten-5", n: 3, ok: 3 }], "2026-12-07");
+  clearKlasse(s);
+  return s;
+}
+
 // Eigener Schlüssel "__proto__" (wie JSON.parse ihn anlegt; ein Objekt-Literal setzte den Prototyp)
 const mitProto = (obj, wert) => Object.assign(JSON.parse(`{"__proto__": ${JSON.stringify(wert)}}`), obj);
 
@@ -62,6 +87,8 @@ const GENAU = {
     ...[4, -1, 1.5, "3", null, 1e9, HTML].map((v) => stufe({ stars: v })),
     ...[11, -1, 2.5, "8", null, HTML].map((v) => stufe({ best: v })),
     ...[-1, 0.5, "1", null, HTML].map((v) => stufe({ played: v })),
+    // C-N1: über ZAEHLER_MAX (2^53 − 1 war vorher erlaubt)
+    ...[ZAEHLER_MAX + 1, 2 ** 53 - 1].map((v) => stufe({ played: v })),
     ...[11, -1, "8", HTML].map((v) => stufe({ last: v })),
     ...["9.12.2026", 20261209, HTML].map((v) => stufe({ day: v })),
     ...[false, "true", 1, HTML].map((v) => stufe({ offen: v })),
@@ -73,6 +100,12 @@ const GENAU = {
   notes: [
     ...["ok", "bad", "timed"].flatMap((k) => [-1, 1.5, "1", null, HTML].map((v) => note({ [k]: v }))),
     ...[-1, "2", null, HTML].map((v) => note({ sec: v })),
+    // C-N1: Zähler über ZAEHLER_MAX, sec über SEK_MAX (1e308 wurde nach einer Antwort Infinity), Zeit in hsec über
+    // ZEIT_DECKEL, timed > ok
+    ...["ok", "bad", "timed"].flatMap((k) => [ZAEHLER_MAX + 1, 2 ** 53 - 1].map((v) => note({ ok: ZAEHLER_MAX, [k]: v }))),
+    ...[SEK_MAX + 0.01, 1e308].map((v) => note({ timed: 1, sec: v })),
+    ...[[ZEIT_DECKEL + 0.01], [1, 2, 1e308]].map((v) => note({ hsec: v })),
+    note({ ok: 1, timed: 2 }), { x: { timed: 1 } }, { x: { ok: 0, bad: 3, timed: 1, sec: 2 } },
     ...["2", "1102", "1".repeat(13), 1, HTML].map((v) => note({ hist: v })),
     ...[[-1], ["1"], [null], Array(13).fill(1), "1", HTML, [HTML]].map((v) => note({ hsec: v })),
     ...["gestern", HTML].map((v) => note({ last: v })),
@@ -120,6 +153,12 @@ export function boeseStaende(basis = fresh()) {
     }
     for (const v of GENAU[k] || []) out.push([`${k} = ${JSON.stringify(v).slice(0, 60)}`, mit(k, v)]);
   }
+  // C-N1: Zähler oben über ZAEHLER_MAX (2^53 − 1 war vorher erlaubt), correct > answered (auch ohne answered)
+  for (const k of ["xp", "dayStreak", "answered", "correct", "bestCombo", "blitzRecord"]) {
+    for (const v of [ZAEHLER_MAX + 1, 2 ** 53 - 1]) out.push([`${k} = ${v}`, { ...mit(k, v), ...(k === "correct" ? { answered: ZAEHLER_MAX } : {}) }]);
+  }
+  out.push(["correct > answered", mit("correct", (basis.answered || 0) + 1)]);
+  out.push(["correct ohne answered", (({ answered, ...rest }) => ({ ...rest, correct: 1 }))(JSON.parse(JSON.stringify(basis)))]);
   // fremde und verbotene Schlüssel oben im Stand
   out.push(["fremdes Feld", { ...basis, fremd: 1 }]);
   out.push(["fremdes Feld mit HTML", { ...basis, name: HTML }]);

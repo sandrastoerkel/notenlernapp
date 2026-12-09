@@ -20,6 +20,16 @@ export const MIGRATION_NOTEN = "noten-neu";
 // (repeat.js MAX_STUFEN; hier als eigene Zahl, weil repeat.js dieses Modul einbindet – ein Test prüft die Gleichheit).
 export const UMSTELLUNG_JE_TAG = 3;
 
+// Obergrenzen der Zähler und Zeiten (Folgekorrektur C-N1, 09.12.2026): Werte, die die App im echten Gebrauch nie
+// erreicht (10^9 Aufgaben wären über 30 Jahre lang eine Aufgabe je Sekunde). sicherung.standOk lehnt einen Stand über
+// diesen Grenzen ab; die Schreibwege hier (und engine.countAnswer über zaehleAntwort) sättigen an derselben Grenze.
+// So macht kein Stand, den eine Sicherung laden darf, die nächste eigene Sicherung zu „keine Sicherung“ (2^53 ist keine
+// sichere ganze Zahl mehr, 1e308 + 10 wird Infinity). Die Beziehungen correct ≤ answered und timed ≤ ok bleiben dabei
+// wahr. SEK_MAX: Summe der Zeiten je Aufgabe (je Antwort höchstens ZEIT_DECKEL Sekunden, höchstens ZAEHLER_MAX Antworten).
+export const ZAEHLER_MAX = 1e9;
+export const SEK_MAX = ZEIT_DECKEL * ZAEHLER_MAX;
+const bis = (n) => Math.min(n, ZAEHLER_MAX);
+
 export const fresh = () => ({
   xp: 0, dayStreak: 0, lastDay: null, levels: {}, notes: {}, answered: 0, correct: 0,
   bestCombo: 0, blitzRecord: 0, unlockAll: false, muted: false, input: "letters", current: "noten-1",
@@ -76,7 +86,7 @@ const OLD_INTERVALLE = /^intervalle-\d+$/;
 
 // Zwei Einträge einer Stufe zusammenführen (falls es die neue ID schon gibt): bester Wert, Runden zusammen
 const mergeLevel = (a, b) => (!a ? b : !b ? a : {
-  stars: Math.max(a.stars || 0, b.stars || 0), best: Math.max(a.best || 0, b.best || 0), played: (a.played || 0) + (b.played || 0),
+  stars: Math.max(a.stars || 0, b.stars || 0), best: Math.max(a.best || 0, b.best || 0), played: bis((a.played || 0) + (b.played || 0)),
 });
 
 // Gibt true zurück, wenn etwas geändert wurde (dann speichert load den Zustand)
@@ -452,7 +462,7 @@ export function touchStreak(s, now = new Date(), offsetMin) {
   const t = today(now, offsetMin);
   if (s.lastDay === t) return s;
   if (typeof s.lastDay === "string" && s.lastDay > t) return s;
-  s.dayStreak = s.lastDay === addDays(t, -1) ? s.dayStreak + 1 : 1;
+  s.dayStreak = s.lastDay === addDays(t, -1) ? bis(s.dayStreak + 1) : 1;
   s.lastDay = t;
   return s;
 }
@@ -572,11 +582,11 @@ export const starsFor = (c) => (c >= 9 ? 3 : c >= 7 ? 2 : c >= 5 ? 1 : 0);
 export function recordRound(s, levelId, correct, now = new Date()) {
   const stars = starsFor(correct);
   const st = s.levels[levelId] || { stars: 0, best: 0, played: 0 };
-  st.played++; st.best = Math.max(st.best, correct); st.stars = Math.max(st.stars, stars);
+  st.played = bis(st.played + 1); st.best = Math.max(st.best, correct); st.stars = Math.max(st.stars, stars);
   st.last = correct; st.day = today(now);
   s.levels[levelId] = st;
   const gained = correct * 10 + stars * 20;
-  s.xp += gained;
+  s.xp = bis(s.xp + gained);
   touchStreak(s, now);
   return { stars, gained };
 }
@@ -591,7 +601,7 @@ export const MIXED_KINDS = ["wiederholen", "grundlagen", "stoff"];
 export function recordMixedRound(s, kind, correct, total, now = new Date()) {
   if (!MIXED_KINDS.includes(kind)) throw new Error(`Unbekannte Art der Runde: ${kind}`);
   const gained = correct * 10 + (kind === "wiederholen" ? starsFor(correct) * 20 : 0);
-  s.xp += gained;
+  s.xp = bis(s.xp + gained);
   touchStreak(s, now);
   return { gained, total };
 }
@@ -602,19 +612,20 @@ export function recordMixedRound(s, kind, correct, total, now = new Date()) {
 // höchstens mit ZEIT_DECKEL Sekunden. hist sind die letzten FENSTER Ergebnisse ("1"/"0"),
 // hsec die letzten FENSTER gemessenen Zeiten richtiger Antworten (für den Zustand in adapt.js).
 // Alte Einträge ohne diese Felder gelten als 0, null bzw. leer; keine Migration nötig.
+// Alle Zähler sättigen an ZAEHLER_MAX, sec an SEK_MAX (C-N1); timed ≤ ok bleibt wahr.
 export function recordAnswer(s, key, ok, sec, now = new Date()) {
-  s.answered++; if (ok) s.correct++;
+  zaehleAntwort(s, ok);
   const e = s.notes[key] || {};
-  e.ok = (e.ok || 0) + (ok ? 1 : 0);
-  e.bad = (e.bad || 0) + (ok ? 0 : 1);
+  e.ok = bis((e.ok || 0) + (ok ? 1 : 0));
+  e.bad = bis((e.bad || 0) + (ok ? 0 : 1));
   e.sec = e.sec || 0;
   e.timed = e.timed || 0;
   e.hist = ((typeof e.hist === "string" ? e.hist : "") + (ok ? "1" : "0")).slice(-FENSTER);
   e.hsec = Array.isArray(e.hsec) ? e.hsec : [];
   if (ok && typeof sec === "number" && Number.isFinite(sec) && sec >= 0) {
     const t = Math.round(Math.min(sec, ZEIT_DECKEL) * 100) / 100;
-    e.sec = Math.round((e.sec + t) * 100) / 100;
-    e.timed++;
+    e.sec = Math.min(Math.round((e.sec + t) * 100) / 100, SEK_MAX);
+    e.timed = bis(e.timed + 1);
     e.hsec = [...e.hsec, t].slice(-FENSTER);
   }
   e.last = today(now);
@@ -622,13 +633,21 @@ export function recordAnswer(s, key, ok, sec, now = new Date()) {
   return s;
 }
 
+// Gesamtzähler einer Antwort (answered, bei richtiger Antwort auch correct), gesättigt an ZAEHLER_MAX: correct ≤ answered
+// bleibt wahr. Für recordAnswer und engine.countAnswer (Antworten ohne statKey).
+export function zaehleAntwort(s, ok) {
+  s.answered = bis(s.answered + 1);
+  if (ok) s.correct = bis(s.correct + 1);
+  return s;
+}
+
 // Ergebnis einer Blitz-Runde eintragen; zählt auch die Tage in Folge
 export function recordBlitz(s, score, bestCombo, now = new Date()) {
   const record = score > s.blitzRecord;
-  s.blitzRecord = Math.max(s.blitzRecord, score);
-  s.bestCombo = Math.max(s.bestCombo, bestCombo);
+  s.blitzRecord = bis(Math.max(s.blitzRecord, score));
+  s.bestCombo = bis(Math.max(s.bestCombo, bestCombo));
   const gained = score * 5 + (record ? 50 : 0);
-  s.xp += gained;
+  s.xp = bis(s.xp + gained);
   touchStreak(s, now);
   return { record, gained };
 }

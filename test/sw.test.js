@@ -168,3 +168,10 @@ test("Cache-Version seit Welle 15 D (Sicherungsdatei) mindestens -20", () => {
   assert.ok(n >= 20, String(n));
   assert.ok(list.includes("./src/sicherung.js"));
 });
+
+test("Cache-Version seit Welle 15 D, Folgekorrektur C-N1 bis C-N3, mindestens -21", () => {
+  // Obergrenzen und Sättigung der Zähler in store.js, engine.js und sicherung.js, Kommentar in stats.js: installierte
+  // Geräte müssen die neuen Dateien laden
+  const n = +sw.match(/^const CACHE = "notenheld-v[\d.]+-(\d+)";$/m)[1];
+  assert.ok(n >= 21, String(n));
+});

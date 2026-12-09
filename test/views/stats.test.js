@@ -413,6 +413,7 @@ import {
   dlgGeraet as bGeraet, MAX_BYTES as B_MAX, MSG_ERSTELLT as B_ERSTELLT, MSG_GELADEN as B_GELADEN, MSG_KEINE as B_KEINE,
   MSG_NEUER as B_NEUER, SICHERN_TITEL as B_TITEL, SICHERN_TEXT as B_TEXT, BTN_SPEICHERN as B_BTN_S, BTN_LADEN as B_BTN_L,
   DLG_TITEL as B_DTITEL, DLG_ERSETZT as B_ERSETZT, DLG_LADEN as B_DLADEN, DLG_NICHT as B_DNICHT, HOME_TIPP as B_TIPP,
+  askPersist as B_ASK,
 } from "../../src/sicherung.js";
 import { setKlasse as bSetKlasse } from "../../src/store.js";
 
@@ -807,4 +808,24 @@ test("Gegenprobe: Laden stellt einen alten Stand mit den Stufen des Kastens um (
   assert.deepEqual(r.stand, bRead(text, B_BOX, B_NOW).stand);
   assert.notDeepEqual(r.stand, bRead(text, [], B_NOW).stand, "ohne boxIds anders (sonst prüft der Test nichts)");
   assert.ok(r.stand.migrated.includes(B_MIG_W));
+});
+
+// Folgekorrektur C-N3 (Gegenprobe der Nachprüfung 15 D war grün): „Sicherung speichern“ startet erst die Datei
+// (nav.share braucht die Nutzeraktivierung des Klicks), dann die Bitte um dauerhaften Speicher. Mit dem echten askPersist
+// (eigener Merker): nav.share muss vor dem ersten persisted()/persist() laufen.
+test("C-N3: „Sicherung speichern“ ruft nav.share vor dem ersten persisted() (der Klick gehört dem Teilen-Blatt)", async () => {
+  const log = [];
+  const nav = {
+    userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) Mobile/15E148",
+    canShare: () => true, share: async () => { log.push("share"); },
+    storage: { persisted: async () => { log.push("persisted"); return false; }, persist: async () => { log.push("persist"); return true; } },
+  };
+  await withStatsDom(async (el) => {
+    const ctx = bStart(bProbe());
+    ctx.askPersist = (n) => B_ASK(n, { gefragt: false });
+    await el("#sBackup").fire("click");
+    await new Promise((r) => setTimeout(r, 0));
+  }, { nav });
+  assert.equal(log[0], "share", JSON.stringify(log));
+  assert.deepEqual(log, ["share", "persisted", "persist"]);
 });

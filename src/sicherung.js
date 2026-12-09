@@ -4,9 +4,9 @@
 // das Gerät nur, wenn die Schülerin sie selbst speichert oder teilt. Kein neues Spielstand-Feld, kein neuer Marker.
 import {
   today, fromSaved, fresh, MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_NOTEN,
-  MIGRATION_DREIKLANG, MIGRATION_WIEDERHOLEN,
+  MIGRATION_DREIKLANG, MIGRATION_WIEDERHOLEN, ZAEHLER_MAX, SEK_MAX,
 } from "./store.js";
-import { FENSTER } from "./adapt.js";
+import { FENSTER, ZEIT_DECKEL } from "./adapt.js";
 import { VZ_MIN, VZ_MAX } from "./klasse.js";
 import { SPRUCH_MAX } from "./sprueche.js";
 
@@ -79,7 +79,9 @@ export const backupName = (now = new Date()) => `notenheld-sicherung-${today(now
 // Unbekannte Felder oben im Stand: abgelehnt. Seit Welle 1 ist nie ein Feld aus dem Stand verschwunden (git-Verlauf,
 // 09.12.2026), echte Stände tragen also keine fremden Felder. Kommt künftig ein Feld dazu, muss es in STAND_FELDER und
 // SICHERUNG_FORMAT steigt um 1: dann meldet eine ältere App „neuere Version“ statt „keine Sicherung“. Ein Test
-// vergleicht STAND_FELDER mit fresh().
+// (Folgekorrektur C-N2) sucht alle Schreibstellen am Stand im Quelltext (src/**/*.js) und verlangt für jedes gefundene
+// Feld einen Eintrag hier und in FELD_OK; ein zweiter läuft alle Schreibwege durch und verlangt, dass STAND_FELDER
+// genau die Felder von fresh() und der Schreibwege sind.
 export const STAND_FELDER = Object.freeze([...Object.keys(fresh()), "stoff", "geuebt"]);
 // Höchstwert für best und last je Stufe: Richtige einer normalen Runde (engine.ROUND_LENGTH; hier als Zahl, damit
 // dieser Kern nicht vom Rundenablauf abhängt – ein Test prüft die Gleichheit)
@@ -99,6 +101,8 @@ const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const zahl = (n) => Number.isSafeInteger(n) && n >= 0;
 const zahlBis = (n, max) => zahl(n) && n <= max;
 const kommazahl = (n) => typeof n === "number" && Number.isFinite(n) && n >= 0;
+// Zähler (Folgekorrektur C-N1): höchstens ZAEHLER_MAX, wie die Schreibwege in store.js sättigen
+const zaehler = (n) => zahlBis(n, ZAEHLER_MAX);
 const tag = (d) => typeof d === "string" && TAG.test(d);
 // Einfaches Objekt, dessen eigene Schlüssel alle erlaubt sind (keyOk) und deren Werte valOk erfüllen
 const map = (o, keyOk, valOk) => isPlain(o)
@@ -111,15 +115,18 @@ const jeder = () => true;
 
 // Eintrag je Stufe (store.recordRound, migrateNoten/migrateDreiklang: Merker offen)
 const stufeOk = (e) => form(e, {
-  stars: (n) => zahlBis(n, 3), best: (n) => zahlBis(n, RUNDE_MAX), played: zahl,
+  stars: (n) => zahlBis(n, 3), best: (n) => zahlBis(n, RUNDE_MAX), played: zaehler,
   last: (n) => zahlBis(n, RUNDE_MAX), day: tag, offen: (b) => b === true,
 }, ["stars", "best", "played"]);
-// Eintrag je Aufgabe (store.recordAnswer; ältere Einträge haben nur ok und bad)
+// Eintrag je Aufgabe (store.recordAnswer; ältere Einträge haben nur ok und bad). Grenzen (C-N1): sec ≤ SEK_MAX, jede
+// Zeit in hsec ≤ ZEIT_DECKEL (hsec kam in caf8d1b zugleich mit dem Deckel, ZEIT_DECKEL war immer 10), timed ≤ ok (timed
+// zählt seit 2a1edc9 nur richtige Antworten, im selben Aufruf wie ok). Nicht geprüft: sec ≤ ZEIT_DECKEL · timed –
+// 2a1edc9 lag ungedeckelt auf main, ein Stand von damals kann mehr tragen.
 const noteOk = (e) => form(e, {
-  ok: zahl, bad: zahl, timed: zahl, sec: kommazahl, last: tag,
+  ok: zaehler, bad: zaehler, timed: zaehler, sec: (n) => kommazahl(n) && n <= SEK_MAX, last: tag,
   hist: (h) => typeof h === "string" && h.length <= FENSTER && /^[01]*$/.test(h),
-  hsec: (a) => Array.isArray(a) && a.length <= FENSTER && a.every(kommazahl),
-});
+  hsec: (a) => Array.isArray(a) && a.length <= FENSTER && a.every((t) => kommazahl(t) && t <= ZEIT_DECKEL),
+}) && (e.timed || 0) <= (e.ok || 0);
 // Karteikasten (repeat.js: enter, applyReview; store.migrateWiederholen mit zuletzt: null)
 const repOk = (e) => form(e, {
   fach: (n) => Number.isSafeInteger(n) && n >= 1 && n <= FAECHER_MAX, faellig: tag, zuletzt: (d) => d === null || tag(d),
@@ -135,9 +142,9 @@ const klasseOk = (k) => k === null || form(k, {
   vz: (v) => v === null || (Number.isSafeInteger(v) && v >= VZ_MIN && v <= VZ_MAX),
 }, ["jahrgang", "dran"]);
 
-// Form je Feld des Stands
-const FELD_OK = {
-  xp: zahl, dayStreak: zahl, answered: zahl, correct: zahl, bestCombo: zahl, blitzRecord: zahl,
+// Form je Feld des Stands (exportiert nur für den Test C-N2: jedes Feld mit Schreibstelle hat hier einen Eintrag)
+export const FELD_OK = Object.freeze({
+  xp: zaehler, dayStreak: zaehler, answered: zaehler, correct: zaehler, bestCombo: zaehler, blitzRecord: zaehler,
   lastDay: (d) => d === null || tag(d),
   levels: (m) => map(m, (id) => STUFE.test(id), stufeOk),
   notes: (m) => map(m, jeder, noteOk),
@@ -153,12 +160,14 @@ const FELD_OK = {
   basicsOk: (m) => map(m, (id) => STUFE.test(id), tag),
   stoff: (a) => Array.isArray(a) && a.every((id) => typeof id === "string" && STUFE.test(id)),
   geuebt: (m) => map(m, (id) => STUFE.test(id), tag),
-};
+});
 
 // Passt der Stand? Nur eigene Schlüssel aus STAND_FELDER, jeder mit seiner Form; levels muss da sein. Fehlende Felder
-// sind erlaubt (fromSaved nimmt sie aus fresh(), wie bei load). Rein.
+// sind erlaubt (fromSaved nimmt sie aus fresh(), wie bei load). Dazu correct ≤ answered (C-N1; fehlend gilt als 0 wie
+// in fresh()): beide zählen seit der ersten Fassung (2c124df) nur zusammen hoch. Rein.
 export const standOk = (stand) => isPlain(stand) && own(stand, "levels")
-  && Object.keys(stand).every((k) => STAND_FELDER.includes(k) && own(FELD_OK, k) && FELD_OK[k](stand[k]));
+  && Object.keys(stand).every((k) => STAND_FELDER.includes(k) && own(FELD_OK, k) && FELD_OK[k](stand[k]))
+  && (own(stand, "correct") ? stand.correct : 0) <= (own(stand, "answered") ? stand.answered : 0);
 
 // Datei lesen: { ok: true, stand, tag } oder { ok: false, grund: "keine" | "neuer" }. Rein: liest nur text, der Stand
 // entsteht neu aus JSON.parse und läuft durch denselben Weg wie store.load (fromSaved: fehlende Felder aus fresh(),

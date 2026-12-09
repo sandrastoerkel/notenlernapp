@@ -230,7 +230,10 @@ function initBackup() {
   $("#sBackup").addEventListener("click", async () => {
     setMsg("");
     // erst die Datei (das Teilen-Blatt braucht den Klick), dann die Bitte um dauerhaften Speicher (C4; ctx.askPersist
-    // nur in Tests, sonst askPersist)
+    // nur in Tests, sonst askPersist). Die Reihenfolge ist Vorsicht (Folgekorrektur C-N3): askPersist wartet zuerst auf
+    // persisted(), verbraucht den Klick also heute nicht, beide Reihenfolgen gingen. Bleibt so, damit eine spätere
+    // Änderung an askPersist (z. B. persist() ohne vorheriges await) dem Teilen-Blatt den Klick nicht nimmt; ein Test
+    // verlangt, dass nav.share vor dem ersten persisted() startet.
     const p = backupSave(ctx.state);
     persistOnBackup(globalThis.navigator, ctx.askPersist);
     const msg = await p;
