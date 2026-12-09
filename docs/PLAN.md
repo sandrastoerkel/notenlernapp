@@ -7774,7 +7774,7 @@ Entschieden (Koordinator, Startwert; Sandra: Prüfer bei Fable-Limit = unabhäng
   success, live `sw.js` `notenheld-v0.2.0-21`.
 
 ### Welle 15 F: Notenheld als mebis-Lernpaket (SCORM 2004, F11 a)
-- **Sandra entschieden 09.12.2026 (Knöpfe, Plan-Modus):** (1) Das Paket entsteht über einen **Knopf auf „Für Lehrkräfte“** im Gerät aus der laufenden Version, mit der gewählten Einstellung; keine ZIP im Repo. (2) ~~Erst planen, gebaut wird nach dem Kollegentest~~ **geändert 09.12.2026 abends (Sandra): Bau beginnt am 10.12.2026; der Kollegentest in einem echten mebis-Kurs kommt ganz ans Ende, wenn die App fertig entwickelt ist** (siehe unten „Kollegentest (am Ende)“). (3) Heute nur Opus: Plan von Opus, Planprüfung durch einen unabhängigen Opus-Agenten statt Fable (A5 B8 C2, alles eingearbeitet). Feinplan mit allen Texten von Sandra freigegeben 09.12.2026.
+- **Sandra entschieden 09.12.2026 (Knöpfe, Plan-Modus):** (1) Das Paket entsteht über einen **Knopf auf „Für Lehrkräfte“** im Gerät aus der laufenden Version, mit der gewählten Einstellung; keine ZIP im Repo. (2) ~~Erst planen, gebaut wird nach dem Kollegentest~~ **geändert 09.12.2026 abends (Sandra): Bau beginnt am 10.12.2026; der Kollegentest in einem echten mebis-Kurs kommt ganz ans Ende der Entwicklung der App, nicht ans Ende von 15 F** (Abschnitt „Ganz am Ende der Entwicklung“ vor „Später“). 15 F wird wie jede Welle gebaut, geprüft und mit Sandras Ja gepusht; vor dem Push fragt der Koordinator, ob der Knopf „Als mebis-Lernpaket herunterladen“ bis zum Kollegentest sichtbar sein soll (Startwert: sichtbar). (3) Heute nur Opus: Plan von Opus, Planprüfung durch einen unabhängigen Opus-Agenten statt Fable (A5 B8 C2, alles eingearbeitet). Feinplan mit allen Texten von Sandra freigegeben 09.12.2026.
 
 #### Feinplan Welle 15 F (Claude Code, Plan-Modus; von Sandra freigegeben 09.12.2026, mit allen Texten)
 
@@ -7813,9 +7813,12 @@ Entschieden (Koordinator, Startwert; Sandra: Prüfer bei Fable-Limit = unabhäng
 ##### Prüfung
 - Je AP: `npm test` + jede Testdatei einzeln mit `timeout`; `vergleich.mjs d740da8` = 0; Gegenproben in Repo-Kopie (grün → Test). Browser: `mebis.mjs`, `ueberlauf.mjs` 320/420, `pruefung.mjs`.
 - Danach unabhängige Prüfung (drei Perspektiven, Zusagen gegen Code), Korrektur, Sandra. Kein Push ohne Sandras Ja.
-- [OFFEN Sandra, am Ende] echtes mebis mit dem echten Paket: Hochladen, Ton am iPhone im Rahmen, zweites Gerät, Paket ersetzen behält den Stand (siehe „Kollegentest (am Ende)“).
+- Echtes mebis (Hochladen, Ton am iPhone im Rahmen, zweites Gerät, Paket ersetzen) → „Ganz am Ende der Entwicklung“.
 
-##### Kollegentest (am Ende, wenn die App fertig ist – Sandra 09.12.2026)
+## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
+
+- **Kollegentest in einem echten mebis-Kurs (Lehrkraft-Check)** – erst wenn die App fertig entwickelt ist, nicht nach 15 F. [OFFEN Sandra]
+  Prüfen: Hochladen als Lernpaket, Ton am iPhone im Rahmen, Speichern und Wiederkommen auf einem zweiten Gerät, Paket ersetzen behält den Stand, Herunterladen/Teilen im Rahmen, Module und Schriften aus Unterordnern.
 - Testpaket `mebis-test/` prüft Lernpaket, 20.000 Zeichen, Ton im Rahmen, zweites Gerät. Nicht abgedeckt: ES-Module aus `pluginfile.php`, Schriften im Unterordner, Herunterladen/Teilen im Rahmen, Paket ersetzen. Dafür gebaut (09.12.2026, Sandras Ja): zweites Testpaket `mebis-test/notenheld-mebis-test2-v1.zip`/`-v2.zip` mit Anleitung `ANLEITUNG-Test-2-fuer-Kollegen.md` (Modul, Schrift, Herunterladen/Teilen, Paket ersetzen; im Ersatz-Rahmen geprüft). Am Ende testet der Kollege am besten gleich das echte Paket (Knopf „Als mebis-Lernpaket herunterladen“) mit denselben Punkten; Ergebnis kann Korrekturen nach sich ziehen, vor dem Push auf `main`.
 
 ## Später (nicht geplant, nur notiert)
