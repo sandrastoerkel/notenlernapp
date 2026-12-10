@@ -164,8 +164,8 @@ Höhe `H = 122`. Eine halbe Stufe sind 6 Einheiten.
 | `pianoSvg(opts)` | ohne Parameter wie bisher: eine Oktave Klaviatur (8 weiße, 5 schwarze Tasten, 13 `rect`), anklickbar; Tasten tragen `data-semi` (Halbtonzahl ab C, das obere C wieder 0). Seit Welle 7 mit `opts = { from, octaves, marks, interactive }`: `from` MIDI-Nummer des untersten C, `octaves` Anzahl Oktaven (weiße Tasten bis zum C darüber, bei 2: 15 weiße, 10 schwarze), `marks` MIDI-Nummern markierter Tasten (Klasse `mark`), `interactive: false` nur zum Anschauen (`<svg class="keys-static">`, kein `data-semi`, kleinere Tasten, größere Schrift); mit `from` trägt jede Taste `data-midi`. Seit der Vorführung `counts` (siehe Baukasten), seit Welle 10 `start` (Starttaste „Start“/„0“, B6) und `fit: [tiefste, höchste MIDI-Nummer]` (B13): nur der nötige Ausschnitt, je eine weiße Taste Rand, mindestens `FIT_MIN` = 8 weiße Tasten (`fitRange`, `whiteIndex`); `keys-wide` („0“ statt „Start“ bis 380 px) erst ab mehr als `WIDE_KEYS` = 10 weißen Tasten |
 
 Weitere Exporte: die Maße `S`, `TOP`, `BOTTOM`, `W`, `H`, `X0`, `X1`, die
-Glyphen-Tabelle `GLYPHS` (`treble`, `bass`, `notes[1…16]`, `rests[1…16]`,
-`flags[8]`, `flags[16]`), die Kopfmaße `HEAD`, `ACC_SIZE`, `ACC_DY` (mit `natural`),
+Glyphen-Tabelle `GLYPHS` (`treble`, `bass`, `notes[1…16]`, `rests[1…16]`; seit 10.12.2026 ohne `flags`),
+die Fähnchen `FLAG_OUTLINES`, `FLAG_BOX` und `flagSvg(value, fx, y2, up)`, die Kopfmaße `HEAD`, `ACC_SIZE`, `ACC_DY` (mit `natural`),
 `NAT_SIZE`, `KEYSIG_DY`, die Balkenmaße `BEAM` mit `stemX` und `beamStemEnd`, `WHITE`, `BLACK` (Tasten der
 Klaviatur), `START_LABEL`/`START_SHORT`, `FIT_MIN`, `WIDE_KEYS`, `whiteIndex`, `fitRange`.
 Beim Auswerten färbt die Engine die ganze Zeile: sie setzt `ok` oder `bad` als
@@ -198,9 +198,14 @@ Kommentar in `staff.js`. Angaben in Linienabständen (LA):
   neben der Kopfmitte), Länge 3,5 LA ab Kopfmitte; Noten außerhalb der Zeile
   reichen bis zur Mittellinie, mit Fähnchen einen halben LA weiter. Hals
   nach oben unterhalb der Mittellinie, ab der Mittellinie nach unten.
-- Fähnchen: Glyphen U+1D16E (eins) und U+1D16F (zwei) aus Noto Music bei
-  48px, immer rechts vom Hals; bei Hals nach unten senkrecht gespiegelt
-  (`scale(1 -1)`), sie hängen dann am unteren Ende und schwingen nach oben.
+- Fähnchen (seit der Korrektur iPhone, 10.12.2026): Umrisse aus Bravura 1.482 als `<path class="flag">`
+  (`FLAG_OUTLINES`: flag8thUp/flag8thDown/flag16thUp/flag16thDown, U+E240–U+E243, mit fontTools ausgelesen wie der
+  Bassschlüssel), immer rechts vom Hals, links bündig mit der linken Halskante, oben (Hals nach oben) bzw. unten
+  (Hals nach unten) am Halsende. Größe wie die bisherige Glyphe aus Noto Music (`FLAG_BOX`: Achtel 13,15 × 36,
+  Sechzehntel 13,73 × 39,26). Vorher waren es die Zeichen U+1D16E/U+1D16F, kombinierende Zeichen (Kategorie Mc), die
+  Safari/WebKit ohne Grundzeichen nicht zeichnet (auf dem iPhone fehlte das Fähnchen). `test/glyphen.test.js` prüft,
+  dass kein gezeichnetes SVG und kein Text der App ein kombinierendes Zeichen enthält; `docs/screens/motoren-glyphen.mjs`
+  vergleicht die Fähnchen in Chromium, WebKit und Firefox.
 - Vorzeichen (vor Noten und als Vorzeichnung) mit `ACC_SIZE` = 44px:
   ♯ 2,8 LA, ♭ 2,45 LA hoch. Die Grundlinie liegt `ACC_DY`/`KEYSIG_DY`
   (♯ 6, ♭ 5,5) unter der Linie bzw. dem Zwischenraum. Vor der Note bleibt
@@ -1634,7 +1639,7 @@ hell).
 `src/repeat.js`, `src/klasse.js`, `src/qr.js` und `src/views/lehrkraft.js`, damit Seite und QR-Code auch offline
 erscheinen), jeder Eintrag als Datei existiert und die Cache-Version seit Welle 11 mindestens
 `notenheld-v0.2.0-14` ist, seit Welle 13 mindestens `-16`, seit Welle 14 mindestens `-17`, seit Welle 15 C `-19`, seit Welle 15 D `-20` mit
-`src/sicherung.js`, seit der Folgekorrektur C-N1 bis C-N3 `-21` (Stand: `notenheld-v0.2.0-21`; seit Welle 14 mit den vier Dateien des Pakets „Hören“; seit Welle 13 mit
+`src/sicherung.js`, seit der Folgekorrektur C-N1 bis C-N3 `-21`, seit der Korrektur iPhone (10.12.2026) `-22` (Stand: `notenheld-v0.2.0-22`; seit Welle 14 mit den vier Dateien des Pakets „Hören“; seit Welle 13 mit
 `src/chord.js` und den vier Dateien des Pakets „Dreiklänge“, ohne `src/packs/akkorde.js`; seit Welle 12 mit
 `src/packs/noten-lage.js`, `noten-hilfen.js` und `noten-demo.js`). Beim Aktivieren löscht der Worker alte Caches
 der App und übernimmt die offenen Seiten (`clients.claim`).

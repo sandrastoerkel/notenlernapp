@@ -175,3 +175,9 @@ test("Cache-Version seit Welle 15 D, Folgekorrektur C-N1 bis C-N3, mindestens -2
   const n = +sw.match(/^const CACHE = "notenheld-v[\d.]+-(\d+)";$/m)[1];
   assert.ok(n >= 21, String(n));
 });
+
+test("Cache-Version seit der Korrektur iPhone (Fähnchen, Ton nach dem Hintergrund, Texte) mindestens -22", () => {
+  // staff.js, audio.js, engine.js, app.js, noten.js und index.html geändert: installierte Geräte müssen sie neu laden
+  const n = +sw.match(/^const CACHE = "notenheld-v[\d.]+-(\d+)";$/m)[1];
+  assert.ok(n >= 22, String(n));
+});

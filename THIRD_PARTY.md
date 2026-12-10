@@ -1,8 +1,8 @@
 # Fremde Bestandteile
 
 Notenheld enthält keine fremden Programmbibliotheken. Selbst gehostet werden nur
-drei Schriften, alle unter der SIL Open Font License, Version 1.1 (OFL), dazu ein
-einzelner Glyphen-Umriss aus Bravura (ebenfalls OFL, siehe unten). Die
+drei Schriften, alle unter der SIL Open Font License, Version 1.1 (OFL), dazu fünf
+Glyphen-Umrisse aus Bravura (ebenfalls OFL, siehe unten). Die
 Lizenztexte liegen unverändert in `fonts/`.
 
 Bezogen am 6. November 2026 über die Google Fonts API (`fonts.googleapis.com/css2`,
@@ -36,12 +36,18 @@ Fonts ausgelieferten Teilmengen (Subsets), unverändert.
 - Quelle: https://fonts.google.com/specimen/Nunito, Projekt https://github.com/googlefonts/nunito
 - Lizenz: SIL Open Font License 1.1, Text aus https://github.com/google/fonts/blob/main/ofl/nunito/OFL.txt
 
-## Bravura (nur der Bassschlüssel)
+## Bravura (Bassschlüssel und Fähnchen)
 
 - Copyright © 2026, Steinberg Media Technologies GmbH (http://www.steinberg.net/), with Reserved Font Name "Bravura".
 - Quelle: https://github.com/steinbergmedia/bravura, Datei `redist/otf/Bravura.otf`, Version 1.482, bezogen am 6. November 2026
 - Verwendet: nur der Umriss der Glyphe fClef (U+E062, SMuFL), mit fontTools als SVG-Pfad ausgelesen und
   unverändert als `BASS_CLEF_PATH` in `src/staff.js` eingesetzt. Die Schriftdatei selbst wird nicht ausgeliefert.
+- Seit 10. Dezember 2026 (Korrektur iPhone: die Fähnchen-Zeichen aus Noto Music zeichnet Safari nicht) dazu die
+  Umrisse der Fähnchen flag8thUp (U+E240), flag8thDown (U+E241), flag16thUp (U+E242) und flag16thDown (U+E243):
+  dieselbe Datei `redist/otf/Bravura.otf`, Version 1.482, am 10. Dezember 2026 erneut bezogen
+  (SHA-256 `cdf0f893ee1fdb64b7f6713d71ee0dcfc349c0ac01429a8e451b01a9e79f5f3b`; derselbe Weg liefert `BASS_CLEF_PATH`
+  Zeichen für Zeichen gleich), mit fontTools (`SVGPathPen`) ausgelesen und unverändert als `FLAG_OUTLINES` in
+  `src/staff.js` eingesetzt. Gezeichnet werden sie über `transform` in der Größe der bisherigen Glyphe.
 - Lizenz: SIL Open Font License 1.1, Text aus https://github.com/steinbergmedia/bravura/blob/master/LICENSE.txt
   (gleichlautend mit dem Lizenzeintrag in der Schriftdatei), abgelegt als `fonts/OFL-Bravura.txt`
 

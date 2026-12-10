@@ -10,8 +10,8 @@ export const GLYPHS = {
   bass: "\u{1D122}",
   notes: { 1: "\u{1D15D}", 2: "\u{1D15E}", 4: "\u{1D15F}", 8: "\u{1D160}", 16: "\u{1D161}" },
   rests: { 1: "\u{1D13B}", 2: "\u{1D13C}", 4: "\u{1D13D}", 8: "\u{1D13E}", 16: "\u{1D13F}" },
-  // Fähnchen zum Anhängen an einen Hals: eins (Achtel) bzw. zwei (Sechzehntel) in einem Zeichen
-  flags: { 8: "\u{1D16E}", 16: "\u{1D16F}" },
+  // Keine Fähnchen mehr als Zeichen (Korrektur iPhone, 10.12.2026): U+1D16E/U+1D16F sind kombinierende Zeichen (Mc);
+  // Safari/WebKit zeichnet sie ohne Grundzeichen nicht. Fähnchen sind jetzt Umrisse (FLAG_OUTLINES).
 };
 
 const yOf = (p) => BOTTOM - p * (S / 2);
@@ -41,13 +41,36 @@ const STEM_W = 1.8, STEM_DX = 6.2, STEM_DY = 2;
 // Mittellinie, mit Fähnchen einen halben Linienabstand weiter (so setzt es Verovio, gemessen an a, f, c'''
 // und e''' als Viertel, Achtel und Sechzehntel).
 const STEM_LEN = 3.5 * S;
-// Fähnchen-Glyphen aus Noto Music bei 48px (= 4 Linienabstände, Maßstab der Schrift):
-// Achtel 3,0 hoch und 1,1 breit (Bravura 3,3 × 1,05, Leipzig 2,8 × 1,1), Sechzehntel 3,3 × 1,15
-// (Bravura 3,3 × 1,1). Die Oberkante der Glyphe liegt 1009/1000 em über der Grundlinie, ihre linke
-// Kante bei x = 0; sie sitzt auf der linken Kante des Halses (Referenz: das Fähnchen beginnt 0,1 links
-// der Halsaußenkante). Bei Hals nach unten wird dieselbe Glyphe senkrecht gespiegelt: sie hängt am
-// unteren Halsende und schwingt nach oben, wie Bravura flag8thDown.
-const FLAG_SIZE = 48, FLAG_TOP = r2((1009 / 1000) * FLAG_SIZE);
+/* Fähnchen (Korrektur iPhone, 10.12.2026): vorher die Zeichen U+1D16E/U+1D16F aus Noto Music als <text>. Das sind
+   kombinierende Zeichen (Unicode-Kategorie Mc); WebKit/CoreText (Safari auf iPhone, iPad, Mac) zeichnet sie ohne
+   Grundzeichen nicht – auf Sandras iPhone stand die Achtelnote ohne Fähnchen da. Jetzt Umrisse aus der SMuFL-Schrift
+   Bravura 1.482 (SIL Open Font License 1.1, fonts/OFL-Bravura.txt; Datei redist/otf/Bravura.otf, bezogen am
+   10.12.2026, SHA-256 cdf0f893…5f3b), mit fontTools (SVGPathPen) ausgelesen wie BASS_CLEF_PATH und unverändert
+   eingesetzt: flag8thUp U+E240, flag8thDown U+E241, flag16thUp U+E242, flag16thDown U+E243. Einheiten 1000 pro em,
+   y nach oben, x = 0 an der linken Halskante, y = 0 am Halsende; box: [xmin, ymin, xmax, ymax] (fontTools BoundsPen).
+   Lage und Größe wie die bisherige Glyphe (in Chromium gemessen, mit fontTools nachgerechnet: Noto Music bei 48px
+   Achtel 274 × 750, Sechzehntel 286 × 818 Einheiten): Das Fähnchen füllt FLAG_BOX, links bündig mit der linken
+   Halskante, beim Hals nach oben mit der Oberkante am Halsende, beim Hals nach unten mit der Unterkante am Halsende
+   (vorher die gespiegelte Glyphe nach oben, jetzt die eigene Form von Bravura für Hälse nach unten). Bravura selbst ist
+   etwas länger (Achtel 3,3 LA statt 3,0); Maßstab je Richtung: Achtel oben 0,0498 × 0,0440 (13 % breiter als
+   Bravura), sonst höchstens 3 % Unterschied zwischen waagrecht und senkrecht. */
+export const FLAG_OUTLINES = {
+  "8up": { box: [0, -810, 264, 9], d: "M238 -790C238 -790 264 -695 264 -617C264 -492 212 -374 149 -274C98 -195 56 -109 40 -13C37 3 29 9 19 9C8 9 0 6 0 -6V-245C66 -257 161 -393 197 -478C212 -512 221 -569 221 -628C221 -673 214 -720 197 -765C195 -771 194 -776 194 -780C194 -796 204 -805 210 -809C211 -810 213 -810 215 -810C222 -810 234 -804 238 -790Z" },
+  "8down": { box: [0, -14, 306, 808], d: "M240 760C254 718 261 668 261 623C261 564 236 480 221 446C184 362 134 281 0 236V1C0 -9 8 -14 16 -14C25 -14 38 -8 40 8C57 103 131 190 182 269C245 368 306 487 306 612C306 690 286 761 278 793C275 804 269 808 262 808C250 808 237 796 237 777C237 772 238 766 240 760Z" },
+  "16up": { box: [0, -813, 279, 2], d: "M272 -796C276 -791 279 -734 279 -686V-664C279 -622 268 -581 250 -544C250 -541 249 -539 249 -535C249 -533 249 -531 250 -528C253 -522 275 -462 275 -401C275 -388 274 -377 272 -365C262 -297 236 -269 164 -191C110 -133 54 -117 37 -11C35 0 23 2 17 2C11 2 0 -1 0 -8V-396H5C67 -398 138 -400 207 -540C230 -588 239 -637 239 -689C239 -718 236 -748 231 -778C230 -782 230 -784 230 -787C230 -801 237 -809 244 -811C247 -812 249 -813 252 -813C259 -813 266 -809 272 -796ZM209 -459C193 -434 176 -414 155 -390C108 -336 62 -312 41 -230C40 -229 40 -228 40 -227C40 -223 46 -217 54 -217H62C123 -217 177 -273 210 -322C228 -348 237 -379 237 -411C237 -418 237 -424 236 -431C234 -439 234 -449 229 -457C228 -460 221 -463 216 -463C213 -463 211 -462 209 -459Z" },
+  "16down": { box: [0, -9, 291, 812], d: "M240 786C246 754 249 720 249 687C249 634 240 581 217 533C148 393 67 390 5 388H0V1C0 -4 7 -9 17 -9C24 -9 35 -7 37 4C61 158 258 201 282 358C284 369 285 381 285 394C285 455 263 515 260 521C259 523 259 525 259 528C259 532 260 534 260 537C282 583 291 637 291 691C291 725 287 759 281 790C276 813 269 812 257 812C245 811 237 803 240 786ZM226 456C231 456 238 453 239 449C244 442 244 432 246 424C247 417 247 410 247 404C247 371 238 341 220 315C187 266 123 210 62 210H54C46 210 40 215 40 220C40 221 40 222 41 223C62 305 118 328 165 383C186 406 203 426 219 452C221 455 223 456 226 456Z" },
+};
+// Box der bisherigen Glyphe: Achtel 13,15 × 36 (1,10 × 3,00 LA), Sechzehntel 13,73 × 39,26 (1,14 × 3,27 LA)
+export const FLAG_BOX = { 8: { w: 13.15, h: 36 }, 16: { w: 13.73, h: 39.26 } };
+const r5 = (v) => Math.round(v * 1e5) / 1e5;
+// Fähnchen eines Halses: fx linke Halskante, y2 Halsende, up Hals nach oben
+export function flagSvg(value, fx, y2, up) {
+  const o = FLAG_OUTLINES[`${value}${up ? "up" : "down"}`], b = FLAG_BOX[value];
+  const [x0, y0, x1, y1] = o.box, sx = r5(b.w / (x1 - x0)), sy = r5(b.h / (y1 - y0));
+  // Schrift-y nach oben → SVG-y nach unten (scale sx −sy); oben: ymax ans Halsende, unten: ymin ans Halsende
+  const ty = up ? y2 + y1 * sy : y2 + y0 * sy;
+  return `<path class="flag" transform="translate(${r2(fx - x0 * sx)} ${r2(ty)}) scale(${sx} ${-sy})" d="${o.d}"/>`;
+}
 // Vorzeichen vor der Note: rechte Kante 0,25 Linienabstände vor dem Kopf (Referenz 0,23–0,25; vorher 0,54–0,62).
 // Noto Music: ♯ reicht bis 275/1000 em, ♭ bis 249/1000 em (bei 44px: 12,1 bzw. 11,0).
 // Die Werte gelten für den schwarzen Kopf (halbe Breite 7,13 = 0,59 LA) und ebenso für die halbe Note.
@@ -142,12 +165,7 @@ export function noteSvg(n, clef, x, cls, opts = {}) {
     const y2 = opts.flagless ? beamStemEnd(cy, up) : r2(up ? cy - len : cy + len);
     s += `<line class="stem" x1="${sx}" x2="${sx}" y1="${y1}" y2="${y2}"/>`;
     // Fähnchen: immer rechts vom Hals
-    if (flagged && !opts.flagless) {
-      const fx = r2(sx - STEM_W / 2), g = GLYPHS.flags[value];
-      s += up
-        ? `<text class="flag" x="${fx}" y="${r2(y2 + FLAG_TOP)}" font-size="${FLAG_SIZE}">${g}</text>`
-        : `<text class="flag" transform="translate(${fx} ${y2}) scale(1 -1)" x="0" y="${FLAG_TOP}" font-size="${FLAG_SIZE}">${g}</text>`;
-    }
+    if (flagged && !opts.flagless) s += flagSvg(value, r2(sx - STEM_W / 2), y2, up);
   }
   s += noteheadSvg(x, cy, value);
   return s + "</g>";
