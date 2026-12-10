@@ -24,7 +24,7 @@ const ELEMENTE = new Set(["cmi.suspend_data", "cmi.exit", "cmi.completion_status
 // 103 schon gestartet, 132/142/143 vor dem Start bzw. nach dem Ende, 403 nicht gesetzt, 406 Typ passt nicht – hier:
 // cmi.suspend_data über der Grenze).
 function moodle({ suspend = "", completion = "not attempted", init = "true", leseCode = "0", grenze = SUSPEND_MAX,
-  setzen = "true", commit = "true", wirft = null } = {}) {
+  setzen = "true", commit = "true", wirft = null, locker = false } = {}) {
   const daten = { "cmi.suspend_data": suspend, "cmi.completion_status": completion, "cmi.exit": "" };
   const log = [];
   const gesehen = new Set();
@@ -42,7 +42,7 @@ function moodle({ suspend = "", completion = "not attempted", init = "true", les
       log.push(["GetValue", el]);
       gesehen.add(el);
       if (wirft === "GetValue") throw new Error("kaputt");
-      if (!gestartet || beendet) { code = "122"; return ""; }
+      if ((!gestartet && !locker) || beendet) { code = "122"; return ""; }
       code = el === "cmi.suspend_data" ? leseCode : "0";
       return code === "0" ? daten[el] ?? "" : "";
     },
@@ -219,6 +219,8 @@ test("load schreibt nichts zurück: 17 echte alte Stände (alle Fassungen) über
     const m = moodle({ suspend: wert });
     const sitzung = await start({ win: fenster(m.api), boxIds: BOX, jetzt: () => now, uhr: handUhr() });
     assert.equal(sitzung.status, "ok", f.name);
+    // gelesen mit der Uhr der Sitzung (jetzt), nicht mit der echten (Umstellungen hängen am Tag)
+    assert.deepEqual(sitzung.stand, readBackup(wert, BOX, now).stand, f.name);
     const geladen = load(sitzung.storage, now, BOX);
     assert.deepEqual(geladen, sitzung.stand, f.name);
     assert.equal(sitzung.offen, false, `${f.name}: load hat gespeichert`);
@@ -253,6 +255,41 @@ test("start unlesbar: kaputter Wert, fremde Datei, ungültiger Stand, kaputtes z
   }
 });
 
+test("z1 streng: Base64 nur ohne Leerraum und mit Auffüllen, gepackter Text über MAX_BYTES → unlesbar", async () => {
+  const text = backupText(gespielt(), JETZT);
+  const wert = await packe(text);
+  assert.equal(await entpacke(wert), text);
+  const b64 = wert.slice(Z1.length);
+  const mitZeile = Z1 + b64.slice(0, 8) + "\n" + b64.slice(8);
+  assert.equal(await entpacke(mitZeile), null, "Zeilenumbruch");
+  assert.equal(await entpacke(Z1 + b64.slice(0, 8) + " " + b64.slice(8)), null, "Leerzeichen");
+  const ohneAuffuellen = Z1 + b64.replace(/=+$/, "");
+  if (ohneAuffuellen !== wert) assert.equal(await entpacke(ohneAuffuellen), null, "ohne =");
+  assert.equal((await starte(moodle({ suspend: mitZeile }))).status, "unlesbar");
+  // gepackter Wert länger als MAX_BYTES (ungepackt gespeichert, „level 0“), der ausgepackt unter MAX_BYTES bliebe
+  const { deflateRawSync } = await import("node:zlib");
+  const roh = Buffer.alloc(Math.floor(MAX_BYTES * 0.8), 0x61);
+  const lang = Z1 + deflateRawSync(roh, { level: 0 }).toString("base64");
+  assert.ok(lang.length > MAX_BYTES, String(lang.length));
+  assert.equal(await entpacke(lang), null);
+});
+
+test("Kodieren einmal je Schreiben: mehrere setItem in der Entprellung packen einen großen Stand nur einmal", async () => {
+  let angelegt = 0;
+  class Zaehlt extends CompressionStream { constructor(f) { super(f); angelegt++; } }
+  const m = moodle();
+  const uhr = handUhr();
+  const sitzung = await start({ win: fenster(m.api), boxIds: BOX, jetzt, uhr, Komp: Zaehlt });
+  const st = grosserStand(1200);
+  for (let i = 0; i < 5; i++) { st.xp = i; sitzung.storage.setItem(KEY_V2, JSON.stringify(st)); }
+  assert.equal(angelegt, 0, "setItem packt nicht");
+  uhr.laufe();
+  for (let i = 0; i < 50 && m.schreibe().length === 0; i++) await new Promise((r) => setTimeout(r, 5));
+  assert.equal(angelegt, 1);
+  assert.equal(m.schreibe().length, 1);
+  assert.equal(JSON.parse(await entpacke(m.persistiert["cmi.suspend_data"])).stand.xp, 4);
+});
+
 test("start neuer: Sicherung aus einer neueren Version → neuer, nie geschrieben", async () => {
   const wert = JSON.stringify({ ...backupOf(fresh(), JETZT), format: SICHERUNG_FORMAT + 1, stand: { anders: true } });
   const m = moodle({ suspend: wert });
@@ -270,6 +307,8 @@ test("start fehler: Initialize false, Lesefehler (auch \"\" mit 403), Ausnahme �
   const faelle = [
     moodle({ init: "false" }), moodle({ leseCode: "403" }), moodle({ leseCode: "301", suspend: backupText(fresh(), JETZT) }),
     moodle({ wirft: "GetValue" }), moodle({ wirft: "Initialize" }),
+    // Initialize meldet "false", GetValue antwortet trotzdem ("" mit 0): bleibt fehler, nicht leer
+    moodle({ init: "false", locker: true }),
   ];
   for (const m of faelle) {
     const sitzung = await starte(m);
@@ -286,6 +325,10 @@ test("start fehler: Initialize false, Lesefehler (auch \"\" mit 403), Ausnahme �
   sitzung.beenden();
   assert.equal(m.persistiert["cmi.exit"], "suspend");
   assert.ok(m.log.some((e) => e[0] === "Terminate"));
+  // Ausnahme in GetValue nach erfolgreichem Initialize: cmi.exit trotzdem gesetzt
+  const wirft = moodle({ wirft: "GetValue" });
+  assert.equal((await starte(wirft)).status, "fehler");
+  assert.equal(wirft.daten["cmi.exit"], "suspend");
   // ohne erfolgreiches Initialize kein Terminate
   const ohne = moodle({ init: "false" });
   (await starte(ohne)).beenden();
