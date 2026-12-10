@@ -8121,6 +8121,11 @@ iPhone (punktierte Achtel ohne den Satz „Zwei Achtel füllen einen Schlag.“)
   und 7 (8). Je Zustand nachgesehen: 12 Runden unterscheiden sich nur im Satz „Zwei Achtel füllen einen Schlag.“ nach der
   punktierten Achtel; in 4 Runden von Stufe 7 (Folge 2) fehlt dazu ab Schritt 4 „Nächste Aufgabe“ (Runde läuft weiter
   wie vor d740da8), danach weicht der Ablauf der festen Antwortfolge ab. Nichts anderes.
+- Läufe (Urlaubs-Lauf, Stand 09464d6, eigener Server): `ueberlauf.mjs --selftest` in Ordnung; `BREITEN=320` (dunkel)
+  0 Treffer, 0 Überlappungen, 0 Konsolenfehler (Reiter 46,3/46,3/46,3/46,3/54,2/48,8 px, Beschriftung „Sichern“ 40,8 px);
+  `BREITEN=420` (hell) 0/0/0 (alle Reiter 64,7 px); Hörprobe 51 Klänge vor / 60 (320) bzw. 58 (420) nach der Antwort
+  gegen `hearEvents`. `mebis.mjs` (Playwright-Browser in der Cloud nachinstalliert: WebKit 26.6, Firefox 155.0; Chromium
+  158): Chromium, WebKit, Firefox je 103 ok, 0 Fehler (376 s).
 
 ## Später (nicht geplant, nur notiert)
 
