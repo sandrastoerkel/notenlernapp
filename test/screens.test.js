@@ -11,7 +11,7 @@ import { VZ_WERTE, VZ_STANDARD } from "../src/klasse.js";
 import { inBox, needsOf } from "../src/repeat.js";
 import { usesNames, hasHelps } from "../src/engine.js";
 
-const SCRIPTS = ["ueberlauf.mjs", "pruefung.mjs", "uhr40.mjs", "screenshots.mjs", "spiel.mjs"];
+const SCRIPTS = ["ueberlauf.mjs", "pruefung.mjs", "uhr40.mjs", "screenshots.mjs", "spiel.mjs", "mebis.mjs"];
 const src = (f) => readFileSync(new URL(`../docs/screens/${f}`, import.meta.url), "utf8");
 // Quelltext ohne Kommentare (Zeilen ab „//“ außerhalb von Zeichenketten grob: nur ganze Kommentarzeilen und Reste nach
 // „ // “), damit Beispiele in Kommentaren erlaubt bleiben
@@ -512,4 +512,16 @@ test("Skripte: Karte „Fortschritt sichern“ in ueberlauf (sicherungStates je 
     for (const m of ["P.expect.erstellt", "P.expect.keine", "P.expect.neuer", "P.expect.geladen", "P.expect.datei", "P.expect.geraet"]) assert.ok(c.includes(m), m);
     assert.doesNotMatch(c, /["'`]Diese (Datei|Sicherung)|["'`]Sicherung (geladen|erstellt|vom)/);
   }
+});
+
+// Welle 15 F, AP 4: mebis.mjs prüft das Lernpaket ohne die localStorage-Helfer aus spiel.mjs (SEED_STATE, CUR,
+// answerQuestion, playRound lesen oder schreiben localStorage) und schreibt selbst nie in localStorage; die Motoren
+// kommen aus ENGINE (Voreinstellung alle drei), Texte und Dateinamen aus dem Code
+test("mebis.mjs: ohne localStorage-Helfer, alle drei Motoren, Erwartungen aus dem Code", () => {
+  const m = code(src("mebis.mjs"));
+  const imp = m.match(/import \{([^}]*)\} from "\.\/spiel\.mjs"/)[1];
+  for (const n of ["SEED_STATE", "CUR", "answerQuestion", "playRound", "KEY", "launch"]) assert.doesNotMatch(imp, new RegExp(`\\b${n}\\b`), n);
+  assert.doesNotMatch(m, /localStorage\.(setItem|getItem|removeItem|clear)/);
+  assert.match(m, /process\.env\.ENGINE \|\| "chromium,webkit,firefox"/);
+  for (const n of ["MEBIS_ERSTELLT", "SICHERN_TEXT_MEBIS", "paketName", "PAKET_DATEIEN", "klasseWert", "kodiere", "liesWert", "MEBIS_LEISTE"]) assert.match(m, new RegExp(`\\b${n}\\b`), n);
 });
