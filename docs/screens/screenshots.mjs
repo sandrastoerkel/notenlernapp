@@ -1,4 +1,4 @@
-// Screenshots der fünf Bereiche, hell und dunkel, für README und Release.
+// Screenshots der sechs Bereiche (seit Welle 15 G mit „Sichern“), hell und dunkel, für README und Release.
 //
 // Playwright ist KEINE Abhängigkeit der App (package.json bleibt ohne dependencies).
 // Es muss nur für dieses Skript verfügbar sein, z. B. global installiert:
@@ -75,6 +75,8 @@ const SHOTS = [
   { name: "lernen", view: "learn" },
   { name: "blitz", view: "blitz" },
   { name: "statistik", view: "stats" },
+  // Welle 15 G: sechster Reiter „Sichern“ (Karte „Fortschritt sichern“)
+  { name: "sichern", view: "sichern" },
 ];
 
 const browser = await launch(playwright);

@@ -54,8 +54,8 @@
 // die Karte damit (stoffCardDiff). Dazu je Breite bei 640 px Höhe die Lage der vier Knöpfe der Karte „Heute“ und von
 // „Dieses Paket wiederholen“ im offenen Paket „Noten lesen“ (stoffMeasure, Ausgabe in Zeilen).
 //
-// Welle 15 D, AP 3: Karte „Fortschritt sichern“ in der Statistik (sicherungStates), je Breite einmal ohne und einmal mit
-// iPhone-userAgent (Tipp „Zum Home-Bildschirm“): Statistik ohne Meldung, nach „Sicherung speichern“ (Download), mit einer
+// Welle 15 D, AP 3: Karte „Fortschritt sichern“ (seit Welle 15 G im Reiter „Sichern“; sicherungStates), je Breite einmal
+// ohne und einmal mit iPhone-userAgent (Tipp „Zum Home-Bildschirm“): Ansicht ohne Meldung, nach „Sicherung speichern“ (Download), mit einer
 // fremden Datei, mit einer Datei aus einer neueren Version (MSG_NEUER, die längste Meldung), der offene Dialog „Sicherung
 // laden?“ mit großen Zahlen (sicherungProbe: beide Stände aus fresh(), alle Stufen mit Sternen, fünf- bzw. sechsstellige
 // Zahl der Aufgaben) und nach „Laden“. Was die Karte zeigen soll, kommt aus den Konstanten von src/sicherung.js und
@@ -91,6 +91,24 @@ const NUR_STOFF = process.env.NUR_STOFF === "1";
 const NUR_SICHERUNG = process.env.NUR_SICHERUNG === "1";
 
 // läuft in der Seite: Liste der Treffer
+// Welle 15 G: sechs Reiter unten – jede Beschriftung liegt in ihrem Reiter, jeder Reiter ist mindestens 44 px breit, die
+// Leiste nicht breiter als das Fenster. Gibt Fehler (Text) zurück und die Maße als letzte Zeile (kind: "mass").
+const REITER_MIN = 44;
+const REITER = (min) => {
+  const out = [], tabs = [...document.querySelectorAll(".tab")];
+  const mass = tabs.map((t) => {
+    const rg = document.createRange(); rg.selectNodeContents(t.lastChild);
+    const tx = rg.getBoundingClientRect(), tb = t.getBoundingClientRect(), name = t.textContent.trim();
+    if (tx.left < tb.left - 0.5 || tx.right > tb.right + 0.5) out.push(`„${name}“ ragt aus dem Reiter (${tx.width.toFixed(1)} von ${tb.width.toFixed(1)} px)`);
+    if (tb.width < min) out.push(`„${name}“ nur ${tb.width.toFixed(1)} px breit (mindestens ${min})`);
+    if (!tx.width || getComputedStyle(t).visibility === "hidden") out.push(`„${name}“: Beschriftung nicht zu sehen`);
+    return `${name} ${tb.width.toFixed(1)}/${tx.width.toFixed(1)}`;
+  });
+  const nav = document.querySelector(".tabs-inner").getBoundingClientRect();
+  if (nav.right > innerWidth + 0.5) out.push(`Leiste ragt rechts ${(nav.right - innerWidth).toFixed(1)} px hinaus`);
+  return { fehler: out, mass: `${tabs.length} Reiter (Breite/Beschriftung px): ${mass.join(" · ")}` };
+};
+
 const FIND = (rootSel) => {
   const TOL = 1;
   const vis = (e) => { const s = getComputedStyle(e); if (s.display === 'none' || s.visibility === 'hidden' || +s.opacity === 0) return false;
@@ -682,7 +700,15 @@ async function run(browser, width, scheme) {
   await pg.click('.tab[data-view="stats"]'); await pg.waitForTimeout(400);
   // Karteikasten (Welle 11, Schritt 8): Kästchen an den Stufen im Kasten, „zuletzt geübt am“ (nicht bei zuletzt: null)
   if (!(await pg.locator("#sLevels .box").count())) errs.push("Statistik: keine Kästchen des Karteikastens");
+  if (await visible("#view-stats #sBackup")) errs.push("Statistik zeigt noch die Karte „Fortschritt sichern“");
   await chk("Statistik");
+  // Reiter „Sichern“ (Welle 15 G): Karte „Fortschritt sichern“; Maße der sechs Reiter
+  await pg.click('.tab[data-view="sichern"]'); await pg.waitForTimeout(300);
+  if (!(await visible("#view-sichern #sBackup"))) errs.push("Sichern: keine Karte „Fortschritt sichern“");
+  await chk("Sichern");
+  const reiter = await pg.evaluate(REITER, REITER_MIN);
+  reiter.fehler.forEach((x) => errs.push(`Reiter ${width} px: ${x}`));
+  console.log(`  ${width} px: ${reiter.mass}`);
   // Bestätigung beim Link der Lehrkraft (Welle 11, Schritt 11): Setzen, Setzen mit „Bisher“, Entfernen, Hinweis
   // bei einem Link, der nicht passt (Dialog und Leiste liegen außerhalb von <main>)
   const dlg = async (hash, where) => {
@@ -1002,7 +1028,7 @@ async function sicherungStates(browser, width, scheme) {
     pg.on("pageerror", (e) => errs.push(String(e)));
     await pg.goto(BASE); await pg.waitForTimeout(400);
     await pg.evaluate(SET_STATE, [KEY, JSON.stringify(P.geraet)]); await pg.reload(); await pg.waitForTimeout(500);
-    await pg.click('.tab[data-view="stats"]'); await pg.waitForTimeout(400);
+    await pg.click('.tab[data-view="sichern"]'); await pg.waitForTimeout(400);
     const ua = iphone ? "iPhone" : "ohne Tipp";
     const tip = iphone ? P.expect.tipp : "";
     const chk = async (where, want, rootSel) => {
@@ -1018,7 +1044,7 @@ async function sicherungStates(browser, width, scheme) {
     };
     const pick = async (text) => { await sicherungWaehlen(pg, text); await pg.waitForTimeout(300); };
     await pg.locator("#sBackup").scrollIntoViewIfNeeded();
-    await chk("Statistik", { msg: "", dialog: false });
+    await chk("Sichern", { msg: "", dialog: false });
     const name = await sicherungSpeichern(pg).catch((e) => { errs.push(`Sicherung ${ua}: kein Download (${e.message.split("\n")[0]})`); return null; });
     await pg.waitForTimeout(200);
     if (name && name !== P.expect.name) errs.push(`Sicherung ${ua}: Download „${name}“ statt „${P.expect.name}“`);

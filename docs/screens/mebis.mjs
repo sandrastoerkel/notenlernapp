@@ -7,11 +7,11 @@
 //   3. Ersatz-Moodle-Rahmen (rahmen.html, wird hier geschrieben): API_1484_11 im Speicher, Grenze 64.000 Zeichen für
 //      cmi.suspend_data (406 darüber), 403 für ein nie gesetztes Element, 103 bei zweitem Initialize; der Rahmen
 //      zeichnet jeden Aufruf auf. Paket im iframe, Rahmen und Paket vom selben Ursprung (eigener kleiner Server hier).
-//   4. Erster Start (leer): Frage „Jahrgang übernehmen?“ → Übernehmen, eine Runde, Statistik (mebis-Text,
-//      Jahrgangszeile), iframe neu laden → Stand zurück, cmi.exit = suspend, Terminate, nur die drei Elemente,
+//   4. Erster Start (leer): Frage „Jahrgang übernehmen?“ → Übernehmen, eine Runde, Statistik (Jahrgangszeile) und
+//      „Sichern“ (mebis-Text der Karte; seit Welle 15 G eigener Reiter), iframe neu laden → Stand zurück, cmi.exit = suspend, Terminate, nur die drei Elemente,
 //      cmi.suspend_data im Sicherungsformat (in Node mit scorm.liesWert gelesen).
 //   5. „Zweites Gerät“: neuer Kontext, neuer Rahmen mit den Daten aus 4 → Stand zurück; dabei 320 und 420 px ohne
-//      Überlauf im Rahmen (Startseite, Startkarte, Aufgabe, Lernen, Statistik).
+//      Überlauf im Rahmen (Startseite, Startkarte, Aufgabe, Lernen, Statistik, Sichern).
 //   6. Großer Stand (Sicherungstext > 64.000 Zeichen) als „z1:“ → gelesen, eine Runde, nach der Entprellung wieder als
 //      „z1:“ geschrieben, Rundweg in Node.
 //   7. Manipulierte cmi.suspend_data (unlesbar, „z1:“ kaputt, neuere Version) und ohne Rahmen (keine API): Leiste mit
@@ -40,7 +40,7 @@ import { kodiere, liesWert, Z1, SUSPEND_MAX } from "../../src/scorm.js";
 import { parseLink, klasseText, sameKlasse } from "../../src/klasse.js";
 import { PAKET_DATEIEN, imPaket, klasseWert, paketName, attr } from "../../src/mebis-paket.js";
 import { MEBIS_ERSTELLT } from "../../src/views/lehrkraft.js";
-import { SICHERN_TEXT_MEBIS } from "../../src/views/stats.js";
+import { SICHERN_TEXT_MEBIS } from "../../src/views/sichern.js";
 
 const pw = loadPlaywright();
 const MOTOREN = (process.env.ENGINE || "chromium,webkit,firefox").split(",").map((m) => m.trim()).filter(Boolean);
@@ -240,12 +240,18 @@ async function motor(name) {
     ok(await vis(f, "#pResult"), `${was}: Runde zu Ende (${n} Aufgaben)`);
     return n;
   };
-  const statistik = async (f) => {
+  // Statistik (Jahrgang, „Für Lehrkräfte“) und Reiter „Sichern“ (Karte, Home-Tipp; Welle 15 G); was: Überlauf beider prüfen
+  const statistik = async (f, was = null) => {
     if (await vis(f, "#mebisBarClose")) await f.click("#mebisBarClose");
     await f.click('.tab[data-view="stats"]'); await f.waitForTimeout(300);
-    return f.evaluate(() => ({ karte: document.querySelector("#sSichernText").textContent, karteSichtbar: !document.querySelector("#sSichernText").hidden,
-      jahrgang: document.querySelector("#sKlasse").textContent, lehrkraft: !!document.querySelector('a[href="#lehrkraft"]')?.offsetParent,
-      tipp: !!document.querySelector("#sHomeTip")?.offsetParent }));
+    const st = await f.evaluate(() => ({ jahrgang: document.querySelector("#sKlasse").textContent, lehrkraft: !!document.querySelector('a[href="#lehrkraft"]')?.offsetParent,
+      karteInStatistik: !!document.querySelector("#view-stats #sBackup") }));
+    if (was) await ueberlauf(f, `${was}, Statistik`);
+    await f.click('.tab[data-view="sichern"]'); await f.waitForTimeout(300);
+    const si = await f.evaluate(() => ({ karte: document.querySelector("#sSichernText").textContent, karteSichtbar: !document.querySelector("#sSichernText").hidden,
+      tipp: !!document.querySelector("#sHomeTip")?.offsetParent, knopf: !!document.querySelector("#view-sichern #sBackup")?.offsetParent }));
+    if (was) await ueberlauf(f, `${was}, Sichern`);
+    return { ...st, ...si };
   };
   // Stand aus cmi.suspend_data in Node lesen (derselbe Weg wie die App: scorm.liesWert → readBackup)
   const lies = (wert) => liesWert(wert, BOX, new Date());
@@ -304,11 +310,11 @@ async function motor(name) {
     ok(!(await leiste(f)).sichtbar, "leer: keine Leiste");
     const n1 = await runde(f, "erste Runde");
     const xp1 = await xp(f);
-    const st1 = await statistik(f);
-    ok(st1.karte === SICHERN_TEXT_MEBIS && st1.karteSichtbar, "Statistik: Karte mit dem mebis-Text");
+    const st1 = await statistik(f, "320 px");
+    ok(st1.karte === SICHERN_TEXT_MEBIS && st1.karteSichtbar && st1.knopf, "Sichern: Karte mit dem mebis-Text");
+    ok(!st1.karteInStatistik, "Statistik ohne die Karte „Fortschritt sichern“");
     ok(st1.jahrgang.includes(`Jahrgang ${JAHRGANG}`) && st1.jahrgang.endsWith("(aus dem Lernpaket deiner Lehrkraft)"), `Statistik: „${st1.jahrgang}“`);
     ok(!st1.lehrkraft && !st1.tipp, "„Für Lehrkräfte“ und Home-Tipp versteckt");
-    await ueberlauf(f, "320 px, Statistik");
     f = await neuLaden(a.pg, f);
     ok(await xp(f) === xp1 && xp1 > 0, `Neuladen: Stand zurück (XP ${xp1} → ${await xp(f)})`);
     ok(!(await f.evaluate(() => document.querySelector("#klasseDialog").open)), "Neuladen: keine zweite Frage (Jahrgang übernommen)");
@@ -342,8 +348,7 @@ async function motor(name) {
       await ueberlauf(g, `${breite} px, Aufgabe`);
       await g.click('.tab[data-view="learn"]'); await g.waitForTimeout(300);
       await ueberlauf(g, `${breite} px, Lernen`);
-      await statistik(g);
-      await ueberlauf(g, `${breite} px, Statistik`);
+      await statistik(g, `${breite} px`);
       await schluss(b, `zweites Gerät ${breite} px`, g);
     }
 

@@ -23,14 +23,14 @@
 // „noten-lesen“, mit Ton), „hoeren-ohne-ton“ (Startkarte bei Ton aus und ohne Web Audio, je Hörstufe aus PACKS) und
 // „notenwerte-grundschlag“ (jede Stufe, deren Aufgaben q.pulse tragen: eine Aufgabe richtig, Grundschlag geprüft).
 //
-// Welle 15 D, AP 3: neue Szene am Ende „sicherung“ – Statistik mit der Karte „Fortschritt sichern“ ohne und mit Tipp
+// Welle 15 D, AP 3: neue Szene am Ende „sicherung“ – Karte „Fortschritt sichern“ (seit Welle 15 G im Reiter „Sichern“) ohne und mit Tipp
 // „Zum Home-Bildschirm“ (iPhone-userAgent), die Meldungen nach „Sicherung speichern“ (Download), bei einer fremden Datei,
 // bei einer Datei aus einer neueren Version und nach „Laden“, dazu der Dialog „Sicherung laden?“ mit großen Zahlen
 // (sicherungProbe in spiel.mjs; Texte aus src/sicherung.js, im Lauf mit sicherungDiff gegen die Seite geprüft).
 //
 // Welle 15 F, AP 4: neue Szene am Ende „mebis“ – Karte „In mebis als Lernpaket“ nach dem Download und nach einem
 // Fehler; der mebis-Modus (index.html wie im Paket über paketIndexHtml, Ersatz-API_1484_11 im Fenster, kein
-// localStorage): Frage nach dem Jahrgang des Pakets, Statistik mit dem mebis-Text, Dialog „Sicherung laden?“ mit „In
+// localStorage): Frage nach dem Jahrgang des Pakets, Statistik mit der Jahrgangszeile, „Sichern“ mit dem mebis-Text, Dialog „Sicherung laden?“ mit „In
 // mebis: …“, die Leisten (unlesbar, neuer, ohne API, Speichern fehlgeschlagen) und die Karte ohne Text. Der ganze Weg
 // mit ZIP und Moodle-Rahmen steht in mebis.mjs.
 //
@@ -57,7 +57,7 @@ import { HEAT_NOTES, statKey } from "../../src/packs/noten.js";
 import { parseLink, klasseText } from "../../src/klasse.js";
 import { paketIndexHtml, klasseWert, paketName, PAKET_DATEIEN, imPaket } from "../../src/mebis-paket.js";
 import { MEBIS_ERSTELLT, MEBIS_NICHT } from "../../src/views/lehrkraft.js";
-import { SICHERN_TEXT_MEBIS } from "../../src/views/stats.js";
+import { SICHERN_TEXT_MEBIS } from "../../src/views/sichern.js";
 import { backupText, summary, dlgMebis, DLG_ERSETZT_MEBIS, SICHERUNG_FORMAT } from "../../src/sicherung.js";
 
 const playwright = loadPlaywright();
@@ -855,7 +855,7 @@ const SCENES = [
       await shot(pg, "stoff-paket-knopf", `Startseite (Jahrgang 7): im offenen Paket „${packById(pack).title}“ über den Stufen (erste Zeile) „Dieses Paket wiederholen“`);
     }
   }],
-  // Welle 15 D, AP 3: Karte „Fortschritt sichern“ in der Statistik. Gerätestand und Dateien aus sicherungProbe (beide
+  // Welle 15 D, AP 3: Karte „Fortschritt sichern“ (Welle 15 G: im Reiter „Sichern“). Gerätestand und Dateien aus sicherungProbe (beide
   // Stände aus fresh(), alle Stufen mit Sternen, große Zahlen); jede Beschreibung nennt, was sicherungDiff vorher auf der
   // Seite geprüft hat (Meldung, Tipp, Dialogzeilen aus src/sicherung.js)
   ["sicherung", async ({ page, shot }) => {
@@ -863,16 +863,16 @@ const SCENES = [
     const check = async (pg, what, want) => {
       sicherungDiff(want, await pg.evaluate(SICHERUNG_VIEW)).forEach((x) => errors.push(`sicherung ${what}: ${x}`));
     };
-    const stats = async (pg) => { await pg.click('.tab[data-view="stats"]'); await pg.waitForTimeout(400); };
+    const sichern = async (pg) => { await pg.click('.tab[data-view="sichern"]'); await pg.waitForTimeout(400); };
     let pg = await page(P.geraet);
-    await stats(pg);
+    await sichern(pg);
     await check(pg, "ohne Tipp", { msg: "", tip: "", dialog: false });
-    await shot(pg, "sicherung-karte", "Statistik mit der Karte „Fortschritt sichern“ (Satz, „Sicherung speichern“, „Sicherung laden“), ohne Tipp (kein iPhone/iPad), darunter „Fortschritt zurücksetzen“");
+    await shot(pg, "sicherung-karte", "Reiter „Sichern“ (sechster Reiter unten): „Fortschritt sichern“ mit Satz, „Sicherung speichern“, „Sicherung laden“, ohne Tipp (kein iPhone/iPad)");
     pg = await page(P.geraet, "", { ua: IPHONE_UA });
-    await stats(pg);
+    await sichern(pg);
     const tip = P.expect.tipp;
     await check(pg, "iPhone", { msg: "", tip, dialog: false });
-    await shot(pg, "sicherung-karte-iphone", "Statistik auf dem iPhone (userAgent): Karte „Fortschritt sichern“ mit dem Tipp „Zum Home-Bildschirm“");
+    await shot(pg, "sicherung-karte-iphone", "Reiter „Sichern“ auf dem iPhone (userAgent): Karte „Fortschritt sichern“ mit dem Tipp „Zum Home-Bildschirm“");
     const name = await sicherungSpeichern(pg).catch((e) => { errors.push(`sicherung: kein Download (${e.message.split("\n")[0]})`); return null; });
     await pg.waitForTimeout(200);
     if (name && name !== P.expect.name) errors.push(`sicherung: Download „${name}“ statt „${P.expect.name}“`);
@@ -891,7 +891,7 @@ const SCENES = [
     await check(pg, "geladen", { msg: P.expect.geladen, tip, dialog: false });
     const got = await pg.evaluate((k) => JSON.parse(localStorage.getItem(k)).answered, KEY);
     if (got !== P.expect.aufgaben) errors.push(`sicherung: nach „Laden“ ${got} Aufgaben statt ${P.expect.aufgaben}`);
-    await shot(pg, "sicherung-meldung-geladen", `iPhone, nach „Laden“: Meldung „${P.expect.geladen}“, Kacheln mit dem Stand der Sicherung (${P.expect.aufgaben} Aufgaben)`);
+    await shot(pg, "sicherung-meldung-geladen", `iPhone, nach „Laden“: Meldung „${P.expect.geladen}“ (im Speicher ${P.expect.aufgaben} Aufgaben, XP oben aus der Sicherung)`);
   }],
   // Welle 15 F, AP 4: mebis-Lernpaket. Lehrkraft-Seite mit Jahrgang 6 + MuG (Dateiname und Meldung aus
   // mebis-paket.js/lehrkraft.js); danach der mebis-Modus wie im Paket (page mit mebis). Jede Beschreibung nennt, was
@@ -924,6 +924,7 @@ const SCENES = [
     const leiste = (p) => p.evaluate(() => ({ an: !document.querySelector("#mebisBar").hidden, text: document.querySelector("#mebisBarText").textContent }));
     const texte = (p) => p.evaluate(async () => ({ ...(await import("./src/app.js")).MEBIS_LEISTE }));
     const stats = async (p) => { await p.click('.tab[data-view="stats"]'); await p.waitForTimeout(400); };
+    const sichern = async (p) => { await p.click('.tab[data-view="sichern"]'); await p.waitForTimeout(400); };
     // im mebis-Modus bleibt localStorage leer
     const ohneLs = async (p, was) => { const n = await p.evaluate(() => localStorage.length); if (n) fail(`${was}: localStorage hat ${n} Einträge`); };
     pg = await page(null, "", { mebis: { klasse: wert } });
@@ -935,15 +936,18 @@ const SCENES = [
     if ((await leiste(pg)).an) fail("Leiste beim ersten Start");
     await stats(pg);
     const jz = await tx(pg, "#sKlasse");
-    if (await tx(pg, "#sSichernText") !== SICHERN_TEXT_MEBIS) fail("Karte ohne den mebis-Text");
     if (!jz.endsWith("(aus dem Lernpaket deiner Lehrkraft)")) fail(`Jahrgangszeile „${jz}“`);
+    if (await pg.evaluate(() => !!document.querySelector("#view-stats #sBackup"))) fail("Statistik mit der Karte „Fortschritt sichern“");
+    await shot(pg, "mebis-statistik", `mebis: Statistik mit „${jz}“ am Ende, „Für Lehrkräfte“ versteckt`);
+    await sichern(pg);
+    if (await tx(pg, "#sSichernText") !== SICHERN_TEXT_MEBIS) fail("Karte ohne den mebis-Text");
     await ohneLs(pg, "erster Start");
-    await shot(pg, "mebis-statistik", `mebis: Statistik mit „${SICHERN_TEXT_MEBIS.split(".")[0]}.“, „${jz}“, ohne Home-Tipp`);
+    await shot(pg, "mebis-sichern", `mebis: Reiter „Sichern“ mit „${SICHERN_TEXT_MEBIS.split(".")[0]}.“, ohne Home-Tipp`);
 
     // Sicherung laden im mebis-Modus (Stand in mebis = Gerätestand der Probe); Commit scheitert → Leiste nach dem Speichern
     const P = sicherungProbe(UHR);
     pg = await page(null, "", { mebis: { daten: { "cmi.suspend_data": backupText(P.geraet, UHR) }, commit: false } });
-    await stats(pg);
+    await sichern(pg);
     await sicherungWaehlen(pg, P.files.datei); await pg.waitForTimeout(300);
     const zeile = dlgMebis(summary(P.geraet, PACKS));
     if (await tx(pg, "#sicherungGeraet") !== zeile) fail(`Dialogzeile „${await tx(pg, "#sicherungGeraet")}“ statt „${zeile}“`);
@@ -957,7 +961,7 @@ const SCENES = [
     await ohneLs(pg, "nach Laden");
     await shot(pg, "mebis-leiste-commit", `mebis: Sicherung geladen, Speichern in mebis scheitert (Commit) – Leiste „${tc.commit}“`);
 
-    // Leisten beim Start: unlesbar, neuere Version, keine API; Statistik ohne Text auf der Karte
+    // Leisten beim Start: unlesbar, neuere Version, keine API; „Sichern“ ohne Text auf der Karte
     const neuer = JSON.stringify({ ...JSON.parse(backupText(fresh(), UHR)), format: SICHERUNG_FORMAT + 1 });
     const FAELLE = [
       ["unlesbar", { daten: { "cmi.suspend_data": "kaputt{" } }, "cmi.suspend_data unlesbar"],
@@ -973,9 +977,9 @@ const SCENES = [
       await ohneLs(pg, art);
       await shot(pg, `mebis-leiste-${art}`, `mebis, ${wie}: Startseite mit der Leiste „${want}“`);
       if (art === "unlesbar") {
-        await pg.click("#mebisBarClose"); await stats(pg);
+        await pg.click("#mebisBarClose"); await sichern(pg);
         if (await tx(pg, "#sSichernText") !== "") fail("unlesbar: Karte mit Text");
-        await shot(pg, "mebis-statistik-ohne-text", "mebis, unlesbar: Statistik, Karte „Fortschritt sichern“ ohne Text (nur Titel und Knöpfe)");
+        await shot(pg, "mebis-sichern-ohne-text", "mebis, unlesbar: Reiter „Sichern“, „Fortschritt sichern“ ohne Satz (nur Titel und Knöpfe)");
       }
     }
   }],
