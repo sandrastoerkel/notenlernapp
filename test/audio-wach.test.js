@@ -39,11 +39,18 @@ async function withAudio(opts, fn) {
   try { return await fn(f.log, f.Ctx); } finally { setMuted(true); delete globalThis.window; }
 }
 const tick = () => new Promise((r) => setTimeout(r, 0));
-// Date.now verstellen (für RESUME_WAIT_MS)
+// Uhr anhalten (für RESUME_WAIT_MS): t0 fest, later(ms, fn) läuft ms danach – so hängt kein Test davon ab, wie schnell
+// der Rechner gerade ist
+let t0 = 0;
+const realNow = Date.now;
+function frozen(fn) {
+  t0 = realNow();
+  Date.now = () => t0;
+  return Promise.resolve().then(fn).finally(() => { Date.now = realNow; });
+}
 function later(ms, fn) {
-  const real = Date.now, t = real();
-  Date.now = () => t + ms;
-  try { return fn(); } finally { Date.now = real; }
+  Date.now = () => t0 + ms;
+  try { return fn(); } finally { Date.now = () => t0; }
 }
 
 test("revive und wake legen ohne vorhandenen Kontext keinen an (das tun unlock und der erste Ton)", async () => {
@@ -144,7 +151,7 @@ test("resume erfüllt, Kontext läuft trotzdem nicht: der nächste Klick legt ei
 
 test("resume bleibt offen: innerhalb von RESUME_WAIT_MS nur erneut resume, danach ersetzt der Klick den Kontext", async () => {
   assert.equal(RESUME_WAIT_MS, 300);
-  await withAudio({}, async (log) => {
+  await frozen(() => withAudio({}, async (log) => {
     unlock();
     log.ctx.state = "interrupted"; log.ctx.mode = "pending";
     wake();
@@ -156,14 +163,14 @@ test("resume bleibt offen: innerhalb von RESUME_WAIT_MS nur erneut resume, danac
     later(RESUME_WAIT_MS, () => revive());
     assert.equal(log.made, 2, "nach RESUME_WAIT_MS ersetzt");
     assert.equal(running(), true);
-  });
+  }));
 });
 
 test("Ein im Klick angelegter Kontext, der erst gleich danach läuft, wird im selben Klick nicht wieder ersetzt", async () => {
-  await withAudio({ state: "suspended", resume: "pending" }, async (log) => {
+  await frozen(() => withAudio({ state: "suspended", resume: "pending" }, async (log) => {
     unlock(); unlock(); schedule([{ at: 0, click: true }]).stop(); revive();
     assert.equal(log.made, 1);
-  });
+  }));
 });
 
 test("Ersetzen beendet laufende Planungen (sie sind auf dem alten Kontext stumm) und ruft deren onstop", async () => {
