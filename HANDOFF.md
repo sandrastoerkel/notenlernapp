@@ -2,11 +2,11 @@
 
 **Sandra öffnet Claude Code in `~/notenlernapp-15f` und schreibt „weiter“. Dann gilt dieser Ablauf.**
 
-## Stand
-- Live: `main` d740da8 (Cache `notenheld-v0.2.0-21`, 1063 Tests).
-- Dieser Worktree: Zweig `welle-15f` ab `folge-15d` (20744a5), nicht gepusht. Enthält nur Doku: PLAN „Welle 15 F“ (Feinplan mebis-Lernpaket, SCORM 2004, mit allen Texten, von Sandra freigegeben 09.12.2026) und diese Datei.
-- Plan von Opus; Planprüfung durch unabhängigen Opus-Agenten (A5 B8 C2, eingearbeitet).
-- Sandra 09.12.2026 abends: **Bau beginnt jetzt; der Kollegentest in mebis kommt ganz ans Ende der Entwicklung der App, nicht ans Ende von 15 F** (PLAN, „Ganz am Ende der Entwicklung“).
+## Stand (10.12.2026, abends – Sandra ab jetzt ~2 Wochen weg)
+- Live: `main` ae17ffc (Welle 15 F mebis-Lernpaket + Korrektur iPhone, Cache -23, 1160 Tests).
+- Worktree `~/notenlernapp-15g`, Zweig `welle-15g` (enthält main): Welle 15 G Reiter „Sichern“ gebaut + Nachtrag (Bewertungs-Satz, C1). **Als Nächstes:** C1-Test schärfen (Gegenprobe bleibt grün, PLAN „Nachtrag 15 G“), Browser-Läufe wiederholen (ueberlauf 320/420, mebis.mjs 3 Motoren), unabhängige Prüfung (Fable, sonst Opus), Push nach A0 B0.
+- Danach Welle 16 „Ganz- und Halbtonschritte“: Plan + Prüfnachtrag `~/Documents/Sandra-Cowork/PROJECTS/notenheld/2026-12-10_Fable_Plan_Welle16_Ganz-Halbtonschritte.md` (baubar, 3 APs nacheinander, Cache nach 15 G +1).
+- Dann 15 E, Kadenz + Akkordsymbole, Hören 2, Liedanfänge (Liste `…/notenheld/2026-12-10_Liedanfaenge-Intervalle.md`) – PLAN „Entscheidungen Sandra 10.12.2026“ Punkte 1–20.
 
 ## Bei „weiter“
 1. Lesen: `~/Documents/Sandra-Cowork/ABOUT-ME/about-me.md` (Abschnitt „App-Arbeit“), `~/Documents/Sandra-Cowork/PROJECTS/notenheld/00_PROJEKT-BRIEFING.md`, „Jetzt dran“ in `…/notenheld/01_STATUS.md`, `CLAUDE.md`, `LESSONS.md`, `docs/PLAN.md` Abschnitt „Welle 15 F“.

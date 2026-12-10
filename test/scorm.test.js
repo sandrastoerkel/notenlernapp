@@ -252,6 +252,13 @@ test("start: Initialize \"false\" mit 103 (schon gestartet, nach dem Neuladen) z
     n.api.Initialize = () => { n.log.push(["Initialize", ""]); return antwort; };
     assert.equal((await starte(n)).status, "fehler", String(antwort));
   }
+  // dieselben Antworten mit Code 103: auch fehler – 103 zählt nur zusammen mit genau "false" (Prüfung 15 F, C1)
+  for (const antwort of ["", "ja", "TRUE", undefined]) {
+    const n = moodle({ locker: true });
+    n.api.Initialize = () => { n.log.push(["Initialize", ""]); return antwort; };
+    n.api.GetLastError = ((alt) => () => (n.log.at(-1)[0] === "Initialize" ? SCHON_GESTARTET : alt()))(n.api.GetLastError);
+    assert.equal((await starte(n)).status, "fehler", `${String(antwort)} + 103`);
+  }
 });
 
 test("start ok: gespeicherte Sicherung wird über readBackup gelesen, Adapter liefert sie an store.load", async () => {

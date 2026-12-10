@@ -187,7 +187,7 @@ export async function start({
     // läuft noch) zählt als gestartet (Entscheidung des Koordinators 10.12.2026, Startwert); jeder andere Fehlschlag:
     // fehler
     const antwort = String(api.Initialize(""));
-    initialisiert = antwort === "true" || String(api.GetLastError()) === SCHON_GESTARTET;
+    initialisiert = antwort === "true" || (antwort === "false" && String(api.GetLastError()) === SCHON_GESTARTET);
     const wert = api.GetValue("cmi.suspend_data");
     const code = String(api.GetLastError());
     markiere(api);

@@ -280,7 +280,7 @@ test("mebis: Texte wörtlich wie freigegeben (Konstanten)", () => {
   assert.equal(MEBIS_TITEL, "In mebis als Lernpaket");
   assert.equal(MEBIS_TEXT, "Sie können Notenheld als Lernpaket (SCORM) in Ihren mebis-Kurs legen. Dann speichert mebis den Fortschritt im Kurs – mit dem Konto der Schülerin oder des Schülers, auch auf einem anderen Gerät. Das Paket enthält die Einstellung oben.");
   assert.equal(MEBIS_KNOPF, "Als mebis-Lernpaket herunterladen");
-  assert.equal(MEBIS_SO, "So geht es: Kurs → Bearbeiten einschalten → Material oder Aktivität anlegen → Lernpaket → Datei hineinziehen. Darstellung „Aktuelles Fenster“, „Neuen Versuch erzwingen“: Nein. Notenheld gibt keine Bewertung an mebis. Der Stand bleibt, solange der Kurs ihn aufbewahrt (meist bis zum Schuljahresende) – zusätzlich kann jede Schülerin und jeder Schüler eine Sicherung als Datei speichern.");
+  assert.equal(MEBIS_SO, "So geht es: Kurs → Bearbeiten einschalten → Material oder Aktivität anlegen → Lernpaket → Datei hineinziehen. Darstellung „Aktuelles Fenster“, „Neuen Versuch erzwingen“: Nein. Notenheld gibt keine Bewertung an mebis. mebis zeigt trotzdem eine Bewertungsspalte mit 0 – bitte verbergen Sie sie in den Bewertungen. Der Stand bleibt, solange der Kurs ihn aufbewahrt (meist bis zum Schuljahresende) – zusätzlich kann jede Schülerin und jeder Schüler eine Sicherung als Datei speichern.");
   assert.equal(MEBIS_ERSTELLT("notenheld-mebis-jahrgang-7.zip"), "Lernpaket erstellt: notenheld-mebis-jahrgang-7.zip");
   assert.equal(MEBIS_NICHT, "Das Lernpaket konnte nicht erstellt werden. Prüfen Sie die Internetverbindung und versuchen Sie es noch einmal.");
 });

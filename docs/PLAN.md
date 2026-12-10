@@ -7798,7 +7798,7 @@ Entschieden (Koordinator, Startwert; Sandra: Prüfer bei Fable-Limit = unabhäng
 - Neue Module ohne lokale Variablen `s`, `state`, `c` mit Feldzuweisungen (Quelltextsuche C-N2, `test/sicherung.test.js:825`).
 
 ##### Texte (freigegeben 09.12.2026)
-- Für Lehrkräfte, Überschrift „In mebis als Lernpaket“: „Sie können Notenheld als Lernpaket (SCORM) in Ihren mebis-Kurs legen. Dann speichert mebis den Fortschritt im Kurs – mit dem Konto der Schülerin oder des Schülers, auch auf einem anderen Gerät. Das Paket enthält die Einstellung oben.“ · Knopf „Als mebis-Lernpaket herunterladen“ · „So geht es: Kurs → Bearbeiten einschalten → Material oder Aktivität anlegen → Lernpaket → Datei hineinziehen. Darstellung „Aktuelles Fenster“, „Neuen Versuch erzwingen“: Nein. Notenheld gibt keine Bewertung an mebis. Der Stand bleibt, solange der Kurs ihn aufbewahrt (meist bis zum Schuljahresende) – zusätzlich kann jede Schülerin und jeder Schüler eine Sicherung als Datei speichern.“ · „Lernpaket erstellt: {Dateiname}“ / „Das Lernpaket konnte nicht erstellt werden. Prüfen Sie die Internetverbindung und versuchen Sie es noch einmal.“
+- Für Lehrkräfte, Überschrift „In mebis als Lernpaket“: „Sie können Notenheld als Lernpaket (SCORM) in Ihren mebis-Kurs legen. Dann speichert mebis den Fortschritt im Kurs – mit dem Konto der Schülerin oder des Schülers, auch auf einem anderen Gerät. Das Paket enthält die Einstellung oben.“ · Knopf „Als mebis-Lernpaket herunterladen“ · „So geht es: Kurs → Bearbeiten einschalten → Material oder Aktivität anlegen → Lernpaket → Datei hineinziehen. Darstellung „Aktuelles Fenster“, „Neuen Versuch erzwingen“: Nein. Notenheld gibt keine Bewertung an mebis. mebis zeigt trotzdem eine Bewertungsspalte mit 0 – bitte verbergen Sie sie in den Bewertungen. Der Stand bleibt, solange der Kurs ihn aufbewahrt (meist bis zum Schuljahresende) – zusätzlich kann jede Schülerin und jeder Schüler eine Sicherung als Datei speichern.“ · „Lernpaket erstellt: {Dateiname}“ / „Das Lernpaket konnte nicht erstellt werden. Prüfen Sie die Internetverbindung und versuchen Sie es noch einmal.“
 - Karte „Fortschritt sichern“ in mebis (nur bei `ok`/`leer`): „Dein Fortschritt wird in mebis gespeichert, in diesem Kurs. Speichere am Schuljahresende eine Sicherung als Datei – damit kannst du ihn später weiter nutzen.“
 - Sicherung laden in mebis: „Dein Fortschritt in mebis wird durch die Sicherung ersetzt.“ · „In mebis: n Sterne, m Aufgaben.“
 - Jahrgang in der Statistik (mebis): „Jahrgang 6 (aus dem Lernpaket deiner Lehrkraft)“.
@@ -7873,6 +7873,12 @@ Entschieden (Koordinator, Startwert; Sandra: Prüfer bei Fable-Limit = unabhäng
 - B1 behoben (Koordinator, nur Doku): mebis legt für jedes Lernpaket eine Bewertungsspalte an und trägt 0 von 100 ein (Moodle `mod/scorm/lib.php`, `locallib.php`). Hinweis in README und `mebis-test/ANLEITUNG-Lernpaket-fuer-Lehrkraefte.md` (Abschnitt 2 Punkt 4, Kollegentest Punkt 6).
 - **Texte – Entwurf, nach Rückkehr von Sandra prüfen:** Satz auf der Karte „In mebis als Lernpaket“ nach „Notenheld gibt keine Bewertung an mebis.“: „mebis zeigt trotzdem eine Bewertungsspalte mit 0 – bitte verbergen Sie sie in den Bewertungen.“ – wird in Welle 15 G eingebaut (Entwürfe dürfen nach Prüfung live, Entscheidung 10.12., Punkt 3). [OFFEN Kollegentest]: Verhalten im echten mebis, genauer Wortlaut der Menüs.
 - C1–C9 später (C3 Kartentext in Fehlerzuständen und C1 Initialize-Antwort mit Welle 15 G prüfen).
+
+### Nachtrag 15 G (Koordinator, 10.12.2026, mit Sandras Ja)
+- main ae17ffc (15 F live) eingemischt; Entwurfssatz auf der Karte „In mebis als Lernpaket“: „mebis zeigt trotzdem eine Bewertungsspalte mit 0 – bitte verbergen Sie sie in den Bewertungen.“ (lehrkraft.js, index.html, Test, Texte-Zeile oben); C1 `scorm.js`: nur genau "true" oder "false" + 103 zählt als gestartet, Test mit 103 bei anderen Antworten.
+- **Offen für die Prüfung:** Gegenprobe zu C1 (alte Bedingung zurück) bleibt grün – der neue Test unterscheidet nicht (vermutlich scheitert der Ersatz-Moodle danach sowieso). Test schärfen, bevor gepusht wird.
+- Sandra (Knopf): Zurücksetzen, Jahrgangszeile und Link „Für Lehrkräfte“ bleiben in der Statistik.
+- 1171 Tests grün nach den Änderungen (nachgemessen); Browser-Läufe nach dem Nachtrag noch nicht wiederholt.
 
 ## Entscheidungen Sandra 10.12.2026 (vor zwei Wochen Arbeit ohne Sandra, per Knöpfe)
 
