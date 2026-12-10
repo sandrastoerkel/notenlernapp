@@ -7816,6 +7816,27 @@ Anlass: Sandras Test der Live-App (`main` d740da8) auf dem iPhone am 10.12.2026.
 - `CLAUDE.md` („Wünsche vom 25.11.2026“ W1 nennt den alten Wortlaut der Klammer) nicht geändert: Änderungen an CLAUDE.md
   nur durch Sandra bzw. den Koordinator.
 
+##### Umgesetzt Korrektur iPhone (Commits 266a86e, 6e9f923, 941e355, 19ef7c0, 865d5d7, bef1a1a, 59a3d81, e0552cd)
+- Tests 1063 → 1084, alle grün (`npm test`, dazu jede der 42 Testdateien einzeln mit `timeout 120`). Ein Lauf neben
+  zwei Browser-Läufen hatte einen roten Test, nicht wiederholbar (drei weitere Läufe grün); vermutete Ursache: zwei Tests
+  in `audio-wach.test.js` hingen an der echten Uhr (`RESUME_WAIT_MS`), seitdem mit angehaltener Uhr (e0552cd).
+- `vergleich.mjs d740da8`: 592 Runden, 112 mit Unterschieden (noten 32, notenwerte 72, hoeren 8). Nach Abzug der
+  Fähnchen (80 Runden: Notenwerte 1, 3–10 und Hören 4 zeigen Achtel/Sechzehntel), der Beschriftung (32: Noten lesen 1, 2,
+  6, 7) und der Texte aus K6 bleiben 17 Runden: „Nächste Aufgabe“ nach richtigen Antworten in Notenwerte 5, 7, 10 (K6,
+  über `AUTO_OK_MAX`), in einer davon dadurch eine andere zufällige Fehlantwort des Vergleichsskripts. Sonst kein
+  Unterschied in der Logik.
+- Gegenproben (Kopie im Scratch-Ordner, Skript `gegenproben.mjs`): 52 Veränderungen; erster Lauf 50 rot, 2 grün:
+  „kombinierendes Zeichen in `GLYPHS.rests[1]`“ (die ganze Pause ist ein Rechteck, das Zeichen wird nie gezeichnet) →
+  neuer Test über die Zeichentabelle (59a3d81), jetzt rot; „lauter auch vor der Antwort“ (K5) ist gleichwertig: vor der
+  Antwort klingt in Aufgaben ohne Hörklang kein Grundschlag, nicht zu fassen. Damit 51/52 rot, 1 gleichwertig.
+- Fähnchen in drei Motoren (`docs/screens/motoren-glyphen.mjs`, Playwright 1.65.2: Chromium 159, WebKit 27.2, Firefox
+  159): alt in WebKit 0 Pixel bei allen vier Fällen (Achtel und Sechzehntel, Hals oben und unten), in Chromium und
+  Firefox gezeichnet; neu in allen drei Motoren gezeichnet, Box höchstens 0,12 Einheiten von `FLAG_BOX`.
+- Bilder bei 320 px in Chromium und WebKit angesehen: Notenwerte 5 (Achtel, richtig: „Richtig! Achtelnote = ½ Schlag.
+  Zwei Achtel füllen einen Schlag.“), Notenwerte 4 (Sechzehntelpause, daneben), Notenwerte 1 (Achtel), Noten lesen 1
+  („5. Linie → F“) und 7 („2. Zwischenraum → C“); die Frage „(1 Schlag = 1 Viertelnote“ / „= 2 Achtelnoten)“ bricht vor
+  dem zweiten „=“ um.
+
 ## Später (nicht geplant, nur notiert)
 
 - Altschlüssel für Bratsche als Stufen in „Noten lesen“.
