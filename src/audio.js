@@ -14,6 +14,11 @@ export const BEAT_MS = 600;
 export const HEAR_LEAD = 0.05;
 // Klick (Vorzähler, Grundschlag): kurzer Sinuston, 30 ms abklingend, synthetisch (keine Samples)
 export const CLICK_VOL = 0.12, CLICK_ACCENT_VOL = 0.2;
+// Grundschlag nach der Antwort in Stufen ohne Hörklang (Notenwerte 8–10, „Takt füllen“; Korrektur iPhone, Sandra
+// 10.12.2026: „ein bisschen lauter“): unbetonte Klicks CLICK_VOL × 1,4 = 0,168 (+2,9 dB, vorher 0,12). Schlag 1 bleibt
+// CLICK_ACCENT_VOL 0,2 (× 1,4 wäre 0,28, lauter als der betonte Klick des Vorzählers). Vorzähler und Klicks im Paket
+// „Hören“ unverändert. Gesetzt über das Feld vol des Klicks (engine.hearEvents).
+export const PULSE_PLAY_VOL = 0.168;
 export const CLICK_FREQ = 1000, CLICK_ACCENT_FREQ = 1600, CLICK_DECAY = 0.03;
 // Lautstärke eines Tons (wie play); Ton ohne Dauer klingt wie bei play 0,9 s, ein Akkord wie bei playChord 1,4 s
 export const TONE_VOL = 0.22, TONE_RING = 0.9, CHORD_RING = 1.4;
@@ -125,7 +130,7 @@ export const eventEnd = (e) => e.at + (e.click ? CLICK_DECAY : e.dur > 0 ? toneE
 // Länge einer Planung in Sekunden ab „jetzt“, mit Vorlauf (rein, getestet): danach ist alles verklungen
 export const scheduleLength = (events) => ((events || []).length ? HEAR_LEAD + Math.max(...events.map(eventEnd)) : 0);
 
-// Töne und Klicks planen. events: [{ at, note, dur?, vol? }] bzw. [{ at, click: true, accent }] mit at und dur in
+// Töne und Klicks planen. events: [{ at, note, dur?, vol? }] bzw. [{ at, click: true, accent, vol? }] mit at und dur in
 // Sekunden (engine.hearEvents, demo.toneSteps). Ergebnis { stop(), endsAt, length, onstop }: endsAt ist die Zeit der
 // Uhr des AudioContext, zu der alles verklungen ist; length dasselbe in Sekunden ab jetzt; stop() beendet alle noch
 // klingenden und geplanten Oszillatoren und ruft danach onstop (falls gesetzt) – auch bei „Ton aus“. Ohne Ton, ohne
@@ -144,7 +149,7 @@ export function schedule(events) {
       const t = t0 + e.at, o = ctx.createOscillator(), g = ctx.createGain();
       if (e.click) {
         o.type = "sine"; o.frequency.value = e.accent ? CLICK_ACCENT_FREQ : CLICK_FREQ;
-        g.gain.setValueAtTime(e.accent ? CLICK_ACCENT_VOL : CLICK_VOL, t);
+        g.gain.setValueAtTime(e.vol > 0 ? e.vol : e.accent ? CLICK_ACCENT_VOL : CLICK_VOL, t);
         g.gain.exponentialRampToValueAtTime(0.0001, t + CLICK_DECAY);
         o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + CLICK_DECAY + 0.01);
       } else {

@@ -2485,10 +2485,10 @@ function hearAudio(state = "running") {
   class Ctx {
     constructor() { this.state = state; this.currentTime = 0; this.destination = {}; log.ctx = this; }
     resume() { this.state = "running"; }
-    createGain() { return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect: (x) => x }; }
+    createGain() { const g = { sets: [], gain: { setValueAtTime: (v) => g.sets.push(v), exponentialRampToValueAtTime() {} }, connect: (x) => x }; return g; }
     createOscillator() {
       const o = { type: "", frequency: {}, starts: [], stops: [] };
-      o.connect = () => ({ connect: () => ({}) }); o.start = (t) => o.starts.push(t); o.stop = (t) => o.stops.push(t);
+      o.connect = (g) => { o.vol = () => g.sets[0]; return { connect: () => ({}) }; }; o.start = (t) => o.starts.push(t); o.stop = (t) => o.stops.push(t);
       log.oscs.push(o); return o;
     }
   }
@@ -2843,6 +2843,8 @@ test("q.pulse ohne level.hear (Notenwerte 8–10, AP 6): q.play mit Grundschlag 
     const o = r.log.oscs.slice();
     assert.equal(o.filter((x) => x.type === "triangle").length, 2);
     assert.deepEqual(o.filter((x) => x.type === "sine").map((x) => x.frequency.value), [1600, 1000, 1000, 1000]);
+    // Korrektur iPhone (10.12.2026, K5): unbetonte Schläge PULSE_PLAY_VOL (vorher CLICK_VOL 0,12), Schlag 1 bleibt 0,2
+    assert.deepEqual(o.filter((x) => x.type === "sine").map((x) => x.vol()), [0.2, 0.168, 0.168, 0.168]);
     r.next();
     o.forEach((x) => assert.equal(x.stops[x.stops.length - 1], 0));
   } finally { r.restore(); mock.timers.reset(); }
@@ -3205,4 +3207,33 @@ test("Prüfung M3: W bei offener Vorführung beendet deren Klang (sie bleibt off
     again.forEach((o) => assert.equal(o.stops[o.stops.length - 1], 0, "Klang der Aufgabe beendet"));
     assert.equal(isWaiting(), true, "die Runde wartet weiter");
   } finally { stop(); stopAll(); setMuted(true); if (hadWindow) globalThis.window = oldWindow; else delete globalThis.window; mock.timers.reset(); }
+});
+
+// Korrektur iPhone (Sandra, 10.12.2026, K5): Grundschlag nach der Antwort in Notenwerte 8–10 „ein bisschen lauter“ –
+// nur die unbetonten Schläge, nur nach der Antwort, nur ohne Hörklang; Hören (Vorzähler, Grundschlag) unverändert
+test("Grundschlag nach der Antwort: Notenwerte 8–10 unbetont PULSE_PLAY_VOL, Schlag 1 und das Paket Hören ohne vol", async () => {
+  const { PACKS } = await import("../src/packs/index.js");
+  const { PULSE_PLAY_VOL, CLICK_VOL, CLICK_ACCENT_VOL } = await import("../src/audio.js");
+  assert.equal(PULSE_PLAY_VOL, 0.168);
+  assert.ok(Math.abs(PULSE_PLAY_VOL / CLICK_VOL - 1.4) < 1e-9, "× 1,4 (≈ +3 dB)");
+  assert.ok(PULSE_PLAY_VOL < CLICK_ACCENT_VOL, "leiser als der betonte Klick des Vorzählers");
+  const all = PACKS.flatMap((p) => p.levels).filter((l) => l.items);
+  let laut = 0, hoer = 0;
+  for (const l of all) for (let i = 0; i < 30; i++) {
+    const q = l.question(null);
+    if (!q.pulse) continue;
+    const last = q.steps ? q.steps.length - 1 : 0;
+    const vor = hearEvents(q, last).filter((e) => e.click), nach = hearEvents(q, last, { play: true }).filter((e) => e.click);
+    assert.ok(nach.length > 0, l.id);
+    if (l.hear) {
+      hoer++;
+      assert.ok([...vor, ...nach].every((e) => !("vol" in e)), `${l.id}: Hören unverändert`);
+    } else {
+      laut++;
+      assert.ok(vor.every((e) => !("vol" in e)), l.id);
+      for (const e of nach) assert.equal(e.vol, e.accent ? undefined : PULSE_PLAY_VOL, l.id);
+      assert.ok(nach.some((e) => e.accent) && nach.some((e) => !e.accent), l.id);
+    }
+  }
+  assert.ok(laut > 0 && hoer > 0, `${laut} Notenwerte-, ${hoer} Hör-Aufgaben`);
 });

@@ -1102,7 +1102,10 @@ Seit Welle 14 (Hör-Baukasten, AP 1):
   onstop }`. `stop()` beendet alle noch nicht verklungenen Oszillatoren; `stopAll()` alle Planungen
   (`setMuted(true)` ruft es auf). `scheduleLength(events)` und `eventEnd(e)` rechnen die Dauer rein.
 - Klick: kurzer Sinuston, `CLICK_FREQ` 1000 Hz bzw. betont `CLICK_ACCENT_FREQ` 1600 Hz, `CLICK_DECAY` 30 ms,
-  `CLICK_VOL` 0,12 bzw. `CLICK_ACCENT_VOL` 0,2; synthetisch, keine Samples. Dazu `TONE_VOL`, `TONE_RING`,
+  `CLICK_VOL` 0,12 bzw. `CLICK_ACCENT_VOL` 0,2; synthetisch, keine Samples. Ein Klick mit `vol` klingt mit diesem
+  Wert: der Grundschlag nach der Antwort in Aufgaben ohne Hörklang (Notenwerte 8–10) hat unbetont `PULSE_PLAY_VOL`
+  0,168 (= `CLICK_VOL` × 1,4, ≈ +3 dB; Sandra 10.12.2026 „ein bisschen lauter“), Schlag 1 bleibt 0,2;
+  `engine.hearEvents` setzt das nur mit `{ play: true }` und leerem `hearOf(q).hear` (Hören unverändert). Dazu `TONE_VOL`, `TONE_RING`,
   `CHORD_RING`, `PULSE_BAR` (4 Schläge je Takt) und `BEAT_MS` (600 ms; liegt seit Welle 14 hier, `engine.js` gibt ihn
   weiter, damit `demo.js` ihn ohne Kreis-Import liest). Alle Werte sind Startwerte, nachzustellen nach Sandras
   Hörprobe am Gerät.
