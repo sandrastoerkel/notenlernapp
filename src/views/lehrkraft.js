@@ -3,8 +3,12 @@
 // Die Seite setzt NICHTS auf diesem Gerät: Sie liest und schreibt keinen Spielstand (kein ctx.state, kein
 // ctx.save, kein localStorage), sie erzeugt nur Link und Code. Gesetzt wird der Jahrgang erst auf dem Gerät des
 // Kindes nach dessen Bestätigung (app.js). Der QR-Code entsteht im Gerät (src/qr.js), ohne Netz.
+// Seit Welle 15 F (AP 2) dazu die Karte „In mebis als Lernpaket“: der Knopf baut das Lernpaket (src/mebis-paket.js) mit
+// der Einstellung der Seite und speichert es als Datei (Teilen-Blatt oder Download) – auch das setzt nichts am Spielstand.
 import { JAHRGAENGE, dranFor, buildLink, klasseText, VZ_WERTE, VZ_STANDARD } from "../klasse.js";
 import { qrSvg } from "../qr.js";
+import { baueMebisPaket } from "../mebis-paket.js";
+import { isMobile } from "../sicherung.js";
 
 const $ = (s) => document.querySelector(s);
 let ctx = null;
@@ -73,6 +77,102 @@ export function qrHtml(link, label, scale = QR_SCALE) {
 // Basis des Links: Adresse der App ohne Angabe nach „#“ und ohne Suchteil
 export const baseOf = (loc) => loc.origin + loc.pathname;
 
+/* ---------- mebis-Lernpaket (Welle 15 F, AP 2; Texte von Sandra freigegeben 09.12.2026, PLAN Welle 15 F, „Texte“) ---------- */
+
+// Texte der Karte „In mebis als Lernpaket“ (in index.html wörtlich dieselben; test/views/lehrkraft.test.js vergleicht)
+export const MEBIS_TITEL = "In mebis als Lernpaket";
+export const MEBIS_TEXT = "Sie können Notenheld als Lernpaket (SCORM) in Ihren mebis-Kurs legen. Dann speichert mebis den Fortschritt im Kurs – mit dem Konto der Schülerin oder des Schülers, auch auf einem anderen Gerät. Das Paket enthält die Einstellung oben.";
+export const MEBIS_KNOPF = "Als mebis-Lernpaket herunterladen";
+export const MEBIS_SO = "So geht es: Kurs → Bearbeiten einschalten → Material oder Aktivität anlegen → Lernpaket → Datei hineinziehen. Darstellung „Aktuelles Fenster“, „Neuen Versuch erzwingen“: Nein. Notenheld gibt keine Bewertung an mebis. Der Stand bleibt, solange der Kurs ihn aufbewahrt (meist bis zum Schuljahresende) – zusätzlich kann jede Schülerin und jeder Schüler eine Sicherung als Datei speichern.";
+export const MEBIS_ERSTELLT = (name) => `Lernpaket erstellt: ${name}`;
+export const MEBIS_NICHT = "Das Lernpaket konnte nicht erstellt werden. Prüfen Sie die Internetverbindung und versuchen Sie es noch einmal.";
+
+// Einstellung, die ins Paket kommt: dieselbe wie im Link und im QR-Code darüber (klasseOf des Formulars, als Kopie im
+// Moment des Tippens). baueMebisPaket schreibt sie als data-klasse (klasseWert) und bildet daraus den Dateinamen.
+export const mebisKlasse = (form) => klasseOf(form);
+
+// ZIP-Datei speichern wie die Sicherungsdatei (sicherung.saveFile, Welle 15 D), nur mit dem Typ application/zip: auf
+// Handy und Tablet (isMobile) über das Teilen-Blatt, wenn es die Datei nimmt (Abbruch bleibt still); sonst und wenn das
+// Teilen mit einem anderen Fehler scheitert, als Download über Blob und <a download>, die Adresse wird verzögert wieder
+// freigegeben. Gibt den Weg zurück: "teilen", "abgebrochen", "download" oder "keiner" (ohne Blob/document).
+export async function saveZip(bytes, name, {
+  nav = globalThis.navigator, doc = globalThis.document, BlobCtor = globalThis.Blob, FileCtor = globalThis.File,
+  url = globalThis.URL, later = (f) => setTimeout(f, 1000),
+} = {}) {
+  const type = "application/zip";
+  if (isMobile(nav) && typeof nav.share === "function" && typeof nav.canShare === "function" && typeof FileCtor === "function") {
+    let files = null;
+    try {
+      const f = [new FileCtor([bytes], name, { type })];
+      if (nav.canShare({ files: f })) files = f;
+    } catch (e) { files = null; }
+    if (files) {
+      try {
+        await nav.share({ files });
+        return "teilen";
+      } catch (e) {
+        if (e && e.name === "AbortError") return "abgebrochen";
+      }
+    }
+  }
+  if (!doc || typeof BlobCtor !== "function" || !url) return "keiner";
+  const href = url.createObjectURL(new BlobCtor([bytes], { type }));
+  const a = doc.createElement("a");
+  a.href = href;
+  a.download = name;
+  a.hidden = true;
+  doc.body.appendChild(a);
+  a.click();
+  a.remove();
+  later(() => url.revokeObjectURL(href));
+  return "download";
+}
+
+// Paket bauen und speichern: { ok, msg }. Gebaut wird mit der Einstellung des Formulars (mebisKlasse); scheitert das
+// Bauen (eine Datei fehlt, kein Netz und nicht im Cache) oder das Speichern, kommt die Meldung „… konnte nicht erstellt
+// werden …“. Nach einem Abbruch im Teilen-Blatt bleibt es still (msg ""), wie bei der Sicherung.
+export async function mebisLaden(form, packs, { bauen = baueMebisPaket, speichern = saveZip, nav, doc } = {}) {
+  let paket, weg;
+  try {
+    paket = await bauen({ k: mebisKlasse(form), packs });
+    weg = await speichern(paket.bytes, paket.name, { nav, doc });
+  } catch (e) {
+    return { ok: false, msg: MEBIS_NICHT };
+  }
+  if (weg === "teilen" || weg === "download") return { ok: true, msg: MEBIS_ERSTELLT(paket.name) };
+  if (weg === "abgebrochen") return { ok: true, msg: "" };
+  return { ok: false, msg: MEBIS_NICHT };
+}
+
+// Klasse der Meldung: grün nach dem Erstellen, rot, wenn es nicht geklappt hat
+export const MEBIS_MSG_KLASSE = "small lk-mebis-msg";
+export const mebisMsgKlasse = (ok) => `${MEBIS_MSG_KLASSE} ${ok ? "lk-mebis-ok" : "lk-mebis-nicht"}`;
+
+// Ablauf des Knopfs (ohne document, getestet mit Ersatz-Elementen): während des Bauens ist der Knopf gesperrt
+// (disabled, aria-busy) und ein zweites Tippen baut nicht noch einmal; die Meldung steht danach in msg. holeForm liefert
+// das Formular im Moment des Tippens.
+export function mebisKnopf({ btn, msg, holeForm, packs, laden = mebisLaden }) {
+  let laeuft = false;
+  return async () => {
+    if (laeuft) return null;
+    laeuft = true;
+    btn.disabled = true;
+    btn.setAttribute("aria-busy", "true");
+    msg.textContent = "";
+    msg.className = MEBIS_MSG_KLASSE;
+    try {
+      const r = await laden(holeForm(), packs);
+      msg.textContent = r.msg;
+      msg.className = mebisMsgKlasse(r.ok);
+      return r;
+    } finally {
+      laeuft = false;
+      btn.disabled = false;
+      btn.removeAttribute("aria-busy");
+    }
+  };
+}
+
 /* ---------- Ansicht ---------- */
 
 let form = null;
@@ -104,6 +204,8 @@ export function init(c) {
   $("#qrBigClose").addEventListener("click", () => $("#qrBig").close());
   // Fokus nach dem Schließen (Esc oder „Schließen“) zurück auf „QR-Code groß zeigen“
   $("#qrBig").addEventListener("close", () => { $("#qrBigBox").innerHTML = ""; $("#tBig").focus(); });
+  // mebis-Lernpaket: mit der Einstellung, die beim Tippen oben steht
+  $("#tMebis").addEventListener("click", mebisKnopf({ btn: $("#tMebis"), msg: $("#tMebisMsg"), holeForm: () => form, packs: ctx.packs }));
 }
 
 // Link in die Zwischenablage; ohne Zugriff (z. B. ohne https) den Text markieren, damit er sich kopieren lässt
@@ -136,6 +238,8 @@ function update() {
   $("#tWhat").textContent = klasseText(klasseOf(form));
   $("#tQr").innerHTML = qrHtml(link, qrLabel(form));
   $("#tCopied").textContent = "";
+  // Meldung zum Lernpaket gehört zur vorigen Einstellung
+  $("#tMebisMsg").textContent = "";
 }
 
 export function render() {

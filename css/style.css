@@ -848,6 +848,14 @@ svg.ok .beam { fill: var(--ok); } svg.bad .beam { fill: var(--bad); }
 #lClefs { justify-self: start; }
 #lTip { margin: 0 0 -8px; }
 
+/* ===== Lehrkräfte: mebis (Welle 15 F, AP 2; nur Klassen mit dem Vorsatz lk-mebis-) ===== */
+/* Meldung unter „Als mebis-Lernpaket herunterladen“: bricht an jeder Stelle (Dateiname ohne Leerzeichen), grün nach dem
+   Erstellen, rot, wenn es nicht geklappt hat. Farben nur über Tokens (hell und dunkel). Steht vor „Wiederholen nach
+   Stoff“: test/css.test.js und test/packs/hoeren.test.js halten die Reihenfolge ab „Hören: Baukasten“ fest. */
+.lk-mebis-msg { margin: 0; overflow-wrap: anywhere; }
+.lk-mebis-ok { color: var(--ok); font-weight: 700; }
+.lk-mebis-nicht { color: var(--bad); font-weight: 700; }
+
 /* ===== Wiederholen nach Stoff (Welle 15 C, AP 3; nur Klassen mit dem Vorsatz st-) ===== */
 /* Auswahlkarte #pStoff (practice.stoffCardHtml): je Paket ein aufklappbarer Block wie die Pakete der Startseite, „alle“
    rechts im Kopf (außerhalb von <summary>, per position über den Kopf gelegt), darunter echte Häkchen mit <label> –

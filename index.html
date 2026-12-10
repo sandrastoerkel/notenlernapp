@@ -258,6 +258,15 @@
       <div class="qr-box small-qr" id="tRemoveQr"></div>
     </div>
 
+    <!-- mebis-Lernpaket (Welle 15 F, AP 2; Texte aus src/views/lehrkraft.js, Paket aus src/mebis-paket.js) -->
+    <div class="card stack">
+      <h3 id="tMebisTitel">In mebis als Lernpaket</h3>
+      <p class="small muted" id="tMebisText">Sie können Notenheld als Lernpaket (SCORM) in Ihren mebis-Kurs legen. Dann speichert mebis den Fortschritt im Kurs – mit dem Konto der Schülerin oder des Schülers, auch auf einem anderen Gerät. Das Paket enthält die Einstellung oben.</p>
+      <div class="row"><button class="btn primary" id="tMebis">Als mebis-Lernpaket herunterladen</button></div>
+      <p class="small lk-mebis-msg" id="tMebisMsg" aria-live="polite"></p>
+      <p class="small muted" id="tMebisSo">So geht es: Kurs → Bearbeiten einschalten → Material oder Aktivität anlegen → Lernpaket → Datei hineinziehen. Darstellung „Aktuelles Fenster“, „Neuen Versuch erzwingen“: Nein. Notenheld gibt keine Bewertung an mebis. Der Stand bleibt, solange der Kurs ihn aufbewahrt (meist bis zum Schuljahresende) – zusätzlich kann jede Schülerin und jeder Schüler eine Sicherung als Datei speichern.</p>
+    </div>
+
     <div class="row"><button class="btn ghost" id="tBack">Zurück zur App</button></div>
   </section>
 </main>
@@ -274,6 +283,13 @@
     <span class="bar-text" id="klasseBarText"><b>Dieser Link funktioniert hier nicht.</b> Er ist unvollständig oder passt nicht zu dieser Version der App. Frag deine Lehrkraft nach einem neuen Link. Dein Fortschritt bleibt.</span>
     <span class="update-actions">
       <button class="btn ghost small" id="klasseBarClose">Schließen</button>
+    </span>
+  </div>
+  <!-- Leiste im mebis-Modus (Welle 15 F): Text und Schließen verdrahtet src/app.js (AP 3); hier nur der leere Behälter -->
+  <div class="update-bar" id="mebisBar" role="status" hidden>
+    <span class="bar-text" id="mebisBarText"></span>
+    <span class="update-actions">
+      <button class="btn ghost small" id="mebisBarClose">Schließen</button>
     </span>
   </div>
   <div class="tabs-inner">
