@@ -351,7 +351,11 @@ export const waitsForNext = (level) => hasHelps(level);
 // Dreiklänge 3, 5, 6 nur ein Teil der richtigen Antworten von selbst weiter (unvorhersehbar). Eine Stufe ohne
 // Hilfen wartet auch nach „richtig“, wenn irgendeine ihrer richtigen Rückmeldungen länger als AUTO_OK_MAX ist
 // (okWaits); level.autoNext (true/false) setzt es fest. Ohne level.question (Testobjekte) gilt der Text selbst.
-export const waitsAfter = (level, ok, text) => waitsForNext(level) || !ok || okWaits(level, text);
+// q (optional): die Aufgabe. q.waitOk === true (Korrektur iPhone, Entscheidung Sandra 10.12.2026, „Nur bei Achtel
+// warten“): auch nach „richtig“ warten, sonst nichts geändert. Nur Notenwerte setzt es (Achtel und Sechzehntel mit dem
+// Satz „… füllen einen Schlag.“); diese Aufgaben zählen deshalb in okTextsMax nicht mit – die übrigen der Stufe laufen
+// weiter wie vorher.
+export const waitsAfter = (level, ok, text, q) => waitsForNext(level) || !ok || !!(q && q.waitOk === true) || okWaits(level, text);
 // Stichprobe je Stufe (gemerkt): so viele Aufgaben, dass jede Aufgabe der Stufe sicher vorkommt (größter Vorrat
 // ohne Hilfen etwa 200 Aufgaben; test/engine.test.js prüft, dass das Ergebnis mit 20-facher Stichprobe gleich ist)
 export const OK_SAMPLE = 1500;
@@ -361,7 +365,7 @@ export function okTextsMax(level, n = OK_SAMPLE) {
   const round = [];
   for (let i = 0; i < n; i++) {
     prev = level.question(prev, { notes: {}, round });
-    max = Math.max(max, feedbackText(prev, true).length);
+    if (prev.waitOk !== true) max = Math.max(max, feedbackText(prev, true).length);
   }
   return max;
 }
@@ -1046,7 +1050,7 @@ function finishQuestion(r, ok, text, part = false) {
   };
   // Stufen mit Hilfen, jede Antwort daneben und richtige Antworten mit langem Text: kein Zeitgeber, die Runde
   // wartet auf „Nächste Aufgabe“ (auch nach der letzten Aufgabe)
-  if (waitsAfter(cur(r), ok, text)) {
+  if (waitsAfter(cur(r), ok, text, q)) {
     r.waiting = true;
     if (ui.next) { ui.next.textContent = DEMO_NEXT; ui.next.hidden = false; revealNext(ui.next); }
     return;

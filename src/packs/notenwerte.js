@@ -269,6 +269,9 @@ function withBridge(q, e) {
   q.display = `${q.display}. ${b}`;
   if (q.reveal) q.reveal = `${q.reveal} ${b}`;
   if (q.partial) q.partial = `${q.partial} ${b}`;
+  // Entscheidung Sandra 10.12.2026 („Nur bei Achtel warten“): nach „richtig“ wartet die Runde, damit der Satz stehen
+  // bleibt (engine.waitsAfter); alle anderen Aufgaben laufen weiter wie vor der Korrektur
+  q.waitOk = true;
   return q;
 }
 
@@ -820,10 +823,9 @@ const RAW = [
     hint: "Zwei Schritte: Erst zählen – die Werte im Takt zusammenzählen, die Lücke überspringen, dann: Was fehlt bis 4? Dann den Wert wählen, der genau so lang dauert." },
   { learnTab: "takt", title: "Takt füllen ohne Hilfen", subtitle: `4/4-Takt mit Lücke · ${ITEMS_9.length} Aufgaben`, items: ITEMS_9, example: barSvg(parseBar("2 4 r8 8"), 3),
     hint: "Ein 4/4-Takt hat vier Schläge. Zähle zusammen, was schon im Takt steht, und überlege, wie viel bis vier fehlt." },
-  // Bis zur Korrektur iPhone mit autoNext: true (längster Text 48 Zeichen). Seit dem Satz „Zwei Achtel füllen einen
-  // Schlag.“ (Entscheidung Sandra 10.12.2026) sind richtige Rückmeldungen bis 75 Zeichen lang: Die Stufe wartet wie
-  // 5 und 7 nach jeder richtigen Antwort auf „Nächste Aufgabe“ (engine.okWaits, AUTO_OK_MAX)
-  { title: "Alles gemischt", subtitle: "Stufen 3, 5, 7 und 9", items: ITEMS_10, pools: POOLS_10, example: barSvg(parseBar("2 8 8 8 8"), 3),
+  // autoNext: true (längster Text ohne den Satz „… füllen einen Schlag.“ 48 Zeichen); Aufgaben mit dem Satz warten
+  // trotzdem (q.waitOk, Entscheidung Sandra 10.12.2026 „Nur bei Achtel warten“)
+  { autoNext: true, title: "Alles gemischt", subtitle: "Stufen 3, 5, 7 und 9", items: ITEMS_10, pools: POOLS_10, example: barSvg(parseBar("2 8 8 8 8"), 3),
     hint: "Notenwerte, Pausen, Schläge, Punkte und Takte aus den Stufen ohne Hilfen durcheinander." },
 ];
 

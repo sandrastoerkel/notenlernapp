@@ -435,16 +435,16 @@ test("waitsAfter: Hilfen, daneben, richtig mit kurzem oder langem Text", () => {
 test("Abschlussprüfung Welle 10: Weiterlaufen nach „richtig“ je Stufe, nicht je Text", async () => {
   const { PACKS } = await import("../src/packs/index.js");
   const { okWaits, okTextsMax, OK_SAMPLE } = await import("../src/engine.js");
-  // Korrektur iPhone (Entscheidung Sandra 10.12.2026): Notenwerte 5, 7 und 10 warten seit „Zwei Achtel füllen einen
-  // Schlag.“ auch nach richtigen Antworten (Rückmeldungen bis 75 Zeichen); vorher liefen sie weiter
-  const want = { "notenwerte-3": false, "notenwerte-10": true, "notenwerte-5": true, "notenwerte-7": true, "tonleitern-3": false, "tonleitern-11": true, "dreiklang-8": true, "dreiklang-6": false, "dreiklang-10": true, "intervall-2": false,
+  // Korrektur iPhone (Entscheidung Sandra 10.12.2026, „Nur bei Achtel warten“): Notenwerte 5, 7, 10 laufen weiter wie
+  // vorher; nur Aufgaben mit q.waitOk warten (eigener Test unten), sie zählen in okTextsMax nicht
+  const want = { "notenwerte-3": false, "notenwerte-10": false, "notenwerte-5": false, "notenwerte-7": false, "tonleitern-3": false, "tonleitern-11": true, "dreiklang-8": true, "dreiklang-6": false, "dreiklang-10": true, "intervall-2": false,
     // Welle 13, Schritt 3: alle Stufen ohne Hilfen von „Dreiklänge“ (12, 14, 16 fest über autoNext: false)
     "dreiklang-2": false, "dreiklang-4": false, "dreiklang-12": true, "dreiklang-14": true, "dreiklang-16": true };
   for (const p of PACKS) for (const level of p.levels) {
     if (hasHelps(level)) continue;
     const w = okWaits(level);
     // gleiche Entscheidung mit größerer Stichprobe
-    // (Stufen mit level.autoNext sind festgelegt: Notenwerte 3 läuft weiter, längster Text 48 Zeichen; seit
+    // (Stufen mit level.autoNext sind festgelegt: Notenwerte 3 und 10 laufen weiter, längster Text 48 Zeichen; seit
     // Welle 13 warten Dreiklänge 10, 12, 14, 16 fest mit autoNext: false – für sie gilt die Grenze der Länge nicht)
     if (typeof level.autoNext === "boolean") { assert.equal(w, !level.autoNext, level.id); if (level.autoNext) assert.ok(okTextsMax(level) <= 48, level.id); }
     else assert.equal(okTextsMax(level, OK_SAMPLE * 4) > AUTO_OK_MAX, w, level.id);
@@ -3238,4 +3238,42 @@ test("Grundschlag nach der Antwort: Notenwerte 8–10 unbetont PULSE_PLAY_VOL, S
     }
   }
   assert.ok(laut > 0 && hoer > 0, `${laut} Notenwerte-, ${hoer} Hör-Aufgaben`);
+});
+
+// Entscheidung Sandra 10.12.2026 („Nur bei Achtel warten“): nach „richtig“ wartet eine Stufe ohne Hilfen nur bei den
+// Aufgaben mit dem Satz „… füllen einen Schlag.“ (q.waitOk); alle anderen wie vor der Korrektur
+test("q.waitOk: nur Aufgaben mit „… füllen einen Schlag.“ warten nach „richtig“, die übrigen jeder Stufe wie vorher", async () => {
+  const { PACKS } = await import("../src/packs/index.js");
+  const { okWaits } = await import("../src/engine.js");
+  // die Ausnahme selbst
+  const lv = { autoNext: true, question: () => ({ display: "x" }) };
+  assert.equal(waitsAfter(lv, true, "x", { waitOk: true }), true);
+  assert.equal(waitsAfter(lv, true, "x", { waitOk: 1 }), false, "nur true");
+  assert.equal(waitsAfter(lv, true, "x", {}), false);
+  assert.equal(waitsAfter(lv, true, "x"), false);
+  let warten = 0, weiter = 0;
+  for (const p of PACKS) for (const level of p.levels) {
+    if (typeof level.question !== "function") continue;
+    const w = okWaits(level);
+    let prev = null;
+    for (let i = 0; i < 300; i++) {
+      prev = level.question(prev, { notes: {}, round: [] });
+      const t = feedbackText(prev, true), bridge = /(Zwei Achtel|Vier Sechzehntel) füllen einen Schlag\.$/.test(t);
+      // waitOk genau dann, wenn der Satz dasteht
+      assert.equal(prev.waitOk === true, bridge, `${level.id}: ${t}`);
+      if (hasHelps(level)) continue;
+      const got = waitsAfter(level, true, t, prev);
+      if (bridge) { assert.equal(got, true, `${level.id}: ${t}`); warten++; }
+      else { assert.equal(got, w, `${level.id}: ${t}`); if (!w && p.id === "notenwerte") weiter++; }
+    }
+  }
+  assert.ok(warten > 50 && weiter > 100, `${warten} warten, ${weiter} laufen weiter`);
+  const nw = PACKS.find((p) => p.id === "notenwerte").levels;
+  for (const no of [3, 5, 7, 9, 10]) assert.equal(okWaits(nw[no - 1]), false, `notenwerte-${no}`);
+  assert.equal(nw[9].autoNext, true);
+});
+
+test("Quelltext: die Runde gibt die Aufgabe an waitsAfter weiter (sonst wirkte q.waitOk nicht)", async () => {
+  const src = readFileSync(new URL("../src/engine.js", import.meta.url), "utf8");
+  assert.match(src, /if \(waitsAfter\(cur\(r\), ok, text, q\)\) \{/);
 });

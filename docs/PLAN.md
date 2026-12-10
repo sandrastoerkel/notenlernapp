@@ -7788,8 +7788,9 @@ Anlass: Sandras Test der Live-App (`main` d740da8) auf dem iPhone am 10.12.2026.
 - **K2 Merkwort in der Beschriftung** (Noten lesen, Linien/Zwischenräume): „5. Linie · „Fleiß“ → F“, „1. Linie · „Es“ →
   E“ – „Es“ sieht aus wie der Notenname Es. **Sandra entschieden 10.12.2026:** neu „5. Linie → F“, der Merkspruch nur in
   den Hilfen. Umgesetzt (266a86e) in den Lage-Stufen 1, 2, 6, 7 (beide Schlüssel); `merkPfeil` und `WORT_MAX` entfallen.
-  Unverändert gelassen: Ergebnis der Vorführung „So liest du eine Note“ (Chip „„Es“ → E“ direkt unter dem Spruch, auch
-  als Lerntafel), die Rückmeldung bei falscher Antwort (ganzer Spruch, Wort markiert), Merkleiste → Rückfrage an Sandra.
+  Unverändert: Ergebnis der Vorführung „So liest du eine Note“ (Chip „„Es“ → E“ direkt unter dem Spruch, auch als
+  Lerntafel), die Rückmeldung bei falscher Antwort (ganzer Spruch, Wort markiert), Merkleiste – **entschieden (Sandra
+  10.12.2026): beide bleiben so.**
 - **K3 Knopf „Erst anschauen“** → **„Theorie lernen“** (Sandra entschieden 10.12.2026; 6e9f923). Nur `#homeLearn` in der
   Karte „Heute“; Test: „Erst anschauen“ in keinem UI-Text. Frühere PLAN-Einträge bleiben als Geschichte.
 - **K4 Ton nach App-Wechsel oder Sperren stumm** bis zum Neuladen (zweimal). Ursache: `audio.js` setzte nur bei
@@ -7809,22 +7810,25 @@ Anlass: Sandras Test der Live-App (`main` d740da8) auf dem iPhone am 10.12.2026.
   Sechzehnteln „Vier Sechzehntel füllen einen Schlag.“ (Note und Pause, richtig, daneben und Teilerfolg; gebildet aus
   `beats` und `valueName` in `bridgeOf`). Startwerte des Umsetzers: auch die punktierte Achtel bekommt den Satz (die
   Rechnung beginnt bei „Achtelnote = ½ Schlag“); umbrechen darf die Klammer bei 320 px vor dem zweiten „=“.
-  Folge über die Regel `AUTO_OK_MAX` = 45 (Abschlussprüfung Welle 10, je Stufe): Notenwerte 5, 7 und 10 warten jetzt
-  auch nach richtigen Antworten auf „Nächste Aufgabe“ (Rückmeldungen bis 75 Zeichen; bei 10 entfällt `autoNext: true`)
-  → [OFFEN Sandra]: so lassen oder diese Stufen weiterlaufen lassen (dann stünde der Satz nur kurz da).
+  Folge über die Regel `AUTO_OK_MAX` = 45: Notenwerte 5, 7, 10 warteten zunächst nach jeder richtigen Antwort.
+  **Entschieden (Sandra 10.12.2026, „Nur bei Achtel warten“):** gewartet wird nach „richtig“ nur, wenn der Satz dasteht
+  (Achtel, Sechzehntel, punktierte Achtel; `q.waitOk = true`, enge Ausnahme in `engine.waitsAfter(level, ok, text, q)`;
+  diese Aufgaben zählen in `okTextsMax` nicht mit). Alle anderen Aufgaben laufen weiter wie vor d740da8; Stufe 10 hat
+  wieder `autoNext: true`.
 - Cache `notenheld-v0.2.0-22`.
 - `CLAUDE.md` („Wünsche vom 25.11.2026“ W1 nennt den alten Wortlaut der Klammer) nicht geändert: Änderungen an CLAUDE.md
   nur durch Sandra bzw. den Koordinator.
 
 ##### Umgesetzt Korrektur iPhone (Commits 266a86e, 6e9f923, 941e355, 19ef7c0, 865d5d7, bef1a1a, 59a3d81, e0552cd)
-- Tests 1063 → 1084, alle grün (`npm test`, dazu jede der 42 Testdateien einzeln mit `timeout 120`). Ein Lauf neben
+- Tests 1063 → 1086, alle grün (`npm test`, dazu jede der 42 Testdateien einzeln mit `timeout 120`). Ein Lauf neben
   zwei Browser-Läufen hatte einen roten Test, nicht wiederholbar (drei weitere Läufe grün); vermutete Ursache: zwei Tests
   in `audio-wach.test.js` hingen an der echten Uhr (`RESUME_WAIT_MS`), seitdem mit angehaltener Uhr (e0552cd).
 - `vergleich.mjs d740da8`: 592 Runden, 112 mit Unterschieden (noten 32, notenwerte 72, hoeren 8). Nach Abzug der
   Fähnchen (80 Runden: Notenwerte 1, 3–10 und Hören 4 zeigen Achtel/Sechzehntel), der Beschriftung (32: Noten lesen 1, 2,
-  6, 7) und der Texte aus K6 bleiben 17 Runden: „Nächste Aufgabe“ nach richtigen Antworten in Notenwerte 5, 7, 10 (K6,
-  über `AUTO_OK_MAX`), in einer davon dadurch eine andere zufällige Fehlantwort des Vergleichsskripts. Sonst kein
-  Unterschied in der Logik.
+  6, 7) und der Texte aus K6 blieben zuerst 17 Runden („Nächste Aufgabe“ nach jeder richtigen Antwort in Notenwerte 5,
+  7, 10). Nach „Nur bei Achtel warten“ (Stand mit `q.waitOk`): 9 Runden (Notenwerte 5: 4, 7: 5), nur das Feld „Nächste
+  Aufgabe“; an allen 22 Stellen, an denen es nach „richtig“ neu dasteht, trägt die Rückmeldung „… füllen einen Schlag.“
+  Sonst kein Unterschied in der Logik. Gegenproben zu `q.waitOk`: 8/8 rot.
 - Gegenproben (Kopie im Scratch-Ordner, Skript `gegenproben.mjs`): 52 Veränderungen; erster Lauf 50 rot, 2 grün:
   „kombinierendes Zeichen in `GLYPHS.rests[1]`“ (die ganze Pause ist ein Rechteck, das Zeichen wird nie gezeichnet) →
   neuer Test über die Zeichentabelle (59a3d81), jetzt rot; „lauter auch vor der Antwort“ (K5) ist gleichwertig: vor der
