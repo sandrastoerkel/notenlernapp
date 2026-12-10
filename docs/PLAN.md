@@ -8085,6 +8085,12 @@ iPhone (punktierte Achtel ohne den Satz „Zwei Achtel füllen einen Schlag.“)
   Reihenfolge der Karte, Kacheln nach „Laden“ über `render()`, `roundDone`), `test/mebis-modus.test.js` (Reiter-Liste,
   `zeigeSichern`, `sichern.persist*`), `test/packs/notenwerte.test.js` (Stufe 6 `p:n8.`, Stufe 7 `4:b:n8.`, K6). Neu:
   `test/views/sichern.test.js` (8), C1 in `notenwerte.test.js` und `engine.test.js`, `sw.test.js` „-24“.
+- Läufe (Stand 146ec76, eigener Server): `ueberlauf.mjs` `BREITEN=320` 0 Treffer, 0 Überlappungen, 0 Konsolenfehler
+  (Reiter 46,2/46,3/46,2/46,3/54,3/48,8 px); `BREITEN=420` ebenso 0/0/0 (alle Reiter 64,7 px); `mebis.mjs` in
+  Chromium, WebKit, Firefox je 103 ok, 0 Fehler. Bilder „Sichern“ bei 320 px hell/dunkel und iPhone-Tipp in WebKit
+  angesehen.
+- Nicht gebaut (Auftrag des Koordinators während der Welle, vom Berechtigungssystem abgelehnt): Zusammenführen von
+  `welle-15f` ae17ffc, B1-Satz zur Bewertungsspalte auf „Für Lehrkräfte“, C1 `scorm.js` `Initialize`. **[OFFEN]**
 - Außerhalb des Repos: `mebis-test/ANLEITUNG-Lernpaket-fuer-Lehrkraefte.md` (drei Stellen „in der Statistik“ → „im
   Reiter „Sichern““; gilt erst, wenn 15 G mit 15 F live ist).
 
