@@ -6136,12 +6136,12 @@ Mit Kindertest beobachten; Ausgleich z. B. über eine andere Reihenfolge der Kn�
 **[OFFEN] für Sandra:**
 - Zweite Regel zur Tonart in Stufe 13 (Lehrkraft B1, Alternative): „Die Terz des Dominantseptakkords ist der
   Leitton – einen Halbton darüber liegt der Grundton der Tonart“ (F7: A → B; B7: D → Es). Nicht eingebaut; gebaut ist
-  nur die reine Quinte.
+  nur die reine Quinte. **Entschieden 10.12.2026 (Sandra): kommt als zweite Hilfe zum Aufklappen.**
 - LehrplanPLUS Mu7 (Lehrkraft C8, Zusammenfassung des Abrufs, nicht der Wortlaut): „Einfache Kadenz“ (I–IV–V–I) und
   Akkordsymbole für Dur- und Moll-Dreiklänge (Liedbegleitung) sind noch nicht in der App; Schreibweise der
-  Moll-Symbole (a oder Am) offen – eher Hörstufen oder eigene Welle.
-- Satz in der Lerntafel „In manchen Liederbüchern steht B für H“ (Lehrkraft zu Entscheidung 5).
-- Langfristig ein anderes Wort für die Übungsstufen („Level“/„Übung“, Lehrkraft C4).
+  Moll-Symbole (a oder Am) offen – eher Hörstufen oder eigene Welle. **Entschieden 10.12.2026 (Sandra): „Am“; eigene Welle „Kadenz + Akkordsymbole“, Dur, Grundstellung.**
+- Satz in der Lerntafel „In manchen Liederbüchern steht B für H“ (Lehrkraft zu Entscheidung 5). **Entschieden 10.12.2026: ja, mit Begründung (englischer Sprachraum).**
+- Langfristig ein anderes Wort für die Übungsstufen („Level“/„Übung“, Lehrkraft C4). **Entschieden 10.12.2026: „Stufe“ bleibt.**
 
 **Dazu (gefunden im Browser-Lauf nach den Korrekturen):** `ueberlauf.mjs` 320 px fand 15 Treffer in der Statistik –
 „Dominantseptakkord in Grundstellung“ (statKey, neu in Welle 13) ließ „Schwache Stellen“ 17,9 px überlaufen; vorher
@@ -6204,7 +6204,7 @@ Vorschlag Zweig: `hoerstufen-14` von `main` d0c2357 (Welle 13 live, Cache `noten
    Hörstufen“.
 5. Prüfung Lehrkraft Welle 13 (04.12.2026), Punkt 8, und PLAN Welle 13 Abschnitt 15 [OFFEN]: „Einfache Kadenz“
    (I–IV–V–I) und Akkordsymbole für Dur- und Moll-Dreiklänge fehlen noch; „eher Hörstufen oder eigene Welle“;
-   Schreibweise der Moll-Symbole (a oder Am) [OFFEN Sandra].
+   Schreibweise der Moll-Symbole (a oder Am) – entschieden 10.12.2026: „Am“.
 6. PLAN „Später“ (Z. 6168) und KONZEPT: „Gehörbildung: Note hören und auf der Zeile setzen.“
 7. Reihenfolge Sandra (KONZEPT-gehirngerecht): … → Dreiklänge Schritt für Schritt → **Hörstufen**. Eigene, spätere
    Welle „Ganz- und Halbtonschritte vor Intervalle 3“ – **nicht** Teil dieser Welle.
@@ -6821,7 +6821,7 @@ eigene Frage, im Bericht nach dem Bau vorzulegen:
 - Kandidaten für Liedanfänge (nur falls F8 = B oder C; **ungeprüft, aus Erinnerung, nicht als Tatsache
   verwenden**): „Alle meine Entchen“ (große Sekunde?), „Kuckuck, Kuckuck, ruft's aus dem Wald“ (kleine Terz
   abwärts?), „Alle Vögel sind schon da“ (große Terz?), „O Tannenbaum“ (Quarte?), „Morgen kommt der Weihnachtsmann“
-  (Quinte?) – Intervall, Richtung und Gemeinfreiheit von Melodie und Text **[OFFEN Sandra prüft Lied für Lied]**; die
+  (Quinte?) – Intervall, Richtung und Gemeinfreiheit von Melodie und Text **entschieden 10.12.2026: Claude stellt die Liste aus belegten Noten zusammen, Schüler dürfen eigene Beispiele hinzufügen (Abschnitt „Entscheidungen Sandra 10.12.2026“, Punkt 13)**; die
   Noten liefert Sandra, nichts wird aus dem Gedächtnis notiert.
 
 ---
@@ -7774,7 +7774,7 @@ Entschieden (Koordinator, Startwert; Sandra: Prüfer bei Fable-Limit = unabhäng
   success, live `sw.js` `notenheld-v0.2.0-21`.
 
 ### Welle 15 F: Notenheld als mebis-Lernpaket (SCORM 2004, F11 a)
-- **Sandra entschieden 09.12.2026 (Knöpfe, Plan-Modus):** (1) Das Paket entsteht über einen **Knopf auf „Für Lehrkräfte“** im Gerät aus der laufenden Version, mit der gewählten Einstellung; keine ZIP im Repo. (2) ~~Erst planen, gebaut wird nach dem Kollegentest~~ **geändert 09.12.2026 abends (Sandra): Bau beginnt am 10.12.2026; der Kollegentest in einem echten mebis-Kurs kommt ganz ans Ende der Entwicklung der App, nicht ans Ende von 15 F** (Abschnitt „Ganz am Ende der Entwicklung“ vor „Später“). 15 F wird wie jede Welle gebaut, geprüft und mit Sandras Ja gepusht; vor dem Push fragt der Koordinator, ob der Knopf „Als mebis-Lernpaket herunterladen“ bis zum Kollegentest sichtbar sein soll (Startwert: sichtbar). (3) Heute nur Opus: Plan von Opus, Planprüfung durch einen unabhängigen Opus-Agenten statt Fable (A5 B8 C2, alles eingearbeitet). Feinplan mit allen Texten von Sandra freigegeben 09.12.2026.
+- **Sandra entschieden 09.12.2026 (Knöpfe, Plan-Modus):** (1) Das Paket entsteht über einen **Knopf auf „Für Lehrkräfte“** im Gerät aus der laufenden Version, mit der gewählten Einstellung; keine ZIP im Repo. (2) ~~Erst planen, gebaut wird nach dem Kollegentest~~ **geändert 09.12.2026 abends (Sandra): Bau beginnt am 10.12.2026; der Kollegentest in einem echten mebis-Kurs kommt ganz ans Ende der Entwicklung der App, nicht ans Ende von 15 F** (Abschnitt „Ganz am Ende der Entwicklung“ vor „Später“). 15 F wird wie jede Welle gebaut, geprüft und mit Sandras Ja gepusht; vor dem Push fragt der Koordinator, ob der Knopf „Als mebis-Lernpaket herunterladen“ bis zum Kollegentest sichtbar sein soll (Startwert: sichtbar) – **entschieden 10.12.2026 (Sandra): sichtbar**. (3) Heute nur Opus: Plan von Opus, Planprüfung durch einen unabhängigen Opus-Agenten statt Fable (A5 B8 C2, alles eingearbeitet). Feinplan mit allen Texten von Sandra freigegeben 09.12.2026.
 
 #### Feinplan Welle 15 F (Claude Code, Plan-Modus; von Sandra freigegeben 09.12.2026, mit allen Texten)
 
@@ -7792,7 +7792,7 @@ Entschieden (Koordinator, Startwert; Sandra: Prüfer bei Fable-Limit = unabhäng
 - Adapter: `getItem(KEY_V2)` → `JSON.stringify(r.stand)`; `getItem(KEY_V1)` → `null`; `setItem` merkt den neuesten Wert, Entprellung kodiert einmal und ruft `SetValue`. `load` schreibt nichts zurück; Umstellungen gehen mit dem nächsten Speichern nach mebis.
 - Start nur im mebis-Zweig (`MEBIS ? await scorm.start(…) : undefined`): `findApi` (Elternkette ≤ 10, dann `opener`) → `Initialize` → `GetValue("cmi.suspend_data")` → dekodieren; try/catch mit Zeitlimit 3 s → `fehler`. In jedem Status mit API `cmi.exit = "suspend"` (sonst neuer Versuch, alte Daten weg) und `completion_status` `incomplete` bei `unknown`/`not attempted`. Test: die Ersatz-API sieht nur `cmi.exit`, `cmi.completion_status`, `cmi.suspend_data` (belegt auch „keine Bewertung“, F12).
 - Commit: 10 s nach dem letzten Speichern (Entprellung), bei `visibilitychange` hidden und `pagehide` (dann `Terminate`); `pageshow` mit `persisted` → `location.reload()`. `roundDone` und Statistik-Abläufe bleiben unberührt.
-- Paket (ZIP „stored“): `imsmanifest.xml` (SCORM 2004 4th Ed.; feste Kennungen `notenheld` / `notenheld-org` / `notenheld-item` / `notenheld-res` – Item- und Ressourcen-Kennung tragen die Daten beim Ersetzen [OFFEN Test]); `index.html` mit `data-modus="mebis" data-klasse="…"` (Attribut-escaped), ohne `<link rel="manifest">`; alle Dateien aus `PRECACHE` außer `./`. Dateiname `notenheld-mebis-jahrgang-7.zip` / `…-jahrgang-7-mug.zip` / `…-eigene-auswahl.zip` [Startwert]. Dateien per `fetch` aus der laufenden Version (SW-Cache).
+- Paket (ZIP „stored“): `imsmanifest.xml` (SCORM 2004 4th Ed.; feste Kennungen `notenheld` / `notenheld-org` / `notenheld-item` / `notenheld-res` – Item- und Ressourcen-Kennung tragen die Daten beim Ersetzen [OFFEN Test, Kollegentest am Ende]); `index.html` mit `data-modus="mebis" data-klasse="…"` (Attribut-escaped), ohne `<link rel="manifest">`; alle Dateien aus `PRECACHE` außer `./`. Dateiname `notenheld-mebis-jahrgang-7.zip` / `…-jahrgang-7-mug.zip` / `…-eigene-auswahl.zip` [Startwert]. Dateien per `fetch` aus der laufenden Version (SW-Cache).
 - Jahrgang aus dem Paket: `parseLink(data-klasse)`; gültig und anders als `state.klasse` → vorhandener Dialog `askKlasse` (Texte unverändert), ohne `clearHash`; ungültig → nichts (keine `#klasseBar`). „Nicht übernehmen“ gilt nur für diesen Seitenaufruf (kein neues Feld) [Startwert].
 - mebis-Modus außerdem: kein Service Worker, kein Home-Tipp, kein `persist()` (Prüfung in `stats.persistAfterRound`/`persistOnBackup`), Link „Für Lehrkräfte“ versteckt.
 - Neue Module ohne lokale Variablen `s`, `state`, `c` mit Feldzuweisungen (Quelltextsuche C-N2, `test/sicherung.test.js:825`).
@@ -7814,6 +7814,34 @@ Entschieden (Koordinator, Startwert; Sandra: Prüfer bei Fable-Limit = unabhäng
 - Je AP: `npm test` + jede Testdatei einzeln mit `timeout`; `vergleich.mjs d740da8` = 0; Gegenproben in Repo-Kopie (grün → Test). Browser: `mebis.mjs`, `ueberlauf.mjs` 320/420, `pruefung.mjs`.
 - Danach unabhängige Prüfung (drei Perspektiven, Zusagen gegen Code), Korrektur, Sandra. Kein Push ohne Sandras Ja.
 - Echtes mebis (Hochladen, Ton am iPhone im Rahmen, zweites Gerät, Paket ersetzen) → „Ganz am Ende der Entwicklung“.
+
+## Entscheidungen Sandra 10.12.2026 (vor zwei Wochen Arbeit ohne Sandra, per Knöpfe)
+
+Gilt für die Zeit, in der Claude ohne Sandra arbeitet (ab 10.12.2026, etwa zwei Wochen). Den Auftrag dafür richtet Sandra selbst ein.
+
+**Arbeitsweise**
+1. Prüfer: **Fable**; ist Fable im Limit, prüft ein **unabhängiger Opus-Agent** (nicht warten). Pläne ebenso.
+2. Push auf `main`: **erlaubt nach der unabhängigen Prüfung**, wenn sie push-bereit meldet (A0 B0) und alle Tests grün sind (`npm test`, jede Datei einzeln, `vergleich.mjs`, Browser-Läufe).
+3. Neue App-Texte: **bauen mit Entwurf**; Entwurfstexte dürfen **mit live gehen**, wenn die Prüfung sie aus drei Perspektiven für gut befindet. Alle Entwurfstexte gesammelt im PLAN der Welle (Abschnitt „Texte – Entwurf, nach Rückkehr von Sandra prüfen“), Sandra prüft sie danach.
+4. Regeln für `CLAUDE.md` aus Rückblicken: **nur vorschlagen** (LESSONS.md); C1-Regel aus 15 D bleibt offen bis zu Sandras Ja.
+
+**Welle 15 F**
+5. Knopf „Als mebis-Lernpaket herunterladen“ bis zum Kollegentest **sichtbar**.
+
+**Reihenfolge nach 15 F** (je Welle: Plan, Planprüfung, Bau, Prüfung, Push nach Punkt 2)
+6. Welle „Ganz- und Halbtonschritte vor Intervalle 3“ (siehe Welle 12/13, Punkt 1; Feinplan entscheidet Stufen-IDs und Umstellung alter Stände).
+7. Welle 15 E Lehrkraft-Link für „Wiederholen nach Stoff“: die Auswahl der Lehrkraft ist ein **Vorschlag** (vorausgewählt, die Schülerin kann ändern und mit einem Knopf zurückholen).
+8. Welle „Kadenz + Akkordsymbole“ (LehrplanPLUS Mu 7): **I–IV–V–I in Dur, alle Akkorde in Grundstellung**, Tonarten nach der Auswahl der Lehrkraft; Moll-Akkordsymbole **„Am“** (Großbuchstabe + m).
+9. Welle „Hören 2“: **Intervalle zusammenklingend**, **Auflösung des Dominantseptakkords** (Leitton aufwärts, Septime abwärts), **Kadenz hören** (I–IV–V–I). Nicht: Intervalle abwärts.
+
+**Inhalt**
+10. Dreiklänge Stufe 13: Leitton-Regel kommt als **zweite Hilfe zum Aufklappen** („Die Terz des Dominantseptakkords ist der Leitton – einen Halbton darüber liegt der Grundton der Tonart“); die Quinten-Regel bleibt der Weg.
+11. Lerntafel Notennamen: Satz „B für H“ **mit Begründung** (im englischen Sprachraum heißt unser H „B“, unser B heißt dort „B flat“) – Wortlaut als Entwurf nach Punkt 3.
+12. „Stufe“ bleibt (kein „Level“/„Übung“).
+13. Liedanfänge als Merkhilfe für Intervalle: **Claude stellt eine Liste zusammen** (bekannte Lieder, die die meisten kennen; Intervall und Richtung aus belegten Noten, Gemeinfreiheit von Melodie und Text geprüft, Quellen in `02_QUELLEN.md`, nichts aus dem Gedächtnis notiert); **Schülerinnen und Schüler dürfen eigene Beispiele hinzufügen** (neues Spielstand-Feld → Form im Feinplan, STAND_FELDER/FELD_OK/SICHERUNG_FORMAT). Eigene Welle, nach Punkt 9 oder dort mit eingeplant.
+14. Android-Hörprobe (A2): **später, wird nachgeholt** (die App soll auch auf Android funktionieren); bis dahin bleiben die Ton-Konstanten.
+
+**Von Sandra noch zu testen** (Liste `~/Documents/Sandra-Cowork/PROJECTS/notenheld/2026-12-10_Testliste-iPhone.md`): Hörprobe H8–H11, H13; Sicherung am iPhone S1–S7. Ergebnisse kommen in diesen Abschnitt.
 
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
