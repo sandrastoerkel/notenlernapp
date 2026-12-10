@@ -1018,3 +1018,47 @@ test("fromSaved: gleicher Weg wie load (Felder aus fresh(), Marker nur aus dem S
   fromSaved(p, BOX, now);
   assert.deepEqual(Object.keys(p), Object.keys(alt));
 });
+
+// Welle 15 F, AP 1: eigener Speicher statt localStorage (mebis-Modus). useStorage(adapter) → load und save ohne
+// storage-Argument (so ruft app.js sie auf: store.load(undefined, …), ctx.save → store.save(ctx.state)) nehmen den
+// Adapter; useStorage(null) gibt localStorage zurück. Ohne Aufruf bleibt alles wie vorher.
+test("useStorage: load und save ohne Speicher-Argument nehmen den Adapter, useStorage(null) gibt localStorage zurück", async () => {
+  const { useStorage } = await import("../src/store.js");
+  const lokal = memStorage();
+  const vorher = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  Object.defineProperty(globalThis, "localStorage", { value: lokal, configurable: true, writable: true });
+  try {
+    // ohne Adapter: localStorage wie bisher
+    const a = fresh(); a.xp = 5;
+    save(a);
+    assert.equal(JSON.parse(lokal.data[KEY_V2]).xp, 5);
+    assert.equal(load(undefined, new Date(), null).xp, 5);
+    // mit Adapter: nur der Adapter, localStorage bleibt unberührt
+    const adapter = memStorage();
+    useStorage(adapter);
+    assert.deepEqual(load(undefined, new Date(), null), fresh(), "Adapter leer → frischer Stand");
+    const b = fresh(); b.xp = 9;
+    save(b);
+    assert.equal(JSON.parse(adapter.data[KEY_V2]).xp, 9);
+    assert.equal(JSON.parse(lokal.data[KEY_V2]).xp, 5, "localStorage unverändert");
+    assert.equal(load(undefined, new Date(), null).xp, 9);
+    // ein ausdrücklich übergebener Speicher geht weiter vor
+    const dritter = memStorage();
+    save(b, dritter);
+    assert.equal(JSON.parse(dritter.data[KEY_V2]).xp, 9);
+    // Adapter ohne v2 und ohne v1 (wie scorm.js: getItem(KEY_V1) → null): kein Schreiben beim Laden
+    let geschrieben = 0;
+    useStorage({ getItem: () => null, setItem: () => { geschrieben++; } });
+    assert.deepEqual(load(undefined, new Date(), null), fresh());
+    assert.equal(geschrieben, 0);
+    // zurück zu localStorage
+    useStorage(null);
+    assert.equal(load(undefined, new Date(), null).xp, 5);
+    const c2 = fresh(); c2.xp = 11;
+    save(c2);
+    assert.equal(JSON.parse(lokal.data[KEY_V2]).xp, 11);
+  } finally {
+    useStorage(null);
+    if (vorher) Object.defineProperty(globalThis, "localStorage", vorher); else delete globalThis.localStorage;
+  }
+});

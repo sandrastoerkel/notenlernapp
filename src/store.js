@@ -1,6 +1,6 @@
 // Fortschritt: Zustand, Freischaltung, Serie, Persistenz.
 // Alle Funktionen außer load und save sind rein bis auf das Verändern des übergebenen
-// Zustands; nur load und save greifen auf localStorage zu.
+// Zustands; nur load und save greifen auf localStorage zu (oder auf den Speicher aus useStorage, Welle 15 F).
 import { FENSTER, ZEIT_DECKEL } from "./adapt.js";
 import { VZ_MIN, VZ_MAX, VZ_STANDARD, DRAN_AKKORDE, dranBis, NEU_SEIT_W14 } from "./klasse.js";
 
@@ -389,7 +389,15 @@ export function migrateAll(s, boxIds, heute = today(), offsetMin = new Date().ge
   return a || b || c || n || k || d || e;
 }
 
-const defaultStorage = () => { try { return globalThis.localStorage || null; } catch (e) { return null; } };
+// Eigener Speicher statt localStorage (Welle 15 F, mebis-Modus: Adapter aus scorm.js, der in cmi.suspend_data
+// schreibt). useStorage(adapter) setzt ihn, useStorage(null) gibt localStorage zurück. Ohne Aufruf bleibt alles wie
+// vorher; load und save ohne storage-Argument (ctx.save in app.js) greifen über defaultStorage auf ihn zu.
+let eigenerSpeicher = null;
+export function useStorage(adapter) { eigenerSpeicher = adapter || null; }
+const defaultStorage = () => {
+  if (eigenerSpeicher) return eigenerSpeicher;
+  try { return globalThis.localStorage || null; } catch (e) { return null; }
+};
 
 // Gespeicherten v2-Stand (schon aus JSON gelesen) in einen vollständigen Stand verwandeln: fehlende Felder aus fresh(),
 // Marker nur aus dem gespeicherten Stand (nicht aus fresh(): ältere Stände haben keine), dann alle Umstellungen

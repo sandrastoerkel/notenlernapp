@@ -1,0 +1,566 @@
+// mebis-Verbindung (Welle 15 F, AP 1, src/scorm.js): Schnittstelle finden, Start mit allen Status, Kodieren mit der
+// 64.000-Grenze und „z1:“, Speicher-Adapter mit Entprellung, Schreiben beim Verlassen der Seite. Die Ersatz-Moodle-API
+// hält die Grenze von cmi.suspend_data (CMIString64000) und meldet Fehlercodes; sie zeichnet jedes Element auf, das die
+// App liest oder schreibt – nur cmi.suspend_data, cmi.exit und cmi.completion_status (also auch keine Bewertung, F12).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import {
+  findApi, start, kodiere, liesWert, packe, entpacke, schreibbar, STATUS, SUSPEND_MAX, Z1, ZEITLIMIT_MS, ENTPRELLUNG_MS,
+  SUCHTIEFE,
+} from "../src/scorm.js";
+import { backupText, backupOf, readBackup, MAX_BYTES, SICHERUNG_FORMAT } from "../src/sicherung.js";
+import { fresh, load, save, KEY_V1, KEY_V2 } from "../src/store.js";
+import { boxIds } from "../src/repeat.js";
+import { PACKS } from "../src/packs/index.js";
+import { gespielt } from "./sicherung-faelle.js";
+
+const BOX = boxIds(PACKS);
+const JETZT = new Date("2026-12-10T09:00:00Z");
+const jetzt = () => JETZT;
+const ELEMENTE = new Set(["cmi.suspend_data", "cmi.exit", "cmi.completion_status"]);
+
+// Ersatz für die SCORM-2004-API von Moodle (scorm_13.js, vereinfacht): Fehlercodes wie im Standard (0 = kein Fehler,
+// 103 schon gestartet, 132/142/143 vor dem Start bzw. nach dem Ende, 403 nicht gesetzt, 406 Typ passt nicht – hier:
+// cmi.suspend_data über der Grenze).
+function moodle({ suspend = "", completion = "not attempted", init = "true", leseCode = "0", grenze = SUSPEND_MAX,
+  setzen = "true", commit = "true", wirft = null } = {}) {
+  const daten = { "cmi.suspend_data": suspend, "cmi.completion_status": completion, "cmi.exit": "" };
+  const log = [];
+  const gesehen = new Set();
+  let code = "0", gestartet = false, beendet = false;
+  const persistiert = { ...daten };
+  const api = {
+    Initialize(p) {
+      log.push(["Initialize", p]);
+      if (wirft === "Initialize") throw new Error("kaputt");
+      if (init !== "true") { code = "102"; return "false"; }
+      if (gestartet) { code = "103"; return "false"; }
+      gestartet = true; code = "0"; return "true";
+    },
+    GetValue(el) {
+      log.push(["GetValue", el]);
+      gesehen.add(el);
+      if (wirft === "GetValue") throw new Error("kaputt");
+      if (!gestartet || beendet) { code = "122"; return ""; }
+      code = el === "cmi.suspend_data" ? leseCode : "0";
+      return code === "0" ? daten[el] ?? "" : "";
+    },
+    SetValue(el, v) {
+      log.push(["SetValue", el, v]);
+      gesehen.add(el);
+      if (!gestartet || beendet) { code = "132"; return "false"; }
+      if (el === "cmi.suspend_data" && (typeof v !== "string" || v.length > grenze)) { code = "406"; return "false"; }
+      if (el === "cmi.suspend_data" && setzen !== "true") { code = "351"; return "false"; }
+      daten[el] = v; code = "0"; return "true";
+    },
+    Commit(p) {
+      log.push(["Commit", p]);
+      if (!gestartet || beendet) { code = "142"; return "false"; }
+      if (commit !== "true") { code = "391"; return "false"; }
+      Object.assign(persistiert, daten); code = "0"; return "true";
+    },
+    Terminate(p) {
+      log.push(["Terminate", p]);
+      if (!gestartet || beendet) { code = "112"; return "false"; }
+      Object.assign(persistiert, daten); beendet = true; code = "0"; return "true";
+    },
+    GetLastError() { return code; },
+    GetErrorString() { return ""; },
+    GetDiagnostic() { return ""; },
+  };
+  const schreibe = () => log.filter((e) => e[0] === "SetValue" && e[1] === "cmi.suspend_data");
+  return { api, log, gesehen, daten, persistiert, schreibe };
+}
+
+// Fenster mit API im obersten Rahmen
+const fenster = (api) => { const w = { API_1484_11: api }; w.parent = w; return w; };
+
+// Uhr von Hand: Zeitgeber laufen erst mit laufe()
+function handUhr() {
+  let nr = 0;
+  const offen = new Map();
+  return {
+    offen,
+    setTimeout(f, ms) { offen.set(++nr, { f, ms }); return nr; },
+    clearTimeout(id) { offen.delete(id); },
+    laufe() { for (const [id, { f }] of [...offen]) { offen.delete(id); f(); } },
+  };
+}
+
+const starte = (m, mehr = {}) => start({ win: fenster(m.api), boxIds: BOX, jetzt, uhr: handUhr(), ...mehr });
+const nurDreiElemente = (m) => { for (const el of m.gesehen) assert.ok(ELEMENTE.has(el), `fremdes Element ${el}`); };
+
+// Stand mit vielen Einträgen in notes; zufall: Schlüssel und Zeiten zufällig (lassen sich schlecht packen)
+function grosserStand(n, zufall = false) {
+  const st = gespielt();
+  let x = 12345;
+  const r = () => { x = (x * 1103515245 + 12345) % 2147483648; return x / 2147483648; };
+  for (let i = 0; i < n; i++) {
+    const key = zufall ? `k${Math.floor(r() * 1e15).toString(36)}${Math.floor(r() * 1e15).toString(36)}${i}` : `Aufgabe ${i} (Violin)`;
+    st.notes[key] = { ok: 3, bad: 1, timed: 3, sec: 7.5, last: "2026-12-09", hist: "011010110101",
+      hsec: Array.from({ length: 12 }, () => (zufall ? Math.round(r() * 1000) / 100 : 2.5)) };
+  }
+  return st;
+}
+
+// Stand, dessen backupText (zur Zeit JETZT) genau laenge Zeichen hat (über die Länge eines Merkspruchs-freien Schlüssels in notes)
+function standMitLaenge(laenge) {
+  const st = grosserStand(300);
+  const probe = (k) => { const t = JSON.parse(JSON.stringify(st)); t.notes[k] = { ok: 1, bad: 0 }; return t; };
+  const basis = backupText(probe(""), JETZT).length;
+  assert.ok(laenge > basis, `Grundstand zu groß (${basis})`);
+  const t = probe("x".repeat(laenge - basis));
+  assert.equal(backupText(t, JETZT).length, laenge);
+  return t;
+}
+
+test("Konstanten: Status, Grenze, Zeitlimit, Entprellung", () => {
+  assert.deepEqual([...STATUS], ["ok", "leer", "ohne-api", "unlesbar", "neuer", "fehler"]);
+  assert.deepEqual(STATUS.filter(schreibbar), ["ok", "leer"]);
+  assert.equal(SUSPEND_MAX, 64000);
+  assert.equal(ZEITLIMIT_MS, 3000);
+  assert.equal(ENTPRELLUNG_MS, 10000);
+  assert.equal(Z1, "z1:");
+  assert.equal(SUCHTIEFE, 10);
+  assert.equal(SICHERUNG_FORMAT, 1, "ein Format: SICHERUNG_FORMAT bleibt 1");
+});
+
+test("findApi: eigenes Fenster, Elternkette bis 10 Stufen, danach opener; fremde Rahmen zählen als keine", () => {
+  const api = { name: "api" };
+  const kette = (tiefe) => {
+    const oben = { API_1484_11: api }; oben.parent = oben;
+    let w = oben;
+    for (let i = 0; i < tiefe; i++) w = { parent: w };
+    return w;
+  };
+  assert.equal(findApi(kette(0)), api);
+  for (let t = 1; t <= 10; t++) assert.equal(findApi(kette(t)), api, `Tiefe ${t}`);
+  assert.equal(findApi(kette(11)), null, "Tiefe 11 nicht mehr");
+  // opener (mit dessen Elternkette), erst wenn die eigene Kette nichts hat
+  const ohne = { parent: null };
+  assert.equal(findApi({ ...ohne, opener: kette(0) }), api);
+  assert.equal(findApi({ ...ohne, opener: kette(3) }), api);
+  const eigene = { name: "eigene" };
+  assert.equal(findApi({ parent: null, API_1484_11: eigene, opener: kette(0) }), eigene);
+  // Zugriff verweigert (fremder Ursprung)
+  const fremd = {}; Object.defineProperty(fremd, "API_1484_11", { get() { throw new Error("SecurityError"); } }); fremd.parent = fremd;
+  assert.equal(findApi({ parent: fremd }), null);
+  const fremdOben = {}; Object.defineProperty(fremdOben, "parent", { get() { throw new Error("SecurityError"); } });
+  assert.equal(findApi(fremdOben), null);
+  const fremdOpener = { parent: null }; Object.defineProperty(fremdOpener, "opener", { get() { throw new Error("SecurityError"); } });
+  assert.equal(findApi(fremdOpener), null);
+  assert.equal(findApi(null), null);
+  assert.equal(findApi(undefined), null);
+  // die alte API (SCORM 1.2, „API“) zählt nicht
+  const alt = { API: {} }; alt.parent = alt;
+  assert.equal(findApi(alt), null);
+});
+
+test("start ohne Schnittstelle: ohne-api, Adapter liefert nichts und schreibt nichts", async () => {
+  const uhr = handUhr();
+  const sitzung = await start({ win: { parent: null }, boxIds: BOX, jetzt, uhr });
+  assert.equal(sitzung.status, "ohne-api");
+  assert.equal(sitzung.stand, null);
+  assert.equal(sitzung.storage.getItem(KEY_V2), null);
+  sitzung.storage.setItem(KEY_V2, JSON.stringify(fresh()));
+  assert.equal(uhr.offen.size, 0, "kein Zeitgeber");
+  assert.equal(sitzung.speichereJetzt(), false);
+  sitzung.beenden();
+  assert.equal((await start({ boxIds: BOX })).status, "ohne-api", "ohne window (Node)");
+});
+
+test("start leer: \"\" mit GetLastError 0 → leer, beschreibbar; cmi.exit und completion_status gesetzt", async () => {
+  for (const completion of ["not attempted", "unknown"]) {
+    const m = moodle({ completion });
+    const sitzung = await starte(m);
+    assert.equal(sitzung.status, "leer");
+    assert.equal(sitzung.stand, null);
+    assert.equal(m.daten["cmi.exit"], "suspend");
+    assert.equal(m.daten["cmi.completion_status"], "incomplete");
+    assert.equal(m.persistiert["cmi.exit"], "suspend", "mit Commit");
+    assert.equal(m.schreibe().length, 0, "Start schreibt keinen Stand");
+    assert.equal(m.log[0][0], "Initialize");
+    nurDreiElemente(m);
+  }
+  for (const completion of ["incomplete", "completed"]) {
+    const m = moodle({ completion });
+    await starte(m);
+    assert.equal(m.daten["cmi.completion_status"], completion, "nicht überschrieben");
+    assert.ok(!m.log.some((e) => e[0] === "SetValue" && e[1] === "cmi.completion_status"));
+  }
+});
+
+test("start ok: gespeicherte Sicherung wird über readBackup gelesen, Adapter liefert sie an store.load", async () => {
+  const stand = gespielt();
+  const m = moodle({ suspend: backupText(stand, JETZT), completion: "incomplete" });
+  const sitzung = await starte(m);
+  assert.equal(sitzung.status, "ok");
+  const erwartet = readBackup(backupText(stand, JETZT), BOX, JETZT).stand;
+  assert.deepEqual(sitzung.stand, erwartet);
+  assert.equal(sitzung.storage.getItem(KEY_V2), JSON.stringify(erwartet));
+  assert.equal(sitzung.storage.getItem(KEY_V1), null);
+  assert.equal(sitzung.storage.getItem("anderes"), null);
+  assert.deepEqual(load(sitzung.storage, JETZT, BOX), erwartet);
+  assert.equal(sitzung.offen, false, "load schreibt nichts zurück");
+  assert.equal(m.daten["cmi.exit"], "suspend");
+  nurDreiElemente(m);
+});
+
+test("load schreibt nichts zurück: 17 echte alte Stände (alle Fassungen) über cmi.suspend_data", async () => {
+  const { faelle } = JSON.parse(readFileSync(new URL("./sicherung-alt.json", import.meta.url), "utf8"));
+  let geprueft = 0;
+  for (const f of faelle) {
+    const roh = f.speicher[KEY_V2];
+    if (!roh) continue;
+    const now = new Date(f.jetzt);
+    // Sicherung mit dem alten, noch nicht umgestellten Stand (wie eine alte Datei)
+    const wert = JSON.stringify({ ...backupOf({}, now), stand: JSON.parse(roh) });
+    const m = moodle({ suspend: wert });
+    const sitzung = await start({ win: fenster(m.api), boxIds: BOX, jetzt: () => now, uhr: handUhr() });
+    assert.equal(sitzung.status, "ok", f.name);
+    const geladen = load(sitzung.storage, now, BOX);
+    assert.deepEqual(geladen, sitzung.stand, f.name);
+    assert.equal(sitzung.offen, false, `${f.name}: load hat gespeichert`);
+    geprueft++;
+  }
+  assert.ok(geprueft >= 10, String(geprueft));
+});
+
+test("start unlesbar: kaputter Wert, fremde Datei, ungültiger Stand, kaputtes z1 → unlesbar, nie geschrieben, cmi.exit gesetzt", async () => {
+  const gross = await packe("x".repeat(10));
+  const werte = [
+    "kaputt", "{", JSON.stringify({ app: "andere" }), JSON.stringify({ ...backupOf(fresh(), JETZT), stand: { levels: "x" } }),
+    "z1:", "z1:!!!!", "z1:abc", `${Z1}${btoa("kein deflate")}`, gross /* entpackt kein JSON */,
+    JSON.stringify({ ...backupOf(fresh(), JETZT), format: 0 }),
+  ];
+  for (const wert of werte) {
+    const m = moodle({ suspend: wert });
+    const uhr = handUhr();
+    const sitzung = await start({ win: fenster(m.api), boxIds: BOX, jetzt, uhr });
+    assert.equal(sitzung.status, "unlesbar", wert.slice(0, 40));
+    assert.equal(sitzung.stand, null);
+    assert.equal(sitzung.storage.getItem(KEY_V2), null, "die App beginnt leer");
+    sitzung.storage.setItem(KEY_V2, JSON.stringify(gespielt()));
+    assert.equal(uhr.offen.size, 0, "kein Schreiben geplant");
+    sitzung.speichereJetzt();
+    sitzung.beenden();
+    assert.equal(m.schreibe().length, 0, "nie überschrieben");
+    assert.equal(m.persistiert["cmi.suspend_data"], wert, "Wert bleibt");
+    assert.equal(m.persistiert["cmi.exit"], "suspend", "cmi.exit gesetzt (sonst neuer Versuch)");
+    assert.ok(m.log.some((e) => e[0] === "Terminate"), "Terminate beim Verlassen");
+    nurDreiElemente(m);
+  }
+});
+
+test("start neuer: Sicherung aus einer neueren Version → neuer, nie geschrieben", async () => {
+  const wert = JSON.stringify({ ...backupOf(fresh(), JETZT), format: SICHERUNG_FORMAT + 1, stand: { anders: true } });
+  const m = moodle({ suspend: wert });
+  const sitzung = await starte(m);
+  assert.equal(sitzung.status, "neuer");
+  sitzung.storage.setItem(KEY_V2, JSON.stringify(fresh()));
+  sitzung.speichereJetzt();
+  sitzung.beenden();
+  assert.equal(m.schreibe().length, 0);
+  assert.equal(m.persistiert["cmi.suspend_data"], wert);
+  assert.equal(m.persistiert["cmi.exit"], "suspend");
+});
+
+test("start fehler: Initialize false, Lesefehler (auch \"\" mit 403), Ausnahme → fehler, nie geschrieben", async () => {
+  const faelle = [
+    moodle({ init: "false" }), moodle({ leseCode: "403" }), moodle({ leseCode: "301", suspend: backupText(fresh(), JETZT) }),
+    moodle({ wirft: "GetValue" }), moodle({ wirft: "Initialize" }),
+  ];
+  for (const m of faelle) {
+    const sitzung = await starte(m);
+    assert.equal(sitzung.status, "fehler", JSON.stringify(m.log.slice(0, 2)));
+    sitzung.storage.setItem(KEY_V2, JSON.stringify(gespielt()));
+    sitzung.speichereJetzt();
+    sitzung.beenden();
+    assert.equal(m.schreibe().length, 0);
+    nurDreiElemente(m);
+  }
+  // auch bei einem Lesefehler mit gestarteter Schnittstelle: cmi.exit gesetzt und Terminate
+  const m = moodle({ leseCode: "403" });
+  const sitzung = await starte(m);
+  sitzung.beenden();
+  assert.equal(m.persistiert["cmi.exit"], "suspend");
+  assert.ok(m.log.some((e) => e[0] === "Terminate"));
+  // ohne erfolgreiches Initialize kein Terminate
+  const ohne = moodle({ init: "false" });
+  (await starte(ohne)).beenden();
+  assert.ok(!ohne.log.some((e) => e[0] === "Terminate"));
+});
+
+test("start fehler: Zeitlimit (Entpacken hängt) → fehler; ein spätes Ergebnis ändert nichts mehr", async () => {
+  // DecompressionStream, der nie fertig wird
+  class Haengt { constructor() { const t = new TransformStream({ transform() {}, flush: () => new Promise(() => {}) }); this.readable = t.readable; this.writable = t.writable; } }
+  const m = moodle({ suspend: await packe(backupText(fresh(), JETZT)) });
+  const t0 = Date.now();
+  const sitzung = await start({ win: fenster(m.api), boxIds: BOX, jetzt, zeitlimitMs: 30, Dekomp: Haengt });
+  assert.equal(sitzung.status, "fehler");
+  assert.ok(Date.now() - t0 < 2000);
+  sitzung.storage.setItem(KEY_V2, JSON.stringify(fresh()));
+  sitzung.speichereJetzt();
+  assert.equal(m.schreibe().length, 0);
+  assert.equal(m.daten["cmi.exit"], "suspend");
+  // Zeitlimit über die Uhr: ZEITLIMIT_MS ist die Voreinstellung
+  const uhr = handUhr();
+  const m2 = moodle({ suspend: await packe(backupText(fresh(), JETZT)) });
+  const p = start({ win: fenster(m2.api), boxIds: BOX, jetzt, uhr, Dekomp: Haengt });
+  await new Promise((r) => setTimeout(r, 5));
+  assert.deepEqual([...uhr.offen.values()].map((z) => z.ms), [ZEITLIMIT_MS]);
+  uhr.laufe();
+  assert.equal((await p).status, "fehler");
+});
+
+test("Schreiben: Entprellung 10 s, nur der neueste Wert, einmal kodiert, SetValue + Commit", async () => {
+  const m = moodle();
+  const uhr = handUhr();
+  const sitzung = await start({ win: fenster(m.api), boxIds: BOX, jetzt, uhr });
+  assert.equal(sitzung.status, "leer");
+  const a = fresh(), b = gespielt();
+  sitzung.storage.setItem(KEY_V1, "x");
+  assert.equal(uhr.offen.size, 0, "nur KEY_V2");
+  sitzung.storage.setItem(KEY_V2, JSON.stringify(a));
+  sitzung.storage.setItem(KEY_V2, JSON.stringify(b));
+  assert.equal(uhr.offen.size, 1, "ein Zeitgeber");
+  assert.deepEqual([...uhr.offen.values()].map((z) => z.ms), [ENTPRELLUNG_MS]);
+  assert.equal(m.schreibe().length, 0, "noch nichts geschrieben");
+  assert.equal(sitzung.storage.getItem(KEY_V2), JSON.stringify(b), "getItem liefert den neuesten Wert");
+  const commitsVorher = m.log.filter((e) => e[0] === "Commit").length;
+  uhr.laufe();
+  assert.equal(m.schreibe().length, 1);
+  assert.equal(m.persistiert["cmi.suspend_data"], backupText(b, JETZT));
+  assert.equal(m.log.filter((e) => e[0] === "Commit").length, commitsVorher + 1);
+  const i = m.log.findIndex((e) => e[0] === "SetValue" && e[1] === "cmi.suspend_data");
+  assert.equal(m.log[i + 1][0], "Commit", "Commit direkt nach SetValue");
+  // nichts offen → nichts geschrieben
+  assert.equal(sitzung.speichereJetzt(), true);
+  assert.equal(m.schreibe().length, 1);
+  // Rundweg: was geschrieben wurde, liest ein neuer Start wieder
+  const m2 = moodle({ suspend: m.persistiert["cmi.suspend_data"] });
+  assert.deepEqual((await starte(m2)).stand, readBackup(backupText(b, JETZT), BOX, JETZT).stand);
+  nurDreiElemente(m);
+});
+
+test("store.save über den Adapter (wie ctx.save im mebis-Modus) plant das Schreiben", async () => {
+  const m = moodle();
+  const uhr = handUhr();
+  const sitzung = await start({ win: fenster(m.api), boxIds: BOX, jetzt, uhr });
+  const st = load(sitzung.storage, JETZT, BOX);
+  assert.deepEqual(st, fresh());
+  assert.equal(uhr.offen.size, 0);
+  st.xp = 40;
+  save(st, sitzung.storage);
+  assert.equal(uhr.offen.size, 1);
+  uhr.laufe();
+  assert.equal(JSON.parse(m.persistiert["cmi.suspend_data"]).stand.xp, 40);
+});
+
+test("Grenze 64.000: genau 64.000 Zeichen roh, 64.001 gepackt (z1:), und die Ersatz-API nimmt beides", async () => {
+  for (const [laenge, gepackt] of [[SUSPEND_MAX - 1, false], [SUSPEND_MAX, false], [SUSPEND_MAX + 1, true]]) {
+    const st = standMitLaenge(laenge);
+    const wert = await kodiere(st, JETZT);
+    assert.equal(wert.startsWith(Z1), gepackt, String(laenge));
+    assert.ok(wert.length <= SUSPEND_MAX);
+    if (!gepackt) assert.equal(wert, backupText(st, JETZT));
+    const m = moodle();
+    const uhr = handUhr();
+    const sitzung = await start({ win: fenster(m.api), boxIds: BOX, jetzt, uhr });
+    sitzung.storage.setItem(KEY_V2, JSON.stringify(st));
+    await sitzung.speichereJetzt();
+    assert.equal(m.schreibe().length, 1, String(laenge));
+    assert.equal(m.persistiert["cmi.suspend_data"], wert);
+    assert.equal(m.log.at(-1)[0], "Commit");
+    // und wieder lesen
+    const zurueck = await starte(moodle({ suspend: wert }));
+    assert.equal(zurueck.status, "ok", String(laenge));
+    assert.deepEqual(zurueck.stand, readBackup(backupText(st, JETZT), BOX, JETZT).stand);
+  }
+});
+
+test("großer Stand: z1 (deflate-raw, Base64) unter 64.000, Rundweg über start", async () => {
+  const st = grosserStand(1200);
+  const text = backupText(st, JETZT);
+  assert.ok(text.length > SUSPEND_MAX, String(text.length));
+  const wert = await kodiere(st, JETZT);
+  assert.ok(wert.startsWith(Z1));
+  assert.ok(wert.length < SUSPEND_MAX);
+  assert.equal(await entpacke(wert), text);
+  // genau das Format: Base64 von deflate-raw
+  const roh = Uint8Array.from(atob(wert.slice(3)), (z) => z.charCodeAt(0));
+  const { inflateRawSync } = await import("node:zlib");
+  assert.equal(inflateRawSync(roh).toString("utf8"), text);
+  const m = moodle({ suspend: wert });
+  const sitzung = await starte(m);
+  assert.equal(sitzung.status, "ok");
+  assert.deepEqual(sitzung.stand, readBackup(text, BOX, JETZT).stand);
+});
+
+// null steht für „gibt es nicht“ (undefined nähme die Voreinstellung aus globalThis)
+test("ohne Ströme: z1 → unlesbar; großer Stand nicht schreibbar → fehler + Meldung, nichts geschrieben", async () => {
+  const st = grosserStand(1200);
+  const wert = await kodiere(st, JETZT);
+  const m = moodle({ suspend: wert });
+  const sitzung = await start({ win: fenster(m.api), boxIds: BOX, jetzt, uhr: handUhr(), Dekomp: null });
+  assert.equal(sitzung.status, "unlesbar");
+  assert.equal(await entpacke(wert, null), null);
+  assert.equal(await liesWert(wert, BOX, JETZT, null).then((r) => r.status), "unlesbar");
+  // Schreiben ohne CompressionStream: kleiner Stand geht roh, großer nicht
+  assert.equal(await kodiere(st, JETZT, null), null);
+  assert.equal(await kodiere(fresh(), JETZT, null), backupText(fresh(), JETZT));
+  const meldungen = [];
+  const m2 = moodle();
+  const s2 = await start({ win: fenster(m2.api), boxIds: BOX, jetzt, uhr: handUhr(), Komp: null, melde: (a) => meldungen.push(a) });
+  assert.equal(s2.status, "leer");
+  s2.storage.setItem(KEY_V2, JSON.stringify(st));
+  assert.equal(await s2.speichereJetzt(), false);
+  assert.equal(s2.status, "fehler");
+  assert.deepEqual(meldungen, ["fehler"]);
+  assert.equal(m2.schreibe().length, 0, "kein abgeschnittener Stand");
+  // danach schreibt die Sitzung nichts mehr, auch kleine Stände nicht
+  s2.storage.setItem(KEY_V2, JSON.stringify(fresh()));
+  s2.beenden();
+  assert.equal(m2.schreibe().length, 0);
+  // CompressionStream ohne deflate-raw (wirft beim Anlegen): wie ohne
+  class OhneRaw { constructor(f) { if (f === "deflate-raw") throw new TypeError("nicht unterstützt"); } }
+  assert.equal(await kodiere(st, JETZT, OhneRaw), null);
+});
+
+test("auch gepackt zu groß → fehler + Meldung, nichts geschrieben", async () => {
+  const st = grosserStand(2500, true);
+  const z = await packe(backupText(st, JETZT));
+  assert.ok(z.length > SUSPEND_MAX, String(z.length));
+  assert.equal(await kodiere(st, JETZT), null);
+  const meldungen = [];
+  const m = moodle();
+  const sitzung = await start({ win: fenster(m.api), boxIds: BOX, jetzt, uhr: handUhr(), melde: (a) => meldungen.push(a) });
+  sitzung.storage.setItem(KEY_V2, JSON.stringify(st));
+  await sitzung.speichereJetzt();
+  assert.equal(sitzung.status, "fehler");
+  assert.deepEqual(meldungen, ["fehler"]);
+  assert.equal(m.schreibe().length, 0);
+});
+
+test("Entpacken beim Strömen gedeckelt: ein kleiner z1-Wert, der riesig aufgeht, wird nicht ganz entpackt → unlesbar", async () => {
+  const riesig = 20 * MAX_BYTES;
+  const { deflateRawSync } = await import("node:zlib");
+  const wert = Z1 + deflateRawSync(Buffer.alloc(riesig, 0x20)).toString("base64");
+  assert.ok(wert.length < SUSPEND_MAX, String(wert.length));
+  let gesehen = 0;
+  class Zaehlt {
+    constructor(f) {
+      const echt = new DecompressionStream(f);
+      const z = new TransformStream({ transform(chunk, ctl) { gesehen += chunk.length; ctl.enqueue(chunk); } });
+      this.writable = echt.writable;
+      this.readable = echt.readable.pipeThrough(z);
+    }
+  }
+  assert.equal(await entpacke(wert, Zaehlt), null);
+  assert.ok(gesehen > MAX_BYTES, "bis über die Grenze gelesen");
+  assert.ok(gesehen < 2 * MAX_BYTES, `nach der Grenze abgebrochen (${gesehen} Bytes)`);
+  const sitzung = await starte(moodle({ suspend: wert }));
+  assert.equal(sitzung.status, "unlesbar");
+  // knapp unter der Grenze geht es (wenn es eine Sicherung ist, sonst unlesbar über readBackup)
+  assert.equal((await entpacke(Z1 + deflateRawSync(Buffer.alloc(1000, 0x41)).toString("base64"))).length, 1000);
+  // ungültiges UTF-8
+  assert.equal(await entpacke(Z1 + deflateRawSync(Buffer.from([0xff, 0xfe, 0xfd])).toString("base64")), null);
+});
+
+test("Speichern scheitert (SetValue oder Commit false) → Meldung commit, beim nächsten Mal noch einmal", async () => {
+  for (const art of ["setzen", "commit"]) {
+    const meldungen = [];
+    const m = moodle({ [art]: "false" });
+    const sitzung = await start({ win: fenster(m.api), boxIds: BOX, jetzt, uhr: handUhr(), melde: (a) => meldungen.push(a) });
+    sitzung.storage.setItem(KEY_V2, JSON.stringify(fresh()));
+    assert.equal(sitzung.speichereJetzt(), false, art);
+    assert.deepEqual(meldungen, ["commit"]);
+    assert.equal(sitzung.status, "leer", "bleibt beschreibbar");
+    assert.equal(sitzung.offen, true, "bleibt offen");
+    sitzung.speichereJetzt();
+    assert.equal(m.schreibe().length, 2, "zweiter Versuch");
+  }
+});
+
+test("Reihenfolge: ein gepackter älterer Stand, der nach einem neueren fertig wird, überschreibt ihn nicht", async () => {
+  const m = moodle();
+  const sitzung = await start({ win: fenster(m.api), boxIds: BOX, jetzt, uhr: handUhr() });
+  sitzung.storage.setItem(KEY_V2, JSON.stringify(grosserStand(1200)));
+  const alt = sitzung.speichereJetzt();
+  assert.equal(typeof alt.then, "function", "gepackt: Promise");
+  const klein = gespielt();
+  sitzung.storage.setItem(KEY_V2, JSON.stringify(klein));
+  assert.equal(sitzung.speichereJetzt(), true, "roh: sofort");
+  await alt;
+  assert.equal(m.persistiert["cmi.suspend_data"], backupText(klein, JETZT));
+});
+
+test("Seite verlassen: visibilitychange hidden schreibt, pagehide schreibt und beendet, pageshow persisted lädt neu", async () => {
+  const ereignis = () => {
+    const h = {};
+    return { h, addEventListener: (t, f) => { (h[t] = h[t] || []).push(f); }, feuere: (t, e = {}) => (h[t] || []).forEach((f) => f(e)) };
+  };
+  const m = moodle();
+  const uhr = handUhr();
+  const sitzung = await start({ win: fenster(m.api), boxIds: BOX, jetzt, uhr });
+  const win = ereignis(), doc = ereignis();
+  let neu = 0;
+  sitzung.verdrahte(win, doc, () => { neu++; });
+  const a = gespielt();
+  sitzung.storage.setItem(KEY_V2, JSON.stringify(a));
+  doc.visibilityState = "visible";
+  doc.feuere("visibilitychange");
+  assert.equal(m.schreibe().length, 0, "sichtbar: nichts");
+  doc.visibilityState = "hidden";
+  doc.feuere("visibilitychange");
+  assert.equal(m.schreibe().length, 1, "versteckt: sofort");
+  assert.equal(uhr.offen.size, 0, "Zeitgeber gestoppt");
+  assert.ok(!m.log.some((e) => e[0] === "Terminate"), "noch kein Terminate");
+  a.xp = 77;
+  sitzung.storage.setItem(KEY_V2, JSON.stringify(a));
+  win.feuere("pagehide", { persisted: false });
+  assert.equal(m.schreibe().length, 2);
+  assert.equal(JSON.parse(m.persistiert["cmi.suspend_data"]).stand.xp, 77);
+  assert.deepEqual(m.log.at(-1), ["Terminate", ""]);
+  assert.equal(m.log.filter((e) => e[0] === "Terminate").length, 1);
+  // danach nichts mehr
+  sitzung.storage.setItem(KEY_V2, JSON.stringify(fresh()));
+  assert.equal(uhr.offen.size, 0);
+  win.feuere("pagehide");
+  doc.feuere("visibilitychange");
+  assert.equal(m.schreibe().length, 2);
+  assert.equal(m.log.filter((e) => e[0] === "Terminate").length, 1, "nur einmal Terminate");
+  win.feuere("pageshow", { persisted: false });
+  assert.equal(neu, 0);
+  win.feuere("pageshow", { persisted: true });
+  assert.equal(neu, 1);
+  nurDreiElemente(m);
+});
+
+test("beenden mit großem Stand: erst gepackt schreiben, dann Terminate", async () => {
+  const m = moodle();
+  const sitzung = await start({ win: fenster(m.api), boxIds: BOX, jetzt, uhr: handUhr() });
+  sitzung.storage.setItem(KEY_V2, JSON.stringify(grosserStand(1200)));
+  sitzung.beenden();
+  for (let i = 0; i < 50 && !m.log.some((e) => e[0] === "Terminate"); i++) await new Promise((r) => setTimeout(r, 5));
+  const arten = m.log.map((e) => e[0] + (e[1] === "cmi.suspend_data" ? ":suspend" : ""));
+  assert.deepEqual(arten.slice(-3), ["SetValue:suspend", "Commit", "Terminate"]);
+  assert.ok(m.persistiert["cmi.suspend_data"].startsWith(Z1));
+});
+
+test("keine Bewertung: über alle Abläufe sieht die Ersatz-API nur cmi.suspend_data, cmi.exit, cmi.completion_status", async () => {
+  const alle = new Set();
+  for (const m of [moodle(), moodle({ suspend: backupText(gespielt(), JETZT) }), moodle({ suspend: "kaputt" }), moodle({ leseCode: "403" })]) {
+    const sitzung = await starte(m);
+    sitzung.storage.setItem(KEY_V2, JSON.stringify(gespielt()));
+    await sitzung.speichereJetzt();
+    sitzung.beenden();
+    for (const el of m.gesehen) alle.add(el);
+  }
+  assert.deepEqual([...alle].sort(), [...ELEMENTE].sort());
+  // und im Quelltext steht kein anderes cmi-Element (score, success_status, session_time …)
+  const src = readFileSync(new URL("../src/scorm.js", import.meta.url), "utf8");
+  const genannt = new Set(src.match(/cmi\.[a-z_.]+/g));
+  for (const el of genannt) assert.ok(ELEMENTE.has(el), el);
+});
