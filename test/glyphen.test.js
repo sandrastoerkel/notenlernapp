@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { PACKS } from "../src/packs/index.js";
-import { noteSvg, restSvg, staffSvg, beamSvg, keySigSvg, FLAG_OUTLINES } from "../src/staff.js";
+import { noteSvg, restSvg, staffSvg, beamSvg, keySigSvg, FLAG_OUTLINES, GLYPHS } from "../src/staff.js";
 import { learnCardsHtml } from "../src/views/learn.js";
 import { fresh } from "../src/store.js";
 import { N } from "../src/music.js";
@@ -79,4 +79,11 @@ test("Jede Aufgabe aller Stufen aus PACKS (Frage, Schritte, Auflösung, Hilfen, 
   if (hit(html)) bad.push(`index.html: ${hit(html)}`);
   assert.deepEqual([...new Set(bad)], []);
   assert.ok(n > 50000 && demos > 500, `${n} Texte, ${demos} Vorführungen geprüft`);
+});
+
+test("Zeichentabelle GLYPHS: kein Eintrag ist ein kombinierendes Zeichen (auch nicht die, die heute als Rechteck gezeichnet werden)", () => {
+  const all = (v) => (typeof v === "string" ? [v] : Object.values(v).flatMap(all));
+  const list = all(GLYPHS);
+  assert.ok(list.length >= 12, String(list.length));
+  assert.deepEqual(list.map(hit).filter(Boolean), []);
 });
