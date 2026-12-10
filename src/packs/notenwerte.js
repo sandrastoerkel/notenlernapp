@@ -253,10 +253,12 @@ export const revealFill = (e) => `Richtig wäre eine ${nameOf(e)}, denn es ${bea
 const keyOf = (e) => `${e.rest ? "r" : "n"}${e.v}${e.dot ? "." : ""}`;
 // Brücke vom Notenwert zum Schlag (Korrektur iPhone, Entscheidung Sandra 10.12.2026): Werte kürzer als ein Schlag
 // nennen nach der Antwort auf die Frage nach der Dauer, wie viele davon einen Schlag füllen – „Zwei Achtel füllen
-// einen Schlag.“, „Vier Sechzehntel füllen einen Schlag.“ Gebildet aus dem Notenwert ohne Punkt (also auch bei der
-// punktierten Achtel und bei Pausen); Werte ab der Viertel: kein Satz.
+// einen Schlag.“, „Vier Sechzehntel füllen einen Schlag.“ Gebildet aus dem Notenwert (Note und Pause); Werte ab der
+// Viertel: kein Satz. Welle 15 G (C1 aus der Prüfung der Korrektur iPhone): nach der punktierten Achtel kein Satz – dort
+// lenkt er ab (gefragt ist ¾ Schlag); damit wartet sie auch nicht (kein q.waitOk, withBridge).
 const ZAHLWORT = { 2: "Zwei", 4: "Vier" };
 export function bridgeOf(e) {
+  if (e.dot) return "";
   const n = 1 / beats(e.v);
   if (!(n > 1) || !ZAHLWORT[n]) return "";
   return `${ZAHLWORT[n]} ${valueName(e.v).replace(/note$/, "")} füllen einen Schlag.`;

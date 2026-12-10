@@ -51,6 +51,7 @@ export const PAKET_DATEIEN = Object.freeze([
   "./src/views/learn.js",
   "./src/views/blitz.js",
   "./src/views/stats.js",
+  "./src/views/sichern.js",
   "./src/views/lehrkraft.js",
   "./fonts/NotoMusic-Regular-music.woff2",
   "./fonts/Nunito-latin.woff2",

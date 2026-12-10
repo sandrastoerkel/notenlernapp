@@ -14,7 +14,8 @@ import { SUSPEND_MAX, kodiere, Z1 } from "../src/scorm.js";
 import { boxIds } from "../src/repeat.js";
 import { PACKS } from "../src/packs/index.js";
 import { dranFor, klasseText } from "../src/klasse.js";
-import * as stats from "../src/views/stats.js";
+// geändert (15 G): persistAfterRound/persistOnBackup aus dem Reiter „Sichern“ (vorher views/stats.js)
+import * as sichern from "../src/views/sichern.js";
 
 const BOX = boxIds(PACKS);
 const PLAN = readFileSync(new URL("../docs/PLAN.md", import.meta.url), "utf8");
@@ -80,7 +81,8 @@ async function starte({ modus = null, klasse = null, api = null, local = {}, nav
     els.set(sel, e);
     return e;
   };
-  const tabs = ["home", "practice", "learn", "blitz", "stats"].map((v) => { const t = stub(`.tab[${v}]`); t.dataset.view = v; return t; });
+  // geändert (15 G): sechster Reiter „sichern“
+  const tabs = ["home", "practice", "learn", "blitz", "stats", "sichern"].map((v) => { const t = stub(`.tab[${v}]`); t.dataset.view = v; return t; });
   const lehrLink = stub('a[href="#lehrkraft"]');
   Object.assign(doc, {
     documentElement: { dataset: { ...(modus === null ? {} : { modus }), ...(klasse === null ? {} : { klasse }) } },
@@ -132,6 +134,8 @@ function verlasse(r) {
   r.feuer(r.win, "pagehide", { persisted: false });
 }
 const zeigeStatistik = (r) => r.tabs.find((t) => t.dataset.view === "stats").click();
+// Welle 15 G: Karte „Fortschritt sichern“ im Reiter „Sichern“
+const zeigeSichern = (r) => r.tabs.find((t) => t.dataset.view === "sichern").click();
 
 test("Texte der Leiste: genau die freigegebenen aus dem Plan (vier Texte)", async () => {
   assert.equal(LEISTE.length, 4);
@@ -157,8 +161,8 @@ test("Web-Modus unverändert: localStorage, Service Worker, Home-Tipp, persist()
     assert.equal(r.$("#mebisBarText").textContent, "");
     assert.equal(r.lehrLink.hidden, false);
     assert.equal(r.lehrLink.closest("p").hidden, false);
-    // Statistik: Text der Web-Version, Home-Tipp auf dem iPhone
-    zeigeStatistik(r);
+    // „Sichern“: Text der Web-Version, Home-Tipp auf dem iPhone
+    zeigeSichern(r); // geändert (15 G): Karte im Reiter „Sichern“
     assert.equal(r.$("#sSichernText").textContent, SICHERN_TEXT);
     assert.equal(r.$("#sSichernText").hidden, false);
     assert.equal(r.$("#sHomeTip").textContent, HOME_TIPP);
@@ -167,9 +171,9 @@ test("Web-Modus unverändert: localStorage, Service Worker, Home-Tipp, persist()
     assert.equal(JSON.parse(r.speicher[KEY_V2]).muted, true);
     verlasse(r);
     assert.deepEqual(api.log, []);
-    // persist() nach einer Runde (über stats, wie ctx.roundDone) wird gefragt
-    assert.equal(stats.persistAfterRound({ answered: 1 }, r.nav, () => Promise.resolve(true)), true);
-    assert.equal(stats.persistOnBackup(r.nav, () => Promise.resolve(true)), true);
+    // persist() nach einer Runde (über sichern, wie ctx.roundDone) wird gefragt
+    assert.equal(sichern.persistAfterRound({ answered: 1 }, r.nav, () => Promise.resolve(true)), true);
+    assert.equal(sichern.persistOnBackup(r.nav, () => Promise.resolve(true)), true);
   } finally { r.fertig(); }
 });
 
@@ -196,17 +200,17 @@ test("mebis-Modus, erster Start (leer): kein localStorage, kein Service Worker, 
     assert.equal(r.$("#mebisBar").hidden, true);
     assert.equal(r.$("#mebisBarText").textContent, "");
     assert.equal(r.lehrLink.closest("p").hidden, true, "„Für Lehrkräfte“ versteckt");
-    zeigeStatistik(r);
+    zeigeSichern(r); // geändert (15 G): Karte im Reiter „Sichern“
     assert.equal(r.$("#sSichernText").textContent, KARTE);
     assert.equal(r.$("#sSichernText").hidden, false);
     assert.equal(r.$("#sHomeTip").textContent, "");
     assert.equal(r.$("#sHomeTip").hidden, true);
     // kein persist(): weder nach einer Runde noch beim Speichern einer Sicherung (auch nicht mit askPersist selbst)
     const gefragt = [];
-    assert.equal(stats.persistAfterRound({ answered: 5 }, r.nav, (n) => { gefragt.push(n); }), false);
-    assert.equal(stats.persistOnBackup(r.nav, (n) => { gefragt.push(n); }), false);
-    assert.equal(stats.persistAfterRound({ answered: 5 }, r.nav), false);
-    assert.equal(stats.persistOnBackup(r.nav), false);
+    assert.equal(sichern.persistAfterRound({ answered: 5 }, r.nav, (n) => { gefragt.push(n); }), false);
+    assert.equal(sichern.persistOnBackup(r.nav, (n) => { gefragt.push(n); }), false);
+    assert.equal(sichern.persistAfterRound({ answered: 5 }, r.nav), false);
+    assert.equal(sichern.persistOnBackup(r.nav), false);
     await new Promise((f) => setTimeout(f, 0));
     assert.deepEqual(gefragt, []);
     assert.equal(r.zugriffe.persist + r.zugriffe.persisted, 0);
@@ -260,7 +264,7 @@ test("mebis-Modus: Leiste je Status (ohne API, Fehler, unlesbar, neuer) – Kart
       assert.equal(r.$("#mebisBarText").textContent, text, name);
       assert.deepEqual(r.zugriffe.local, [], name);
       assert.equal(r.zugriffe.sw, 0, name);
-      zeigeStatistik(r);
+      zeigeSichern(r); // geändert (15 G): Karte im Reiter „Sichern“
       assert.equal(r.$("#sSichernText").textContent, "", name);
       assert.equal(r.$("#sSichernText").hidden, true, name);
       // Schließen versteckt die Leiste
@@ -299,7 +303,7 @@ test("mebis-Modus: Sicherung laden – Dialog nennt mebis; zu großer Stand (auc
   const api = moodle();
   const r = await starte({ modus: "mebis", api });
   try {
-    zeigeStatistik(r);
+    zeigeSichern(r); // geändert (15 G): Karte im Reiter „Sichern“
     assert.equal(r.$("#sSichernText").textContent, KARTE);
     r.$("#sFile").files = [{ size: text.length, text: async () => text }];
     for (const f of r.$("#sFile").on.change) await f({});
@@ -314,7 +318,7 @@ test("mebis-Modus: Sicherung laden – Dialog nennt mebis; zu großer Stand (auc
     await new Promise((f) => setTimeout(f, 50));
     assert.equal(r.$("#mebisBar").hidden, false);
     assert.equal(r.$("#mebisBarText").textContent, L_FEHLER);
-    zeigeStatistik(r);
+    zeigeSichern(r); // geändert (15 G): Karte im Reiter „Sichern“
     assert.equal(r.$("#sSichernText").textContent, "");
     assert.equal(r.$("#sSichernText").hidden, true);
     // danach (Status fehler) nennt der Dialog wieder das Gerät

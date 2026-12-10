@@ -147,7 +147,8 @@ test("Feedback ohne Hilfen: ganze Sätze mit „eine“, Dauer im richtigen Nume
   assert.equal(q7["4:b:n4."].reveal, "Richtig wäre: 1½ Schläge, denn das ist eine punktierte Viertelnote.");
   assert.equal(q7["4:n:n2."].reveal, "Das war eine punktierte halbe Note (dauert 3 Schläge).");
   assert.equal(q7["4:n:n2."].display, "Punktierte halbe Note = 3 Schläge");
-  assert.equal(q7["4:b:n8."].reveal, "Richtig wäre: ¾ Schlag, denn das ist eine punktierte Achtelnote. Zwei Achtel füllen einen Schlag.");
+  // geändert (15 G, C1): punktierte Achtel ohne den Satz „Zwei Achtel füllen einen Schlag.“
+  assert.equal(q7["4:b:n8."].reveal, "Richtig wäre: ¾ Schlag, denn das ist eine punktierte Achtelnote.");
   const q9 = Object.fromEntries(L[8].items.map((it) => [it.key, sp(it.make())]));
   const b = (s) => BARS.indexOf(s);
   assert.equal(q9[`5:${b("2. 4")}:1`].reveal, "Richtig wäre eine Viertelnote, denn es fehlt noch 1 Schlag.");
@@ -258,7 +259,8 @@ test("Stufe 6: Notenwert ohne den Punkt, dann Schläge (3 | 2 | 1½ | 1 | ¾ | �
   assert.equal(nb(qs["p:n4."].display), "Viertelnote = 1 Schlag · Punkt: 1 + ½ = 1½ Schläge");
   assert.equal(nb(qs["p:n4"].display), "Viertelnote = 1 Schlag · kein Punkt → 1 Schlag");
   assert.equal(nb(qs["p:n2."].display), "Halbe Note = 2 Schläge · Punkt: 2 + 1 = 3 Schläge");
-  assert.equal(nb(qs["p:n8."].display), "Achtelnote = ½ Schlag · Punkt: ½ + ¼ = ¾ Schlag. Zwei Achtel füllen einen Schlag.");
+  // geändert (15 G, C1): nach der punktierten Achtel kein Satz „Zwei Achtel füllen einen Schlag.“
+  assert.equal(nb(qs["p:n8."].display), "Achtelnote = ½ Schlag · Punkt: ½ + ¼ = ¾ Schlag");
   // gezogen wird aus 9 (punktierte doppelt): in vielen Runden kommen punktierte etwa doppelt so oft
   let dots = 0, n = 0, prev = null;
   for (let i = 0; i < 3000; i++) { prev = L[5].question(prev); n++; if (prev.key.endsWith(".")) dots++; }
@@ -1235,13 +1237,15 @@ test("K6: jede Frage nach der Dauer nennt „(1 Schlag = 1 Viertelnote = 2 Achte
   for (const t of texts.filter(Boolean).map(nb)) assert.ok(!/1 Schlag = 1 Viertelnote(?! = 2 Achtelnoten)/.test(t), t.slice(0, 120));
 });
 
-test("K6: Rückmeldung nach jeder Frage nach der Dauer – Achtel und Sechzehntel (Note, Pause, auch punktiert) mit dem Satz, der füllt; die anderen ohne", async () => {
+// geändert (15 G, C1 aus der Prüfung der Korrektur iPhone): die punktierte Achtel bekommt den Satz nicht mehr (Zeilen
+// bridgeOf({ v: 8, dot: true }) und „b !== ""“ unten)
+test("K6: Rückmeldung nach jeder Frage nach der Dauer – Achtel und Sechzehntel (Note, Pause, ohne Punkt) mit dem Satz, der füllt; die anderen ohne", async () => {
   const { bridgeOf } = await import("../../src/packs/notenwerte.js");
   const { feedbackText } = await import("../../src/engine.js");
   assert.equal(bridgeOf({ v: 8 }), "Zwei Achtel füllen einen Schlag.");
   assert.equal(bridgeOf({ v: 8, rest: true }), "Zwei Achtel füllen einen Schlag.");
   assert.equal(bridgeOf({ v: 16, rest: true }), "Vier Sechzehntel füllen einen Schlag.");
-  assert.equal(bridgeOf({ v: 8, dot: true }), "Zwei Achtel füllen einen Schlag.");
+  assert.equal(bridgeOf({ v: 8, dot: true }), "");
   for (const v of [1, 2, 4]) assert.equal(bridgeOf({ v }), "", String(v));
   // alle Stufen mit einer Frage nach der Dauer (Stufe 4 und 6 Schritt 2, Stufe 5, Stufe 7 Dauer, Stufe 10)
   const seen = new Set();
@@ -1257,7 +1261,7 @@ test("K6: Rückmeldung nach jeder Frage nach der Dauer – Achtel und Sechzehnte
     n++;
     const e = q.el, b = bridgeOf(e);
     seen.add(`${e.v}${e.rest ? "r" : ""}${e.dot ? "." : ""}`);
-    assert.equal(b !== "", e.v === 8 || e.v === 16, `${l.id} ${e.v}`);
+    assert.equal(b !== "", (e.v === 8 || e.v === 16) && !e.dot, `${l.id} ${e.v}${e.dot ? "." : ""}`);
     // richtig, daneben und Teilerfolg enden mit dem Satz (bzw. ohne)
     for (const t of [feedbackText(q, true), feedbackText(q, false), ...(q.partial ? [q.partial] : [])]) {
       if (b) assert.ok(t.endsWith(`. ${b}`), `${l.id}: ${t}`);
@@ -1273,3 +1277,47 @@ test("K6: Rückmeldung nach jeder Frage nach der Dauer – Achtel und Sechzehnte
   assert.equal(nb(feedbackText(q5["3:r16"], true)), "Richtig! Sechzehntelpause = ¼ Schlag. Vier Sechzehntel füllen einen Schlag.");
   assert.equal(nb(feedbackText(q5["3:n4"], true)), "Richtig! Viertelnote = 1 Schlag");
 });
+
+// Welle 15 G, C1 (Prüfung der Korrektur iPhone): nach der punktierten Achtel weder der Satz „Zwei Achtel füllen einen
+// Schlag.“ noch Warten (q.waitOk); Achtel und Sechzehntel ohne Punkt (Note und Pause) unverändert. Über alle Werte
+// aller Stufen mit einer Frage nach der Dauer, richtig, daneben und Teilerfolg.
+test("C1 (15 G): punktierte Achtel ohne Satz und ohne q.waitOk, Achtel/Sechzehntel ohne Punkt mit beidem, alle anderen Werte ohne", async () => {
+  const { bridgeOf } = await import("../../src/packs/notenwerte.js");
+  const { feedbackText } = await import("../../src/engine.js");
+  const gesehen = {};
+  for (const l of L) for (const it of l.items || []) {
+    const q = it.make(), e = q.el;
+    if (!e) continue;
+    const k = `${e.v}${e.rest ? "r" : ""}${e.dot ? "." : ""}`;
+    const texte = [feedbackText(q, true), feedbackText(q, false), q.partial || "", q.display || "", q.reveal || ""];
+    const satz = texte.some((t) => t.includes("füllen einen Schlag"));
+    const soll = (e.v === 8 || e.v === 16) && !e.dot && satz;
+    if (e.dot) {
+      assert.ok(!satz, `${l.id} ${k}: ${texts(texte)}`);
+      assert.notEqual(q.waitOk, true, `${l.id} ${k}: waitOk`);
+      assert.equal(bridgeOf(e), "", k);
+    } else if (e.v === 8 || e.v === 16) {
+      // ohne Punkt: der Satz genau in den Aufgaben nach der Dauer, und dann wartet die Aufgabe
+      assert.equal(q.waitOk === true, satz, `${l.id} ${k}`);
+      assert.equal(bridgeOf(e), e.v === 8 ? "Zwei Achtel füllen einen Schlag." : "Vier Sechzehntel füllen einen Schlag.");
+    } else {
+      assert.ok(!satz, `${l.id} ${k}`);
+      assert.notEqual(q.waitOk, true, `${l.id} ${k}`);
+      assert.equal(bridgeOf(e), "", k);
+    }
+    (gesehen[k] ||= { satz: 0, ohne: 0 })[soll ? "satz" : "ohne"]++;
+  }
+  // Gegenprobe: alle Fälle kommen vor (punktierte Achtel in Stufe 6, 7, 10; Achtel und Sechzehntel mit Satz)
+  for (const k of ["8.", "8", "16", "8r", "16r", "4.", "2."]) assert.ok(gesehen[k], k);
+  for (const k of ["8", "16", "8r", "16r"]) assert.ok(gesehen[k].satz > 0, k);
+  assert.equal(gesehen["8."].satz, 0);
+  assert.ok(gesehen["8."].ohne >= 3, JSON.stringify(gesehen["8."]));
+  // die Fälle aus der Prüfung wörtlich
+  const q7 = Object.fromEntries(L[6].items.map((it) => [it.key, it.make()]));
+  assert.equal(nb(feedbackText(q7["4:b:n8."], true)), "Richtig! Punktierte Achtelnote = ¾ Schlag");
+  assert.equal(nb(feedbackText(q7["4:b:n8."], false)), "Richtig wäre: ¾ Schlag, denn das ist eine punktierte Achtelnote.");
+  const q5 = Object.fromEntries(L[4].items.map((it) => [it.key, it.make()]));
+  assert.equal(nb(feedbackText(q5["3:n8"], true)), "Richtig! Achtelnote = ½ Schlag. Zwei Achtel füllen einen Schlag.");
+  assert.equal(q5["3:n8"].waitOk, true);
+});
+const texts = (a) => a.filter(Boolean).join(" | ");

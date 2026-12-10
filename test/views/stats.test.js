@@ -407,7 +407,10 @@ test("C-N2: „noch nicht gespielt“ nur bei nie geübten Stufen; nur gemischt 
 });
 
 /* ---------- Welle 15 D, AP 2: Karte „Fortschritt sichern“ (Speichern, Laden mit Dialog, Home-Tipp) ---------- */
-import { backupSave, backupPick, backupAnswer, persistAfterRound, persistOnBackup } from "../../src/views/stats.js";
+// geändert (15 G): die Karte steht seit Welle 15 G im Reiter „Sichern“ (src/views/sichern.js, #view-sichern). Die Tests
+// dieses Abschnitts und des Abschnitts Welle 15 F bleiben hier; sie importieren aus sichern.js, bStart/mStart starten
+// beide Ansichten (Statistik und „Sichern“), und render der Karte heißt sRender. Je Test steht „geändert (15 G)“.
+import { backupSave, backupPick, backupAnswer, persistAfterRound, persistOnBackup, init as sInit, render as sRender } from "../../src/views/sichern.js";
 import {
   backupText as bText, backupName as bName, readBackup as bRead, mergeImport as bMerge, summary as bSum, dlgDatei as bDatei,
   dlgGeraet as bGeraet, MAX_BYTES as B_MAX, MSG_ERSTELLT as B_ERSTELLT, MSG_GELADEN as B_GELADEN, MSG_KEINE as B_KEINE,
@@ -418,7 +421,8 @@ import {
 import { setKlasse as bSetKlasse } from "../../src/store.js";
 
 const B_HTML = readFileSync(new URL("../../index.html", import.meta.url), "utf8");
-const B_SRC = readFileSync(new URL("../../src/views/stats.js", import.meta.url), "utf8");
+// geändert (15 G): Quelltext der Karte ist src/views/sichern.js
+const B_SRC = readFileSync(new URL("../../src/views/sichern.js", import.meta.url), "utf8");
 const B_APP = readFileSync(new URL("../../src/app.js", import.meta.url), "utf8");
 const B_PRACTICE = readFileSync(new URL("../../src/views/practice.js", import.meta.url), "utf8");
 const B_BLITZ = readFileSync(new URL("../../src/views/blitz.js", import.meta.url), "utf8");
@@ -459,16 +463,17 @@ async function withStatsDom(fn, { nav, win } = {}) {
     if (nav) { if (navDesc) Object.defineProperty(globalThis, "navigator", navDesc); else delete globalThis.navigator; }
   }
 }
-// Ansicht starten: ctx mit gezähltem save
+// Ansicht starten: ctx mit gezähltem save; geändert (15 G): Statistik und „Sichern“ (gemeinsamer ctx wie in app.js)
 function bStart(state) {
   const ctx = { state, packs: PACKS, saves: 0, save() { this.saves++; }, renderTop() {}, asks: [], askPersist(nav) { ctx.asks.push(nav); return Promise.resolve(false); } };
-  init(ctx); render();
+  init(ctx); sInit(ctx); render(); sRender();
   return ctx;
 }
 // Datei wählen (change), Dialog beantworten (close mit returnValue)
 async function bPickFile(el, file) { el("#sFile").files = file ? [file] : []; el("#sFile").value = "C:\\fakepath\\x.json"; await el("#sFile").fire("change"); }
 async function bAnswer(el, rv) { const d = el("#sicherungDialog"); d.returnValue = rv; d.open = false; await d.fire("close"); }
 
+// geändert (15 G): Reihenfolge – die Karte in #view-sichern, Zurücksetzen/Jahrgang/„Für Lehrkräfte“ in #view-stats
 test("index.html: Karte „Fortschritt sichern“ und Dialog tragen die Texte aus src/sicherung.js, Reihenfolge der Karte", () => {
   const txt = (id) => B_HTML.match(new RegExp(`id="${id}"[^>]*>([^<]*)<`))[1];
   assert.equal(txt("sSichernTitel"), B_TITEL);
@@ -487,14 +492,16 @@ test("index.html: Karte „Fortschritt sichern“ und Dialog tragen die Texte au
   assert.match(B_HTML, /<button class="btn primary" id="sicherungYes" value="ja">/);
   assert.match(B_HTML, /<button class="btn ghost" id="sicherungNo" value="nein">/);
   assert.match(B_HTML, /<dialog class="klasse-dialog" id="sicherungDialog"[^>]*>\s*<form method="dialog"/);
-  // Reihenfolge in der Karte: Titel, Satz, Knöpfe, Datei, Meldung, Tipp, dann unverändert Zurücksetzen, Jahrgang, Lehrkräfte
-  const order = ["sSichernTitel", "sSichernText", "sBackup", "sRestore", "sFile", "sBackupMsg", "sHomeTip", "sResetRow", "sKlasse", 'href="#lehrkraft"'];
-  const pos = order.map((x) => B_HTML.indexOf(x.startsWith("href") ? x : `id="${x}"`));
+  // Reihenfolge: in der Statistik Zurücksetzen, Jahrgang, Lehrkräfte; danach die Ansicht „Sichern“ mit Titel, Satz, Knöpfen,
+  // Datei, Meldung, Tipp
+  const order = ['id="view-stats"', "sResetRow", "sKlasse", 'href="#lehrkraft"', 'id="view-sichern"', "sSichernTitel", "sSichernText", "sBackup", "sRestore", "sFile", "sBackupMsg", "sHomeTip", 'id="view-lehrkraft"'];
+  const pos = order.map((x) => B_HTML.indexOf(/^(href|id)=/.test(x) ? x : `id="${x}"`));
   assert.ok(pos.every((p, i) => p > 0 && (i === 0 || p > pos[i - 1])), JSON.stringify(pos));
   // ein Dialog dieser ID, Knöpfe nur einmal
   for (const id of ["sicherungDialog", "sBackup", "sRestore", "sFile", "sBackupMsg", "sHomeTip"]) assert.equal(B_HTML.split(`id="${id}"`).length, 2, id);
 });
 
+// geändert (15 G): render beider Ansichten mehrmals (sRender dazu)
 test("Ansicht: init setzt die Texte aus src/sicherung.js per textContent; render baut #sResetRow neu, Knöpfe nur einmal verdrahtet", async () => {
   await withStatsDom(async (el) => {
     bStart(bProbe());
@@ -506,7 +513,7 @@ test("Ansicht: init setzt die Texte aus src/sicherung.js per textContent; render
     assert.equal(el("#sicherungNote").textContent, B_ERSETZT);
     assert.equal(el("#sicherungYes").textContent, B_DLADEN);
     assert.equal(el("#sicherungNo").textContent, B_DNICHT);
-    for (let i = 0; i < 3; i++) render();
+    for (let i = 0; i < 3; i++) { render(); sRender(); }
     for (const s of ["#sBackup", "#sRestore"]) assert.equal(el(s).on.click.length, 1, s);
     assert.equal(el("#sFile").on.change.length, 1);
     assert.equal(el("#sicherungDialog").on.close.length, 1);
@@ -618,13 +625,15 @@ test("Laden in der Ansicht: falsche Datei → Meldung; „Nicht laden“/Escape 
     assert.equal(ctx.state.answered, 40);
     assert.equal(ctx.saves, 1);
     assert.equal(el("#sBackupMsg").textContent, B_GELADEN);
+    // geändert (15 G): die Statistik zeigt den geladenen Stand, wenn sie gezeichnet wird (eigener Reiter)
+    render();
     assert.match(el("#sTiles").innerHTML, /<p class="eyebrow">Aufgaben beantwortet<\/p><p class="big num">40<\/p>/);
     // ohne Jahrgang auf dem Gerät: der aus der Datei
     const ctx2 = bStart(bProbe());
     await bPickFile(el, bFile(text)); await bAnswer(el, "ja");
     assert.equal(ctx2.state.klasse.jahrgang, 5);
-    // nächstes render (Statistik neu geöffnet) nimmt die Meldung weg
-    render();
+    // nächstes render („Sichern“ neu geöffnet) nimmt die Meldung weg; geändert (15 G): sRender statt render
+    sRender();
     assert.equal(el("#sBackupMsg").textContent, "");
   });
 });
@@ -705,7 +714,8 @@ test("C4: dauerhaften Speicher nach einer beendeten Runde (ab answered > 0) oder
   }
   // app.js: ctx.save speichert nur; ctx.roundDone fragt mit dem aktuellen Stand und navigator (nicht abgewartet)
   assert.match(B_APP, /\n  save: \(\) => store\.save\(ctx\.state\),\n/);
-  assert.match(B_APP, /roundDone: \(\) => \{ stats\.persistAfterRound\(ctx\.state, navigator\); \},/);
+  // geändert (15 G): sichern.persistAfterRound statt stats.persistAfterRound
+  assert.match(B_APP, /roundDone: \(\) => \{ sichern\.persistAfterRound\(ctx\.state, navigator\); \},/);
   assert.equal((B_APP.match(/persistAfterRound|askPersist|persistOnBackup/g) || []).length, 1);
   assert.ok(!/await[^\n]*persistAfter|await[^\n]*askPersist/.test(B_APP));
   // Üben (normale und gemischte Runde) und Blitz: roundDone nach der Ergebniskarte
@@ -831,7 +841,9 @@ test("C-N3: „Sicherung speichern“ ruft nav.share vor dem ersten persisted() 
 });
 
 /* ---------- Welle 15 F, AP 3: Statistik im mebis-Modus (ctx.mebis = { sitzung, klasse } aus app.js) ---------- */
-import { SICHERN_TEXT_MEBIS, klasseNoteMebis, klasseZeile } from "../../src/views/stats.js";
+// geändert (15 G): SICHERN_TEXT_MEBIS aus src/views/sichern.js; mStart startet beide Ansichten
+import { klasseNoteMebis, klasseZeile } from "../../src/views/stats.js";
+import { SICHERN_TEXT_MEBIS } from "../../src/views/sichern.js";
 import { DLG_ERSETZT_MEBIS as M_ERSETZT, dlgMebis as mDlg } from "../../src/sicherung.js";
 import { STATUS as M_STATUS } from "../../src/scorm.js";
 
@@ -842,7 +854,7 @@ function mStart(state, { status = "ok", klasse = null } = {}) {
   const sitzung = { status };
   const ctx = { state, packs: PACKS, saves: 0, save() { this.saves++; }, renderTop() {}, asks: [], askPersist(nav) { ctx.asks.push(nav); return Promise.resolve(false); },
     mebis: { sitzung, klasse } };
-  init(ctx); render();
+  init(ctx); sInit(ctx); render(); sRender();
   return { ctx, sitzung };
 }
 const M_IPHONE = { userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1", platform: "iPhone", maxTouchPoints: 5 };
@@ -879,7 +891,7 @@ test("mebis: Karte „Fortschritt sichern“ mit dem mebis-Text nur bei ok/leer,
   await withStatsDom(async (el) => {
     const { sitzung } = mStart(bProbe(), { status: "ok" });
     sitzung.status = "fehler";
-    render();
+    sRender(); // geändert (15 G): render der Karte
     assert.equal(el("#sSichernText").textContent, "");
     assert.equal(el("#sSichernText").hidden, true);
   });

@@ -3277,3 +3277,28 @@ test("Quelltext: die Runde gibt die Aufgabe an waitsAfter weiter (sonst wirkte q
   const src = readFileSync(new URL("../src/engine.js", import.meta.url), "utf8");
   assert.match(src, /if \(waitsAfter\(cur\(r\), ok, text, q\)\) \{/);
 });
+
+// Welle 15 G, C1 (Prüfung der Korrektur iPhone): die punktierte Achtel wartet nach „richtig“ nicht mehr (kein Satz, kein
+// q.waitOk) – in Notenwerte 7 und 10 läuft sie weiter wie die übrigen Aufgaben der Stufe, ihr Text zählt wieder in
+// okTextsMax und bleibt unter AUTO_OK_MAX; Stufe 6 hat Hilfen und wartet wie vorher. Achtel ohne Punkt warten weiter.
+test("C1 (15 G): punktierte Achtel nach „richtig“ wie die Stufe (7, 10 weiter, 6 mit Hilfen wartet); Achtel ohne Punkt warten", async () => {
+  const { PACKS } = await import("../src/packs/index.js");
+  const { okWaits, okTextsMax } = await import("../src/engine.js");
+  const nw = PACKS.find((p) => p.id === "notenwerte").levels;
+  let punktiert = 0, achtel = 0;
+  for (const level of nw) for (const it of level.items || []) {
+    const q = it.make(), e = q.el;
+    if (!e || e.v !== 8) continue;
+    const got = waitsAfter(level, true, feedbackText(q, true), q);
+    if (e.dot) {
+      punktiert++;
+      assert.equal(got, hasHelps(level) || okWaits(level), `${level.id} ${it.key}`);
+      if (!hasHelps(level)) {
+        assert.equal(got, false, `${level.id} ${it.key}: läuft weiter`);
+        assert.ok(feedbackText(q, true).length <= AUTO_OK_MAX, feedbackText(q, true));
+      }
+    } else if (q.waitOk === true) { achtel++; assert.equal(got, true, `${level.id} ${it.key}`); }
+  }
+  assert.ok(punktiert >= 5 && achtel >= 4, `${punktiert} punktiert, ${achtel} Achtel`);
+  for (const no of [7, 10]) assert.ok(okTextsMax(nw[no - 1]) <= AUTO_OK_MAX, `notenwerte-${no}`);
+});

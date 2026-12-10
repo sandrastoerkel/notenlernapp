@@ -189,3 +189,12 @@ test("Cache-Version seit Welle 15 F, AP 1 (mebis-Lernpaket: zip.js, scorm.js, me
   assert.ok(n >= 23, String(n));
   for (const f of ["./src/zip.js", "./src/scorm.js", "./src/mebis-paket.js"]) assert.ok(list.includes(f), f);
 });
+
+test("Cache-Version seit Welle 15 G (Reiter „Sichern“, punktierte Achtel ohne Satz) mindestens -24", () => {
+  // neues Modul src/views/sichern.js, index.html (sechster Reiter, Ansicht „Sichern“), stats.js, app.js, style.css und
+  // notenwerte.js geändert: installierte Geräte müssen die neuen Dateien laden
+  const n = +sw.match(/^const CACHE = "notenheld-v[\d.]+-(\d+)";$/m)[1];
+  assert.ok(n >= 24, String(n));
+  assert.ok(list.includes("./src/views/sichern.js"));
+  assert.ok(list.indexOf("./src/views/sichern.js") === list.indexOf("./src/views/stats.js") + 1, "nach stats.js");
+});

@@ -8,6 +8,7 @@ import * as practice from "./views/practice.js";
 import * as learn from "./views/learn.js";
 import * as blitz from "./views/blitz.js";
 import * as stats from "./views/stats.js";
+import * as sichern from "./views/sichern.js";
 import * as lehrkraft from "./views/lehrkraft.js";
 import { stopDemos } from "./demo.js";
 import { isKlasseLink, parseLink, sameKlasse, klasseText } from "./klasse.js";
@@ -48,8 +49,9 @@ const paketKlasse = (() => {
   const k = parseLink(document.documentElement.dataset.klasse || "", PACKS);
   return k && !k.keine ? k : null;
 })();
-// lehrkraft: Seite „Für Lehrkräfte“ (Welle 11, Schritt 12), nur über #lehrkraft, ohne Reiter in der unteren Leiste
-const VIEWS = { home, practice, learn, blitz, stats, lehrkraft };
+// lehrkraft: Seite „Für Lehrkräfte“ (Welle 11, Schritt 12), nur über #lehrkraft, ohne Reiter in der unteren Leiste;
+// sichern: Reiter „Sichern“ (Welle 15 G) mit der Karte „Fortschritt sichern“, ohne Angabe in der Adresszeile wie die anderen Reiter
+const VIEWS = { home, practice, learn, blitz, stats, sichern, lehrkraft };
 const TEACHER_HASH = "#lehrkraft";
 let view = "home";
 
@@ -61,11 +63,11 @@ const ctx = {
   save: () => store.save(ctx.state),
   // nach einer beendeten Runde (Ergebniskarte) einmal je Sitzung dauerhaften Speicher anfragen, sobald eine Aufgabe
   // beantwortet ist (Welle 15 D, Korrektur C4: nicht mitten in der Runde; nicht abgewartet, keine Anzeige)
-  roundDone: () => { stats.persistAfterRound(ctx.state, navigator); },
+  roundDone: () => { sichern.persistAfterRound(ctx.state, navigator); },
   show,
   renderTop,
   packs: PACKS,
-  // mebis-Modus (Welle 15 F): Sitzung und Jahrgang des Lernpakets für die Statistik, sonst null
+  // mebis-Modus (Welle 15 F): Sitzung und Jahrgang des Lernpakets für „Sichern“ und die Statistik, sonst null
   mebis: MEBIS ? { sitzung, klasse: paketKlasse } : null,
 };
 

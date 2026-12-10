@@ -1,5 +1,6 @@
-// Statistik: Kacheln, Notenkarte, schwache Noten, Ergebnisse je Stufe (nach Paketen), Fortschritt sichern (Welle 15 D),
-// Zurücksetzen; im mebis-Modus (Welle 15 F, AP 3) eigene Texte, kein Home-Tipp, kein dauerhafter Speicher
+// Statistik: Kacheln, Notenkarte, schwache Noten, Ergebnisse je Stufe (nach Paketen), Zurücksetzen, Jahrgang; im
+// mebis-Modus (Welle 15 F, AP 3) die Jahrgangszeile „aus dem Lernpaket“. „Fortschritt sichern“ (Welle 15 D) steht seit
+// Welle 15 G im Reiter „Sichern“ (src/views/sichern.js).
 import { reset, accuracy, today } from "../store.js";
 import { starsHtml, keepTogether } from "../engine.js";
 import { gName, helm } from "../music.js";
@@ -8,13 +9,6 @@ import { status, recent, MIN_ANTWORTEN, QUOTE_SICHER, LANGSAM_SEK, FENSTER } fro
 import { HEAT_NOTES, statKey } from "../packs/noten.js";
 import { inBox, dayText, FAECHER, ABSTAENDE, practiced } from "../repeat.js";
 import { klasseText, sameKlasse } from "../klasse.js";
-import { boxIds } from "../repeat.js";
-import {
-  backupText, backupName, readBackup, mergeImport, summary, homeTip, saveFile, askPersist, msgFor, dlgDatei, dlgGeraet,
-  MAX_BYTES, MSG_ERSTELLT, MSG_GELADEN, MSG_KEINE, SICHERN_TITEL, SICHERN_TEXT, BTN_SPEICHERN, BTN_LADEN,
-  DLG_TITEL, DLG_ERSETZT, DLG_LADEN, DLG_NICHT, DLG_ERSETZT_MEBIS, dlgMebis,
-} from "../sicherung.js";
-import { schreibbar } from "../scorm.js";
 
 const $ = (s) => document.querySelector(s);
 let ctx = null;
@@ -168,132 +162,17 @@ export const klasseNote = (k) => (klasseText(k) ? `${klasseText(k)} (über den L
 // mebis-Modus: { sitzung, klasse } aus app.js (ctx.mebis; sitzung aus scorm.start, klasse = parseLink(data-klasse) oder
 // null), sonst null (Web-Version: alles wie vorher)
 let mebis = null;
-// Karte „Fortschritt sichern“, nur wenn die App in mebis speichern kann (Status ok/leer)
-export const SICHERN_TEXT_MEBIS = "Dein Fortschritt wird in mebis gespeichert, in diesem Kurs. Speichere am Schuljahresende eine Sicherung als Datei – damit kannst du ihn später weiter nutzen.";
 // „Jahrgang 6 (aus dem Lernpaket deiner Lehrkraft)“ bzw. "" ohne Jahrgang
 export const klasseNoteMebis = (k) => (klasseText(k) ? `${klasseText(k)} (aus dem Lernpaket deiner Lehrkraft)` : "");
-// Kann die App in mebis speichern? (im mebis-Modus mit Status ok/leer; die Sitzung kann während der Seite auf „fehler“
-// wechseln, wenn ein Stand zu groß wird – deshalb bei jedem render neu gefragt)
-const mebisSpeichert = () => !!mebis && !!mebis.sitzung && schreibbar(mebis.sitzung.status);
 // Zeile „Jahrgang …“: im mebis-Modus „aus dem Lernpaket“, wenn der Jahrgang der des Lernpakets ist; sonst (auch ein
 // Jahrgang aus einer geladenen Sicherung) wie in der Web-Version
 export const klasseZeile = (k, paketKlasse = null) => (paketKlasse && k && sameKlasse(k, paketKlasse) ? klasseNoteMebis(k) : klasseNote(k));
 
-/* ---------- Fortschritt sichern (Welle 15 D, AP 2): Abläufe ohne DOM, getestet in test/views/stats.test.js ---------- */
-
-// „Sicherung speichern“: Datei über saveFile (Teilen-Blatt oder Download); Meldung „Sicherung erstellt: …“ nur, wenn die
-// Datei geteilt oder heruntergeladen wurde – nach einem Abbruch im Teilen-Blatt (und ohne Weg) bleibt es still ("").
-// Der Stand wird nur gelesen.
-export async function backupSave(state, { now = new Date(), save = saveFile, nav = globalThis.navigator, doc = globalThis.document } = {}) {
-  const name = backupName(now);
-  const weg = await save(backupText(state, now), name, { nav, doc });
-  return weg === "teilen" || weg === "download" ? MSG_ERSTELLT(name) : "";
-}
-
-// Gewählte Datei prüfen und lesen (noch nichts laden): zu groß, nicht lesbar oder keine Sicherung → { msg } (Meldung,
-// der Stand bleibt); sonst { stand, datei, geraet } mit den beiden Zeilen des Dialogs (Sicherung gegen dieses Gerät).
-// file.size wird vor dem Lesen gegen MAX_BYTES geprüft. Rein bis auf file.text(); state wird nur gelesen.
-// inMebis (Welle 15 F): Zeile „In mebis: …“ statt „Auf diesem Gerät: …“ (nur wenn die App in mebis speichert).
-export async function backupPick(file, state, packs, now = new Date(), inMebis = false) {
-  if (!file) return null;
-  if (!(file.size <= MAX_BYTES)) return { msg: MSG_KEINE };
-  let text;
-  try { text = await file.text(); } catch (e) { return { msg: MSG_KEINE }; }
-  const r = readBackup(text, boxIds(packs), now);
-  if (!r.ok) return { msg: msgFor(r.grund) };
-  return { stand: r.stand, datei: dlgDatei(r.tag, summary(r.stand, packs)), geraet: (inMebis ? dlgMebis : dlgGeraet)(summary(state, packs)) };
-}
-
-// Antwort im Dialog: nur „Laden“ (returnValue "ja") ergibt den neuen Stand (mergeImport: alles aus der Sicherung, Jahrgang
-// des Geräts bleibt, klasseOffen als Maximum); „Nicht laden“, Escape → null (nichts ändert sich).
-export const backupAnswer = (returnValue, device, stand) => (returnValue === "ja" && stand ? mergeImport(device, stand) : null);
-
-// Dauerhaften Speicher anfragen (Korrektur nach der Prüfung, C4, 09.12.2026): nicht mitten in einer Runde (Firefox fragt
-// dort selbst nach), sondern erst (a) nach einer beendeten Runde, wenn schon eine Aufgabe beantwortet ist
-// (persistAfterRound, app.js ctx.roundDone: Ergebniskarte von Üben, gemischten Runden und Blitz), oder (b) beim Tippen auf
-// „Sicherung speichern“ (persistOnBackup) – was zuerst kommt; askPersist fragt höchstens einmal je Sitzung. Nie beim
-// ersten Öffnen. Nicht abgewartet (die Antwort des Browsers ändert nichts an der App). true, wenn askPersist aufgerufen
-// wurde. Im mebis-Modus nie (Welle 15 F: kein persist(), der Stand liegt in mebis, nicht im Browser): dann false.
-const frage = (nav, ask) => {
-  try { Promise.resolve(ask(nav)).catch(() => {}); } catch (e) { /* der Browser entscheidet; nichts zu tun */ }
-  return true;
-};
-export function persistAfterRound(state, nav = globalThis.navigator, ask = askPersist) {
-  if (mebis || !(state && state.answered > 0)) return false;
-  return frage(nav, ask);
-}
-export const persistOnBackup = (nav = globalThis.navigator, ask = askPersist) => (mebis ? false : frage(nav, ask));
-
 /* ---------- Ansicht ---------- */
-
-// Gelesener Stand, der auf die Antwort im Dialog wartet (null ohne offene Frage)
-let pending = null;
-const setMsg = (t) => { $("#sBackupMsg").textContent = t; };
-
-// Texte der Karte und des Dialogs aus src/sicherung.js (index.html trägt dieselben, ein Test prüft die Gleichheit)
-function backupTexts() {
-  $("#sSichernTitel").textContent = SICHERN_TITEL;
-  $("#sSichernText").textContent = SICHERN_TEXT;
-  $("#sBackup").textContent = BTN_SPEICHERN;
-  $("#sRestore").textContent = BTN_LADEN;
-  $("#sicherungTitle").textContent = DLG_TITEL;
-  $("#sicherungNote").textContent = DLG_ERSETZT;
-  $("#sicherungYes").textContent = DLG_LADEN;
-  $("#sicherungNo").textContent = DLG_NICHT;
-}
-
-// Knöpfe und Dialog einmal in init verdrahten (sie liegen außerhalb von #sResetRow, render baut sie nicht neu)
-function initBackup() {
-  backupTexts();
-  $("#sBackup").addEventListener("click", async () => {
-    setMsg("");
-    // erst die Datei (das Teilen-Blatt braucht den Klick), dann die Bitte um dauerhaften Speicher (C4; ctx.askPersist
-    // nur in Tests, sonst askPersist). Die Reihenfolge ist Vorsicht (Folgekorrektur C-N3): askPersist wartet zuerst auf
-    // persisted(), verbraucht den Klick also heute nicht, beide Reihenfolgen gingen. Bleibt so, damit eine spätere
-    // Änderung an askPersist (z. B. persist() ohne vorheriges await) dem Teilen-Blatt den Klick nicht nimmt; ein Test
-    // verlangt, dass nav.share vor dem ersten persisted() startet.
-    const p = backupSave(ctx.state);
-    persistOnBackup(globalThis.navigator, ctx.askPersist);
-    const msg = await p;
-    if (msg) setMsg(msg);
-  });
-  $("#sRestore").addEventListener("click", () => { setMsg(""); $("#sFile").click(); });
-  $("#sFile").addEventListener("change", async () => {
-    const input = $("#sFile");
-    const file = input.files && input.files[0];
-    // dieselbe Datei soll ein zweites Mal wählbar sein (sonst kein change)
-    input.value = "";
-    const inMebis = mebisSpeichert();
-    const r = await backupPick(file, ctx.state, ctx.packs, new Date(), inMebis);
-    if (!r) return;
-    if (r.msg) { setMsg(r.msg); return; }
-    pending = r.stand;
-    $("#sicherungDatei").textContent = r.datei;
-    $("#sicherungGeraet").textContent = r.geraet;
-    // mebis-Modus: „Dein Fortschritt in mebis wird …“ nur, wenn die App in mebis speichert; sonst der Satz der Web-Version
-    if (mebis) $("#sicherungNote").textContent = inMebis ? DLG_ERSETZT_MEBIS : DLG_ERSETZT;
-    const dlg = $("#sicherungDialog");
-    dlg.returnValue = "";
-    if (!dlg.open) dlg.showModal();
-    // Fokus auf „Nicht laden“: Enter ersetzt nichts aus Versehen
-    $("#sicherungNo").focus();
-  });
-  $("#sicherungDialog").addEventListener("close", () => {
-    const stand = pending;
-    pending = null;
-    const neu = backupAnswer($("#sicherungDialog").returnValue, ctx.state, stand);
-    if (!neu) return;
-    ctx.state = neu;
-    ctx.save();
-    render();
-    setMsg(MSG_GELADEN);
-  });
-}
 
 export function init(c) {
   ctx = c;
   mebis = c.mebis || null;
-  initBackup();
   // Antippen einer Note in der Notenkarte zeigt die Einzelwerte (Delegation, Liste entsteht bei render neu)
   $("#sHeat").addEventListener("click", (e) => {
     const b = e.target.closest("[data-detail]");
@@ -351,18 +230,7 @@ export function render() {
   $("#sLevels").innerHTML = (anyBox ? `<p class="small muted">${BOX_NOTE}</p>` : "") + groups.map((g) => `<div class="stack level-group"><div class="row between"><p class="eyebrow">${g.title}</p><span class="small muted num">${g.played} / ${g.rows.length} gespielt · ${g.stars} / ${g.maxStars} Sterne</span></div>`
     + g.rows.map((r) => `<div class="list-row level-stat${r.played ? "" : " muted"}"><span class="level-stat-name"><span class="small">Stufe ${r.no} · ${keepTogether(r.title)}</span>${r.fach ? `<span class="small muted box-line">${boxHtml(r.fach)}${r.zuletzt ? `<span>${lastText(r.zuletzt)}</span>` : ""}</span>` : ""}</span><div class="bar ok"><i style="width:${r.pct}%"></i></div><span class="row level-stat-end"><span class="small muted num">${levelRowText(r)}</span>${starsHtml(r.stars)}</span></div>`).join("")
     + `</div>`).join("");
-  // Fortschritt sichern: alte Meldung weg; Tipp „Zum Home-Bildschirm“ nur auf iPhone/iPad im Browser
-  setMsg("");
-  const tip = mebis ? "" : homeTip(globalThis.navigator, globalThis.window);
-  $("#sHomeTip").textContent = tip;
-  $("#sHomeTip").hidden = !tip;
-  // mebis-Modus: Text der Karte nur, wenn die App in mebis speichert (sonst stimmte weder dieser noch der Satz der
-  // Web-Version „nur auf diesem Gerät im Browser“; die Leiste sagt, was los ist); Jahrgang „aus dem Lernpaket“
-  if (mebis) {
-    const speichert = mebisSpeichert();
-    $("#sSichernText").textContent = speichert ? SICHERN_TEXT_MEBIS : "";
-    $("#sSichernText").hidden = !speichert;
-  }
+  // Jahrgang; im mebis-Modus „aus dem Lernpaket“, wenn es der Jahrgang des Pakets ist
   $("#sKlasse").textContent = mebis ? klasseZeile(s.klasse, mebis.klasse) : klasseNote(s.klasse);
   $("#sKlasse").hidden = !s.klasse;
   // Zurücksetzen mit Rückfrage direkt in der Karte (wie in der ersten Fassung)
