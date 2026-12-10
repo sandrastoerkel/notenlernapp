@@ -17,6 +17,7 @@
 6. Danach: **Welle 15 G Reiter „Sichern“** (PLAN Entscheidungen 10.12., Punkt 18), dann nach PLAN „Entscheidungen Sandra 10.12.2026“ weiter: Ganz-/Halbtonschritte → 15 E Lehrkraft-Link (Vorschlag) → Kadenz + Akkordsymbole (Dur, Grundstellung, „Am“) → Hören 2 (Intervalle zusammen, Auflösung D7, Kadenz hören); Liedanfänge-Liste + eigene Beispiele; Leitton-Hilfe Stufe 13; „B für H“ mit Begründung. Neue Texte als Entwurf, dürfen nach Prüfung live gehen; Sandra prüft sie danach. CLAUDE.md-Regeln nur vorschlagen.
 6a. **Ziel (Sandra 10.12.2026): die App möglichst komplett fertig bauen**, Welle für Welle ohne Pause dazwischen.
 6b. **Browser-Prüfung in drei Motoren (Koordinator 10.12.2026, nach Sandras iPhone-Test):** Chromium, WebKit (alle iPhone-/iPad-Browser) und Gecko (Firefox), soweit Playwright sie installiert; CLAUDE.md-Regel dazu nur als Vorschlag in LESSONS.md.
+6c. `CLAUDE.md` „Stand“ darf nach jeder Welle selbst aktualisiert werden (Sandra 10.12.2026); Regeln nur vorschlagen.
 7. Sandras Testergebnisse (iPhone, `…/notenheld/2026-12-10_Testliste-iPhone.md`) kommen in den PLAN-Abschnitt vom 10.12.; „geht nicht“ = Korrektur einplanen.
 
 ## Hinweise aus der Planprüfung (stehen auch im PLAN)

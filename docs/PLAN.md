@@ -7890,6 +7890,8 @@ Gilt für die Zeit, in der Claude ohne Sandra arbeitet (ab 10.12.2026, etwa zwei
 18. **Reiter „Sichern“ (Sandra 10.12.2026, Knöpfe):** neuer sechster Reiter unten nach „Statistik“, Name **„Sichern“**; die Karte „Fortschritt sichern“ (mit Home-Bildschirm-Tipp und, in mebis, den mebis-Texten) zieht **ganz** dorthin, nicht mehr in der Statistik. Gebaut als kleine Welle 15 G nach 15 F (gleiche Dateien wie 15 F AP 3), vor Welle 16; 320 px mit sechs Reitern messen, in drei Motoren.
 19. iPhone-Test Sicherung (Sandra 10.12.2026): S2–S6 ok (Speichern über Teilen-Blatt in „Dateien“, Laden, Home-Bildschirm-App startet leer, Laden dort, bleibt nach Schließen); S7: andere Dateien sind im Auswahlfenster ausgegraut (gut); S1: Tipp steht in der Statistik (Testliste hatte „Startseite“, Fehler der Liste). Hörprobe H8 lauter, H9 ok, H10 klingt im Stummmodus (ok), H11 Fehler → Korrektur iPhone; H13 nicht getestet.
 
+20. **`CLAUDE.md`, Abschnitt „Stand“ (Sandra 10.12.2026):** darf der Koordinator nach jeder Welle bzw. Korrektur selbst nachziehen (nur Sachstand: Zweig, Commit, Cache, Tests, Wortlaute); Regeln in `CLAUDE.md` bleiben nur Vorschläge (Punkt 4). Korrektur iPhone: Nächste Aufgabe wartet nur, wenn der Achtel-/Sechzehntel-Satz dasteht; Merkwort in der Vorführung und nach falscher Antwort bleibt (Sandra, Knöpfe).
+
 **Von Sandra noch zu testen** (erledigt 10.12.2026 bis auf H13 AirPods; Liste `~/Documents/Sandra-Cowork/PROJECTS/notenheld/2026-12-10_Testliste-iPhone.md`): Hörprobe H8–H11, H13; Sicherung am iPhone S1–S7. Ergebnisse kommen in diesen Abschnitt.
 
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
