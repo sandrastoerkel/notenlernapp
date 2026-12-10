@@ -7872,6 +7872,9 @@ Gilt für die Zeit, in der Claude ohne Sandra arbeitet (ab 10.12.2026, etwa zwei
 
 15. **Ziel (Sandra 10.12.2026): die App in diesen zwei Wochen möglichst komplett fertig bauen** – alle Wellen oben nacheinander; danach bleibt nur der Kollegentest in mebis („Ganz am Ende der Entwicklung“) und die Android-Hörprobe.
 
+16. **Nach dem iPhone-Test (10.12.2026), Korrektur auf Zweig `korrektur-iphone` ab `main`:** Achtel-/Sechzehntel-Fähnchen als Bravura-Pfad (auf dem iPhone unsichtbar), Ton nach App-Wechsel/Sperre wieder wecken, Merkwort nicht mehr in der Beschriftung der Notenzeile („5. Linie → F“), „Erst anschauen“ → „Theorie lernen“, Grundschlag in Notenwerte etwa ×1,4 lauter; Achtel ↔ ½ Schlag: Frage „(1 Schlag = 1 Viertelnote = 2 Achtelnoten)“ und Rückmeldung „Zwei Achtel füllen einen Schlag.“ / „Vier Sechzehntel füllen einen Schlag.“ (Sandra, Knöpfe). Browser-Prüfung künftig in Chromium, WebKit und Gecko.
+17. Liedanfänge (Punkt 13): nur gemeinfreie Lieder mit belegten Noten (`~/Documents/Sandra-Cowork/PROJECTS/notenheld/2026-12-10_Liedanfaenge-Intervalle.md`, 37 geprüft); Intervalle ohne passendes Lied bleiben leer (dort nur eigene Beispiele der Schüler); nicht gemeinfreie Lieder werden auch nicht als Titel genannt (Startwert Koordinator, Rechtsfrage vermieden).
+
 **Von Sandra noch zu testen** (Liste `~/Documents/Sandra-Cowork/PROJECTS/notenheld/2026-12-10_Testliste-iPhone.md`): Hörprobe H8–H11, H13; Sicherung am iPhone S1–S7. Ergebnisse kommen in diesen Abschnitt.
 
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
