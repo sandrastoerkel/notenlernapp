@@ -139,7 +139,7 @@ test("tabScroll: gewählter Reiter ganz sichtbar, Leiste rastet am Anfang eines 
   assert.equal(tabScroll(starts, 218, 218 + w, 300, width, pad, max), 212);
 });
 
-test("„Erst anschauen“: Reiter zur Stufe – der des Pakets, bei „Takt füllen“ der Reiter „Takt“", () => {
+test("„Theorie lernen“: Reiter zur Stufe – der des Pakets, bei „Takt füllen“ der Reiter „Takt“", () => {
   for (const p of PACKS) for (const l of p.levels) {
     const t = learnTabOf(PACKS, l.id);
     assert.ok(TABS.includes(t), l.id);

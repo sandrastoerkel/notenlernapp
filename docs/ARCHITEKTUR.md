@@ -377,7 +377,7 @@ Eine Stufe:
   skill: "Vorzeichen im Violinschlüssel", // optional (seit Welle 11): was man hier kann, für „Dafür brauchst du: …“ (sonst title)
   guess: true,                 // optional (seit Welle 11): nur zwei Antwortknöpfe (Raten) → mehr Aufgaben in „Wiederholen“
   hear: true,                  // optional (seit Welle 14): Hörstufe – die Aufgabe klingt vor der Antwort, siehe „Hören“ unter Engine
-  learnTab: "takt",            // optional (seit Welle 11): Reiter in „Lernen“, den „Erst anschauen“ öffnet (sonst die id des Pakets)
+  learnTab: "takt",            // optional (seit Welle 11): Reiter in „Lernen“, den „Theorie lernen“ öffnet (sonst die id des Pakets)
   demo(q) { return { steps, frames }; }, // optional (seit 20.11.2026): Vorführung der Aufgabe q für den Knopf „Vorführen“ in den Hilfen (src/demo.js)
   items: [ /* … */ ],          // optional, Vorrat der Aufgaben (nur für Tests und Blitz)
   question(prev, ctx) {        // liefert eine neue Aufgabe, nie dieselbe wie prev; ctx siehe unten
@@ -1163,14 +1163,14 @@ Startseite (`src/views/home.js`, seit Welle 11, Schritt 8 und 12; reine Teile ge
   als Hauptknopf und klein `#homeSmall` „Nächste Wiederholung: morgen“ bzw. bei leerem Kasten
   `BOX_EMPTY_TEXT` („Was du ohne Hilfen mit mindestens 8 von 10 schaffst, kommt am nächsten Tag zum Wiederholen
   wieder.“, W-B8). Kein Zähler für Versäumtes. `continueText` („Weiter üben: Tonleitern, Stufe 6“ bzw.
-  „Starten: …“), `continueId(state, packs)` = `klasse.nextUp` oder `state.current`; „Weiter üben“ und „Erst
-  anschauen“ (Reiter aus `learn.learnTabOf`) nehmen diese Stufe.
+  „Starten: …“), `continueId(state, packs)` = `klasse.nextUp` oder `state.current`; „Weiter üben“ und „Theorie
+  lernen“ (bis 10.12.2026 „Erst anschauen“; Reiter aus `learn.learnTabOf`) nehmen diese Stufe.
   Seit Welle 14: Sind Hörstufen fällig und lässt die Runde sie aus (Ton aus bzw. kein Web Audio, `reviewPlan` mit
   `{ sound: audio.available() }`), steht klein „Hörstufen warten, bis du den Ton einschaltest.“ (`HEAR_WAIT_TEXT`)
   bzw. ohne Web Audio „Auf diesem Gerät kann die App keinen Ton spielen. Hörstufen werden ausgelassen.“
   (`HEAR_NONE_TEXT`) – auch, wenn daneben andere Stufen fällig sind (Entscheidungen Sandra 07.12.2026, M1 C 1/C 2).
-  Seit Welle 15 C steht in der Karte immer der ruhige Knopf `#homeStoff` „Nach Stoff wiederholen“ (nach „Erst
-  anschauen“) → `ctx.show("practice", { mode: "stoff-wahl" })`; ist etwas fällig, hat die Karte damit vier Knöpfe.
+  Seit Welle 15 C steht in der Karte immer der ruhige Knopf `#homeStoff` „Nach Stoff wiederholen“ (nach „Theorie
+  lernen“) → `ctx.show("practice", { mode: "stoff-wahl" })`; ist etwas fällig, hat die Karte damit vier Knöpfe.
 - Stufenkarten: `levelHtml(s, pack, l, dueSet, cur)` (Titel und Unterzeile über `engine.keepTogether`); fällige
   Stufen (`repeat.due`) tragen die Marke „↻ wieder dran“ (`againHtml`, das Zeichen ist `aria-hidden`); umrandet
   ist die Stufe von „Weiter üben“. Den Paketnamen trägt immer die Überschrift darüber, nie die Unterzeile.
@@ -1270,7 +1270,7 @@ Lernen (`src/views/learn.js`, seit Welle 11, Schritt 2, W3; reine Teile getestet
   der der gewählte Reiter ganz sichtbar ist, nur beim Öffnen der Ansicht und beim Wechsel des Reiters.
 - Die Schlüsselwahl erscheint nur, wenn der Reiter eine Tafel je Schlüssel hat oder „Tonhöhen“ ist
   (`tabHasClef`). Der gewählte Reiter bleibt für die Sitzung (`lTab`); `render({ tab })` öffnet einen Reiter
-  („Erst anschauen“, `learnTabOf(packs, levelId)`: `level.learnTab`, sonst die `id` des Pakets).
+  („Theorie lernen“, `learnTabOf(packs, levelId)`: `level.learnTab`, sonst die `id` des Pakets).
 
 Für Lehrkräfte (`src/views/lehrkraft.js`, seit Welle 11, Schritt 12; reine Teile getestet in
 `test/views/lehrkraft.test.js`): Anrede „Sie“. Die Seite setzt **nichts** auf dem Gerät (kein `ctx.state`, kein
