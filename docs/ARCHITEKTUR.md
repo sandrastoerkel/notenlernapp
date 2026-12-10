@@ -887,9 +887,9 @@ Stufen-ID.
   sein kann (`okWaits(level)`, seit der Abschlussprüfung je Stufe statt je Text: Stichprobe von `OK_SAMPLE` =
   1500 Aufgaben mit `okTextsMax`, je Stufe gemerkt und beim Start der Runde gerechnet; `level.autoNext`
   true/false setzt es fest; ohne `level.question` gilt der Text). Es laufen weiter: Noten lesen 3, 5, 8, 10, 12, 14, 15 (seit Welle 12; die übrigen haben Hilfen), Notenwerte
-  3, 9 (5, 7 und 10 warten seit der Korrektur iPhone, 10.12.2026: mit „Zwei Achtel füllen einen Schlag.“ bis 75 Zeichen), Tonleitern 3, Intervalle 2, Dreiklänge 2, 4, 6 (seit Welle 13; die Stufen 10, 12, 14 und 16 sind
+  3, 5, 7, 9, 10 (seit der Korrektur iPhone, 10.12.2026, wartet nur die einzelne Aufgabe mit `q.waitOk`, Achtel/Sechzehntel mit Brückensatz; `okTextsMax` lässt sie aus), Tonleitern 3, Intervalle 2, Dreiklänge 2, 4, 6 (seit Welle 13; die Stufen 10, 12, 14 und 16 sind
   mit `autoNext: false` festgelegt, weil die Länge ihrer Texte von der Tonarten-Auswahl abhinge); alle übrigen Stufen
-  ohne Hilfen warten auch nach „richtig“ (u. a. Tonleitern 11, Dreiklänge 8). Notenwerte 3 ist mit `autoNext: true` festgelegt (10 bis zur Korrektur iPhone auch)
+  ohne Hilfen warten auch nach „richtig“ (u. a. Tonleitern 11, Dreiklänge 8). Notenwerte 3 und 10 sind mit `autoNext: true` festgelegt
   (Nachprüfung; damals hatte „Richtig! Sechzehntelpause (¼ Schlag im 4/4-Takt)“ 48 Zeichen, seit Welle 11 sind es mit
   „(dauert ¼ Schlag)“ 43 – die Festlegung bleibt). Gewartet wird
   ohne Zeitgeber (`isWaiting()`), bis du „Nächste Aufgabe“ tippst
