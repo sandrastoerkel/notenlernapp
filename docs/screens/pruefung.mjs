@@ -28,6 +28,12 @@
 // bei einer Datei aus einer neueren Version und nach „Laden“, dazu der Dialog „Sicherung laden?“ mit großen Zahlen
 // (sicherungProbe in spiel.mjs; Texte aus src/sicherung.js, im Lauf mit sicherungDiff gegen die Seite geprüft).
 //
+// Welle 15 F, AP 4: neue Szene am Ende „mebis“ – Karte „In mebis als Lernpaket“ nach dem Download und nach einem
+// Fehler; der mebis-Modus (index.html wie im Paket über paketIndexHtml, Ersatz-API_1484_11 im Fenster, kein
+// localStorage): Frage nach dem Jahrgang des Pakets, Statistik mit dem mebis-Text, Dialog „Sicherung laden?“ mit „In
+// mebis: …“, die Leisten (unlesbar, neuer, ohne API, Speichern fehlgeschlagen) und die Karte ohne Text. Der ganze Weg
+// mit ZIP und Moodle-Rahmen steht in mebis.mjs.
+//
 // Playwright ist KEINE Abhängigkeit der App (siehe spiel.mjs). Aufruf bei laufendem Server:
 //   python3 -m http.server 8080 &
 //   node docs/screens/pruefung.mjs           (oder: BASE=… OUT=… SKALA=2 SEED=7 NUR=lehrkraft node …)
@@ -48,6 +54,11 @@ import { dranFor, sections, buildLink, VZ_WERTE, VZ_STANDARD, NEUE_PAKET_ID, ALT
 import { STUFEN_MIT_VZ } from "../../src/packs/dreiklang-kern.js";
 import { PACKS } from "../../src/packs/index.js";
 import { HEAT_NOTES, statKey } from "../../src/packs/noten.js";
+import { parseLink, klasseText } from "../../src/klasse.js";
+import { paketIndexHtml, klasseWert, paketName, PAKET_DATEIEN, imPaket } from "../../src/mebis-paket.js";
+import { MEBIS_ERSTELLT, MEBIS_NICHT } from "../../src/views/lehrkraft.js";
+import { SICHERN_TEXT_MEBIS } from "../../src/views/stats.js";
+import { backupText, summary, dlgMebis, DLG_ERSETZT_MEBIS, SICHERUNG_FORMAT } from "../../src/sicherung.js";
 
 const playwright = loadPlaywright();
 const OUT = process.env.OUT || "/tmp/notenheld-pruefung-w14/";
@@ -237,7 +248,10 @@ async function scene(browser, look, name, fn) {
   const taken = (TAKEN[look.dir] ||= new Set());
   // Neue Seite mit Spielstand (null = leerer Speicher) und Adresse (z. B. "#klasse=6")
   // ua: eigener userAgent (Welle 15 D: iPhone für den Tipp „Zum Home-Bildschirm“)
-  const page = async (state, hash = "", { audio = true, ua = null } = {}) => {
+  // mebis (Welle 15 F): { klasse, daten, commit, api } – index.html wie im Lernpaket (data-modus="mebis", data-klasse), eine
+  // Ersatz-API_1484_11 im Fenster mit den Elementen daten (commit: false = Commit scheitert); kein Spielstand in
+  // localStorage; api: false = ohne Ersatz-API. ignore: Konsolenfehler, die zur Szene gehören (z. B. eine absichtlich fehlende Datei)
+  const page = async (state, hash = "", { audio = true, ua = null, mebis = null, ignore = null } = {}) => {
     const ctx = await browser.newContext({
       viewport: { width: look.width, height: 900 }, deviceScaleFactor: SKALA, colorScheme: look.scheme,
       serviceWorkers: "block", locale: "de-DE", timezoneId: TZ, acceptDownloads: true, ...(ua ? { userAgent: ua } : {}),
@@ -248,11 +262,17 @@ async function scene(browser, look, name, fn) {
     // Hörprobe (Ersatz-AudioContext); audio: false = Gerät ohne Web Audio
     if (audio) await hoerprobe(ctx);
     else await ctx.addInitScript(() => { delete window.AudioContext; delete window.webkitAudioContext; });
-    await ctx.addInitScript(SEED_STATE, { key: KEY, state: state === null ? null : JSON.stringify(state) });
+    if (mebis) {
+      if (mebis.api !== false) await ctx.addInitScript(MOODLE_API, { daten: mebis.daten || {}, commit: mebis.commit !== false });
+      await ctx.route((u) => u.href.split("#")[0] === BASE, async (route) => {
+        const html = await (await route.fetch()).text();
+        await route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: paketIndexHtml(html, mebis.klasse || "") });
+      });
+    } else await ctx.addInitScript(SEED_STATE, { key: KEY, state: state === null ? null : JSON.stringify(state) });
     const pg = await ctx.newPage();
     await pg.clock.setFixedTime(UHR);
     pg.on("pageerror", (e) => errors.push(`${look.dir} ${name}: ${e}`));
-    pg.on("console", (m) => { if (m.type() === "error") errors.push(`${look.dir} ${name}: ${m.text()}`); });
+    pg.on("console", (m) => { if (m.type() === "error" && !(ignore && ignore.test(m.text()))) errors.push(`${look.dir} ${name}: ${m.text()}`); });
     await pg.goto(BASE + hash);
     await pg.evaluate(() => document.fonts.ready);
     await pg.waitForTimeout(400);
@@ -308,6 +328,23 @@ async function scene(browser, look, name, fn) {
   }
   for (const c of contexts) await c.close();
 }
+
+// Für addInitScript (Welle 15 F): Ersatz-API_1484_11 von Moodle im obersten Fenster (im Speicher; 403 für ein nie
+// gesetztes Element; commit false → Commit scheitert mit 391). window.__daten und __log zum Nachsehen.
+const MOODLE_API = ({ daten, commit }) => {
+  if (window.top !== window) return;
+  window.__daten = Object.assign({ "cmi.exit": "", "cmi.completion_status": "not attempted" }, daten);
+  window.__log = [];
+  let code = "0", gestartet = false;
+  window.API_1484_11 = {
+    Initialize() { __log.push(["Initialize"]); if (gestartet) { code = "103"; return "false"; } gestartet = true; code = "0"; return "true"; },
+    GetValue(el) { __log.push(["GetValue", el]); if (!(el in __daten)) { code = "403"; return ""; } code = "0"; return __daten[el]; },
+    SetValue(el, v) { __log.push(["SetValue", el]); if (el === "cmi.suspend_data" && String(v).length > 64000) { code = "406"; return "false"; } __daten[el] = String(v); code = "0"; return "true"; },
+    Commit() { __log.push(["Commit"]); if (!commit) { code = "391"; return "false"; } code = "0"; return "true"; },
+    Terminate() { __log.push(["Terminate"]); gestartet = false; return "true"; },
+    GetLastError() { return code; }, GetErrorString() { return ""; }, GetDiagnostic() { return ""; },
+  };
+};
 
 // kleine Bausteine
 const home = async (pg) => { await pg.click('.tab[data-view="home"]'); await pg.waitForTimeout(200); };
@@ -855,6 +892,92 @@ const SCENES = [
     const got = await pg.evaluate((k) => JSON.parse(localStorage.getItem(k)).answered, KEY);
     if (got !== P.expect.aufgaben) errors.push(`sicherung: nach „Laden“ ${got} Aufgaben statt ${P.expect.aufgaben}`);
     await shot(pg, "sicherung-meldung-geladen", `iPhone, nach „Laden“: Meldung „${P.expect.geladen}“, Kacheln mit dem Stand der Sicherung (${P.expect.aufgaben} Aufgaben)`);
+  }],
+  // Welle 15 F, AP 4: mebis-Lernpaket. Lehrkraft-Seite mit Jahrgang 6 + MuG (Dateiname und Meldung aus
+  // mebis-paket.js/lehrkraft.js); danach der mebis-Modus wie im Paket (page mit mebis). Jede Beschreibung nennt, was
+  // vorher auf der Seite geprüft wurde; die Texte der Leiste kommen aus app.js in der Seite (MEBIS_LEISTE).
+  ["mebis", async ({ page, shot, need }) => {
+    const fail = (t) => errors.push(`mebis: ${t}`);
+    const tx = (pg, sel) => pg.evaluate((s) => document.querySelector(s).textContent, sel);
+    const lehrkraft = async (opt = {}) => {
+      const pg = await page(fort(), "#lehrkraft", opt);
+      await pg.selectOption("#tJahrgang", "6"); await pg.check("#tMug"); await pg.waitForTimeout(150);
+      const link = await tx(pg, "#tLink");
+      return { pg, k: parseLink(link.slice(link.indexOf("#")), PACKS) };
+    };
+    let { pg, k } = await lehrkraft();
+    const [dl] = await Promise.all([pg.waitForEvent("download", { timeout: 20000 }), pg.click("#tMebis")]);
+    if (dl.suggestedFilename() !== paketName(k, PACKS)) fail(`Download „${dl.suggestedFilename()}“ statt „${paketName(k, PACKS)}“`);
+    await pg.waitForTimeout(200);
+    if (await tx(pg, "#tMebisMsg") !== MEBIS_ERSTELLT(paketName(k, PACKS))) fail(`Meldung „${await tx(pg, "#tMebisMsg")}“`);
+    await shot(pg, "mebis-lehrkraft-erstellt", `Seite „Für Lehrkräfte“, Jahrgang 6 MuG: Karte „In mebis als Lernpaket“ nach dem Download, Meldung „${MEBIS_ERSTELLT(paketName(k, PACKS))}“`);
+    // eine Datei des Pakets fehlt (404) → Meldung „konnte nicht erstellt werden“
+    const fehlt = imPaket(PAKET_DATEIEN[PAKET_DATEIEN.length - 1]);
+    ({ pg } = await lehrkraft({ ignore: /404|Not Found/ }));
+    await pg.route((u) => u.pathname.endsWith("/" + fehlt), (r) => r.fulfill({ status: 404, body: "" }));
+    await pg.click("#tMebis"); await pg.waitForTimeout(600);
+    if (await tx(pg, "#tMebisMsg") !== MEBIS_NICHT) fail(`Meldung bei fehlender Datei „${await tx(pg, "#tMebisMsg")}“`);
+    await shot(pg, "mebis-lehrkraft-nicht-erstellt", `Seite „Für Lehrkräfte“: ${fehlt} fehlt (404), Meldung „${MEBIS_NICHT}“`);
+
+    // mebis-Modus: erster Start (cmi.suspend_data nie gesetzt → leer), Frage nach dem Jahrgang des Pakets
+    const wert = klasseWert(k, PACKS);
+    const leiste = (p) => p.evaluate(() => ({ an: !document.querySelector("#mebisBar").hidden, text: document.querySelector("#mebisBarText").textContent }));
+    const texte = (p) => p.evaluate(async () => ({ ...(await import("./src/app.js")).MEBIS_LEISTE }));
+    const stats = async (p) => { await p.click('.tab[data-view="stats"]'); await p.waitForTimeout(400); };
+    // im mebis-Modus bleibt localStorage leer
+    const ohneLs = async (p, was) => { const n = await p.evaluate(() => localStorage.length); if (n) fail(`${was}: localStorage hat ${n} Einträge`); };
+    pg = await page(null, "", { mebis: { klasse: wert } });
+    if (await pg.evaluate(() => document.documentElement.dataset.modus) !== "mebis") fail("kein mebis-Modus");
+    await need(pg, "#klasseDialog", "Frage nach dem Jahrgang");
+    if (await tx(pg, "#klasseWhat") !== klasseText(k)) fail(`Frage nennt „${await tx(pg, "#klasseWhat")}“`);
+    await shot(pg, "mebis-frage-jahrgang", `mebis, erster Start: Frage „Einstellung deiner Lehrkraft übernehmen?“ mit „${klasseText(k)}“ (aus dem Paket)`);
+    await pg.click("#klasseYes"); await pg.waitForTimeout(300);
+    if ((await leiste(pg)).an) fail("Leiste beim ersten Start");
+    await stats(pg);
+    const jz = await tx(pg, "#sKlasse");
+    if (await tx(pg, "#sSichernText") !== SICHERN_TEXT_MEBIS) fail("Karte ohne den mebis-Text");
+    if (!jz.endsWith("(aus dem Lernpaket deiner Lehrkraft)")) fail(`Jahrgangszeile „${jz}“`);
+    await ohneLs(pg, "erster Start");
+    await shot(pg, "mebis-statistik", `mebis: Statistik mit „${SICHERN_TEXT_MEBIS.split(".")[0]}.“, „${jz}“, ohne Home-Tipp`);
+
+    // Sicherung laden im mebis-Modus (Stand in mebis = Gerätestand der Probe); Commit scheitert → Leiste nach dem Speichern
+    const P = sicherungProbe(UHR);
+    pg = await page(null, "", { mebis: { daten: { "cmi.suspend_data": backupText(P.geraet, UHR) }, commit: false } });
+    await stats(pg);
+    await sicherungWaehlen(pg, P.files.datei); await pg.waitForTimeout(300);
+    const zeile = dlgMebis(summary(P.geraet, PACKS));
+    if (await tx(pg, "#sicherungGeraet") !== zeile) fail(`Dialogzeile „${await tx(pg, "#sicherungGeraet")}“ statt „${zeile}“`);
+    if (await tx(pg, "#sicherungNote") !== DLG_ERSETZT_MEBIS) fail(`Dialog „${await tx(pg, "#sicherungNote")}“`);
+    await shot(pg, "mebis-sicherung-dialog", `mebis: Dialog „Sicherung laden?“ mit „${zeile}“ und „${DLG_ERSETZT_MEBIS}“`);
+    await pg.click("#sicherungYes");
+    // geschrieben wird nach der Entprellung (10 s); Commit scheitert → Leiste „Speichern in mebis hat nicht geklappt …“
+    await pg.waitForFunction(() => !document.querySelector("#mebisBar").hidden, null, { timeout: 20000 }).catch(() => {});
+    const tc = await texte(pg);
+    if ((await leiste(pg)).text !== tc.commit) fail(`Leiste nach gescheitertem Commit „${(await leiste(pg)).text}“`);
+    await ohneLs(pg, "nach Laden");
+    await shot(pg, "mebis-leiste-commit", `mebis: Sicherung geladen, Speichern in mebis scheitert (Commit) – Leiste „${tc.commit}“`);
+
+    // Leisten beim Start: unlesbar, neuere Version, keine API; Statistik ohne Text auf der Karte
+    const neuer = JSON.stringify({ ...JSON.parse(backupText(fresh(), UHR)), format: SICHERUNG_FORMAT + 1 });
+    const FAELLE = [
+      ["unlesbar", { daten: { "cmi.suspend_data": "kaputt{" } }, "cmi.suspend_data unlesbar"],
+      ["neuer", { daten: { "cmi.suspend_data": neuer } }, "cmi.suspend_data aus einer neueren Version"],
+      ["ohne-api", { api: false }, "ohne API_1484_11 (Paket außerhalb von mebis geöffnet)"],
+    ];
+    for (const [art, opt, wie] of FAELLE) {
+      pg = await page(null, "", { mebis: { klasse: "", ...opt } });
+      const t = await texte(pg);
+      const want = t[art === "ohne-api" ? "fehler" : art];
+      const l = await leiste(pg);
+      if (!l.an || l.text !== want) fail(`${art}: Leiste „${l.text}“ statt „${want}“`);
+      await ohneLs(pg, art);
+      await shot(pg, `mebis-leiste-${art}`, `mebis, ${wie}: Startseite mit der Leiste „${want}“`);
+      if (art === "unlesbar") {
+        await pg.click("#mebisBarClose"); await stats(pg);
+        if (await tx(pg, "#sSichernText") !== "") fail("unlesbar: Karte mit Text");
+        await shot(pg, "mebis-statistik-ohne-text", "mebis, unlesbar: Statistik, Karte „Fortschritt sichern“ ohne Text (nur Titel und Knöpfe)");
+      }
+    }
   }],
 ];
 
