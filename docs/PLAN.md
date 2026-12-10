@@ -8105,6 +8105,22 @@ iPhone (punktierte Achtel ohne den Satz „Zwei Achtel füllen einen Schlag.“)
   `welle-15f` ae17ffc, B1-Satz zur Bewertungsspalte auf „Für Lehrkräfte“, C1 `scorm.js` `Initialize`. **[OFFEN]**
 - Außerhalb des Repos: `mebis-test/ANLEITUNG-Lernpaket-fuer-Lehrkraefte.md` (drei Stellen „in der Statistik“ → „im
   Reiter „Sichern““; gilt erst, wenn 15 G mit 15 F live ist).
+- **Urlaubs-Lauf 10.12.2026, Cloud (Opus, Umsetzer):** 7ebde09 C1-Test geschärft. Ursache der grünen Gegenprobe: der
+  Test „dieselben Antworten mit Code 103“ (`test/scorm.test.js`) nannte `SCHON_GESTARTET`, ohne es zu importieren; der
+  Ersatz-`GetLastError` warf, `start()` fing die Ausnahme und meldete „fehler“ – mit jeder Bedingung. Jetzt "103"
+  wörtlich und dazu: `start()` kommt bis zum Lesen von `cmi.suspend_data`, die Sitzung schreibt nie und schickt kein
+  `Terminate` (Antworten "", "ja", "TRUE", "1", undefined, null); Gegenstück "false" + 103 mit derselben Ersatz-API →
+  „leer“ mit `Terminate`; `true` (Wahrheitswert) und 103 (Zahl) werden als Text gelesen. Gegenproben in einer Kopie
+  (`test/scorm.test.js` + `test/mebis-modus.test.js`): alte Bedingung, "false" ohne 103, nur "true", Groß/klein egal,
+  jede Antwort außer "false", `GetLastError` ohne `String()`, `Initialize` ohne `String()`, `SCHON_GESTARTET` "104",
+  jeder Fehlercode bei "false" – **9 von 9 rot**; der alte Test mit der alten Bedingung: 0 rot (Ursache bestätigt).
+  `CLAUDE.md` „Stand“: 15 F live (ae17ffc), Nachtrag 15 G. Die Ergänzung in „Arbeitsweise“ (Auftrag `URLAUB/AUFTRAG.md`
+  gilt bis 26.12.2026 als Ja) lehnte das Berechtigungssystem ab – **[OFFEN Sandra]**.
+- Tests: 1171 grün (`npm test`; jede der 47 Dateien einzeln mit `timeout 120`, alle grün; Zahl gleich, weil der Test
+  erweitert, nicht neu angelegt wurde). `vergleich.mjs ae17ffc`: 592 Runden, 16 mit Unterschieden, alle Notenwerte 6 (8)
+  und 7 (8). Je Zustand nachgesehen: 12 Runden unterscheiden sich nur im Satz „Zwei Achtel füllen einen Schlag.“ nach der
+  punktierten Achtel; in 4 Runden von Stufe 7 (Folge 2) fehlt dazu ab Schritt 4 „Nächste Aufgabe“ (Runde läuft weiter
+  wie vor d740da8), danach weicht der Ablauf der festen Antwortfolge ab. Nichts anderes.
 
 ## Später (nicht geplant, nur notiert)
 
