@@ -457,7 +457,8 @@ test("Schritt 3: eigener Merkspruch mit HTML-Zeichen – Rückmeldung als Text, 
     if (q.note.letter !== "G") continue;
     assert.equal(q.spruch, "Ein <Gutes> Huhn Darf Fliegen");
     assert.ok(q.revealParts.some((x) => x.mark && x.t === "<Gutes>"));
-    assert.ok(q.revealSvg.includes("„&lt;Gutes&gt;“ → G") && !q.revealSvg.includes("<Gutes"));
+    // Beschriftung der Auflösung ohne das Wort des Spruchs (Korrektur iPhone, 10.12.2026)
+    assert.ok(!q.revealSvg.includes("Gutes") && !q.revealSvg.includes("„"));
   }
   // ohne Spielstand: voreingestellter Spruch; außerhalb der Zeile und mit Vorzeichen kein Spruch
   const g = alle(l).find((q) => q.note.letter === "G");
@@ -469,29 +470,36 @@ test("Schritt 3: eigener Merkspruch mit HTML-Zeichen – Rückmeldung als Text, 
   assert.ok(l.demo(g).frames.length >= 2);
 });
 
-test("Korrektur nach der Prüfung (L-B2/W-C4): Merkwort in der Beschriftung als Wort gekennzeichnet – „Es“ → E", () => {
-  for (const no of [1, 2, 6, 7]) for (const q of alle(noten.levels[no - 1])) {
-    const s2 = q.revealSvg.match(/<tspan class="nl-s2">([^<]+)<\/tspan>/)[1];
-    assert.match(s2, /^„[^“]+“ → [A-H]$/, `noten-${no}: ${s2}`);
-    assert.equal(s2.at(-1), q.note.letter);
-  }
-  // Linie 1 im Violinschlüssel mit dem voreingestellten Spruch: kein „Es → E“ mehr
-  const e = alle(noten.levels[0]).find((q) => q.note.letter === "E");
-  assert.ok(e.revealSvg.includes(">„Es“ → E<") && !e.revealSvg.includes(">Es → E<"));
-});
-
-test("Korrektur nach der Prüfung: eigener Spruch – Wort bis WORT_MAX Zeichen in der Beschriftung, längeres nur der Buchstabe", async () => {
+test("Korrektur iPhone (Sandra, 10.12.2026): Beschriftung „5. Linie → F“ ohne Merkwort, beide Schlüssel, alle Lage-Stufen", async () => {
   const { fresh } = await import("../../src/store.js");
   const { setzeEigen } = await import("../../src/sprueche.js");
-  const { WORT_MAX } = await import("../../src/packs/noten.js");
-  assert.equal(WORT_MAX, 11);
-  for (const [wort, zeigt] of [["Gutgelaunte", true], ["Gutgelaunter", false]]) {
-    const s = fresh();
-    setzeEigen(s, "violin-linien", `Ein ${wort} Huhn Darf Fliegen`);
-    const g = alle(noten.levels[0], s).find((q) => q.note.letter === "G");
-    assert.equal(g.revealSvg.includes(`>„${wort}“ → G<`), zeigt, wort);
-    if (!zeigt) assert.ok(g.revealSvg.includes('<tspan class="nl-s2">G</tspan>'));
+  const label = (svg) => svg.match(/<text class="nl-steps"[^>]*>(.*?)<\/text>/)[1].replace(/<[^>]+>/g, "");
+  const eigen = fresh();
+  for (const [id, t] of [["violin-linien", "Elfen Gähnen Hinter Dem Feuer"], ["violin-raeume", "Fünf Affen Campen Eifrig"],
+    ["bass-linien", "Gelbe Hasen Dösen Faul Abends"], ["bass-raeume", "Affen Campen Eifrig Gemeinsam"]]) assert.ok(setzeEigen(eigen, id, t).ok, id);
+  let n = 0;
+  for (const st of [undefined, eigen]) for (const no of [1, 2, 6, 7]) {
+    const l = noten.levels[no - 1];
+    assert.equal(ART[no], "lage", l.id);
+    for (const q of alle(l, st)) {
+      const t = label(q.revealSvg);
+      assert.match(t, /^[1-5]\. (Linie|Zwischenraum) → [A-H]$/, `${l.id}: ${t}`);
+      assert.equal(t, `${q.steps[1].prompt.split(" – ")[0]} → ${q.note.letter}`, l.id);
+      assert.ok(q.revealSvg.includes('<tspan class="nl-sep"> → </tspan>'), l.id);
+      // kein Wort eines Spruchs (weder voreingestellt noch eigen) und keine Anführungszeichen in der Zeile
+      assert.ok(!q.revealSvg.includes("„"), l.id);
+      for (const w of (q.spruch || "").split(" ")) assert.ok(!q.revealSvg.includes(w), `${l.id}: ${w}`);
+      assert.ok(q.spruch, l.id);
+      n++;
+    }
   }
+  assert.equal(n, 2 * (5 + 4 + 5 + 4), "jede Linie und jeder Zwischenraum beider Schlüssel, mit und ohne eigenen Spruch");
+  // der Fall aus Sandras Test: 1. Linie im Violinschlüssel (E) und 5. Linie (F)
+  const e = alle(noten.levels[0]).find((q) => q.note.letter === "E");
+  assert.equal(label(e.revealSvg), "1. Linie → E");
+  assert.equal(label(alle(noten.levels[0]).find((q) => q.note.letter === "F").revealSvg), "5. Linie → F");
+  // die anderen Arten behalten „ · “
+  for (const no of Object.keys(ART).filter((k) => ART[k] !== "lage")) for (const q of alle(noten.levels[no - 1])) assert.ok(q.revealSvg.includes('<tspan class="nl-sep"> · </tspan>'), no);
 });
 
 test("Schritt 3: Auflösung zeigt beide Schritte (violett · grün), gleiche Höhe wie die Frage, Startkarte mit keysHint", async () => {

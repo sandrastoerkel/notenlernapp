@@ -704,8 +704,9 @@ beide Schritte („2. Linie → G (g')“, „unterste Linie E · abwärts E –
 B (b')“), `partial` ebenso. `reveal`/`revealParts` sind in allen 15 Stufen dieselbe Auflösung (`revealText`, siehe
 Merksprüche), außerhalb der Zeile mit dem Zählweg (`zaehlWeg`). Nach der Antwort zeigt `q.revealSvg` der
 zweischrittigen Stufen Schritt 1 violett an der Zeile (Linie, Zwischenraum bzw. Bezugslinie) und darunter beide
-Schritte als Beschriftung, das Merkwort in Anführungszeichen (`merkPfeil`: „Es“ → E, L-B2; `WORT_MAX` = 11: ein
-längeres Wort des Spruchs entfällt dort, der Name bleibt). `keysHint`
+Schritte als Beschriftung: Lage-Stufen (1, 2, 6, 7) „5. Linie → F“ ohne Wort des Merkspruchs (Sandra, 10.12.2026,
+Korrektur iPhone; vorher „5. Linie · „Fleiß“ → F“ mit `merkPfeil`/`WORT_MAX`, entfallen), die übrigen „Teil 1 · Teil 2“
+(`marks`, `sep`). Der Spruch steht in Merkleiste, Vorführung und Rückmeldung bei falscher Antwort. `keysHint`
 in 1, 2, 6, 7 (Ziffer, dann Buchstabe), 11 und 13 (Buchstabe, dann Name tippen); 4 und 9 behalten den üblichen
 Hinweis. Die Stufen mit Hilfen warten auf „Nächste Aufgabe“; die übrigen laufen nach „richtig“ von selbst weiter.
 Rechenkern `noten-lage.js` (rein, aus `staffPos`, `dia`, `fromDia`): `lage(n, clef)` (`{ pos, art, nr }`, Linie 1–5,
