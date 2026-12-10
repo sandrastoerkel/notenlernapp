@@ -7836,6 +7836,8 @@ Anlass: Sandras Test der Live-App (`main` d740da8) auf dem iPhone am 10.12.2026.
   Zwei Achtel füllen einen Schlag.“), Notenwerte 4 (Sechzehntelpause, daneben), Notenwerte 1 (Achtel), Noten lesen 1
   („5. Linie → F“) und 7 („2. Zwischenraum → C“); die Frage „(1 Schlag = 1 Viertelnote“ / „= 2 Achtelnoten)“ bricht vor
   dem zweiten „=“ um.
+- `ueberlauf.mjs` (Stand bef1a1a, Server im Arbeitsbaum): `BREITEN=320` 0 Treffer, 0 Überlappungen, 0 Konsolenfehler;
+  `BREITEN=420` ebenso; Hörprobe je Lauf 51 Klänge vor und 59 nach der Antwort (23 mit Grundschlag) wie `hearEvents`.
 
 ## Später (nicht geplant, nur notiert)
 
