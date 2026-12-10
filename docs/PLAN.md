@@ -7986,6 +7986,82 @@ Anlass: Sandras Test der Live-App (`main` d740da8) auf dem iPhone am 10.12.2026.
 - Nach „Nur bei Achtel warten“ (55e0ad5) und den neuen README-Bildern (6b7c220): 1086 Tests grün (auch je Datei mit
   `timeout 120`), `ueberlauf.mjs` 320 und 420 px je 0 Treffer, 0 Konsolenfehler.
 
+### Welle 15 G: Reiter „Sichern“ (10.12.2026)
+
+Auftrag: PLAN „Entscheidungen Sandra 10.12.2026“, Punkt 18 (Reiter „Sichern“), dazu C1 aus der Prüfung der Korrektur
+iPhone (punktierte Achtel ohne den Satz „Zwei Achtel füllen einen Schlag.“). Opus, Zweig `welle-15g` ab `welle-15f`
+3c8414d (live `main` + 15 F, noch nicht live). Prüfung und Push nach Punkt 1 und 2 der Entscheidungen.
+
+#### Feinplan Welle 15 G (Opus, 10.12.2026)
+
+##### Leitsätze
+- Die Sicherung zieht um, sie ändert sich nicht: dieselben Texte (`src/sicherung.js`), dieselben IDs (`#sSichernTitel`,
+  `#sSichernText`, `#sBackup`, `#sRestore`, `#sFile`, `#sBackupMsg`, `#sHomeTip`, Dialog `#sicherungDialog`), dieselben
+  Abläufe (Speichern, Laden mit Dialog, Home-Tipp, dauerhafter Speicher, mebis-Texte und -Verhalten aus 15 F). Die IDs
+  bleiben, damit Tests und Skripte (`SICHERUNG_VIEW` in `spiel.mjs`) nur den Weg zur Ansicht ändern.
+- „Die Karte zieht ganz um“ heißt: der Teil „Fortschritt sichern“ (Titel, Satz, beide Knöpfe, Datei-Eingabe, Meldung,
+  Home-Tipp; im mebis-Modus deren Texte) steht nur noch im Reiter „Sichern“, nicht mehr in der Statistik.
+  **Startwert des Umsetzers:** „Fortschritt zurücksetzen“, die Zeile „Jahrgang …“ und der Textlink „Für Lehrkräfte“
+  bleiben am Ende der Statistik in ihrer eigenen Karte (so standen sie vor Welle 15 D; Zurücksetzen neben „Sicherung
+  speichern“ wäre ein Fehltipp mit Folgen, und die Jahrgangszeile gehört zum Fortschritt). Sandra kann es umstellen.
+- Keine Angabe in der Adresszeile für den Reiter: Start, Üben, Lernen, Blitz und Statistik haben keine; nur „Für
+  Lehrkräfte“ hat `#lehrkraft` (ohne Reiter). „Sichern“ verhält sich wie die anderen Reiter.
+- Kein neues Spielstand-Feld, kein neues Engine-Feld; `SICHERUNG_FORMAT` bleibt 1.
+
+##### Dateien (alle in diesem einen Schritt, keine parallelen Schritte)
+- `index.html`: neue Ansicht `<section id="view-sichern" hidden>` nach `#view-stats` mit Kopf `<p class="eyebrow">Sichern</p>`
+  und `<h2 id="sSichernTitel">Fortschritt sichern</h2>` (bisher `<h3>` in der Karte; jede Ansicht hat eine Überschrift
+  `h2`), darunter die Karte `card soft stack` mit Satz, Knöpfen, Datei, Meldung, Tipp (Reihenfolge wie bisher). In der
+  Statistik bleibt die Karte `card soft stack` mit `#sResetRow`, `#sKlasse`, Textlink „Für Lehrkräfte“. Sechster Reiter
+  `<button class="tab" data-view="sichern">` nach „Statistik“ mit Symbol (Pfeil nach unten in eine Ablage, Inline-SVG
+  wie die anderen: `viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"`) und Beschriftung „Sichern“.
+  Kein `aria-label` (die anderen Reiter haben keins; die sichtbare Beschriftung ist der Name). Kommentare zu Dialog und
+  „Für Lehrkräfte“ nachziehen.
+- `src/views/sichern.js` (neu): `init(ctx)`, `render()`; aus `stats.js` hierher verschoben (Wortlaut und Verhalten
+  gleich): `SICHERN_TEXT_MEBIS`, `backupSave`, `backupPick`, `backupAnswer`, `persistAfterRound`, `persistOnBackup`,
+  `initBackup`/`backupTexts`, der Teil von `render` für Meldung, Home-Tipp und Satz im mebis-Modus. Nach „Laden“
+  zeichnet `sichern.render()` die Ansicht neu (Meldung „Sicherung geladen …“) und ruft `ctx.renderTop()`; die Statistik
+  liest `ctx.state` beim nächsten Öffnen.
+- `src/views/stats.js`: ohne die Sicherung; behält `klasseNote`, `klasseNoteMebis`, `klasseZeile`, Zurücksetzen, Jahrgang.
+- `src/app.js`: `import * as sichern`, `VIEWS = { home, practice, learn, blitz, stats, sichern, lehrkraft }`,
+  `roundDone: () => { sichern.persistAfterRound(ctx.state, navigator); }`; Kommentare.
+- `css/style.css`: `.tabs-inner` sechs Spalten; nach Messung bei 320 px Abstand/Schrift der Reiter über Variablen kleiner
+  (nie Beschriftungen ausblenden). Ziel: keine Beschriftung breiter als ihr Reiter, Reiter ≥ 44 px breit.
+- `src/packs/notenwerte.js` (C1): `bridgeOf(e)` gibt bei `e.dot` "" zurück → nach der punktierten Achtel kein Satz und
+  kein `q.waitOk`; Achtel und Sechzehntel (Note, Pause) unverändert. Folge: „Richtig! Punktierte Achtelnote = ¾ Schlag“
+  (41 Zeichen ≤ `AUTO_OK_MAX` 45) zählt wieder in `okTextsMax` – Stufe 7 läuft weiter wie vorher, Stufe 10 hat
+  `autoNext: true`; Stufe 6 hat Hilfen (wartet ohnehin). Wie vor der Korrektur iPhone (d740da8) für diese Aufgaben.
+- `sw.js`: Cache `notenheld-v0.2.0-24`, `./src/views/sichern.js` in `PRECACHE` nach `./src/views/stats.js`;
+  `src/mebis-paket.js` `PAKET_DATEIEN` an derselben Stelle.
+- Tests (Besitzer dieser Schritt, alle Dateien): `test/views/stats.test.js` (Abschnitt Welle 15 D/15 F: Ansicht
+  „Sichern“ statt Statistik – Importe aus `sichern.js`, `bStart`/`mStart` starten beide Ansichten, Reihenfolge der Karte,
+  `roundDone`; je Test „geändert (15 G)“ mit Stelle), `test/mebis-modus.test.js` (Reiter „sichern“ im Ersatz-DOM, Karte
+  nach Klick auf „Sichern“, `sichern.persistAfterRound`), `test/packs/notenwerte.test.js` (K6: punktierte Achtel ohne
+  Satz; Zeile 150 `4:b:n8.`), `test/sw.test.js` (Test „-24“ angehängt), neu `test/views/sichern.test.js` (Reiter,
+  Ansicht, Statistik ohne Karte, Symbol nur `currentColor`, sechs Spalten, Quelltext `VIEWS`), `test/engine.test.js`
+  (C1: `waitOk` nur bei Achtel/Sechzehntel ohne Punkt, Gegenprobe). Weitere Listen über alle Ansichten bzw. Reiter
+  (gesucht: `grep -rn 'data-view\|"stats"\|VIEWS' test docs/screens`): `test/mebis-modus.test.js:83` (Reiter-Liste).
+- Skripte: `docs/screens/ueberlauf.mjs` (Ansicht „Sichern“ prüfen, Reiter bei 320/420 px messen, `sicherungStates`
+  über „Sichern“), `pruefung.mjs` (Bilder der Sicherung über „Sichern“, Statistik-Beschreibung), `mebis.mjs` (Karte über
+  „Sichern“, Jahrgang/Lehrkräfte weiter über „Statistik“), `screenshots.mjs` (README-Bild „Sichern“, Leiste mit sechs
+  Reitern).
+- Doku: `docs/ARCHITEKTUR.md` (Module, Ansichten, Sicherung), `docs/KONZEPT.md` (Satz „in der Statistik unter
+  „Fortschritt sichern““), `README.md` (Ansichten-Tabelle, Bilder, Lehrkräfte-Abschnitt), PLAN „Umgesetzt 15 G“,
+  `CLAUDE.md` „Stand“ (Sachstand); außerhalb des Repos `mebis-test/ANLEITUNG-Lernpaket-fuer-Lehrkraefte.md`
+  („in der Statistik unter „Fortschritt sichern““ → „im Reiter „Sichern““).
+
+##### Texte – Entwurf, nach Rückkehr von Sandra prüfen
+- Reiter unten: „Sichern“ (Name von Sandra entschieden). Kopf der Ansicht: Oberzeile „Sichern“ (wie „Statistik“ über
+  „Dein Fortschritt“), Überschrift „Fortschritt sichern“ (bisheriger Titel der Karte, unverändert).
+- Doku/Anleitung: „im Reiter „Sichern““ statt „in der Statistik unter „Fortschritt sichern““.
+- Sonst kein neuer oder geänderter App-Text; C1 nimmt nur den Satz nach der punktierten Achtel weg.
+
+##### Prüfungen
+- `npm test`, jede Testdatei einzeln mit `timeout 120`; `node docs/screens/vergleich.mjs 3c8414d` (erwartet: Unterschiede
+  nur in Aufgaben mit punktierter Achtel nach der Dauer – Notenwerte 6, 7, 10: ohne Satz, ohne Warten in 7 und 10);
+  Gegenproben in einer Kopie (grün → Test); `ueberlauf.mjs` `BREITEN=320` und `BREITEN=420`; `mebis.mjs` in Chromium,
+  WebKit, Firefox; Bilder des Reiters bei 320 px hell/dunkel in WebKit; README-Bilder neu.
+
 ## Später (nicht geplant, nur notiert)
 
 - Altschlüssel für Bratsche als Stufen in „Noten lesen“.
