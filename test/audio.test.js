@@ -178,3 +178,16 @@ test("play und playChord unverändert: ein Oszillator je Ton, Ton aus spielt nic
   });
   setMuted(true);
 });
+
+test("Korrektur iPhone (K5): Klick mit vol klingt mit vol, ohne vol wie bisher (CLICK_VOL bzw. CLICK_ACCENT_VOL)", () => {
+  setMuted(false);
+  withWindow((log) => {
+    log.ctx.currentTime = 10;
+    const from = log.oscs.length;
+    schedule([{ at: 0, click: true, accent: false, vol: 0.168 }, { at: 0.6, click: true, accent: true }, { at: 1.2, click: true }]).stop();
+    const o = log.oscs.slice(from), t0 = 10 + HEAR_LEAD;
+    assert.deepEqual(o.map((x) => x.gain.gain.calls[0]), [["set", 0.168, t0], ["set", CLICK_ACCENT_VOL, t0 + 0.6], ["set", CLICK_VOL, t0 + 1.2]]);
+    assert.deepEqual(o.map((x) => x.frequency.value), [CLICK_FREQ, CLICK_ACCENT_FREQ, CLICK_FREQ]);
+  });
+  setMuted(true);
+});

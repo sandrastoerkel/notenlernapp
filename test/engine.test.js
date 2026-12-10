@@ -435,7 +435,9 @@ test("waitsAfter: Hilfen, daneben, richtig mit kurzem oder langem Text", () => {
 test("Abschlussprüfung Welle 10: Weiterlaufen nach „richtig“ je Stufe, nicht je Text", async () => {
   const { PACKS } = await import("../src/packs/index.js");
   const { okWaits, okTextsMax, OK_SAMPLE } = await import("../src/engine.js");
-  const want = { "notenwerte-3": false, "notenwerte-10": false, "notenwerte-5": false, "tonleitern-3": false, "tonleitern-11": true, "dreiklang-8": true, "dreiklang-6": false, "dreiklang-10": true, "intervall-2": false,
+  // Korrektur iPhone (Entscheidung Sandra 10.12.2026, „Nur bei Achtel warten“): Notenwerte 5, 7, 10 laufen weiter wie
+  // vorher; nur Aufgaben mit q.waitOk warten (eigener Test unten), sie zählen in okTextsMax nicht
+  const want = { "notenwerte-3": false, "notenwerte-10": false, "notenwerte-5": false, "notenwerte-7": false, "tonleitern-3": false, "tonleitern-11": true, "dreiklang-8": true, "dreiklang-6": false, "dreiklang-10": true, "intervall-2": false,
     // Welle 13, Schritt 3: alle Stufen ohne Hilfen von „Dreiklänge“ (12, 14, 16 fest über autoNext: false)
     "dreiklang-2": false, "dreiklang-4": false, "dreiklang-12": true, "dreiklang-14": true, "dreiklang-16": true };
   for (const p of PACKS) for (const level of p.levels) {
@@ -2485,10 +2487,10 @@ function hearAudio(state = "running") {
   class Ctx {
     constructor() { this.state = state; this.currentTime = 0; this.destination = {}; log.ctx = this; }
     resume() { this.state = "running"; }
-    createGain() { return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect: (x) => x }; }
+    createGain() { const g = { sets: [], gain: { setValueAtTime: (v) => g.sets.push(v), exponentialRampToValueAtTime() {} }, connect: (x) => x }; return g; }
     createOscillator() {
       const o = { type: "", frequency: {}, starts: [], stops: [] };
-      o.connect = () => ({ connect: () => ({}) }); o.start = (t) => o.starts.push(t); o.stop = (t) => o.stops.push(t);
+      o.connect = (g) => { o.vol = () => g.sets[0]; return { connect: () => ({}) }; }; o.start = (t) => o.starts.push(t); o.stop = (t) => o.stops.push(t);
       log.oscs.push(o); return o;
     }
   }
@@ -2843,6 +2845,8 @@ test("q.pulse ohne level.hear (Notenwerte 8–10, AP 6): q.play mit Grundschlag 
     const o = r.log.oscs.slice();
     assert.equal(o.filter((x) => x.type === "triangle").length, 2);
     assert.deepEqual(o.filter((x) => x.type === "sine").map((x) => x.frequency.value), [1600, 1000, 1000, 1000]);
+    // Korrektur iPhone (10.12.2026, K5): unbetonte Schläge PULSE_PLAY_VOL (vorher CLICK_VOL 0,12), Schlag 1 bleibt 0,2
+    assert.deepEqual(o.filter((x) => x.type === "sine").map((x) => x.vol()), [0.2, 0.168, 0.168, 0.168]);
     r.next();
     o.forEach((x) => assert.equal(x.stops[x.stops.length - 1], 0));
   } finally { r.restore(); mock.timers.reset(); }
@@ -3205,4 +3209,71 @@ test("Prüfung M3: W bei offener Vorführung beendet deren Klang (sie bleibt off
     again.forEach((o) => assert.equal(o.stops[o.stops.length - 1], 0, "Klang der Aufgabe beendet"));
     assert.equal(isWaiting(), true, "die Runde wartet weiter");
   } finally { stop(); stopAll(); setMuted(true); if (hadWindow) globalThis.window = oldWindow; else delete globalThis.window; mock.timers.reset(); }
+});
+
+// Korrektur iPhone (Sandra, 10.12.2026, K5): Grundschlag nach der Antwort in Notenwerte 8–10 „ein bisschen lauter“ –
+// nur die unbetonten Schläge, nur nach der Antwort, nur ohne Hörklang; Hören (Vorzähler, Grundschlag) unverändert
+test("Grundschlag nach der Antwort: Notenwerte 8–10 unbetont PULSE_PLAY_VOL, Schlag 1 und das Paket Hören ohne vol", async () => {
+  const { PACKS } = await import("../src/packs/index.js");
+  const { PULSE_PLAY_VOL, CLICK_VOL, CLICK_ACCENT_VOL } = await import("../src/audio.js");
+  assert.equal(PULSE_PLAY_VOL, 0.168);
+  assert.ok(Math.abs(PULSE_PLAY_VOL / CLICK_VOL - 1.4) < 1e-9, "× 1,4 (≈ +3 dB)");
+  assert.ok(PULSE_PLAY_VOL < CLICK_ACCENT_VOL, "leiser als der betonte Klick des Vorzählers");
+  const all = PACKS.flatMap((p) => p.levels).filter((l) => l.items);
+  let laut = 0, hoer = 0;
+  for (const l of all) for (let i = 0; i < 30; i++) {
+    const q = l.question(null);
+    if (!q.pulse) continue;
+    const last = q.steps ? q.steps.length - 1 : 0;
+    const vor = hearEvents(q, last).filter((e) => e.click), nach = hearEvents(q, last, { play: true }).filter((e) => e.click);
+    assert.ok(nach.length > 0, l.id);
+    if (l.hear) {
+      hoer++;
+      assert.ok([...vor, ...nach].every((e) => !("vol" in e)), `${l.id}: Hören unverändert`);
+    } else {
+      laut++;
+      assert.ok(vor.every((e) => !("vol" in e)), l.id);
+      for (const e of nach) assert.equal(e.vol, e.accent ? undefined : PULSE_PLAY_VOL, l.id);
+      assert.ok(nach.some((e) => e.accent) && nach.some((e) => !e.accent), l.id);
+    }
+  }
+  assert.ok(laut > 0 && hoer > 0, `${laut} Notenwerte-, ${hoer} Hör-Aufgaben`);
+});
+
+// Entscheidung Sandra 10.12.2026 („Nur bei Achtel warten“): nach „richtig“ wartet eine Stufe ohne Hilfen nur bei den
+// Aufgaben mit dem Satz „… füllen einen Schlag.“ (q.waitOk); alle anderen wie vor der Korrektur
+test("q.waitOk: nur Aufgaben mit „… füllen einen Schlag.“ warten nach „richtig“, die übrigen jeder Stufe wie vorher", async () => {
+  const { PACKS } = await import("../src/packs/index.js");
+  const { okWaits } = await import("../src/engine.js");
+  // die Ausnahme selbst
+  const lv = { autoNext: true, question: () => ({ display: "x" }) };
+  assert.equal(waitsAfter(lv, true, "x", { waitOk: true }), true);
+  assert.equal(waitsAfter(lv, true, "x", { waitOk: 1 }), false, "nur true");
+  assert.equal(waitsAfter(lv, true, "x", {}), false);
+  assert.equal(waitsAfter(lv, true, "x"), false);
+  let warten = 0, weiter = 0;
+  for (const p of PACKS) for (const level of p.levels) {
+    if (typeof level.question !== "function") continue;
+    const w = okWaits(level);
+    let prev = null;
+    for (let i = 0; i < 300; i++) {
+      prev = level.question(prev, { notes: {}, round: [] });
+      const t = feedbackText(prev, true), bridge = /(Zwei Achtel|Vier Sechzehntel) füllen einen Schlag\.$/.test(t);
+      // waitOk genau dann, wenn der Satz dasteht
+      assert.equal(prev.waitOk === true, bridge, `${level.id}: ${t}`);
+      if (hasHelps(level)) continue;
+      const got = waitsAfter(level, true, t, prev);
+      if (bridge) { assert.equal(got, true, `${level.id}: ${t}`); warten++; }
+      else { assert.equal(got, w, `${level.id}: ${t}`); if (!w && p.id === "notenwerte") weiter++; }
+    }
+  }
+  assert.ok(warten > 50 && weiter > 100, `${warten} warten, ${weiter} laufen weiter`);
+  const nw = PACKS.find((p) => p.id === "notenwerte").levels;
+  for (const no of [3, 5, 7, 9, 10]) assert.equal(okWaits(nw[no - 1]), false, `notenwerte-${no}`);
+  assert.equal(nw[9].autoNext, true);
+});
+
+test("Quelltext: die Runde gibt die Aufgabe an waitsAfter weiter (sonst wirkte q.waitOk nicht)", async () => {
+  const src = readFileSync(new URL("../src/engine.js", import.meta.url), "utf8");
+  assert.match(src, /if \(waitsAfter\(cur\(r\), ok, text, q\)\) \{/);
 });

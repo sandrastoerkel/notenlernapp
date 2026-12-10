@@ -19,7 +19,7 @@
 import { LETTERS, NAME_ACCS, N, gName, parseNoteName, midi } from "./music.js";
 import { pianoSvg } from "./staff.js";
 import { recordRound, recordAnswer, recordMixedRound, MIXED_KINDS, zaehleAntwort } from "./store.js";
-import { play, playChord, isMuted, BEAT_MS, HEAR_LEAD, TONE_VOL, CHORD_RING, PULSE_BAR, schedule, scheduleLength, running, unlock } from "./audio.js";
+import { play, playChord, isMuted, BEAT_MS, HEAR_LEAD, TONE_VOL, CHORD_RING, PULSE_BAR, PULSE_PLAY_VOL, schedule, scheduleLength, running, unlock } from "./audio.js";
 import { mountDemo, stopDemos } from "./demo.js";
 
 export const ROUND_LENGTH = 10;
@@ -351,7 +351,11 @@ export const waitsForNext = (level) => hasHelps(level);
 // Dreiklänge 3, 5, 6 nur ein Teil der richtigen Antworten von selbst weiter (unvorhersehbar). Eine Stufe ohne
 // Hilfen wartet auch nach „richtig“, wenn irgendeine ihrer richtigen Rückmeldungen länger als AUTO_OK_MAX ist
 // (okWaits); level.autoNext (true/false) setzt es fest. Ohne level.question (Testobjekte) gilt der Text selbst.
-export const waitsAfter = (level, ok, text) => waitsForNext(level) || !ok || okWaits(level, text);
+// q (optional): die Aufgabe. q.waitOk === true (Korrektur iPhone, Entscheidung Sandra 10.12.2026, „Nur bei Achtel
+// warten“): auch nach „richtig“ warten, sonst nichts geändert. Nur Notenwerte setzt es (Achtel und Sechzehntel mit dem
+// Satz „… füllen einen Schlag.“); diese Aufgaben zählen deshalb in okTextsMax nicht mit – die übrigen der Stufe laufen
+// weiter wie vorher.
+export const waitsAfter = (level, ok, text, q) => waitsForNext(level) || !ok || !!(q && q.waitOk === true) || okWaits(level, text);
 // Stichprobe je Stufe (gemerkt): so viele Aufgaben, dass jede Aufgabe der Stufe sicher vorkommt (größter Vorrat
 // ohne Hilfen etwa 200 Aufgaben; test/engine.test.js prüft, dass das Ergebnis mit 20-facher Stichprobe gleich ist)
 export const OK_SAMPLE = 1500;
@@ -361,7 +365,7 @@ export function okTextsMax(level, n = OK_SAMPLE) {
   const round = [];
   for (let i = 0; i < n; i++) {
     prev = level.question(prev, { notes: {}, round });
-    max = Math.max(max, feedbackText(prev, true).length);
+    if (prev.waitOk !== true) max = Math.max(max, feedbackText(prev, true).length);
   }
   return max;
 }
@@ -533,7 +537,7 @@ export const hearChanged = (q, a, b) => { const x = hearOf(q, a), y = hearOf(q, 
 //   Abstand HEAR_GAP mit HEAR_DUR, ein HEAR_GAP nach dem letzten Einsatz zusammen (ohne Grundschlag);
 // - countIn: n Klicks im Abstand BEAT_MS (Klick 1 betont), danach der Klang;
 // - pulse: ein Klick je Schlag der Einträge mit beats (bis zum Ende des Takts, nicht darüber hinaus), Schlag 1 jedes
-//   Takts (PULSE_BAR) betont.
+//   Takts (PULSE_BAR) betont; nach der Antwort ohne Hörklang (hearOf(q).hear leer) die unbetonten mit vol PULSE_PLAY_VOL.
 export function hearEvents(q, step = 0, opts = {}) {
   const h = hearOf(q, step), beat = BEAT_MS / 1000, out = [];
   const play = !!(opts && opts.play);
@@ -573,7 +577,13 @@ export function hearEvents(q, step = 0, opts = {}) {
       }
     }
   }
-  if (h.pulse) for (let k = 0; k < Math.ceil(beats - 1e-9); k++) out.push({ at: seq + k * beat, click: true, accent: k % PULSE_BAR === 0 });
+  // Nach der Antwort in Aufgaben ohne Hörklang (Notenwerte 8–10) klingen die unbetonten Schläge etwas lauter
+  // (PULSE_PLAY_VOL, Korrektur iPhone 10.12.2026); Hörstufen und Schlag 1 unverändert
+  const loud = play && !h.hear.length;
+  if (h.pulse) for (let k = 0; k < Math.ceil(beats - 1e-9); k++) {
+    const accent = k % PULSE_BAR === 0;
+    out.push(loud && !accent ? { at: seq + k * beat, click: true, accent, vol: PULSE_PLAY_VOL } : { at: seq + k * beat, click: true, accent });
+  }
   return out.map((e, i) => [e, i]).sort((a, b) => a[0].at - b[0].at || a[1] - b[1]).map(([e]) => e);
 }
 // Dauer der Planung in ms (mit Vorlauf), so lange gilt die Hörsperre (rein, getestet)
@@ -1040,7 +1050,7 @@ function finishQuestion(r, ok, text, part = false) {
   };
   // Stufen mit Hilfen, jede Antwort daneben und richtige Antworten mit langem Text: kein Zeitgeber, die Runde
   // wartet auf „Nächste Aufgabe“ (auch nach der letzten Aufgabe)
-  if (waitsAfter(cur(r), ok, text)) {
+  if (waitsAfter(cur(r), ok, text, q)) {
     r.waiting = true;
     if (ui.next) { ui.next.textContent = DEMO_NEXT; ui.next.hidden = false; revealNext(ui.next); }
     return;

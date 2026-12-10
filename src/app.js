@@ -237,6 +237,8 @@ window.addEventListener("hashchange", () => { readViewHash(); readKlasseLink(); 
 
 /* ---------- Start ---------- */
 audio.setMuted(ctx.state.muted);
+// Ton nach dem Hintergrund wieder anwerfen (Korrektur iPhone, 10.12.2026: iOS „interrupted“)
+audio.wachHalten(document, window);
 Object.values(VIEWS).forEach((v) => v.init(ctx));
 show(location.hash === TEACHER_HASH ? "lehrkraft" : "home");
 if (sitzung) {

@@ -227,12 +227,14 @@ const beatsNb = (e) => beatsLabel(beatsOf(e)).replace(" ", "\u00a0");
 // viele Schläge der Takt hat. Die Wendung „Schläge im 4/4-Takt“ kommt deshalb nirgends mehr vor.
 // BEAT_UNIT steht in Klammern hinter jeder Frage nach der Dauer (geschützte Leerzeichen: die Klammer bricht
 // nicht auseinander), BEAT_RULE in Hinweisen und Lerntafel.
-export const BEAT_UNIT = "1\u00a0Schlag\u00a0=\u00a01\u00a0Viertelnote";
+// Seit der Korrektur iPhone (Entscheidung Sandra 10.12.2026: „Achtel“ und „½ Schlag“ wurden verwechselt) mit
+// „= 2 Achtelnoten“; vor dem zweiten „=“ ein normales Leerzeichen, damit die Klammer bei 320 px dort umbrechen darf.
+export const BEAT_UNIT = "1\u00a0Schlag\u00a0=\u00a01\u00a0Viertelnote =\u00a02\u00a0Achtelnoten";
 // Stufen 1–3 nennen die Dauer nur in der Rückmeldung („dauert ½ Schlag“); die Einheit steht im Hinweis der Startkarte
 export const BEAT_NOTE = `Die Rückmeldung nennt auch die Dauer (${BEAT_UNIT}).`;
 export const BEAT_RULE = "Gezählt wird in Schlägen: Im 4/4-Takt ist ein Schlag so lang wie eine Viertelnote.";
 // Frage nach der Dauer (Stufen 4 Schritt 2, 5, 6 Schritt 2, 7 und 10): „Wie viele Schläge dauert diese Note?
-// (1 Schlag = 1 Viertelnote)“ bzw. „… diese Pause? …“
+// (1 Schlag = 1 Viertelnote = 2 Achtelnoten)“ bzw. „… diese Pause? …“
 export const beatsPrompt = (e) => `Wie viele Schläge dauert diese ${e.rest ? "Pause" : "Note"}? (${BEAT_UNIT})`;
 // „(dauert ½ Schlag)“ hinter dem Namen (Stufen 1–3 und Daneben-Sätze mit dem Namen)
 export const DAUERT = "dauert";
@@ -249,6 +251,29 @@ export const revealBeats = (e) => `Richtig wäre: ${beatsNb(e)}, denn das ist ei
 // Stufe 9: „Richtig wäre eine Viertelnote, denn es fehlt noch 1 Schlag.“ / „… es fehlen noch 2 Schläge.“
 export const revealFill = (e) => `Richtig wäre eine ${nameOf(e)}, denn es ${beatsOf(e) > 1 ? "fehlen" : "fehlt"} noch ${beatsNb(e)}.`;
 const keyOf = (e) => `${e.rest ? "r" : "n"}${e.v}${e.dot ? "." : ""}`;
+// Brücke vom Notenwert zum Schlag (Korrektur iPhone, Entscheidung Sandra 10.12.2026): Werte kürzer als ein Schlag
+// nennen nach der Antwort auf die Frage nach der Dauer, wie viele davon einen Schlag füllen – „Zwei Achtel füllen
+// einen Schlag.“, „Vier Sechzehntel füllen einen Schlag.“ Gebildet aus dem Notenwert ohne Punkt (also auch bei der
+// punktierten Achtel und bei Pausen); Werte ab der Viertel: kein Satz.
+const ZAHLWORT = { 2: "Zwei", 4: "Vier" };
+export function bridgeOf(e) {
+  const n = 1 / beats(e.v);
+  if (!(n > 1) || !ZAHLWORT[n]) return "";
+  return `${ZAHLWORT[n]} ${valueName(e.v).replace(/note$/, "")} füllen einen Schlag.`;
+}
+// An die Rückmeldungen einer Aufgabe nach der Dauer hängen: display („Richtig! Achtelnote = ½ Schlag. Zwei Achtel
+// füllen einen Schlag.“), reveal und partial (falls da)
+function withBridge(q, e) {
+  const b = bridgeOf(e);
+  if (!b) return q;
+  q.display = `${q.display}. ${b}`;
+  if (q.reveal) q.reveal = `${q.reveal} ${b}`;
+  if (q.partial) q.partial = `${q.partial} ${b}`;
+  // Entscheidung Sandra 10.12.2026 („Nur bei Achtel warten“): nach „richtig“ wartet die Runde, damit der Satz stehen
+  // bleibt (engine.waitsAfter); alle anderen Aufgaben laufen weiter wie vor der Korrektur
+  q.waitOk = true;
+  return q;
+}
 
 // Zufällig aus dem Vorrat, nie dieselbe Aufgabe (key) wie prev
 export function pick(items, prev) {
@@ -315,20 +340,20 @@ export const beatsWay = (e) => `${nameOf(e)} → ${nbBeats(beatsOf(e))}`;
 // Stufe 4: Dauer in Schlägen, zwei Schritte (Notenwert, dann Dauer)
 export const ITEMS_4 = [...NOTES, ...RESTS].map((e) => ({ key: "d:" + keyOf(e), el: e, make: () => {
   const names = e.rest ? REST_NAMES : NOTE_NAMES, prompt = e.rest ? "Welche Pause?" : "Welcher Notenwert?";
-  return twoStep({
+  return withBridge(twoStep({
     svg: singleSvg(e, true), prompt, answer: beatsText(beatsOf(e)), choices: BEAT_CHOICES,
     steps: [
       { choices: names, answer: nameOf(e), ...stepTexts(`Das ist eine ${nameOf(e)}.`) },
       { choices: BEAT_CHOICES, answer: beatsText(beatsOf(e)), prompt: beatsPrompt(e) },
     ],
     el: e,
-  }, beatsWay(e), "Die Dauer stimmt, der Notenwert nicht");
+  }, beatsWay(e), "Die Dauer stimmt, der Notenwert nicht"), e);
 } }));
 
 // Stufe 5: Dauer in Schlägen ohne Hilfen (bisher Stufe 3)
-export const ITEMS_5 = [...NOTES, ...RESTS].map((e) => ({ key: "3:" + keyOf(e), make: () => ({
+export const ITEMS_5 = [...NOTES, ...RESTS].map((e) => ({ key: "3:" + keyOf(e), make: () => withBridge({
   svg: singleSvg(e, true), prompt: beatsPrompt(e), answer: beatsText(beatsOf(e)), display: displayOf(e), reveal: revealBeats(e), choices: BEAT_CHOICES, el: e,
-}) }));
+}, e) }));
 
 // Punktierungen: punktierte halbe, Viertel, Achtel; zum Vergleich auch ohne Punkt
 const DOTTABLE = [2, 4, 8];
@@ -352,7 +377,7 @@ export function dotWay(e) {
 export const PROMPT_6 = "Welcher Notenwert steckt in dieser Note? Einen Punkt lässt du zuerst weg.";
 export const ITEMS_6 = DOTTED_EL.map((e) => ({ key: "p:" + keyOf(e), dot: e.dot, el: e, make: () => {
   const base = nameOf(baseOf(e));
-  return twoStep({
+  return withBridge(twoStep({
     svg: singleSvg(e, true), prompt: PROMPT_6,
     answer: beatsText(beatsOf(e)), choices: BEAT_CHOICES_4,
     steps: [
@@ -360,13 +385,13 @@ export const ITEMS_6 = DOTTED_EL.map((e) => ({ key: "p:" + keyOf(e), dot: e.dot,
       { choices: BEAT_CHOICES_4, answer: beatsText(beatsOf(e)), prompt: beatsPrompt(e) },
     ],
     el: e,
-  }, dotWay(e), "Die Dauer stimmt, der Notenwert nicht");
+  }, dotWay(e), "Die Dauer stimmt, der Notenwert nicht"), e);
 } }));
 const POOL_6 = [...ITEMS_6, ...ITEMS_6.filter((it) => it.dot)];
 
 // Stufe 7: Punktierungen ohne Hilfen (bisher Stufe 4): gefragt wird die Dauer oder der Name
 export const ITEMS_7 = DOTTED_EL.flatMap((e) => [
-  { key: "4:b:" + keyOf(e), dot: e.dot, make: () => ({ svg: singleSvg(e, true), prompt: beatsPrompt(e), answer: beatsText(beatsOf(e)), display: displayOf(e), reveal: revealBeats(e), choices: BEAT_CHOICES_4, el: e }) },
+  { key: "4:b:" + keyOf(e), dot: e.dot, make: () => withBridge({ svg: singleSvg(e, true), prompt: beatsPrompt(e), answer: beatsText(beatsOf(e)), display: displayOf(e), reveal: revealBeats(e), choices: BEAT_CHOICES_4, el: e }, e) },
   { key: "4:n:" + keyOf(e), dot: e.dot, make: () => ({ svg: singleSvg(e, true), prompt: "Wie heißt dieser Notenwert?", answer: nameOf(e), display: displayOf(e), reveal: revealName(e), choices: NAME_CHOICES_4, el: e }) },
 ]);
 const POOL_7 = [...ITEMS_7, ...ITEMS_7.filter((it) => it.dot)];
@@ -571,7 +596,7 @@ export function countTable() {
 
 export const HELP_TEXT_VALUE = "Erst den Kopf ansehen, dann Hals und Fähnchen.";
 export const HELP_TEXT_REST = `Achte auf die Form und beim ${REST_SHAPE} auf die Lage.`;
-export const HELP_TEXT_BEATS = "1 Schlag = 1 Viertelnote. Eine Pause dauert so lang wie die Note mit demselben Wert.";
+export const HELP_TEXT_BEATS = "1 Schlag = 1 Viertelnote = 2 Achtelnoten. Eine Pause dauert so lang wie die Note mit demselben Wert.";
 export const HELP_TEXT_DOT = "Der Punkt verlängert eine Note um die Hälfte ihres Wertes.";
 export const HELP_TEXT_BEAM = "Achtel und Sechzehntel in einem Schlag hängen an einem Balken.";
 // Notensatz (PLAN Welle 10, Schritt 5; Abschlussprüfung): Die App balkt je Schlag (Sandra), in Noten steht oft
@@ -793,11 +818,13 @@ const RAW = [
     hint: "Zwei Schritte: Erst der Notenwert ohne den Punkt, dann die Dauer. Der Punkt verlängert eine Note um die Hälfte ihres Wertes: punktierte Viertel 1 + ½ = 1½ Schläge." },
   { title: "Punktierungen ohne Hilfen", subtitle: "Punktierte halbe, Viertel und Achtel", items: ITEMS_7, pool: POOL_7, example: singleSvg(el(2, true), true),
     hint: "Der Punkt verlängert eine Note um die Hälfte ihres Wertes: punktierte halbe 2 + 1 = 3 Schläge, punktierte Viertel 1 + ½ = 1½, punktierte Achtel ½ + ¼ = ¾." },
-  // learnTab: Reiter in „Lernen“, den „Erst anschauen“ für diese Stufe öffnet (sonst der Reiter des Pakets)
+  // learnTab: Reiter in „Lernen“, den „Theorie lernen“ für diese Stufe öffnet (sonst der Reiter des Pakets)
   { learnTab: "takt", twoSteps: true, title: "Takt füllen", subtitle: `4/4-Takt mit Lücke · zwei Schritte · mit Hilfen · ${ITEMS_8.length} Aufgaben`, items: ITEMS_8, example: barSvg(parseBar("4. 8 r4 4"), 2),
     hint: "Zwei Schritte: Erst zählen – die Werte im Takt zusammenzählen, die Lücke überspringen, dann: Was fehlt bis 4? Dann den Wert wählen, der genau so lang dauert." },
   { learnTab: "takt", title: "Takt füllen ohne Hilfen", subtitle: `4/4-Takt mit Lücke · ${ITEMS_9.length} Aufgaben`, items: ITEMS_9, example: barSvg(parseBar("2 4 r8 8"), 3),
     hint: "Ein 4/4-Takt hat vier Schläge. Zähle zusammen, was schon im Takt steht, und überlege, wie viel bis vier fehlt." },
+  // autoNext: true (längster Text ohne den Satz „… füllen einen Schlag.“ 48 Zeichen); Aufgaben mit dem Satz warten
+  // trotzdem (q.waitOk, Entscheidung Sandra 10.12.2026 „Nur bei Achtel warten“)
   { autoNext: true, title: "Alles gemischt", subtitle: "Stufen 3, 5, 7 und 9", items: ITEMS_10, pools: POOLS_10, example: barSvg(parseBar("2 8 8 8 8"), 3),
     hint: "Notenwerte, Pausen, Schläge, Punkte und Takte aus den Stufen ohne Hilfen durcheinander." },
 ];
@@ -926,7 +953,7 @@ export const BOARDS = {
   },
   beats: {
     examples: [el(4), el(8, false, true), el(2, true), el(4, true), el(8, true)].map((e) => ({ label: nameOf(e), make: () => beatsDemo(e) })),
-    intro: "Erst den Notenwert erkennen, bei einer punktierten Note ohne den Punkt. Dann die Dauer in der Notenwert-Pyramide ablesen (1 Schlag = 1 Viertelnote).",
+    intro: "Erst den Notenwert erkennen, bei einer punktierten Note ohne den Punkt. Dann die Dauer in der Notenwert-Pyramide ablesen (1 Schlag = 1 Viertelnote = 2 Achtelnoten).",
     after: "Der Punkt verlängert um die Hälfte: punktierte halbe 2 + 1 = 3, punktierte Viertel 1 + ½ = 1½, punktierte Achtel ½ + ¼ = ¾ Schlag.",
   },
   bar: {

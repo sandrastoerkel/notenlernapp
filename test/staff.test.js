@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { N, range, staffPos } from "../src/music.js";
-import { noteSvg, noteheadSvg, staffSvg, pianoSvg, restSvg, glyphSvg, keySigSvg, KEYSIG_DY, ACC_DY, ACC_SIZE, NAT_SIZE, HEAD, GLYPHS, BASS_CLEF_PATH } from "../src/staff.js";
+import { noteSvg, noteheadSvg, staffSvg, pianoSvg, restSvg, glyphSvg, keySigSvg, KEYSIG_DY, ACC_DY, ACC_SIZE, NAT_SIZE, HEAD, GLYPHS, BASS_CLEF_PATH, FLAG_OUTLINES, FLAG_BOX } from "../src/staff.js";
 
 const count = (s, re) => (s.match(re) || []).length;
 
@@ -214,25 +214,54 @@ test("noteSvg: Notenwerte und ohne Hals", () => {
   assert.equal(count(bare, /class="stem"|class="flag"/g), 0);
 });
 
-test("noteSvg: Fähnchen als Glyphe rechts vom Hals, bei Hals nach unten gespiegelt", () => {
-  assert.equal(GLYPHS.flags[8], "\u{1D16E}");
-  assert.equal(GLYPHS.flags[16], "\u{1D16F}");
-  for (const [n, up] of [[N("G", 4), true], [N("E", 4), true], [N("D", 5), false], [N("F", 5), false]]) {
+// Korrektur iPhone (10.12.2026, K1): Fähnchen als Umriss aus Bravura (vorher Zeichen U+1D16E/U+1D16F, die Safari nicht
+// zeichnet). Gefüllte Fläche (aus den Punkten des Pfads, die Umrisse haben Punkte an den Extrema) wie die alte Glyphe:
+// links an der linken Halskante, Breite und Höhe aus FLAG_BOX, oben bzw. unten am Halsende.
+const flagInk = (svg) => {
+  const m = svg.match(/<path class="flag" transform="translate\(([-\d.]+) ([-\d.]+)\) scale\(([-\d.]+) ([-\d.]+)\)" d="([^"]+)"\/>/);
+  assert.ok(m, "Fähnchen als <path> mit translate und scale");
+  const [tx, ty, sx, sy] = m.slice(1, 5).map(Number);
+  const nums = [], d = m[5];
+  // Befehle M, C, L: Paare; V: nur y; H: nur x (relativ kommt nicht vor)
+  let x = 0, y = 0;
+  for (const [, c, args] of d.matchAll(/([MCLVHZ])([^MCLVHZ]*)/g)) {
+    const v = args.trim() ? args.trim().split(/\s+/).map(Number) : [];
+    if (c === "V") { y = v[0]; nums.push([x, y]); } else if (c === "H") { x = v[0]; nums.push([x, y]); }
+    else for (let i = 0; i < v.length; i += 2) { x = v[i]; y = v[i + 1]; nums.push([x, y]); }
+  }
+  const X = nums.map(([px]) => tx + px * sx), Y = nums.map(([, py]) => ty + py * sy);
+  return { x0: Math.min(...X), x1: Math.max(...X), y0: Math.min(...Y), y1: Math.max(...Y), d, sx, sy };
+};
+test("noteSvg: Fähnchen als Bravura-Umriss rechts vom Hals, Lage und Größe wie die bisherige Glyphe", () => {
+  assert.deepEqual(FLAG_BOX, { 8: { w: 13.15, h: 36 }, 16: { w: 13.73, h: 39.26 } });
+  assert.equal(GLYPHS.flags, undefined, "keine Fähnchen-Zeichen mehr");
+  for (const clef of ["treble", "bass"]) for (const [n, up] of clef === "treble"
+    ? [[N("G", 4), true], [N("E", 4), true], [N("A", 3), true], [N("D", 5), false], [N("F", 5), false], [N("C", 6), false]]
+    : [[N("H", 2), true], [N("G", 2), true], [N("F", 3), false], [N("E", 4), false]]) {
     for (const v of [8, 16]) {
-      const svg = noteSvg(n, "treble", 170, "", { value: v });
-      assert.equal(count(svg, /class="flag"/g), 1, "ein Zeichen, bei Sechzehnteln mit zwei Fähnchen");
-      assert.ok(svg.includes(`>${GLYPHS.flags[v]}</text>`));
-      const sx = +attr(svg, 'line class="stem"', "x1"), y2 = +attr(svg, 'line class="stem"', "y2");
-      if (up) {
-        // linke Kante der Glyphe auf der linken Halskante, Oberkante (1009/1000 em bei 48px) am Halsende
-        assert.equal(+attr(svg, 'text class="flag"', "x"), Math.round((sx - 0.9) * 100) / 100);
-        assert.equal(+attr(svg, 'text class="flag"', "y"), Math.round((y2 + 48.43) * 100) / 100);
-        assert.ok(!svg.includes("scale(1 -1)"));
-      } else {
-        assert.ok(svg.includes(`transform="translate(${Math.round((sx - 0.9) * 100) / 100} ${y2}) scale(1 -1)"`));
-      }
-      assert.equal(attr(svg, 'text class="flag"', "font-size"), "48");
+      const svg = noteSvg(n, clef, 170, "", { value: v });
+      assert.equal(count(svg, /class="flag"/g), 1, "ein Umriss, bei Sechzehnteln mit zwei Fähnchen");
+      assert.ok(!svg.includes("<text"), "kein Zeichen");
+      const sx = +attr(svg, 'line class="stem"', "x1"), y1 = +attr(svg, 'line class="stem"', "y1"), y2 = +attr(svg, 'line class="stem"', "y2");
+      assert.equal(y2 < y1, up, "Halsrichtung");
+      const f = flagInk(svg), b = FLAG_BOX[v], key = `${v}${up ? "up" : "down"}`;
+      assert.equal(f.d, FLAG_OUTLINES[key].d, key);
+      const near = (a, e, what) => assert.ok(Math.abs(a - e) < 0.06, `${clef} ${key} ${what}: ${a} statt ${e}`);
+      near(f.x0, sx - 0.9, "linke Kante an der linken Halskante");
+      near(f.x1 - f.x0, b.w, "Breite");
+      near(f.y1 - f.y0, b.h, "Höhe");
+      if (up) near(f.y0, y2, "Oberkante am Halsende"); else near(f.y1, y2, "Unterkante am Halsende");
+      // Schrift-y nach oben, SVG nach unten: senkrecht gespiegelt, nicht verzerrt über 13 % hinaus
+      assert.ok(f.sx > 0 && f.sy < 0, key);
+      assert.ok(f.sx / -f.sy > 0.95 && f.sx / -f.sy < 1.14, `${key}: ${f.sx / -f.sy}`);
     }
+  }
+  // Umrisse wie aus Bravura 1.482 ausgelesen: Box und Punkte stimmen überein, Hals nach oben hängt nach unten und umgekehrt
+  for (const [k, o] of Object.entries(FLAG_OUTLINES)) {
+    const f = flagInk(`<path class="flag" transform="translate(0 0) scale(1 1)" d="${o.d}"/>`);
+    assert.deepEqual([f.x0, f.y0], [o.box[0], o.box[1]], k);
+    assert.ok(f.x1 === o.box[2] && Math.abs(f.y1 - o.box[3]) <= 1, k);
+    assert.equal(o.box[1] < -700, k.endsWith("up"), k);
   }
   // mit Fähnchen reicht der Hals einer Note außerhalb der Zeile einen halben Linienabstand über die Mittellinie
   const low = noteSvg(N("A", 3), "treble", 170, "", { value: 8 });

@@ -931,9 +931,9 @@ test("Quelltext: Runde „Wiederholen nach Stoff“ über playMixed, Ergebnis ü
   assert.match(src, /engine\.stop\(\);\s*\/\/[^\n]*\n\s*\$\("#pStoff"\)\.hidden = true; \$\("#pHead"\)\.hidden = false; \$\("#pStaff"\)\.hidden = false;\s*if \(arg && arg\.mode === "stoff-wahl"\)/);
 });
 
-test("index.html: Knopf „Nach Stoff wiederholen“ in der Karte „Heute“ nach „Erst anschauen“; Auswahlkarte #pStoff in Üben", () => {
+test("index.html: Knopf „Nach Stoff wiederholen“ in der Karte „Heute“ nach „Theorie lernen“; Auswahlkarte #pStoff in Üben", () => {
   const html = readFileSync(new URL("../../index.html", import.meta.url), "utf8");
-  assert.match(html, /<button class="btn ghost" id="homeLearn">Erst anschauen<\/button>\s*<button class="btn ghost" id="homeStoff">Nach Stoff wiederholen<\/button>/);
+  assert.match(html, /<button class="btn ghost" id="homeLearn">Theorie lernen<\/button>\s*<button class="btn ghost" id="homeStoff">Nach Stoff wiederholen<\/button>/);
   assert.equal((html.match(/id="homeStoff"/g) || []).length, 1);
   const practice = html.slice(html.indexOf('<section id="view-practice"'), html.indexOf("</section>", html.indexOf('<section id="view-practice"')));
   assert.match(practice, /<div id="pStoff" class="card stack st-card" hidden><\/div>/);

@@ -7912,6 +7912,80 @@ Gilt für die Zeit, in der Claude ohne Sandra arbeitet (ab 10.12.2026, etwa zwei
   Prüfen: Hochladen als Lernpaket, Ton am iPhone im Rahmen, Speichern und Wiederkommen auf einem zweiten Gerät, Paket ersetzen behält den Stand, Herunterladen/Teilen im Rahmen, Module und Schriften aus Unterordnern.
 - Testpaket `mebis-test/` prüft Lernpaket, 20.000 Zeichen, Ton im Rahmen, zweites Gerät. Nicht abgedeckt: ES-Module aus `pluginfile.php`, Schriften im Unterordner, Herunterladen/Teilen im Rahmen, Paket ersetzen. Dafür gebaut (09.12.2026, Sandras Ja): zweites Testpaket `mebis-test/notenheld-mebis-test2-v1.zip`/`-v2.zip` mit Anleitung `ANLEITUNG-Test-2-fuer-Kollegen.md` (Modul, Schrift, Herunterladen/Teilen, Paket ersetzen; im Ersatz-Rahmen geprüft). Am Ende testet der Kollege am besten gleich das echte Paket (Knopf „Als mebis-Lernpaket herunterladen“) mit denselben Punkten; Ergebnis kann Korrekturen nach sich ziehen, vor dem Push auf `main`.
 
+### Korrektur iPhone (10.12.2026, Opus, Zweig `korrektur-iphone`)
+
+Anlass: Sandras Test der Live-App (`main` d740da8) auf dem iPhone am 10.12.2026. Fünf Punkte, je ein Commit.
+
+- **K1 Fähnchen fehlen in Safari** (Notenwerte: Achtelnote mit Hals, ohne Fähnchen). Ursache: `GLYPHS.flags` zeichnete
+  U+1D16E/U+1D16F (COMBINING FLAG-1/-2, Unicode-Kategorie Mc) als eigenes `<text>`; Chromium und Firefox zeichnen sie,
+  WebKit/CoreText nicht (Playwright-WebKit: 0 Pixel, `getBBox` 0 × 0). Lösung (865d5d7): `flagSvg` mit den Umrissen
+  flag8thUp/flag8thDown/flag16thUp/flag16thDown (U+E240–E243) aus Bravura 1.482 (`FLAG_OUTLINES`, mit fontTools
+  ausgelesen wie `BASS_CLEF_PATH`, Quelle und SHA-256 in THIRD_PARTY.md), in der Box der alten Glyphe (`FLAG_BOX`:
+  Achtel 13,15 × 36, Sechzehntel 13,73 × 39,26; in Chromium gemessen, mit fontTools nachgerechnet). Hals nach unten
+  jetzt mit der eigenen Form von Bravura statt der gespiegelten Glyphe. Sonst kein kombinierendes Zeichen in einem
+  `<text>` (durchsucht: Quelltext, alle gezeichneten SVGs). Tests `test/glyphen.test.js` (kein Zeichen der Kategorie
+  M in Notensatz, allen Aufgaben, Vorführungen, Lerntafeln, `index.html`) und `staff.test.js` (Box je Fall). Beweis
+  `docs/screens/motoren-glyphen.mjs` (Chromium, WebKit, Firefox, alt gegen neu).
+- **K2 Merkwort in der Beschriftung** (Noten lesen, Linien/Zwischenräume): „5. Linie · „Fleiß“ → F“, „1. Linie · „Es“ →
+  E“ – „Es“ sieht aus wie der Notenname Es. **Sandra entschieden 10.12.2026:** neu „5. Linie → F“, der Merkspruch nur in
+  den Hilfen. Umgesetzt (266a86e) in den Lage-Stufen 1, 2, 6, 7 (beide Schlüssel); `merkPfeil` und `WORT_MAX` entfallen.
+  Unverändert: Ergebnis der Vorführung „So liest du eine Note“ (Chip „„Es“ → E“ direkt unter dem Spruch, auch als
+  Lerntafel), die Rückmeldung bei falscher Antwort (ganzer Spruch, Wort markiert), Merkleiste – **entschieden (Sandra
+  10.12.2026): beide bleiben so.**
+- **K3 Knopf „Erst anschauen“** → **„Theorie lernen“** (Sandra entschieden 10.12.2026; 6e9f923). Nur `#homeLearn` in der
+  Karte „Heute“; Test: „Erst anschauen“ in keinem UI-Text. Frühere PLAN-Einträge bleiben als Geschichte.
+- **K4 Ton nach App-Wechsel oder Sperren stumm** bis zum Neuladen (zweimal). Ursache: `audio.js` setzte nur bei
+  `state === "suspended"` fort, iOS meldet `"interrupted"`. Lösung (941e355): `wake()` setzt jeden nicht laufenden,
+  nicht geschlossenen Kontext fort (jeder Ton, `visibilitychange` → sichtbar, `pageshow`); `revive()` aus einer Geste
+  (`touchend`, `click`, `keydown` in der Capture-Phase, `unlock`) ersetzt einen geschlossenen, verbrauchten (resume
+  abgelehnt, geworfen, danach nicht laufend) oder nach `RESUME_WAIT_MS` = 300 ms hängenden Kontext. Tests
+  `test/audio-wach.test.js` mit Ersatz-AudioContext. Am iPhone noch zu prüfen.
+- **K5 Grundschlag nach der Antwort** (Notenwerte 8–10) „ein bisschen lauter“: `PULSE_PLAY_VOL` = 0,168 für die
+  unbetonten Klicks (vorher `CLICK_VOL` 0,12; × 1,4 ≈ +2,9 dB); Schlag 1 bleibt 0,2 (× 1,4 wäre lauter als der betonte
+  Vorzählerklick); Hören unverändert (19ef7c0).
+- **K6 „Achtel“ und „½ Schlag“ verwechselt** (Notenwerte, Fragen nach der Dauer). **Entscheidung Sandra 10.12.2026:**
+  (a) Klammer der Frage „(1 Schlag = 1 Viertelnote = 2 Achtelnoten)“ überall, wo sie steht (`BEAT_UNIT`: Frage der
+  Stufen 4, 5, 6, 7, 10 und der Runden „Wiederholen“/„Grundlagen wiederholen“, Hinweis der Stufen 1–3 `BEAT_NOTE`, erstes
+  Bild der Vorführung „So bestimmst du die Dauer“; dazu Hilfetext `HELP_TEXT_BEATS` und Lerntafel „So bestimmst du die
+  Dauer“); (b) nach jeder Antwort auf eine Frage nach der Dauer bei Achteln „Zwei Achtel füllen einen Schlag.“, bei
+  Sechzehnteln „Vier Sechzehntel füllen einen Schlag.“ (Note und Pause, richtig, daneben und Teilerfolg; gebildet aus
+  `beats` und `valueName` in `bridgeOf`). Startwerte des Umsetzers: auch die punktierte Achtel bekommt den Satz (die
+  Rechnung beginnt bei „Achtelnote = ½ Schlag“); umbrechen darf die Klammer bei 320 px vor dem zweiten „=“.
+  Folge über die Regel `AUTO_OK_MAX` = 45: Notenwerte 5, 7, 10 warteten zunächst nach jeder richtigen Antwort.
+  **Entschieden (Sandra 10.12.2026, „Nur bei Achtel warten“):** gewartet wird nach „richtig“ nur, wenn der Satz dasteht
+  (Achtel, Sechzehntel, punktierte Achtel; `q.waitOk = true`, enge Ausnahme in `engine.waitsAfter(level, ok, text, q)`;
+  diese Aufgaben zählen in `okTextsMax` nicht mit). Alle anderen Aufgaben laufen weiter wie vor d740da8; Stufe 10 hat
+  wieder `autoNext: true`.
+- Cache `notenheld-v0.2.0-22`.
+- `CLAUDE.md` („Wünsche vom 25.11.2026“ W1 nennt den alten Wortlaut der Klammer) nicht geändert: Änderungen an CLAUDE.md
+  nur durch Sandra bzw. den Koordinator.
+
+##### Umgesetzt Korrektur iPhone (Commits 266a86e, 6e9f923, 941e355, 19ef7c0, 865d5d7, bef1a1a, 59a3d81, e0552cd)
+- Tests 1063 → 1086, alle grün (`npm test`, dazu jede der 42 Testdateien einzeln mit `timeout 120`). Ein Lauf neben
+  zwei Browser-Läufen hatte einen roten Test, nicht wiederholbar (drei weitere Läufe grün); vermutete Ursache: zwei Tests
+  in `audio-wach.test.js` hingen an der echten Uhr (`RESUME_WAIT_MS`), seitdem mit angehaltener Uhr (e0552cd).
+- `vergleich.mjs d740da8`: 592 Runden, 112 mit Unterschieden (noten 32, notenwerte 72, hoeren 8). Nach Abzug der
+  Fähnchen (80 Runden: Notenwerte 1, 3–10 und Hören 4 zeigen Achtel/Sechzehntel), der Beschriftung (32: Noten lesen 1, 2,
+  6, 7) und der Texte aus K6 blieben zuerst 17 Runden („Nächste Aufgabe“ nach jeder richtigen Antwort in Notenwerte 5,
+  7, 10). Nach „Nur bei Achtel warten“ (Stand mit `q.waitOk`): 9 Runden (Notenwerte 5: 4, 7: 5), nur das Feld „Nächste
+  Aufgabe“; an allen 22 Stellen, an denen es nach „richtig“ neu dasteht, trägt die Rückmeldung „… füllen einen Schlag.“
+  Sonst kein Unterschied in der Logik. Gegenproben zu `q.waitOk`: 8/8 rot.
+- Gegenproben (Kopie im Scratch-Ordner, Skript `gegenproben.mjs`): 52 Veränderungen; erster Lauf 50 rot, 2 grün:
+  „kombinierendes Zeichen in `GLYPHS.rests[1]`“ (die ganze Pause ist ein Rechteck, das Zeichen wird nie gezeichnet) →
+  neuer Test über die Zeichentabelle (59a3d81), jetzt rot; „lauter auch vor der Antwort“ (K5) ist gleichwertig: vor der
+  Antwort klingt in Aufgaben ohne Hörklang kein Grundschlag, nicht zu fassen. Damit 51/52 rot, 1 gleichwertig.
+- Fähnchen in drei Motoren (`docs/screens/motoren-glyphen.mjs`, Playwright 1.65.2: Chromium 159, WebKit 27.2, Firefox
+  159): alt in WebKit 0 Pixel bei allen vier Fällen (Achtel und Sechzehntel, Hals oben und unten), in Chromium und
+  Firefox gezeichnet; neu in allen drei Motoren gezeichnet, Box höchstens 0,12 Einheiten von `FLAG_BOX`.
+- Bilder bei 320 px in Chromium und WebKit angesehen: Notenwerte 5 (Achtel, richtig: „Richtig! Achtelnote = ½ Schlag.
+  Zwei Achtel füllen einen Schlag.“), Notenwerte 4 (Sechzehntelpause, daneben), Notenwerte 1 (Achtel), Noten lesen 1
+  („5. Linie → F“) und 7 („2. Zwischenraum → C“); die Frage „(1 Schlag = 1 Viertelnote“ / „= 2 Achtelnoten)“ bricht vor
+  dem zweiten „=“ um.
+- `ueberlauf.mjs` (Stand bef1a1a, Server im Arbeitsbaum): `BREITEN=320` 0 Treffer, 0 Überlappungen, 0 Konsolenfehler;
+  `BREITEN=420` ebenso; Hörprobe je Lauf 51 Klänge vor und 59 nach der Antwort (23 mit Grundschlag) wie `hearEvents`.
+- Nach „Nur bei Achtel warten“ (55e0ad5) und den neuen README-Bildern (6b7c220): 1086 Tests grün (auch je Datei mit
+  `timeout 120`), `ueberlauf.mjs` 320 und 420 px je 0 Treffer, 0 Konsolenfehler.
+
 ## Später (nicht geplant, nur notiert)
 
 - Altschlüssel für Bratsche als Stufen in „Noten lesen“.

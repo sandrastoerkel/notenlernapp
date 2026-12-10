@@ -176,10 +176,16 @@ test("Cache-Version seit Welle 15 D, Folgekorrektur C-N1 bis C-N3, mindestens -2
   assert.ok(n >= 21, String(n));
 });
 
-test("Cache-Version seit Welle 15 F, AP 1 (mebis-Lernpaket: zip.js, scorm.js, mebis-paket.js) mindestens -22", () => {
+test("Cache-Version seit der Korrektur iPhone (Fähnchen, Ton nach dem Hintergrund, Texte) mindestens -22", () => {
+  // staff.js, audio.js, engine.js, app.js, noten.js und index.html geändert: installierte Geräte müssen sie neu laden
+  const n = +sw.match(/^const CACHE = "notenheld-v[\d.]+-(\d+)";$/m)[1];
+  assert.ok(n >= 22, String(n));
+});
+
+test("Cache-Version seit Welle 15 F, AP 1 (mebis-Lernpaket: zip.js, scorm.js, mebis-paket.js) mindestens -23", () => {
   // drei neue Module (ZIP-Schreiber, SCORM-Verbindung, Paketbauer) und useStorage in store.js: installierte Geräte
   // müssen die neuen Dateien laden; der Paketbauer holt sie aus dem Cache des Service Workers
   const n = +sw.match(/^const CACHE = "notenheld-v[\d.]+-(\d+)";$/m)[1];
-  assert.ok(n >= 22, String(n));
+  assert.ok(n >= 23, String(n));
   for (const f of ["./src/zip.js", "./src/scorm.js", "./src/mebis-paket.js"]) assert.ok(list.includes(f), f);
 });

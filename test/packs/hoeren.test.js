@@ -857,7 +857,7 @@ test("PRECACHE: die vier Dateien des Pakets", () => {
   for (const f of ["hoeren.js", "hoeren-kern.js", "hoeren-hilfen.js", "hoeren-demo.js"]) assert.ok(sw.includes(`"./src/packs/${f}"`), f);
 });
 
-test("Lerntafeln im Reiter „Hören“ (ohne Schlüsselwahl), „Erst anschauen“ führt für alle 10 Stufen dorthin", async () => {
+test("Lerntafeln im Reiter „Hören“ (ohne Schlüsselwahl), „Theorie lernen“ führt für alle 10 Stufen dorthin", async () => {
   const { LEARN_TABS, learnTabOf, tabHasClef } = await import("../../src/views/learn.js");
   assert.deepEqual(LEARN_TABS.at(-1), { id: "hoeren", label: "Hören" });
   assert.equal(tabHasClef(PACKS, "hoeren"), false);

@@ -38,7 +38,7 @@ export function nextTab(ids, cur, key) {
   return null;
 }
 
-// Reiter, den „Erst anschauen“ für eine Stufe öffnet (rein, getestet): level.learnTab, sonst der Reiter des
+// Reiter, den „Theorie lernen“ für eine Stufe öffnet (rein, getestet): level.learnTab, sonst der Reiter des
 // Pakets. So führt „Takt füllen“ (Paket Notenwerte) zu „So zählst du einen Takt“ im Reiter „Takt“.
 export function learnTabOf(packs, levelId) {
   const { pack, level } = findLevel(packs, levelId);
@@ -205,7 +205,7 @@ function showTab(bar, sel) {
   if (Math.abs(to - pos) > 0.5) bar.scrollTo({ left: to, behavior: "instant" });
 }
 
-// Aufruf beim Öffnen der Ansicht (app.js show); arg.tab (optional): diesen Reiter zeigen („Erst anschauen“)
+// Aufruf beim Öffnen der Ansicht (app.js show); arg.tab (optional): diesen Reiter zeigen („Theorie lernen“)
 export function render(arg) {
   if (arg && TAB_IDS.includes(arg.tab)) lTab = arg.tab;
   draw();

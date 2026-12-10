@@ -100,19 +100,12 @@ export const zaehlPrompt = (ref) => `Zähle vom ${ref.letter} weiter: Wie heißt
 export const vzPrompt = (st) => `Stammton ${st.letter} – und mit dem Vorzeichen?`;
 const stepTexts = (fact, badFact = fact) => ({ ok: `Richtig: ${fact}`, bad: `Nicht ganz: ${badFact}` });
 const letterOf = (n) => ({ letter: n.letter, acc: 0 });
-// Längstes Wort des Spruchs, das die Beschriftung der Auflösung noch zeigt (eigene Sprüche: bis 80 Zeichen). 11 statt
-// 12, seit das Wort in Anführungszeichen steht (gemessen: „Mmmmmmmmmmmm“ → C mit „4. Zwischenraum“ ragte 3 Einheiten
-// über die Zeile von 320 hinaus, „Einkaufshall“ 51–289)
-export const WORT_MAX = 11;
-// Wort des Merkspruchs → Notenname, das Wort als Wort gekennzeichnet (Beschriftung der Auflösung, Vorführung)
-export const merkPfeil = (wort, letter) => `„${wort}“ → ${letter}`;
-
-// Schritte, Texte und Beschriftung der Auflösung je Art: { steps, display, partial, marks: [Schritt 1, Schritt 2] }
-function zweiSchritte(art, n, clef, state) {
+// Schritte, Texte und Beschriftung der Auflösung je Art: { steps, display, partial, marks: [Schritt 1, Schritt 2], sep }
+// sep: Trenner zwischen den beiden Teilen der Beschriftung (Standard „ · “)
+function zweiSchritte(art, n, clef) {
   const name = displayName(n);
   if (art === "lage") {
     const l = lage(n, clef), wort = LAGE_WORT[l.art], ort = `${l.nr}. ${wort}`;
-    const w = teileZu(state, spruchId(n, clef), Math.floor(staffPos(n, clef) / 2))[1];
     return {
       steps: [
         { prompt: LAGE_PROMPT[l.art], choices: LAGE_CHOICES[l.art].slice(), digits: true, answer: `${l.nr}.`,
@@ -121,9 +114,10 @@ function zweiSchritte(art, n, clef, state) {
       ],
       display: `${ort} → ${name}`,
       partial: `Der Name stimmt, ${LAGE_ART[l.art]} ${wort} nicht: ${ort} → ${name}.`,
-      // Merkwort in Anführungszeichen (Korrektur nach der Prüfung, L-B2/W-C4): „Es“ → E, nicht Es → E – Es und Eis
-      // sind ab Stufe 11 selbst Notennamen
-      marks: [ort, w && w.length <= WORT_MAX ? merkPfeil(w, n.letter) : n.letter],
+      // Beschriftung „5. Linie → F“ ohne das Wort des Merkspruchs (Sandra, 10.12.2026, iPhone-Test: „1. Linie · „Es“ → E“
+      // las sich wie der Notenname Es). Der Merkspruch bleibt in Merkleiste, Vorführung und Rückmeldung bei falscher Antwort.
+      marks: [ort, n.letter],
+      sep: " → ",
     };
   }
   if (art === "zaehlen") {
@@ -159,7 +153,7 @@ function zweiSchritte(art, n, clef, state) {
 // Schritte als Beschriftung (marks; violett · grün). Klassen im CSS-Abschnitt „Noten lesen: Schritte“.
 const yOf = (p) => BOTTOM - p * (S / 2);
 export const MARK_Y = H - 8;
-function revealSvgFor(art, n, clef, marks) {
+function revealSvgFor(art, n, clef, marks, sep = " · ") {
   let under = "";
   if (art === "lage") {
     const p = staffPos(n, clef);
@@ -170,7 +164,7 @@ function revealSvgFor(art, n, clef, marks) {
     const y = yOf(bezug(n, clef).linie === "unterste" ? 0 : 8);
     under = `<line class="nl-s1-line" x1="${X0}" x2="${X1}" y1="${y}" y2="${y}"/>`;
   }
-  const label = `<text class="nl-steps" x="170" y="${MARK_Y}" text-anchor="middle"><tspan class="nl-s1">${esc(marks[0])}</tspan><tspan class="nl-sep"> · </tspan><tspan class="nl-s2">${esc(marks[1])}</tspan></text>`;
+  const label = `<text class="nl-steps" x="170" y="${MARK_Y}" text-anchor="middle"><tspan class="nl-s1">${esc(marks[0])}</tspan><tspan class="nl-sep">${sep}</tspan><tspan class="nl-s2">${esc(marks[1])}</tspan></text>`;
   // Die Linie bzw. der Zwischenraum liegt unter der Note (zuerst gezeichnet)
   return staffSvg(clef, under + noteSvg(n, clef, 170) + label, { cls: `nl-reveal ${ZWEI}` });
 }
@@ -195,7 +189,7 @@ function makeQuestion(it, state, art) {
   const sp = spruchZu(it.n, it.clef, state);
   if (sp !== null) base.spruch = sp;
   if (!art) return base;
-  const z = zweiSchritte(art, it.n, it.clef, state);
+  const z = zweiSchritte(art, it.n, it.clef);
   return {
     ...base,
     svg: staffSvg(it.clef, noteSvg(it.n, it.clef, 170), { cls: ZWEI }),
@@ -203,7 +197,7 @@ function makeQuestion(it, state, art) {
     steps: z.steps,
     display: z.display,
     partial: z.partial,
-    revealSvg: revealSvgFor(art, it.n, it.clef, z.marks),
+    revealSvg: revealSvgFor(art, it.n, it.clef, z.marks, z.sep),
   };
 }
 

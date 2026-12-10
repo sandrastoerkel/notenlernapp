@@ -138,15 +138,16 @@ test("Feedback ohne Hilfen: ganze Sätze mit „eine“, Dauer im richtigen Nume
   assert.equal(q3[2].reveal.includes(" – "), false);
   for (const q of [...q2, ...q3, ...all(L[0])]) assert.ok(q.display.includes("(dauert ") && q.reveal.includes("(dauert "), q.display);
   // Stufen 5, 7, 9: „Richtig! Achtelnote = ½ Schlag“ (wie die Ergebniskarte der Vorführung)
-  for (const q of [...q5, ...all(L[6]), ...all(L[8])]) assert.ok(/^[A-ZÄÖÜ][^()]* = [\d¼½¾]+ Schl(ag|äge)$/.test(q.display), q.display);
-  assert.equal(q5[8].display, "Achtelpause = ½ Schlag");
+  // seit der Korrektur iPhone bei Achteln und Sechzehnteln mit „Zwei Achtel …“ bzw. „Vier Sechzehntel füllen einen Schlag.“
+  for (const q of [...q5, ...all(L[6]), ...all(L[8])]) assert.ok(/^[A-ZÄÖÜ][^()]* = [\d¼½¾]+ Schl(ag|äge)(\. (Zwei Achtel|Vier Sechzehntel) füllen einen Schlag\.)?$/.test(q.display), q.display);
+  assert.equal(q5[8].display, "Achtelpause = ½ Schlag. Zwei Achtel füllen einen Schlag.");
   assert.equal(q5[1].reveal, "Richtig wäre: 2 Schläge, denn das ist eine halbe Note.");
-  assert.equal(q5[9].reveal, "Richtig wäre: ¼ Schlag, denn das ist eine Sechzehntelpause.");
+  assert.equal(q5[9].reveal, "Richtig wäre: ¼ Schlag, denn das ist eine Sechzehntelpause. Vier Sechzehntel füllen einen Schlag.");
   const q7 = Object.fromEntries(L[6].items.map((it) => [it.key, sp(it.make())]));
   assert.equal(q7["4:b:n4."].reveal, "Richtig wäre: 1½ Schläge, denn das ist eine punktierte Viertelnote.");
   assert.equal(q7["4:n:n2."].reveal, "Das war eine punktierte halbe Note (dauert 3 Schläge).");
   assert.equal(q7["4:n:n2."].display, "Punktierte halbe Note = 3 Schläge");
-  assert.equal(q7["4:b:n8."].reveal, "Richtig wäre: ¾ Schlag, denn das ist eine punktierte Achtelnote.");
+  assert.equal(q7["4:b:n8."].reveal, "Richtig wäre: ¾ Schlag, denn das ist eine punktierte Achtelnote. Zwei Achtel füllen einen Schlag.");
   const q9 = Object.fromEntries(L[8].items.map((it) => [it.key, sp(it.make())]));
   const b = (s) => BARS.indexOf(s);
   assert.equal(q9[`5:${b("2. 4")}:1`].reveal, "Richtig wäre eine Viertelnote, denn es fehlt noch 1 Schlag.");
@@ -222,12 +223,12 @@ test("Stufe 4: Notenwert, dann Schläge (4 | 2 | 1 | ½ | ¼)", () => {
   assert.deepEqual(qs.map((q) => q.prompt), [...Array(5).fill("Welcher Notenwert?"), ...Array(5).fill("Welche Pause?")]);
   assert.deepEqual(qs.map((q) => q.steps[0].answer), ALL(L[2]).map((q) => q.answer));
   assert.deepEqual(qs.map((q) => q.steps[0].choices), ALL(L[2]).map((q) => q.choices));
-  qs.forEach((q) => { assert.deepEqual(q.steps[1].choices, ["4", "2", "1", "½", "¼"]); assert.equal(nb(q.steps[1].prompt), `Wie viele Schläge dauert diese ${q.el.rest ? "Pause" : "Note"}? (1 Schlag = 1 Viertelnote)`); });
+  qs.forEach((q) => { assert.deepEqual(q.steps[1].choices, ["4", "2", "1", "½", "¼"]); assert.equal(nb(q.steps[1].prompt), `Wie viele Schläge dauert diese ${q.el.rest ? "Pause" : "Note"}? (1 Schlag = 1 Viertelnote = 2 Achtelnoten)`); });
   assert.deepEqual(qs.map((q) => q.answer), ["4", "2", "1", "½", "¼", "4", "2", "1", "½", "¼"]);
   assert.equal(qs[8].steps[0].ok, "Richtig: Das ist eine Achtelpause.");
-  assert.equal(nb(qs[8].display), "Achtelpause → ½ Schlag");
+  assert.equal(nb(qs[8].display), "Achtelpause → ½ Schlag. Zwei Achtel füllen einen Schlag.");
   assert.equal(nb(qs[1].display), "Halbe Note → 2 Schläge");
-  assert.equal(nb(qs[8].partial), "Die Dauer stimmt, der Notenwert nicht: Achtelpause → ½ Schlag.");
+  assert.equal(nb(qs[8].partial), "Die Dauer stimmt, der Notenwert nicht: Achtelpause → ½ Schlag. Zwei Achtel füllen einen Schlag.");
 });
 
 test("Stufe 6: Notenwert ohne den Punkt, dann Schläge (3 | 2 | 1½ | 1 | ¾ | ½), punktierte doppelt im Vorrat", () => {
@@ -239,7 +240,7 @@ test("Stufe 6: Notenwert ohne den Punkt, dann Schläge (3 | 2 | 1½ | 1 | ¾ | �
     assert.equal(q.prompt, "Welcher Notenwert steckt in dieser Note? Einen Punkt lässt du zuerst weg.");
     assert.deepEqual(q.steps[0].choices, ["halbe Note", "Viertelnote", "Achtelnote"]);
     assert.deepEqual(q.steps[1].choices, BEAT_CHOICES_4);
-    assert.equal(nb(q.steps[1].prompt), "Wie viele Schläge dauert diese Note? (1 Schlag = 1 Viertelnote)");
+    assert.equal(nb(q.steps[1].prompt), "Wie viele Schläge dauert diese Note? (1 Schlag = 1 Viertelnote = 2 Achtelnoten)");
     assert.equal(count(q.svg, /class="notehead aug"/g), dot ? 1 : 0);
   }
   assert.deepEqual(Object.values(qs).map((q) => [q.steps[0].answer, q.answer]), [
@@ -257,7 +258,7 @@ test("Stufe 6: Notenwert ohne den Punkt, dann Schläge (3 | 2 | 1½ | 1 | ¾ | �
   assert.equal(nb(qs["p:n4."].display), "Viertelnote = 1 Schlag · Punkt: 1 + ½ = 1½ Schläge");
   assert.equal(nb(qs["p:n4"].display), "Viertelnote = 1 Schlag · kein Punkt → 1 Schlag");
   assert.equal(nb(qs["p:n2."].display), "Halbe Note = 2 Schläge · Punkt: 2 + 1 = 3 Schläge");
-  assert.equal(nb(qs["p:n8."].display), "Achtelnote = ½ Schlag · Punkt: ½ + ¼ = ¾ Schlag");
+  assert.equal(nb(qs["p:n8."].display), "Achtelnote = ½ Schlag · Punkt: ½ + ¼ = ¾ Schlag. Zwei Achtel füllen einen Schlag.");
   // gezogen wird aus 9 (punktierte doppelt): in vielen Runden kommen punktierte etwa doppelt so oft
   let dots = 0, n = 0, prev = null;
   for (let i = 0; i < 3000; i++) { prev = L[5].question(prev); n++; if (prev.key.endsWith(".")) dots++; }
@@ -607,7 +608,7 @@ test("Notenwert-Pyramide: 1 + 2 + 4 + 8 + 16 Kästchen, Schläge 4 · 2 · 1 · 
   }
   assert.ok(pyramidSvg({ hit: 2 }).includes('class="nw-pyr-row hit" data-row="2"'));
   assert.ok(L[5].helpTable.includes("Punkt: + die Hälfte") && !L[3].helpTable.includes("Punkt"));
-  assert.equal(L[3].helpText, "1 Schlag = 1 Viertelnote. Eine Pause dauert so lang wie die Note mit demselben Wert.");
+  assert.equal(L[3].helpText, "1 Schlag = 1 Viertelnote = 2 Achtelnoten. Eine Pause dauert so lang wie die Note mit demselben Wert.");
 });
 
 test("Hilfen Stufe 8: Zählleiste 1 + 2 + 3 + 4 + (Schläge grau) mit „+ heißt „und““ im Bild, darunter die Pyramide in voller Größe", () => {
@@ -704,7 +705,7 @@ test("Vorführung „So bestimmst du die Dauer“: 4 Bilder, mit Punkt 5, die gr
     assert.deepEqual(r.tones, e.rest ? [] : [PITCH]);
   }
   assert.deepEqual(beatsDemo(parseBar("4.")[0]).frames.map((f) => nb(f.text || f.result.title)), [
-    "Wie viele Schläge dauert diese Note? Erst der Notenwert, dann die Dauer (1 Schlag = 1 Viertelnote).", "Ohne den Punkt: Viertelnote", "Viertelnote = 1 Schlag",
+    "Wie viele Schläge dauert diese Note? Erst der Notenwert, dann die Dauer (1 Schlag = 1 Viertelnote = 2 Achtelnoten).", "Ohne den Punkt: Viertelnote", "Viertelnote = 1 Schlag",
     "Punkt: die Hälfte dazu · 1 + ½ = 1½", "Punktierte Viertelnote = 1½ Schläge",
   ]);
   assert.equal(nb(beatsDemo(parseBar("r8")[0]).frames[2].text), "Achtelpause = ½ Schlag, so lang wie die Achtelnote");
@@ -1114,13 +1115,13 @@ test("Dauer in Schlägen: kein Text nennt „Schläge im 4/4“, jede Frage nach
   assert.equal(L[3].title, "Dauer in Schlägen");
   assert.equal(L[4].title, "Dauer in Schlägen ohne Hilfen");
   // Prüfung Schritt 1: Die Stufen 1–3 nennen „dauert ½ Schlag“ nur in der Rückmeldung – die Einheit steht im Hinweis
-  for (const l of [L[0], L[1], L[2]]) assert.ok(nb(l.hint).endsWith("Die Rückmeldung nennt auch die Dauer (1 Schlag = 1 Viertelnote)."), l.title);
+  for (const l of [L[0], L[1], L[2]]) assert.ok(nb(l.hint).endsWith("Die Rückmeldung nennt auch die Dauer (1 Schlag = 1 Viertelnote = 2 Achtelnoten)."), l.title);
   // Vorführung fragt wie die Aufgabe: „diese Note“ bzw. „diese Pause“
   assert.ok(nb(beatsDemo(parseBar("r8")[0]).frames[0].text).startsWith("Wie viele Schläge dauert diese Pause? "));
   assert.ok(nb(L[5].hint).includes("dann die Dauer."));
 
   // Fragen nach der Dauer: Stufe 4 Schritt 2, Stufe 5, Stufe 6 Schritt 2, Stufe 7 (Dauer), Stufe 10
-  const want = (q) => `Wie viele Schläge dauert diese ${q.el.rest ? "Pause" : "Note"}? (1 Schlag = 1 Viertelnote)`;
+  const want = (q) => `Wie viele Schläge dauert diese ${q.el.rest ? "Pause" : "Note"}? (1 Schlag = 1 Viertelnote = 2 Achtelnoten)`;
   const durQ = [];
   for (const l of [L[3], L[4], L[5], L[6], L[9]]) for (const it of l.items) {
     const q = it.make();
@@ -1129,8 +1130,9 @@ test("Dauer in Schlägen: kein Text nennt „Schläge im 4/4“, jede Frage nach
   }
   assert.ok(durQ.length >= 10 + 10 + 6 + 6);
   for (const [p, q] of durQ) assert.equal(p, want(q));
-  // die Klammer „(1 Schlag = 1 Viertelnote)“ bricht nicht auseinander (geschützte Leerzeichen)
-  assert.ok(L[4].items.every((it) => it.make().prompt.endsWith("(1 Schlag = 1 Viertelnote)")));
+  // die Klammer bricht höchstens vor dem zweiten „=“ (Korrektur iPhone: sonst ragte sie bei 320 px hinaus), sonst
+  // geschützte Leerzeichen
+  assert.ok(L[4].items.every((it) => it.make().prompt.endsWith("(1\u00a0Schlag\u00a0=\u00a01\u00a0Viertelnote =\u00a02\u00a0Achtelnoten)")));
   // der ganze Takt bleibt in den Stufen 8 und 9 gemeint
   assert.ok(ALL(L[7]).every((q) => q.prompt === "Wie viele Schläge fehlen bis 4?"));
   assert.ok(L[8].hint.startsWith("Ein 4/4-Takt hat vier Schläge."));
@@ -1213,4 +1215,61 @@ test("Grundschlag: läuft nie über das Ende des Takts – answerDelay bleibt gl
   assert.equal(n, L[7].items.length + 2 * L[8].items.length);
   // es gibt Takte mit einer Pause am Ende (dort zählt der Grundschlag die Pause mit)
   assert.ok(lang > 0);
+});
+
+/* ---------- Korrektur iPhone (Entscheidung Sandra 10.12.2026, K6): „Achtel“ und „½ Schlag“ ---------- */
+
+test("K6: jede Frage nach der Dauer nennt „(1 Schlag = 1 Viertelnote = 2 Achtelnoten)“; Hinweise und Hilfen ebenso", async () => {
+  const { BEAT_UNIT, BEAT_NOTE, HELP_TEXT_BEATS } = await import("../../src/packs/notenwerte.js");
+  assert.equal(nb(BEAT_UNIT), "1 Schlag = 1 Viertelnote = 2 Achtelnoten");
+  assert.ok(nb(BEAT_NOTE).endsWith("(1 Schlag = 1 Viertelnote = 2 Achtelnoten)."));
+  assert.ok(HELP_TEXT_BEATS.startsWith("1 Schlag = 1 Viertelnote = 2 Achtelnoten. "));
+  // kein Text des Pakets nennt die alte Klammer ohne „= 2 Achtelnoten“
+  const texts = [];
+  for (const l of L) {
+    texts.push(l.hint, l.helpText, l.intro);
+    for (let i = 0; i < 60; i++) { const q = l.question(null); texts.push(q.prompt, ...(q.steps || []).map((x) => x.prompt)); }
+  }
+  for (const c of notenwerte.learn) texts.push(c.render());
+  for (const b of Object.values(BOARDS)) texts.push(b.intro, b.after);
+  for (const t of texts.filter(Boolean).map(nb)) assert.ok(!/1 Schlag = 1 Viertelnote(?! = 2 Achtelnoten)/.test(t), t.slice(0, 120));
+});
+
+test("K6: Rückmeldung nach jeder Frage nach der Dauer – Achtel und Sechzehntel (Note, Pause, auch punktiert) mit dem Satz, der füllt; die anderen ohne", async () => {
+  const { bridgeOf } = await import("../../src/packs/notenwerte.js");
+  const { feedbackText } = await import("../../src/engine.js");
+  assert.equal(bridgeOf({ v: 8 }), "Zwei Achtel füllen einen Schlag.");
+  assert.equal(bridgeOf({ v: 8, rest: true }), "Zwei Achtel füllen einen Schlag.");
+  assert.equal(bridgeOf({ v: 16, rest: true }), "Vier Sechzehntel füllen einen Schlag.");
+  assert.equal(bridgeOf({ v: 8, dot: true }), "Zwei Achtel füllen einen Schlag.");
+  for (const v of [1, 2, 4]) assert.equal(bridgeOf({ v }), "", String(v));
+  // alle Stufen mit einer Frage nach der Dauer (Stufe 4 und 6 Schritt 2, Stufe 5, Stufe 7 Dauer, Stufe 10)
+  const seen = new Set();
+  let n = 0;
+  for (const l of [L[3], L[4], L[5], L[6], L[9]]) for (const it of l.items) {
+    const q = it.make();
+    const durPrompt = q.steps ? q.steps[1].prompt : q.prompt;
+    if (!/^Wie viele Schläge dauert/.test(durPrompt)) {
+      // Fragen nach dem Namen und „Takt füllen“: kein Satz
+      for (const t of [feedbackText(q, true), feedbackText(q, false), q.partial || ""]) assert.ok(!t.includes("füllen einen Schlag"), t);
+      continue;
+    }
+    n++;
+    const e = q.el, b = bridgeOf(e);
+    seen.add(`${e.v}${e.rest ? "r" : ""}${e.dot ? "." : ""}`);
+    assert.equal(b !== "", e.v === 8 || e.v === 16, `${l.id} ${e.v}`);
+    // richtig, daneben und Teilerfolg enden mit dem Satz (bzw. ohne)
+    for (const t of [feedbackText(q, true), feedbackText(q, false), ...(q.partial ? [q.partial] : [])]) {
+      if (b) assert.ok(t.endsWith(`. ${b}`), `${l.id}: ${t}`);
+      else assert.ok(!t.includes("füllen einen Schlag"), `${l.id}: ${t}`);
+    }
+  }
+  assert.ok(n >= 10 + 10 + 6 + 6, String(n));
+  for (const k of ["8", "16", "8r", "16r", "8."]) assert.ok(seen.has(k), k);
+  // die Fälle aus der Entscheidung
+  const q5 = Object.fromEntries(L[4].items.map((it) => [it.key, it.make()]));
+  assert.equal(nb(feedbackText(q5["3:n8"], false)), "Richtig wäre: ½ Schlag, denn das ist eine Achtelnote. Zwei Achtel füllen einen Schlag.");
+  assert.equal(nb(feedbackText(q5["3:n8"], true)), "Richtig! Achtelnote = ½ Schlag. Zwei Achtel füllen einen Schlag.");
+  assert.equal(nb(feedbackText(q5["3:r16"], true)), "Richtig! Sechzehntelpause = ¼ Schlag. Vier Sechzehntel füllen einen Schlag.");
+  assert.equal(nb(feedbackText(q5["3:n4"], true)), "Richtig! Viertelnote = 1 Schlag");
 });

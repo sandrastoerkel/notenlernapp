@@ -41,3 +41,12 @@ test("kein „Rahmenintervall“ und kein „G G H“ in UI-Texten", () => {
 test("README und CLAUDE.md: keine Aussage „noch nicht auf main“, die nach dem Push falsch wird", () => {
   for (const doc of ["README.md", "CLAUDE.md"]) assert.ok(!/noch nicht auf `?main`?/i.test(readFileSync(join(ROOT, doc), "utf8")), doc);
 });
+
+// Korrektur iPhone (Sandra, 10.12.2026): der Knopf zu den Lerntafeln heißt „Theorie lernen“, „Erst anschauen“ steht in
+// keinem UI-Text mehr (auch nicht in Hinweisen, die den Knopf nennen)
+test("„Theorie lernen“ statt „Erst anschauen“ in UI-Texten", () => {
+  const ui = [join(ROOT, "index.html"), ...files(join(ROOT, "src"))];
+  const hits = ui.flatMap((p) => strip(readFileSync(p, "utf8")).split("\n").filter((l) => /erst\s+anschauen/i.test(l)).map((l) => `${p.slice(ROOT.length + 1)}: ${l.trim()}`));
+  assert.deepEqual(hits, []);
+  assert.match(readFileSync(join(ROOT, "index.html"), "utf8"), /id="homeLearn">Theorie lernen</);
+});

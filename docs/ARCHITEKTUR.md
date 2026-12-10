@@ -173,8 +173,8 @@ Höhe `H = 122`. Eine halbe Stufe sind 6 Einheiten.
 | `pianoSvg(opts)` | ohne Parameter wie bisher: eine Oktave Klaviatur (8 weiße, 5 schwarze Tasten, 13 `rect`), anklickbar; Tasten tragen `data-semi` (Halbtonzahl ab C, das obere C wieder 0). Seit Welle 7 mit `opts = { from, octaves, marks, interactive }`: `from` MIDI-Nummer des untersten C, `octaves` Anzahl Oktaven (weiße Tasten bis zum C darüber, bei 2: 15 weiße, 10 schwarze), `marks` MIDI-Nummern markierter Tasten (Klasse `mark`), `interactive: false` nur zum Anschauen (`<svg class="keys-static">`, kein `data-semi`, kleinere Tasten, größere Schrift); mit `from` trägt jede Taste `data-midi`. Seit der Vorführung `counts` (siehe Baukasten), seit Welle 10 `start` (Starttaste „Start“/„0“, B6) und `fit: [tiefste, höchste MIDI-Nummer]` (B13): nur der nötige Ausschnitt, je eine weiße Taste Rand, mindestens `FIT_MIN` = 8 weiße Tasten (`fitRange`, `whiteIndex`); `keys-wide` („0“ statt „Start“ bis 380 px) erst ab mehr als `WIDE_KEYS` = 10 weißen Tasten |
 
 Weitere Exporte: die Maße `S`, `TOP`, `BOTTOM`, `W`, `H`, `X0`, `X1`, die
-Glyphen-Tabelle `GLYPHS` (`treble`, `bass`, `notes[1…16]`, `rests[1…16]`,
-`flags[8]`, `flags[16]`), die Kopfmaße `HEAD`, `ACC_SIZE`, `ACC_DY` (mit `natural`),
+Glyphen-Tabelle `GLYPHS` (`treble`, `bass`, `notes[1…16]`, `rests[1…16]`; seit 10.12.2026 ohne `flags`),
+die Fähnchen `FLAG_OUTLINES`, `FLAG_BOX` und `flagSvg(value, fx, y2, up)`, die Kopfmaße `HEAD`, `ACC_SIZE`, `ACC_DY` (mit `natural`),
 `NAT_SIZE`, `KEYSIG_DY`, die Balkenmaße `BEAM` mit `stemX` und `beamStemEnd`, `WHITE`, `BLACK` (Tasten der
 Klaviatur), `START_LABEL`/`START_SHORT`, `FIT_MIN`, `WIDE_KEYS`, `whiteIndex`, `fitRange`.
 Beim Auswerten färbt die Engine die ganze Zeile: sie setzt `ok` oder `bad` als
@@ -207,9 +207,14 @@ Kommentar in `staff.js`. Angaben in Linienabständen (LA):
   neben der Kopfmitte), Länge 3,5 LA ab Kopfmitte; Noten außerhalb der Zeile
   reichen bis zur Mittellinie, mit Fähnchen einen halben LA weiter. Hals
   nach oben unterhalb der Mittellinie, ab der Mittellinie nach unten.
-- Fähnchen: Glyphen U+1D16E (eins) und U+1D16F (zwei) aus Noto Music bei
-  48px, immer rechts vom Hals; bei Hals nach unten senkrecht gespiegelt
-  (`scale(1 -1)`), sie hängen dann am unteren Ende und schwingen nach oben.
+- Fähnchen (seit der Korrektur iPhone, 10.12.2026): Umrisse aus Bravura 1.482 als `<path class="flag">`
+  (`FLAG_OUTLINES`: flag8thUp/flag8thDown/flag16thUp/flag16thDown, U+E240–U+E243, mit fontTools ausgelesen wie der
+  Bassschlüssel), immer rechts vom Hals, links bündig mit der linken Halskante, oben (Hals nach oben) bzw. unten
+  (Hals nach unten) am Halsende. Größe wie die bisherige Glyphe aus Noto Music (`FLAG_BOX`: Achtel 13,15 × 36,
+  Sechzehntel 13,73 × 39,26). Vorher waren es die Zeichen U+1D16E/U+1D16F, kombinierende Zeichen (Kategorie Mc), die
+  Safari/WebKit ohne Grundzeichen nicht zeichnet (auf dem iPhone fehlte das Fähnchen). `test/glyphen.test.js` prüft,
+  dass kein gezeichnetes SVG und kein Text der App ein kombinierendes Zeichen enthält; `docs/screens/motoren-glyphen.mjs`
+  vergleicht die Fähnchen in Chromium, WebKit und Firefox.
 - Vorzeichen (vor Noten und als Vorzeichnung) mit `ACC_SIZE` = 44px:
   ♯ 2,8 LA, ♭ 2,45 LA hoch. Die Grundlinie liegt `ACC_DY`/`KEYSIG_DY`
   (♯ 6, ♭ 5,5) unter der Linie bzw. dem Zwischenraum. Vor der Note bleibt
@@ -386,13 +391,13 @@ Eine Stufe:
   skill: "Vorzeichen im Violinschlüssel", // optional (seit Welle 11): was man hier kann, für „Dafür brauchst du: …“ (sonst title)
   guess: true,                 // optional (seit Welle 11): nur zwei Antwortknöpfe (Raten) → mehr Aufgaben in „Wiederholen“
   hear: true,                  // optional (seit Welle 14): Hörstufe – die Aufgabe klingt vor der Antwort, siehe „Hören“ unter Engine
-  learnTab: "takt",            // optional (seit Welle 11): Reiter in „Lernen“, den „Erst anschauen“ öffnet (sonst die id des Pakets)
+  learnTab: "takt",            // optional (seit Welle 11): Reiter in „Lernen“, den „Theorie lernen“ öffnet (sonst die id des Pakets)
   demo(q) { return { steps, frames }; }, // optional (seit 20.11.2026): Vorführung der Aufgabe q für den Knopf „Vorführen“ in den Hilfen (src/demo.js)
   items: [ /* … */ ],          // optional, Vorrat der Aufgaben (nur für Tests und Blitz)
   question(prev, ctx) {        // liefert eine neue Aufgabe, nie dieselbe wie prev; ctx siehe unten
     return {
       svg: "<svg …>",          // fertiges SVG (meist staffSvg(...))
-      prompt: "",              // optionale Frage über der Zeile, z. B. "Wie viele Schläge dauert diese Note? (1 Schlag = 1 Viertelnote)"
+      prompt: "",              // optionale Frage über der Zeile, z. B. "Wie viele Schläge dauert diese Note? (1 Schlag = 1 Viertelnote = 2 Achtelnoten)"
       answer: { letter: "G", acc: 0 }, // kanonische Antwort: bei "letters" { letter, acc }, sonst String oder Zahl
       display: "G (g')",       // Text fürs Feedback: „Richtig! G (g')“ bzw. „Das war ein G (g').“
       reveal: "Richtig wäre: A-Dur.", // optional, ganzer Satz bei falscher Antwort statt „Das war ein …“
@@ -674,10 +679,14 @@ rechts; Grundlinie `COUNT_Y` = 116 (Halsende und Balken bei 100, gemessen: Absta
 Ziffern etwa 6; Zeilenhöhe bleibt 122). Nur nach der Antwort (`revealSvg` der Stufen 8/9) und im Ergebnis der
 Vorführung 3, nie im Fragebild. Die Zählleiste im Ergebnis setzt alle acht Silben, ohne Klammern nur dort, wo eine
 Note beginnt. Wortlaut der Dauer (Welle 11, W1): Jede Frage nach der Dauer heißt `beatsPrompt(e)` – „Wie viele
-Schläge dauert diese Note? (1 Schlag = 1 Viertelnote)“ bzw. „… diese Pause? …“ (`BEAT_UNIT`, geschützte
-Leerzeichen); Hinweise und Lerntafel nennen `BEAT_RULE`. Die Hinweise der Stufen 1–3 enden mit `BEAT_NOTE`
-(„Die Rückmeldung nennt auch die Dauer (1 Schlag = 1 Viertelnote).“), das erste Bild der Vorführung fragt wie die Aufgabe. In den Stufen 1–3 stehen Rückmeldungen und Vorführung 1
-mit „(dauert ½ Schlag)“ (`DAUERT`), in den Stufen 5, 7, 9 „Achtelnote = ½ Schlag“. „Schläge im 4/4-Takt“ kommt in
+Schläge dauert diese Note? (1 Schlag = 1 Viertelnote = 2 Achtelnoten)“ bzw. „… diese Pause? …“ (`BEAT_UNIT`,
+geschützte Leerzeichen, umbrechen darf sie nur vor dem zweiten „=“; „= 2 Achtelnoten“ seit der Korrektur iPhone,
+Entscheidung Sandra 10.12.2026); Hinweise und Lerntafel nennen `BEAT_RULE`. Die Hinweise der Stufen 1–3 enden mit `BEAT_NOTE`
+(„Die Rückmeldung nennt auch die Dauer (1 Schlag = 1 Viertelnote = 2 Achtelnoten).“), das erste Bild der Vorführung fragt wie die Aufgabe. In den Stufen 1–3 stehen Rückmeldungen und Vorführung 1
+mit „(dauert ½ Schlag)“ (`DAUERT`), in den Stufen 5, 7, 9 „Achtelnote = ½ Schlag“. Nach jeder Frage nach der
+Dauer (Stufen 4, 5, 6, 7, 10) hängen `display`, `reveal` und `partial` bei Achteln und Sechzehnteln (Note, Pause, auch
+punktiert) den Satz `bridgeOf(e)` an: „Zwei Achtel füllen einen Schlag.“ bzw. „Vier Sechzehntel füllen einen Schlag.“
+(aus `beats` und `valueName` gebildet; Korrektur iPhone, Entscheidung Sandra 10.12.2026). „Schläge im 4/4-Takt“ kommt in
 keinem Text mehr vor; „Ein 4/4-Takt hat vier Schläge“ bleibt dort, wo der ganze Takt gemeint ist (Stufen 8, 9).
 Stufe 6: Frage `PROMPT_6` und Texte nach Schritt 1 gleich mit und ohne Punkt; den Punkt nennt erst `dotWay`.
 Balken (Welle 10): `beamGroups(els)` rechnet aus den Einsatzzeiten (`onsetsOf`) die Gruppen – nur Achtel und
@@ -713,8 +722,9 @@ beide Schritte („2. Linie → G (g')“, „unterste Linie E · abwärts E –
 B (b')“), `partial` ebenso. `reveal`/`revealParts` sind in allen 15 Stufen dieselbe Auflösung (`revealText`, siehe
 Merksprüche), außerhalb der Zeile mit dem Zählweg (`zaehlWeg`). Nach der Antwort zeigt `q.revealSvg` der
 zweischrittigen Stufen Schritt 1 violett an der Zeile (Linie, Zwischenraum bzw. Bezugslinie) und darunter beide
-Schritte als Beschriftung, das Merkwort in Anführungszeichen (`merkPfeil`: „Es“ → E, L-B2; `WORT_MAX` = 11: ein
-längeres Wort des Spruchs entfällt dort, der Name bleibt). `keysHint`
+Schritte als Beschriftung: Lage-Stufen (1, 2, 6, 7) „5. Linie → F“ ohne Wort des Merkspruchs (Sandra, 10.12.2026,
+Korrektur iPhone; vorher „5. Linie · „Fleiß“ → F“ mit `merkPfeil`/`WORT_MAX`, entfallen), die übrigen „Teil 1 · Teil 2“
+(`marks`, `sep`). Der Spruch steht in Merkleiste, Vorführung und Rückmeldung bei falscher Antwort. `keysHint`
 in 1, 2, 6, 7 (Ziffer, dann Buchstabe), 11 und 13 (Buchstabe, dann Name tippen); 4 und 9 behalten den üblichen
 Hinweis. Die Stufen mit Hilfen warten auf „Nächste Aufgabe“; die übrigen laufen nach „richtig“ von selbst weiter.
 Rechenkern `noten-lage.js` (rein, aus `staffPos`, `dia`, `fromDia`): `lage(n, clef)` (`{ pos, art, nr }`, Linie 1–5,
@@ -886,7 +896,7 @@ Stufen-ID.
   sein kann (`okWaits(level)`, seit der Abschlussprüfung je Stufe statt je Text: Stichprobe von `OK_SAMPLE` =
   1500 Aufgaben mit `okTextsMax`, je Stufe gemerkt und beim Start der Runde gerechnet; `level.autoNext`
   true/false setzt es fest; ohne `level.question` gilt der Text). Es laufen weiter: Noten lesen 3, 5, 8, 10, 12, 14, 15 (seit Welle 12; die übrigen haben Hilfen), Notenwerte
-  3, 5, 7, 9, 10, Tonleitern 3, Intervalle 2, Dreiklänge 2, 4, 6 (seit Welle 13; die Stufen 10, 12, 14 und 16 sind
+  3, 5, 7, 9, 10 (seit der Korrektur iPhone, 10.12.2026, wartet nur die einzelne Aufgabe mit `q.waitOk`, Achtel/Sechzehntel mit Brückensatz; `okTextsMax` lässt sie aus), Tonleitern 3, Intervalle 2, Dreiklänge 2, 4, 6 (seit Welle 13; die Stufen 10, 12, 14 und 16 sind
   mit `autoNext: false` festgelegt, weil die Länge ihrer Texte von der Tonarten-Auswahl abhinge); alle übrigen Stufen
   ohne Hilfen warten auch nach „richtig“ (u. a. Tonleitern 11, Dreiklänge 8). Notenwerte 3 und 10 sind mit `autoNext: true` festgelegt
   (Nachprüfung; damals hatte „Richtig! Sechzehntelpause (¼ Schlag im 4/4-Takt)“ 48 Zeichen, seit Welle 11 sind es mit
@@ -1102,7 +1112,7 @@ vol)` startet mehrere Töne gleichzeitig. `setMuted(m)`, `isMuted()`. Der
 
 Seit Welle 14 (Hör-Baukasten, AP 1):
 - `available()`: gibt es Web Audio (`AudioContext` oder `webkitAudioContext`)? `running()`: läuft der Kontext?
-- `unlock()`: legt den Kontext an bzw. setzt ihn fort, **nur aus einem Klick heraus** aufgerufen (Start der Runde,
+- `unlock()`: legt den Kontext an bzw. setzt ihn fort (seit 10.12.2026 über `revive()`, siehe unten), **nur aus einem Klick heraus** aufgerufen (Start der Runde,
   „Nochmal anhören“, „Nächste Aufgabe“, Abspielknöpfe); liefert `true`, wenn er läuft.
 - `schedule(events)`: plant Töne und Klicks auf der Uhr des `AudioContext` (genauer als `setTimeout`, wichtig für
   Rhythmen), Ereignisse `{ at, note, dur?, vol? }` bzw. `{ at, click: true, accent }` in Sekunden (Note als
@@ -1110,10 +1120,22 @@ Seit Welle 14 (Hör-Baukasten, AP 1):
   onstop }`. `stop()` beendet alle noch nicht verklungenen Oszillatoren; `stopAll()` alle Planungen
   (`setMuted(true)` ruft es auf). `scheduleLength(events)` und `eventEnd(e)` rechnen die Dauer rein.
 - Klick: kurzer Sinuston, `CLICK_FREQ` 1000 Hz bzw. betont `CLICK_ACCENT_FREQ` 1600 Hz, `CLICK_DECAY` 30 ms,
-  `CLICK_VOL` 0,12 bzw. `CLICK_ACCENT_VOL` 0,2; synthetisch, keine Samples. Dazu `TONE_VOL`, `TONE_RING`,
+  `CLICK_VOL` 0,12 bzw. `CLICK_ACCENT_VOL` 0,2; synthetisch, keine Samples. Ein Klick mit `vol` klingt mit diesem
+  Wert: der Grundschlag nach der Antwort in Aufgaben ohne Hörklang (Notenwerte 8–10) hat unbetont `PULSE_PLAY_VOL`
+  0,168 (= `CLICK_VOL` × 1,4, ≈ +3 dB; Sandra 10.12.2026 „ein bisschen lauter“), Schlag 1 bleibt 0,2;
+  `engine.hearEvents` setzt das nur mit `{ play: true }` und leerem `hearOf(q).hear` (Hören unverändert). Dazu `TONE_VOL`, `TONE_RING`,
   `CHORD_RING`, `PULSE_BAR` (4 Schläge je Takt) und `BEAT_MS` (600 ms; liegt seit Welle 14 hier, `engine.js` gibt ihn
   weiter, damit `demo.js` ihn ohne Kreis-Import liest). Alle Werte sind Startwerte, nachzustellen nach Sandras
   Hörprobe am Gerät.
+- Fortsetzen nach dem Hintergrund (Korrektur iPhone, 10.12.2026; vorher blieb der Ton nach App-Wechsel oder Sperren
+  bis zum Neuladen stumm, weil iOS den Kontext auf `"interrupted"` setzt und nur `"suspended"` fortgesetzt wurde):
+  `wake()` setzt jeden nicht laufenden, nicht geschlossenen Kontext fort (jeder Ton, `visibilitychange` → sichtbar,
+  `pageshow`); lehnt `resume()` ab, wirft es oder läuft der Kontext danach nicht, gilt er als verbraucht. `revive()`
+  (nur aus einer Geste) ersetzt einen geschlossenen, verbrauchten oder nach `RESUME_WAIT_MS` = 300 ms noch hängenden
+  Kontext durch einen neuen (der alte wird geschlossen, laufende Planungen beendet), sonst wie `wake()`. `unlock()`
+  ruft `revive()`. `wachHalten(document, window)` (app.js beim Start) hängt `wake` an `visibilitychange`/`pageshow`
+  und `revive` an `touchend`, `click`, `keydown` (`GESTEN`, Capture-Phase, also vor dem Knopf). Ohne Geste wird nie
+  ein nicht geschlossener Kontext ersetzt. Ein geschlossener Kontext wird immer ersetzt. Tests: `test/audio-wach.test.js`.
 - `navigator.audioSession` wird nicht gesetzt: Der Stummschalter eines iPhones soll im Unterricht wirken (ob Web
   Audio ihm dort folgt, ist am Gerät noch zu prüfen).
 
@@ -1187,14 +1209,14 @@ Startseite (`src/views/home.js`, seit Welle 11, Schritt 8 und 12; reine Teile ge
   als Hauptknopf und klein `#homeSmall` „Nächste Wiederholung: morgen“ bzw. bei leerem Kasten
   `BOX_EMPTY_TEXT` („Was du ohne Hilfen mit mindestens 8 von 10 schaffst, kommt am nächsten Tag zum Wiederholen
   wieder.“, W-B8). Kein Zähler für Versäumtes. `continueText` („Weiter üben: Tonleitern, Stufe 6“ bzw.
-  „Starten: …“), `continueId(state, packs)` = `klasse.nextUp` oder `state.current`; „Weiter üben“ und „Erst
-  anschauen“ (Reiter aus `learn.learnTabOf`) nehmen diese Stufe.
+  „Starten: …“), `continueId(state, packs)` = `klasse.nextUp` oder `state.current`; „Weiter üben“ und „Theorie
+  lernen“ (bis 10.12.2026 „Erst anschauen“; Reiter aus `learn.learnTabOf`) nehmen diese Stufe.
   Seit Welle 14: Sind Hörstufen fällig und lässt die Runde sie aus (Ton aus bzw. kein Web Audio, `reviewPlan` mit
   `{ sound: audio.available() }`), steht klein „Hörstufen warten, bis du den Ton einschaltest.“ (`HEAR_WAIT_TEXT`)
   bzw. ohne Web Audio „Auf diesem Gerät kann die App keinen Ton spielen. Hörstufen werden ausgelassen.“
   (`HEAR_NONE_TEXT`) – auch, wenn daneben andere Stufen fällig sind (Entscheidungen Sandra 07.12.2026, M1 C 1/C 2).
-  Seit Welle 15 C steht in der Karte immer der ruhige Knopf `#homeStoff` „Nach Stoff wiederholen“ (nach „Erst
-  anschauen“) → `ctx.show("practice", { mode: "stoff-wahl" })`; ist etwas fällig, hat die Karte damit vier Knöpfe.
+  Seit Welle 15 C steht in der Karte immer der ruhige Knopf `#homeStoff` „Nach Stoff wiederholen“ (nach „Theorie
+  lernen“) → `ctx.show("practice", { mode: "stoff-wahl" })`; ist etwas fällig, hat die Karte damit vier Knöpfe.
 - Stufenkarten: `levelHtml(s, pack, l, dueSet, cur)` (Titel und Unterzeile über `engine.keepTogether`); fällige
   Stufen (`repeat.due`) tragen die Marke „↻ wieder dran“ (`againHtml`, das Zeichen ist `aria-hidden`); umrandet
   ist die Stufe von „Weiter üben“. Den Paketnamen trägt immer die Überschrift darüber, nie die Unterzeile.
@@ -1294,7 +1316,7 @@ Lernen (`src/views/learn.js`, seit Welle 11, Schritt 2, W3; reine Teile getestet
   der der gewählte Reiter ganz sichtbar ist, nur beim Öffnen der Ansicht und beim Wechsel des Reiters.
 - Die Schlüsselwahl erscheint nur, wenn der Reiter eine Tafel je Schlüssel hat oder „Tonhöhen“ ist
   (`tabHasClef`). Der gewählte Reiter bleibt für die Sitzung (`lTab`); `render({ tab })` öffnet einen Reiter
-  („Erst anschauen“, `learnTabOf(packs, levelId)`: `level.learnTab`, sonst die `id` des Pakets).
+  („Theorie lernen“, `learnTabOf(packs, levelId)`: `level.learnTab`, sonst die `id` des Pakets).
 
 Für Lehrkräfte (`src/views/lehrkraft.js`, seit Welle 11, Schritt 12; reine Teile getestet in
 `test/views/lehrkraft.test.js`): Anrede „Sie“. Die Seite setzt **nichts** auf dem Gerät (kein `ctx.state`, kein
@@ -1696,8 +1718,8 @@ hell).
 `src/repeat.js`, `src/klasse.js`, `src/qr.js` und `src/views/lehrkraft.js`, damit Seite und QR-Code auch offline
 erscheinen), jeder Eintrag als Datei existiert und die Cache-Version seit Welle 11 mindestens
 `notenheld-v0.2.0-14` ist, seit Welle 13 mindestens `-16`, seit Welle 14 mindestens `-17`, seit Welle 15 C `-19`, seit Welle 15 D `-20` mit
-`src/sicherung.js`, seit der Folgekorrektur C-N1 bis C-N3 `-21`, seit Welle 15 F `-22` mit `src/zip.js`, `src/scorm.js`
-und `src/mebis-paket.js` (Stand: `notenheld-v0.2.0-22`; seit Welle 14 mit den vier Dateien des Pakets „Hören“; seit Welle 13 mit
+`src/sicherung.js`, seit der Folgekorrektur C-N1 bis C-N3 `-21`, seit der Korrektur iPhone (10.12.2026) `-22`, seit Welle 15 F `-23` mit `src/zip.js`, `src/scorm.js`
+und `src/mebis-paket.js` (Stand: `notenheld-v0.2.0-23`; seit Welle 14 mit den vier Dateien des Pakets „Hören“; seit Welle 13 mit
 `src/chord.js` und den vier Dateien des Pakets „Dreiklänge“, ohne `src/packs/akkorde.js`; seit Welle 12 mit
 `src/packs/noten-lage.js`, `noten-hilfen.js` und `noten-demo.js`). Beim Aktivieren löscht der Worker alte Caches
 der App und übernimmt die offenen Seiten (`clients.claim`). Im mebis-Modus registriert `app.js` keinen Worker (das

@@ -21,7 +21,7 @@ export function init(c) {
   });
   // Runde „Wiederholen“ (Welle 11, Schritt 8): der Plan entsteht beim Start aus dem Karteikasten (repeat.reviewPlan)
   $("#homeReview").addEventListener("click", () => ctx.show("practice", { mode: "wiederholen" }));
-  // „Erst anschauen“ öffnet in „Lernen“ den Reiter zur aktuellen Stufe (Welle 11, Schritt 2): den des Pakets,
+  // „Theorie lernen“ öffnet in „Lernen“ den Reiter zur aktuellen Stufe (Welle 11, Schritt 2): den des Pakets,
   // bei „Takt füllen“ den Reiter „Takt“ (learnTabOf)
   $("#homeLearn").addEventListener("click", () => ctx.show("learn", { tab: learnTabOf(ctx.packs, continueId(ctx.state, ctx.packs)) }));
   $("#unlockAll").addEventListener("click", () => { ctx.state.unlockAll = !ctx.state.unlockAll; ctx.save(); render(); });
