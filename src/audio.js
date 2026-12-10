@@ -34,13 +34,67 @@ export const available = () => !!AC();
 // Läuft der AudioContext (dann darf ein Klang von selbst starten, ohne Klick)?
 export const running = () => { const C = AC(); return !!C && ctx instanceof C && ctx.state === "running"; };
 
-// Kontext für unlock und schedule: der vorhandene, sonst ein neuer. Ein Kontext einer anderen Klasse (nur in Tests, die
-// window.AudioContext austauschen) wird ersetzt; im Browser gibt es nur eine Klasse, dort bleibt es bei einem Kontext.
+/* Fortsetzen nach dem Hintergrund (Korrektur iPhone, 10.12.2026): Nach einem Wechsel in eine andere App oder dem
+   Sperren des iPhones blieb der Ton bis zum Neuladen stumm. iOS setzt den Kontext dann auf „interrupted“ (nicht
+   „suspended“), und vorher wurde nur bei „suspended“ fortgesetzt. Jetzt:
+   - wake() (ohne Klick erlaubt: jeder Ton, visibilitychange → sichtbar, pageshow): läuft der Kontext nicht und ist er
+     nicht geschlossen, resume(). Lehnt resume ab oder läuft der Kontext danach nicht, gilt er als verbraucht.
+   - revive() (nur aus einem Klick, einer Taste bzw. touchend heraus; app.js ruft es vor jedem Klick-Handler auf, dazu
+     unlock()): Ein geschlossener oder verbrauchter Kontext, oder einer, der RESUME_WAIT_MS nach einem resume() noch
+     immer nicht läuft (iOS lässt das Versprechen manchmal offen), wird geschlossen und durch einen neuen ersetzt – ein
+     im Klick angelegter Kontext darf spielen. Sonst wie wake().
+   Ein geschlossener Kontext wird auch ohne Klick ersetzt (er kann nie wieder spielen). */
+export const RESUME_WAIT_MS = 300;
+// Kontext, der nach einem Fortsetzen nicht läuft (beim nächsten Klick ersetzen)
+let stale = false;
+// letzter Versuch, den Kontext fortzusetzen: { ctx, at } (at: Date.now())
+let attempt = null;
+
+// Kontext für unlock, schedule, play und playChord: der vorhandene, sonst ein neuer. Ein Kontext einer anderen Klasse
+// (nur in Tests, die window.AudioContext austauschen) und ein geschlossener Kontext werden ersetzt.
 function context() {
   const C = AC();
   if (!C) return null;
-  if (!(ctx instanceof C)) ctx = new C();
+  if (!(ctx instanceof C) || ctx.state === "closed") neuerKontext(C);
   return ctx;
+}
+// neuen Kontext anlegen; den alten (falls da) beenden: laufende Planungen auf ihm sind ohnehin stumm
+function neuerKontext(C) {
+  const old = ctx;
+  if (old) {
+    stopAll();
+    try { if (old.state !== "closed" && typeof old.close === "function") old.close().catch(() => {}); } catch (e) { /* schon zu */ }
+  }
+  ctx = new C(); stale = false; attempt = null;
+}
+
+// Kontext fortsetzen, wenn er nicht läuft (suspended, interrupted). Ohne Klick erlaubt; ersetzt nie einen Kontext,
+// der nicht geschlossen ist. Ergebnis: läuft er jetzt?
+export function wake() {
+  try {
+    const c = ctx;
+    if (!c) return false;
+    if (c.state === "running") { stale = false; attempt = null; return true; }
+    if (c.state === "closed" || typeof c.resume !== "function") { stale = true; return false; }
+    if (!attempt || attempt.ctx !== c) attempt = { ctx: c, at: Date.now() };
+    const failed = () => { if (ctx === c && c.state !== "running") stale = true; };
+    const p = c.resume();
+    if (p && typeof p.then === "function") p.then(failed, () => { if (ctx === c) stale = true; });
+    else failed();
+    return c.state === "running";
+  } catch (e) { stale = true; return false; }
+}
+
+// Aus einem Klick heraus: verbrauchten, geschlossenen oder hängenden Kontext ersetzen, sonst fortsetzen. Legt keinen
+// Kontext an, wenn es noch keinen gibt (das tun unlock und der erste Ton).
+export function revive() {
+  try {
+    const C = AC();
+    if (!C || !ctx || ctx.state === "running") return running();
+    const hangs = attempt && attempt.ctx === ctx && Date.now() - attempt.at >= RESUME_WAIT_MS;
+    if (ctx.state === "closed" || stale || hangs) neuerKontext(C);
+    return wake();
+  } catch (e) { return false; }
 }
 
 // AudioContext anlegen bzw. fortsetzen – nur aus einem Klick heraus aufrufen (Start der Runde, „Nochmal anhören“,
@@ -48,9 +102,18 @@ function context() {
 export function unlock() {
   try {
     if (!context()) return false;
-    if (ctx.state === "suspended" && typeof ctx.resume === "function") ctx.resume();
-    return ctx.state === "running";
+    return revive();
   } catch (e) { return false; }
+}
+
+// Verdrahtung im Browser (app.js beim Start): sichtbar werden (visibilitychange) und pageshow (Rückkehr aus dem
+// Zwischenspeicher des Browsers) → wake(); jede Berührung, jeder Klick und jede Taste → revive(), in der Capture-Phase,
+// also bevor der Knopf selbst einen Ton spielt.
+export const GESTEN = ["touchend", "click", "keydown"];
+export function wachHalten(doc, win) {
+  doc.addEventListener("visibilitychange", () => { if (doc.visibilityState === "visible") wake(); });
+  win.addEventListener("pageshow", () => { wake(); });
+  for (const t of GESTEN) doc.addEventListener(t, () => { revive(); }, { capture: true, passive: true });
 }
 
 // Frequenz eines Eintrags: Note { letter, octave, acc } oder MIDI-Nummer (Abspielknöpfe mit data-play)
@@ -73,7 +136,7 @@ export function schedule(events) {
   if (muted || !list.length) return h;
   try {
     if (!context()) return h;
-    if (ctx.state === "suspended" && typeof ctx.resume === "function") ctx.resume();
+    wake();
     // verklungene Planungen vergessen (sie brauchen kein stop mehr)
     for (const x of active) if (x.endsAt <= ctx.currentTime) active.delete(x);
     const t0 = ctx.currentTime + HEAR_LEAD, oscs = [];
@@ -120,8 +183,8 @@ export const activeCount = () => active.size;
 export function play(n, vol = 0.22, dur) {
   if (muted) return;
   try {
-    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
-    if (ctx.state === "suspended") ctx.resume();
+    if (!context()) return;
+    wake();
     const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
     o.type = "triangle"; o.frequency.value = freq(n);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.015);
@@ -144,8 +207,8 @@ export const toneEnd = (dur) => Math.max(0.08, dur - 0.05);
 export function playChord(notes, vol = 0.22) {
   if (muted || !notes.length) return;
   try {
-    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
-    if (ctx.state === "suspended") ctx.resume();
+    if (!context()) return;
+    wake();
     const t = ctx.currentTime, v = vol / Math.sqrt(notes.length);
     for (const n of notes) {
       const o = ctx.createOscillator(), g = ctx.createGain();

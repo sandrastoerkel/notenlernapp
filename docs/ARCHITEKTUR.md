@@ -1094,7 +1094,7 @@ vol)` startet mehrere Töne gleichzeitig. `setMuted(m)`, `isMuted()`. Der
 
 Seit Welle 14 (Hör-Baukasten, AP 1):
 - `available()`: gibt es Web Audio (`AudioContext` oder `webkitAudioContext`)? `running()`: läuft der Kontext?
-- `unlock()`: legt den Kontext an bzw. setzt ihn fort, **nur aus einem Klick heraus** aufgerufen (Start der Runde,
+- `unlock()`: legt den Kontext an bzw. setzt ihn fort (seit 10.12.2026 über `revive()`, siehe unten), **nur aus einem Klick heraus** aufgerufen (Start der Runde,
   „Nochmal anhören“, „Nächste Aufgabe“, Abspielknöpfe); liefert `true`, wenn er läuft.
 - `schedule(events)`: plant Töne und Klicks auf der Uhr des `AudioContext` (genauer als `setTimeout`, wichtig für
   Rhythmen), Ereignisse `{ at, note, dur?, vol? }` bzw. `{ at, click: true, accent }` in Sekunden (Note als
@@ -1106,6 +1106,15 @@ Seit Welle 14 (Hör-Baukasten, AP 1):
   `CHORD_RING`, `PULSE_BAR` (4 Schläge je Takt) und `BEAT_MS` (600 ms; liegt seit Welle 14 hier, `engine.js` gibt ihn
   weiter, damit `demo.js` ihn ohne Kreis-Import liest). Alle Werte sind Startwerte, nachzustellen nach Sandras
   Hörprobe am Gerät.
+- Fortsetzen nach dem Hintergrund (Korrektur iPhone, 10.12.2026; vorher blieb der Ton nach App-Wechsel oder Sperren
+  bis zum Neuladen stumm, weil iOS den Kontext auf `"interrupted"` setzt und nur `"suspended"` fortgesetzt wurde):
+  `wake()` setzt jeden nicht laufenden, nicht geschlossenen Kontext fort (jeder Ton, `visibilitychange` → sichtbar,
+  `pageshow`); lehnt `resume()` ab, wirft es oder läuft der Kontext danach nicht, gilt er als verbraucht. `revive()`
+  (nur aus einer Geste) ersetzt einen geschlossenen, verbrauchten oder nach `RESUME_WAIT_MS` = 300 ms noch hängenden
+  Kontext durch einen neuen (der alte wird geschlossen, laufende Planungen beendet), sonst wie `wake()`. `unlock()`
+  ruft `revive()`. `wachHalten(document, window)` (app.js beim Start) hängt `wake` an `visibilitychange`/`pageshow`
+  und `revive` an `touchend`, `click`, `keydown` (`GESTEN`, Capture-Phase, also vor dem Knopf). Ohne Geste wird nie
+  ein nicht geschlossener Kontext ersetzt. Ein geschlossener Kontext wird immer ersetzt. Tests: `test/audio-wach.test.js`.
 - `navigator.audioSession` wird nicht gesetzt: Der Stummschalter eines iPhones soll im Unterricht wirken (ob Web
   Audio ihm dort folgt, ist am Gerät noch zu prüfen).
 
