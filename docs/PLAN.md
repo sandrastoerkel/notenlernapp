@@ -7842,6 +7842,8 @@ Anlass: Sandras Test der Live-App (`main` d740da8) auf dem iPhone am 10.12.2026.
   dem zweiten „=“ um.
 - `ueberlauf.mjs` (Stand bef1a1a, Server im Arbeitsbaum): `BREITEN=320` 0 Treffer, 0 Überlappungen, 0 Konsolenfehler;
   `BREITEN=420` ebenso; Hörprobe je Lauf 51 Klänge vor und 59 nach der Antwort (23 mit Grundschlag) wie `hearEvents`.
+- Nach „Nur bei Achtel warten“ (55e0ad5) und den neuen README-Bildern (6b7c220): 1086 Tests grün (auch je Datei mit
+  `timeout 120`), `ueberlauf.mjs` 320 und 420 px je 0 Treffer, 0 Konsolenfehler.
 
 ## Später (nicht geplant, nur notiert)
 
