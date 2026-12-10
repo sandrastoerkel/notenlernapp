@@ -85,3 +85,45 @@ test("sw.js und Lernpaket: sichern.js direkt nach stats.js", () => {
   const sw = read("sw.js"), paket = read("src/mebis-paket.js");
   for (const t of [sw, paket]) assert.match(t, /"\.\/src\/views\/stats\.js",\n\s*"\.\/src\/views\/sichern\.js",/);
 });
+
+// Gegenproben 15 G (Repo-Kopie, 22 Veränderungen, 2 grün: render ohne ctx.renderTop, „Laden“ ohne render) → dieser Test
+import { fresh } from "../../src/store.js";
+import { backupText, SICHERN_TEXT as TEXT_WEB } from "../../src/sicherung.js";
+import { PACKS } from "../../src/packs/index.js";
+
+async function mitDom(fn) {
+  const els = {};
+  const el = (sel) => (els[sel] ||= { sel, on: {}, textContent: "", hidden: false, value: "", files: null, open: false, returnValue: "",
+    addEventListener(t, f) { (this.on[t] ||= []).push(f); }, click() {}, focus() {}, showModal() { this.open = true; },
+    async fire(t) { for (const f of this.on[t] || []) await f({}); } });
+  const had = "document" in globalThis, alt = globalThis.document;
+  globalThis.document = { querySelector: el };
+  try { return await fn(el); } finally { if (had) globalThis.document = alt; else delete globalThis.document; }
+}
+
+test("Nach „Laden“: Ansicht neu gezeichnet (Satz im mebis-Modus nach dem Status, Kopfzeile über ctx.renderTop)", async () => {
+  const quelle = fresh(); quelle.xp = 77; quelle.answered = 4; quelle.correct = 3;
+  const text = backupText(quelle, new Date("2026-12-10T10:00:00"));
+  for (const mebisModus of [false, true]) {
+    await mitDom(async (el) => {
+      const sitzung = { status: "ok" };
+      let tops = 0;
+      const ctx = { state: fresh(), packs: PACKS, save() {}, renderTop() { tops++; }, askPersist: () => Promise.resolve(false),
+        ...(mebisModus ? { mebis: { sitzung, klasse: null } } : {}) };
+      sichern.init(ctx); sichern.render();
+      assert.equal(el("#sSichernText").hidden, false);
+      const vorher = tops;
+      el("#sFile").files = [{ size: text.length, text: async () => text }];
+      await el("#sFile").fire("change");
+      assert.equal(el("#sicherungDialog").open, true);
+      // während der Dialog offen ist, kann mebis auf „fehler“ wechseln; das nächste render nimmt den Satz weg
+      sitzung.status = "fehler";
+      el("#sicherungDialog").returnValue = "ja"; el("#sicherungDialog").open = false;
+      await el("#sicherungDialog").fire("close");
+      assert.equal(ctx.state.xp, 77);
+      assert.ok(tops > vorher, "Kopfzeile neu (XP)");
+      assert.equal(el("#sSichernText").hidden, mebisModus, `mebis ${mebisModus}`);
+      assert.equal(el("#sSichernText").textContent, mebisModus ? "" : TEXT_WEB);
+    });
+  }
+});
