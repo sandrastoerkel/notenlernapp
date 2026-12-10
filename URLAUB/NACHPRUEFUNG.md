@@ -12,7 +12,10 @@ Regeln für jeden Eintrag: Ja/Nein-Frage mit eigenem Startzustand; nennt Welle, 
 
 ## Neue Texte in der App
 
-(noch keine)
+**Welle 15 G, Zweig `welle-15g` ce18ffd, noch nicht live.** Von Fable aus drei Perspektiven geprüft, live-fähig (A0 B0). Ist der Text für dich in Ordnung? (ja/nein je Zeile)
+- **Startzustand: App offen, Startseite.** Unten steht ein sechster Reiter „Sichern“ nach „Statistik“; die Ansicht hat die Oberzeile „Sichern“ und die Überschrift „Fortschritt sichern“. Passt der Name?
+- **Startzustand: Seite „Für Lehrkräfte“, Karte „In mebis als Lernpaket“.** Nach „Notenheld gibt keine Bewertung an mebis.“ steht: „mebis zeigt trotzdem eine Bewertungsspalte mit 0 – bitte verbergen Sie sie in den Bewertungen.“ Passt der Satz? (Fable C1: „mit 0“ ist vermutlich zu bestimmt, Vorschlag „(leer oder mit 0)“ – klärt der Kollegentest)
+- **Startzustand: Notenwerte Stufe 7, Aufgabe mit punktierter Achtel.** Nach der Antwort steht nur „… ¾ Schlag“, ohne „Zwei Achtel füllen einen Schlag.“, und die Runde läuft ohne „Nächste Aufgabe“ weiter. In Ordnung?
 
 
 ## Prüfungen, die Opus statt Fable gemacht hat (Fable prüft nach)
@@ -21,4 +24,4 @@ Regeln für jeden Eintrag: Ja/Nein-Frage mit eigenem Startzustand; nennt Welle, 
 
 ## Andere Entscheidungen ohne Sandra
 
-(noch keine)
+- **Welle 15 G (Fable, 10.12.2026).** **Startzustand: Statistik geöffnet.** „Fortschritt zurücksetzen“, die Jahrgangszeile und „Für Lehrkräfte“ bleiben in der Statistik, nur die Sicherung zieht in „Sichern“. Ist das für dich in Ordnung? (Grund: Zurücksetzen neben „Sicherung speichern“ wäre ein Fehltipp mit Folgen)
