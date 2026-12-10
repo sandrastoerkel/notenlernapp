@@ -7771,6 +7771,38 @@ Entschieden (Koordinator, Startwert; Sandra: Prüfer bei Fable-Limit = unabhäng
 - Hinweise ohne Handlungsbedarf: Blitz meldet an 10^9 jede Runde „Rekord“ (unerreichbar); `#xpVal` zeigt höchstens
   zehn Stellen.
 
+### Korrektur iPhone (10.12.2026, Opus, Zweig `korrektur-iphone`)
+
+Anlass: Sandras Test der Live-App (`main` d740da8) auf dem iPhone am 10.12.2026. Fünf Punkte, je ein Commit.
+
+- **K1 Fähnchen fehlen in Safari** (Notenwerte: Achtelnote mit Hals, ohne Fähnchen). Ursache: `GLYPHS.flags` zeichnete
+  U+1D16E/U+1D16F (COMBINING FLAG-1/-2, Unicode-Kategorie Mc) als eigenes `<text>`; Chromium und Firefox zeichnen sie,
+  WebKit/CoreText nicht (Playwright-WebKit: 0 Pixel, `getBBox` 0 × 0). Lösung (865d5d7): `flagSvg` mit den Umrissen
+  flag8thUp/flag8thDown/flag16thUp/flag16thDown (U+E240–E243) aus Bravura 1.482 (`FLAG_OUTLINES`, mit fontTools
+  ausgelesen wie `BASS_CLEF_PATH`, Quelle und SHA-256 in THIRD_PARTY.md), in der Box der alten Glyphe (`FLAG_BOX`:
+  Achtel 13,15 × 36, Sechzehntel 13,73 × 39,26; in Chromium gemessen, mit fontTools nachgerechnet). Hals nach unten
+  jetzt mit der eigenen Form von Bravura statt der gespiegelten Glyphe. Sonst kein kombinierendes Zeichen in einem
+  `<text>` (durchsucht: Quelltext, alle gezeichneten SVGs). Tests `test/glyphen.test.js` (kein Zeichen der Kategorie
+  M in Notensatz, allen Aufgaben, Vorführungen, Lerntafeln, `index.html`) und `staff.test.js` (Box je Fall). Beweis
+  `docs/screens/motoren-glyphen.mjs` (Chromium, WebKit, Firefox, alt gegen neu).
+- **K2 Merkwort in der Beschriftung** (Noten lesen, Linien/Zwischenräume): „5. Linie · „Fleiß“ → F“, „1. Linie · „Es“ →
+  E“ – „Es“ sieht aus wie der Notenname Es. **Sandra entschieden 10.12.2026:** neu „5. Linie → F“, der Merkspruch nur in
+  den Hilfen. Umgesetzt (266a86e) in den Lage-Stufen 1, 2, 6, 7 (beide Schlüssel); `merkPfeil` und `WORT_MAX` entfallen.
+  Unverändert gelassen: Ergebnis der Vorführung „So liest du eine Note“ (Chip „„Es“ → E“ direkt unter dem Spruch, auch
+  als Lerntafel), die Rückmeldung bei falscher Antwort (ganzer Spruch, Wort markiert), Merkleiste → Rückfrage an Sandra.
+- **K3 Knopf „Erst anschauen“** → **„Theorie lernen“** (Sandra entschieden 10.12.2026; 6e9f923). Nur `#homeLearn` in der
+  Karte „Heute“; Test: „Erst anschauen“ in keinem UI-Text. Frühere PLAN-Einträge bleiben als Geschichte.
+- **K4 Ton nach App-Wechsel oder Sperren stumm** bis zum Neuladen (zweimal). Ursache: `audio.js` setzte nur bei
+  `state === "suspended"` fort, iOS meldet `"interrupted"`. Lösung (941e355): `wake()` setzt jeden nicht laufenden,
+  nicht geschlossenen Kontext fort (jeder Ton, `visibilitychange` → sichtbar, `pageshow`); `revive()` aus einer Geste
+  (`touchend`, `click`, `keydown` in der Capture-Phase, `unlock`) ersetzt einen geschlossenen, verbrauchten (resume
+  abgelehnt, geworfen, danach nicht laufend) oder nach `RESUME_WAIT_MS` = 300 ms hängenden Kontext. Tests
+  `test/audio-wach.test.js` mit Ersatz-AudioContext. Am iPhone noch zu prüfen.
+- **K5 Grundschlag nach der Antwort** (Notenwerte 8–10) „ein bisschen lauter“: `PULSE_PLAY_VOL` = 0,168 für die
+  unbetonten Klicks (vorher `CLICK_VOL` 0,12; × 1,4 ≈ +2,9 dB); Schlag 1 bleibt 0,2 (× 1,4 wäre lauter als der betonte
+  Vorzählerklick); Hören unverändert (19ef7c0).
+- Cache `notenheld-v0.2.0-22`.
+
 ## Später (nicht geplant, nur notiert)
 
 - Altschlüssel für Bratsche als Stufen in „Noten lesen“.
