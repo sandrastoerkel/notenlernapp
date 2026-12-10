@@ -11,10 +11,10 @@ Statische Web-App: HTML, CSS, JavaScript, keine Abhängigkeiten, kein Build.
 
 ## Stand
 
-- Live ist `main` (Stand zeigt `git log origin/main`); zuletzt Welle 15 D „Sicherungsdatei“ (258cc75, Cache `notenheld-v0.2.0-20`, 09.12.2026). Pakete: Noten lesen, Notenwerte und Pausen, Intervalle, Tonleitern, Dreiklänge, Hören.
+- Live ist `main` (Stand zeigt `git log origin/main`); zuletzt Folgekorrektur 15 D C-N1 bis C-N3 (d740da8, Cache `notenheld-v0.2.0-21`, 09.12.2026). Pakete: Noten lesen, Notenwerte und Pausen, Intervalle, Tonleitern, Dreiklänge, Hören.
 - Was jede Welle gebaut hat und warum: `docs/PLAN.md` (je Welle „Umgesetzt“, „Geprüft“, Entscheidungen). Module, Spielstand-Felder (mit Lese- und Schreibfunktion), Engine-Felder und Umstellungen alter Stände (`migrate*`, Marker in `migrated`): `docs/ARCHITEKTUR.md`.
 - Spielstand in `localStorage` „notenheld.v2“ (Übernahme aus `notenheld.v1` automatisch); Sicherung als Datei über `src/sicherung.js`.
-- C-N1 bis C-N3 aus Welle 15 D erledigt auf Zweig `folge-15d` (Cache `notenheld-v0.2.0-21`, nicht gepusht). Als Nächstes (PLAN): Welle 15 F mebis-Paket; später „Ganz- und Halbtonschritte vor Intervalle 3“, „Hörstufen 2“. Offen: Test mit einem Kind, iPhone-Test der Sicherung, Installation auf iOS und Android.
+- Korrektur iPhone (10.12.2026, Zweig `korrektur-iphone`, Cache `notenheld-v0.2.0-22`, PLAN „Korrektur iPhone“): Fähnchen als Bravura-Pfad (WebKit zeigte die Kombinierzeichen nicht), Ton nach App-Wechsel wecken, Merkwort nicht in der Beschriftung der Notenzeile, „Theorie lernen“, Grundschlag lauter, Achtel-Brücke. Browser-Prüfung in Chromium, WebKit und Gecko (`docs/screens/motoren-glyphen.mjs`). Danach (PLAN „Entscheidungen Sandra 10.12.2026“): Welle 15 F mebis-Paket, 15 G Reiter „Sichern“, Welle 16 „Ganz- und Halbtonschritte“, 15 E, Kadenz, Hören 2. Offen: Test mit einem Kind, Android-Hörprobe, Kollegentest in mebis am Ende.
 - Starten nur über einen Webserver (`npm run dev`), ES-Module laden nicht über `file://`.
 - Veröffentlichung über GitHub Pages (`.github/workflows/pages.yml`), Pfade immer relativ.
 
@@ -63,7 +63,7 @@ Statische Web-App: HTML, CSS, JavaScript, keine Abhängigkeiten, kein Build.
   9. Die Runde heißt „Wiederholen“; „Grundlagen wiederholen“ bleibt.
   - Leitsatz: Nichts Gelerntes wird je gesperrt; alles bleibt auf dem Gerät (`localStorage` „notenheld.v2“, kein Server, kein Konto).
 - Wünsche vom 25.11.2026 (Welle 11):
-  - W1 Notenwerte: Gefragt wird die Dauer der Note in Schlägen, nicht die Schläge des Takts – „Wie viele Schläge dauert diese Note? (1 Schlag = 1 Viertelnote)“, überall derselbe Wortlaut (Frage, Rückmeldung, Hilfen, Vorführung „So bestimmst du die Dauer“, Lerntafel); „Schläge im 4/4-Takt“ nicht mehr verwenden. Der genaue Wortlaut ist die von Fable geprüfte Voreinstellung (PLAN, Welle 11, „Offen für Sandra“ 1).
+  - W1 Notenwerte: Gefragt wird die Dauer der Note in Schlägen, nicht die Schläge des Takts – „Wie viele Schläge dauert diese Note? (1 Schlag = 1 Viertelnote = 2 Achtelnoten)“, überall derselbe Wortlaut (Frage, Rückmeldung, Hilfen, Vorführung „So bestimmst du die Dauer“, Lerntafel); „Schläge im 4/4-Takt“ nicht mehr verwenden. Der genaue Wortlaut ist die von Fable geprüfte Voreinstellung (PLAN, Welle 11, „Offen für Sandra“ 1); „= 2 Achtelnoten“ und nach Achteln/Sechzehnteln „Zwei Achtel füllen einen Schlag.“ / „Vier Sechzehntel füllen einen Schlag.“ (dann wartet die Runde auf „Nächste Aufgabe“): Sandra 10.12.2026.
   - W2 „Nächste Aufgabe“ steht immer nur einmal da, in allen Paketen; bei offener Vorführung bleibt der Knopf am Ende der Vorführung (Voreinstellung, PLAN, Welle 11, „Offen für Sandra“ 2).
   - W3 „Lernen“ mit Reitern je Inhalt in der Reihenfolge der Pakete, per Tastatur bedienbar (ARIA-Tabs), bei 320 px waagrecht wischbar ohne Seitenüberlauf; die Schlüsselwahl bleibt.
   - W4 Dreiklänge bis zum Dominantseptakkord: nur als Vorgabe für das spätere Paket „Dreiklänge Schritt für Schritt“ (PLAN), in Welle 11 nicht gebaut.
@@ -76,7 +76,7 @@ Statische Web-App: HTML, CSS, JavaScript, keine Abhängigkeiten, kein Build.
   5. Tonumfang bleibt c' bis a'' (Violinschlüssel) und E bis c' (Bassschlüssel).
   6. Karteikasten beim Update: nur das Paar Linien + Zwischenräume eines Schlüssels wandert (in Stufe 3 bzw. 8), ein einzelner Eintrag entfällt.
   7. 15 Stufen.
-- Entscheidungen vom 27.11.2026 (Welle 12, nach der Prüfung, PLAN Welle 12 Abschnitt 14; von Sandra an Fable übertragen): alle sechs Punkte wie gebaut – Schritt 2 nennt das Ergebnis von Schritt 1; Merkwort in Anführungszeichen („Es“ → E); „G (großes G)“ bleibt (einheitliche Form später mit der Erklärzeile zur Oktave); „Stufe n mit Hilfen üben“ nach schwacher Runde in allen Paketen; der Knopf darf eine nach der Umstellung noch geschlossene Stufe mit Hilfen öffnen, sie bleibt offen; Namensraster in Stufe 11 und 13 erst in Schritt 2.
+- Entscheidungen vom 27.11.2026 (Welle 12, nach der Prüfung, PLAN Welle 12 Abschnitt 14; von Sandra an Fable übertragen): alle sechs Punkte wie gebaut – Schritt 2 nennt das Ergebnis von Schritt 1; Merkwort in Anführungszeichen („Es“ → E) – seit 10.12.2026 (Sandra) nicht mehr in der Beschriftung der Notenzeile nach der Antwort („5. Linie → F“), nur noch in Vorführung, Hilfen und Rückmeldung nach falscher Antwort; „G (großes G)“ bleibt (einheitliche Form später mit der Erklärzeile zur Oktave); „Stufe n mit Hilfen üben“ nach schwacher Runde in allen Paketen; der Knopf darf eine nach der Umstellung noch geschlossene Stufe mit Hilfen öffnen, sie bleibt offen; Namensraster in Stufe 11 und 13 erst in Schritt 2.
 - Entscheidungen vom 27.11.2026 (Welle 13 „Dreiklänge Schritt für Schritt“, siehe PLAN, Welle 13):
   1. Dominantseptakkord nur in Dur (keine Moll-Dominante).
   2. Tonarten wählt die Lehrkraft über den Link („bis n Vorzeichen“, 2 bis 7); ohne Wahl bis 4 Vorzeichen; gilt für Stufendreiklänge und Dominantseptakkord (Stufen 9 bis 16).
