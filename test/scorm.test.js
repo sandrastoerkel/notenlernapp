@@ -215,6 +215,45 @@ test("start leer auch mit 403 (Wert nicht gesetzt, SCORM 2004): beschreibbar; 40
   for (const code of ["101", "122", "301", "401", "404", "405", "406"]) assert.equal((await starte(moodle({ leseCode: code }))).status, "fehler", code);
 });
 
+test("start: Initialize \"false\" mit 103 (schon gestartet, nach dem Neuladen) zählt als gestartet; andere Fehlschläge fehler", async () => {
+  // dieselbe API zweimal: erste Sitzung ohne Terminate (pagehide persisted), dann Neuladen → zweiter Start
+  const m = moodle();
+  const erste = await starte(m);
+  assert.equal(erste.status, "leer");
+  const st = gespielt();
+  erste.storage.setItem(KEY_V2, JSON.stringify(st));
+  erste.speichereJetzt();
+  const zweite = await starte(m);
+  assert.equal(m.log.filter((e) => e[0] === "Initialize").length, 2);
+  assert.equal(zweite.status, "ok", "103 → weiter wie gestartet");
+  assert.deepEqual(zweite.stand, readBackup(backupText(st, JETZT), BOX, JETZT).stand);
+  const uhr = handUhr();
+  const dritte = await start({ win: fenster(m.api), boxIds: BOX, jetzt, uhr });
+  st.xp = 123;
+  dritte.storage.setItem(KEY_V2, JSON.stringify(st));
+  uhr.laufe();
+  assert.equal(JSON.parse(m.persistiert["cmi.suspend_data"]).stand.xp, 123, "schreibt");
+  dritte.beenden();
+  assert.equal(m.log.at(-1)[0], "Terminate");
+  // andere Fehlschläge von Initialize: fehler, kein Schreiben, kein Terminate
+  for (const code of ["102", "104", "101", "0"]) {
+    const n = moodle({ init: "false", locker: true });
+    n.api.GetLastError = ((alt) => () => (n.log.at(-1)[0] === "Initialize" ? code : alt()))(n.api.GetLastError);
+    const sitzung = await starte(n);
+    assert.equal(sitzung.status, "fehler", code);
+    sitzung.storage.setItem(KEY_V2, JSON.stringify(st));
+    sitzung.beenden();
+    assert.equal(n.schreibe().length, 0, code);
+    assert.ok(!n.log.some((e) => e[0] === "Terminate"), code);
+  }
+  // nur genau "true" (oder "false" mit 103) zählt: andere Antworten mit Code 0 → fehler
+  for (const antwort of ["", "ja", "TRUE", undefined]) {
+    const n = moodle({ locker: true });
+    n.api.Initialize = () => { n.log.push(["Initialize", ""]); return antwort; };
+    assert.equal((await starte(n)).status, "fehler", String(antwort));
+  }
+});
+
 test("start ok: gespeicherte Sicherung wird über readBackup gelesen, Adapter liefert sie an store.load", async () => {
   const stand = gespielt();
   const m = moodle({ suspend: backupText(stand, JETZT), completion: "incomplete" });

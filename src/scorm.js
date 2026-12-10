@@ -24,6 +24,8 @@ export const schreibbar = (status) => status === "ok" || status === "leer";
 const API_NAME = "API_1484_11";
 // Fehlercodes, mit denen ein leeres cmi.suspend_data als „leer“ gilt: 0 (kein Fehler), 403 (Wert nicht gesetzt)
 export const LEER_CODES = Object.freeze(["0", "403"]);
+// Fehlercode von Initialize, mit dem die Schnittstelle trotzdem als gestartet gilt (schon gestartet)
+export const SCHON_GESTARTET = "103";
 // Elternkette: das Fenster selbst und höchstens 10 Stufen darüber (wie im Testpaket mebis-test/)
 export const SUCHTIEFE = 10;
 
@@ -163,7 +165,7 @@ function markiere(api) {
 // Verbindung aufbauen und den Stand lesen. Gibt immer eine Sitzung zurück (siehe sitzung unten); deren status ist
 // einer aus STATUS:
 //   ohne-api  keine Schnittstelle gefunden
-//   fehler    Initialize nicht "true", GetValue mit Fehlercode, Ausnahme oder Zeitlimit (ZEITLIMIT_MS)
+//   fehler    Initialize nicht "true" (außer "false" mit 103), GetValue mit Fehlercode, Ausnahme oder Zeitlimit (ZEITLIMIT_MS)
 //   leer      cmi.suspend_data ist "" und GetLastError() "0" oder "403" (erster Start: beschreibbar)
 //   ok        gelesen (readBackup), stand ist der Spielstand
 //   neuer     Sicherungsformat aus einer neueren Version
@@ -181,7 +183,11 @@ export async function start({
   if (!api) return sitzungFuer(null, "ohne-api", null, false, optionen);
   let initialisiert = false;
   const lesen = (async () => {
-    initialisiert = String(api.Initialize("")) === "true";
+    // "false" mit 103 („schon gestartet“, z. B. nach dem Neuladen bei pageshow persisted, die API des Moodle-Rahmens
+    // läuft noch) zählt als gestartet (Entscheidung des Koordinators 10.12.2026, Startwert); jeder andere Fehlschlag:
+    // fehler
+    const antwort = String(api.Initialize(""));
+    initialisiert = antwort === "true" || String(api.GetLastError()) === SCHON_GESTARTET;
     const wert = api.GetValue("cmi.suspend_data");
     const code = String(api.GetLastError());
     markiere(api);
