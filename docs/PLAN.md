@@ -7841,6 +7841,8 @@ Gilt für die Zeit, in der Claude ohne Sandra arbeitet (ab 10.12.2026, etwa zwei
 13. Liedanfänge als Merkhilfe für Intervalle: **Claude stellt eine Liste zusammen** (bekannte Lieder, die die meisten kennen; Intervall und Richtung aus belegten Noten, Gemeinfreiheit von Melodie und Text geprüft, Quellen in `02_QUELLEN.md`, nichts aus dem Gedächtnis notiert); **Schülerinnen und Schüler dürfen eigene Beispiele hinzufügen** (neues Spielstand-Feld → Form im Feinplan, STAND_FELDER/FELD_OK/SICHERUNG_FORMAT). Eigene Welle, nach Punkt 9 oder dort mit eingeplant.
 14. Android-Hörprobe (A2): **später, wird nachgeholt** (die App soll auch auf Android funktionieren); bis dahin bleiben die Ton-Konstanten.
 
+15. **Ziel (Sandra 10.12.2026): die App in diesen zwei Wochen möglichst komplett fertig bauen** – alle Wellen oben nacheinander; danach bleibt nur der Kollegentest in mebis („Ganz am Ende der Entwicklung“) und die Android-Hörprobe.
+
 **Von Sandra noch zu testen** (Liste `~/Documents/Sandra-Cowork/PROJECTS/notenheld/2026-12-10_Testliste-iPhone.md`): Hörprobe H8–H11, H13; Sicherung am iPhone S1–S7. Ergebnisse kommen in diesen Abschnitt.
 
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
