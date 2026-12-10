@@ -435,14 +435,16 @@ test("waitsAfter: Hilfen, daneben, richtig mit kurzem oder langem Text", () => {
 test("Abschlussprüfung Welle 10: Weiterlaufen nach „richtig“ je Stufe, nicht je Text", async () => {
   const { PACKS } = await import("../src/packs/index.js");
   const { okWaits, okTextsMax, OK_SAMPLE } = await import("../src/engine.js");
-  const want = { "notenwerte-3": false, "notenwerte-10": false, "notenwerte-5": false, "tonleitern-3": false, "tonleitern-11": true, "dreiklang-8": true, "dreiklang-6": false, "dreiklang-10": true, "intervall-2": false,
+  // Korrektur iPhone (Entscheidung Sandra 10.12.2026): Notenwerte 5, 7 und 10 warten seit „Zwei Achtel füllen einen
+  // Schlag.“ auch nach richtigen Antworten (Rückmeldungen bis 75 Zeichen); vorher liefen sie weiter
+  const want = { "notenwerte-3": false, "notenwerte-10": true, "notenwerte-5": true, "notenwerte-7": true, "tonleitern-3": false, "tonleitern-11": true, "dreiklang-8": true, "dreiklang-6": false, "dreiklang-10": true, "intervall-2": false,
     // Welle 13, Schritt 3: alle Stufen ohne Hilfen von „Dreiklänge“ (12, 14, 16 fest über autoNext: false)
     "dreiklang-2": false, "dreiklang-4": false, "dreiklang-12": true, "dreiklang-14": true, "dreiklang-16": true };
   for (const p of PACKS) for (const level of p.levels) {
     if (hasHelps(level)) continue;
     const w = okWaits(level);
     // gleiche Entscheidung mit größerer Stichprobe
-    // (Stufen mit level.autoNext sind festgelegt: Notenwerte 3 und 10 laufen weiter, längster Text 48 Zeichen; seit
+    // (Stufen mit level.autoNext sind festgelegt: Notenwerte 3 läuft weiter, längster Text 48 Zeichen; seit
     // Welle 13 warten Dreiklänge 10, 12, 14, 16 fest mit autoNext: false – für sie gilt die Grenze der Länge nicht)
     if (typeof level.autoNext === "boolean") { assert.equal(w, !level.autoNext, level.id); if (level.autoNext) assert.ok(okTextsMax(level) <= 48, level.id); }
     else assert.equal(okTextsMax(level, OK_SAMPLE * 4) > AUTO_OK_MAX, w, level.id);

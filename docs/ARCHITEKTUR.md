@@ -388,7 +388,7 @@ Eine Stufe:
   question(prev, ctx) {        // liefert eine neue Aufgabe, nie dieselbe wie prev; ctx siehe unten
     return {
       svg: "<svg …>",          // fertiges SVG (meist staffSvg(...))
-      prompt: "",              // optionale Frage über der Zeile, z. B. "Wie viele Schläge dauert diese Note? (1 Schlag = 1 Viertelnote)"
+      prompt: "",              // optionale Frage über der Zeile, z. B. "Wie viele Schläge dauert diese Note? (1 Schlag = 1 Viertelnote = 2 Achtelnoten)"
       answer: { letter: "G", acc: 0 }, // kanonische Antwort: bei "letters" { letter, acc }, sonst String oder Zahl
       display: "G (g')",       // Text fürs Feedback: „Richtig! G (g')“ bzw. „Das war ein G (g').“
       reveal: "Richtig wäre: A-Dur.", // optional, ganzer Satz bei falscher Antwort statt „Das war ein …“
@@ -670,10 +670,14 @@ rechts; Grundlinie `COUNT_Y` = 116 (Halsende und Balken bei 100, gemessen: Absta
 Ziffern etwa 6; Zeilenhöhe bleibt 122). Nur nach der Antwort (`revealSvg` der Stufen 8/9) und im Ergebnis der
 Vorführung 3, nie im Fragebild. Die Zählleiste im Ergebnis setzt alle acht Silben, ohne Klammern nur dort, wo eine
 Note beginnt. Wortlaut der Dauer (Welle 11, W1): Jede Frage nach der Dauer heißt `beatsPrompt(e)` – „Wie viele
-Schläge dauert diese Note? (1 Schlag = 1 Viertelnote)“ bzw. „… diese Pause? …“ (`BEAT_UNIT`, geschützte
-Leerzeichen); Hinweise und Lerntafel nennen `BEAT_RULE`. Die Hinweise der Stufen 1–3 enden mit `BEAT_NOTE`
-(„Die Rückmeldung nennt auch die Dauer (1 Schlag = 1 Viertelnote).“), das erste Bild der Vorführung fragt wie die Aufgabe. In den Stufen 1–3 stehen Rückmeldungen und Vorführung 1
-mit „(dauert ½ Schlag)“ (`DAUERT`), in den Stufen 5, 7, 9 „Achtelnote = ½ Schlag“. „Schläge im 4/4-Takt“ kommt in
+Schläge dauert diese Note? (1 Schlag = 1 Viertelnote = 2 Achtelnoten)“ bzw. „… diese Pause? …“ (`BEAT_UNIT`,
+geschützte Leerzeichen, umbrechen darf sie nur vor dem zweiten „=“; „= 2 Achtelnoten“ seit der Korrektur iPhone,
+Entscheidung Sandra 10.12.2026); Hinweise und Lerntafel nennen `BEAT_RULE`. Die Hinweise der Stufen 1–3 enden mit `BEAT_NOTE`
+(„Die Rückmeldung nennt auch die Dauer (1 Schlag = 1 Viertelnote = 2 Achtelnoten).“), das erste Bild der Vorführung fragt wie die Aufgabe. In den Stufen 1–3 stehen Rückmeldungen und Vorführung 1
+mit „(dauert ½ Schlag)“ (`DAUERT`), in den Stufen 5, 7, 9 „Achtelnote = ½ Schlag“. Nach jeder Frage nach der
+Dauer (Stufen 4, 5, 6, 7, 10) hängen `display`, `reveal` und `partial` bei Achteln und Sechzehnteln (Note, Pause, auch
+punktiert) den Satz `bridgeOf(e)` an: „Zwei Achtel füllen einen Schlag.“ bzw. „Vier Sechzehntel füllen einen Schlag.“
+(aus `beats` und `valueName` gebildet; Korrektur iPhone, Entscheidung Sandra 10.12.2026). „Schläge im 4/4-Takt“ kommt in
 keinem Text mehr vor; „Ein 4/4-Takt hat vier Schläge“ bleibt dort, wo der ganze Takt gemeint ist (Stufen 8, 9).
 Stufe 6: Frage `PROMPT_6` und Texte nach Schritt 1 gleich mit und ohne Punkt; den Punkt nennt erst `dotWay`.
 Balken (Welle 10): `beamGroups(els)` rechnet aus den Einsatzzeiten (`onsetsOf`) die Gruppen – nur Achtel und
@@ -883,9 +887,9 @@ Stufen-ID.
   sein kann (`okWaits(level)`, seit der Abschlussprüfung je Stufe statt je Text: Stichprobe von `OK_SAMPLE` =
   1500 Aufgaben mit `okTextsMax`, je Stufe gemerkt und beim Start der Runde gerechnet; `level.autoNext`
   true/false setzt es fest; ohne `level.question` gilt der Text). Es laufen weiter: Noten lesen 3, 5, 8, 10, 12, 14, 15 (seit Welle 12; die übrigen haben Hilfen), Notenwerte
-  3, 5, 7, 9, 10, Tonleitern 3, Intervalle 2, Dreiklänge 2, 4, 6 (seit Welle 13; die Stufen 10, 12, 14 und 16 sind
+  3, 9 (5, 7 und 10 warten seit der Korrektur iPhone, 10.12.2026: mit „Zwei Achtel füllen einen Schlag.“ bis 75 Zeichen), Tonleitern 3, Intervalle 2, Dreiklänge 2, 4, 6 (seit Welle 13; die Stufen 10, 12, 14 und 16 sind
   mit `autoNext: false` festgelegt, weil die Länge ihrer Texte von der Tonarten-Auswahl abhinge); alle übrigen Stufen
-  ohne Hilfen warten auch nach „richtig“ (u. a. Tonleitern 11, Dreiklänge 8). Notenwerte 3 und 10 sind mit `autoNext: true` festgelegt
+  ohne Hilfen warten auch nach „richtig“ (u. a. Tonleitern 11, Dreiklänge 8). Notenwerte 3 ist mit `autoNext: true` festgelegt (10 bis zur Korrektur iPhone auch)
   (Nachprüfung; damals hatte „Richtig! Sechzehntelpause (¼ Schlag im 4/4-Takt)“ 48 Zeichen, seit Welle 11 sind es mit
   „(dauert ¼ Schlag)“ 43 – die Festlegung bleibt). Gewartet wird
   ohne Zeitgeber (`isWaiting()`), bis du „Nächste Aufgabe“ tippst

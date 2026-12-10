@@ -7801,7 +7801,20 @@ Anlass: Sandras Test der Live-App (`main` d740da8) auf dem iPhone am 10.12.2026.
 - **K5 Grundschlag nach der Antwort** (Notenwerte 8–10) „ein bisschen lauter“: `PULSE_PLAY_VOL` = 0,168 für die
   unbetonten Klicks (vorher `CLICK_VOL` 0,12; × 1,4 ≈ +2,9 dB); Schlag 1 bleibt 0,2 (× 1,4 wäre lauter als der betonte
   Vorzählerklick); Hören unverändert (19ef7c0).
+- **K6 „Achtel“ und „½ Schlag“ verwechselt** (Notenwerte, Fragen nach der Dauer). **Entscheidung Sandra 10.12.2026:**
+  (a) Klammer der Frage „(1 Schlag = 1 Viertelnote = 2 Achtelnoten)“ überall, wo sie steht (`BEAT_UNIT`: Frage der
+  Stufen 4, 5, 6, 7, 10 und der Runden „Wiederholen“/„Grundlagen wiederholen“, Hinweis der Stufen 1–3 `BEAT_NOTE`, erstes
+  Bild der Vorführung „So bestimmst du die Dauer“; dazu Hilfetext `HELP_TEXT_BEATS` und Lerntafel „So bestimmst du die
+  Dauer“); (b) nach jeder Antwort auf eine Frage nach der Dauer bei Achteln „Zwei Achtel füllen einen Schlag.“, bei
+  Sechzehnteln „Vier Sechzehntel füllen einen Schlag.“ (Note und Pause, richtig, daneben und Teilerfolg; gebildet aus
+  `beats` und `valueName` in `bridgeOf`). Startwerte des Umsetzers: auch die punktierte Achtel bekommt den Satz (die
+  Rechnung beginnt bei „Achtelnote = ½ Schlag“); umbrechen darf die Klammer bei 320 px vor dem zweiten „=“.
+  Folge über die Regel `AUTO_OK_MAX` = 45 (Abschlussprüfung Welle 10, je Stufe): Notenwerte 5, 7 und 10 warten jetzt
+  auch nach richtigen Antworten auf „Nächste Aufgabe“ (Rückmeldungen bis 75 Zeichen; bei 10 entfällt `autoNext: true`)
+  → [OFFEN Sandra]: so lassen oder diese Stufen weiterlaufen lassen (dann stünde der Satz nur kurz da).
 - Cache `notenheld-v0.2.0-22`.
+- `CLAUDE.md` („Wünsche vom 25.11.2026“ W1 nennt den alten Wortlaut der Klammer) nicht geändert: Änderungen an CLAUDE.md
+  nur durch Sandra bzw. den Koordinator.
 
 ## Später (nicht geplant, nur notiert)
 
