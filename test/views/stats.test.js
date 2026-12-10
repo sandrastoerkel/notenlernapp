@@ -829,3 +829,161 @@ test("C-N3: „Sicherung speichern“ ruft nav.share vor dem ersten persisted() 
   assert.equal(log[0], "share", JSON.stringify(log));
   assert.deepEqual(log, ["share", "persisted", "persist"]);
 });
+
+/* ---------- Welle 15 F, AP 3: Statistik im mebis-Modus (ctx.mebis = { sitzung, klasse } aus app.js) ---------- */
+import { SICHERN_TEXT_MEBIS, klasseNoteMebis, klasseZeile } from "../../src/views/stats.js";
+import { DLG_ERSETZT_MEBIS as M_ERSETZT, dlgMebis as mDlg } from "../../src/sicherung.js";
+import { STATUS as M_STATUS } from "../../src/scorm.js";
+
+const M_PLAN = readFileSync(new URL("../../docs/PLAN.md", import.meta.url), "utf8");
+const mZitate = (anfang) => [...M_PLAN.split("\n").find((z) => z.startsWith(anfang)).matchAll(/„([^“]*)“/g)].map((m) => m[1]);
+// Ansicht im mebis-Modus starten; status als Getter (die Sitzung kann während der Seite wechseln)
+function mStart(state, { status = "ok", klasse = null } = {}) {
+  const sitzung = { status };
+  const ctx = { state, packs: PACKS, saves: 0, save() { this.saves++; }, renderTop() {}, asks: [], askPersist(nav) { ctx.asks.push(nav); return Promise.resolve(false); },
+    mebis: { sitzung, klasse } };
+  init(ctx); render();
+  return { ctx, sitzung };
+}
+const M_IPHONE = { userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1", platform: "iPhone", maxTouchPoints: 5 };
+const M_BROWSER = { matchMedia: () => ({ matches: false }) };
+
+test("mebis: Texte der Karte und der Jahrgangszeile wie im Plan freigegeben", () => {
+  assert.equal(SICHERN_TEXT_MEBIS, mZitate("- Karte „Fortschritt sichern“ in mebis")[1]);
+  assert.equal(SICHERN_TEXT_MEBIS, "Dein Fortschritt wird in mebis gespeichert, in diesem Kurs. Speichere am Schuljahresende eine Sicherung als Datei – damit kannst du ihn später weiter nutzen.");
+  const k6 = { jahrgang: 6, zweig: null, dran: dranFor(6) };
+  assert.equal(klasseNoteMebis(k6), mZitate("- Jahrgang in der Statistik (mebis):")[0]);
+  assert.equal(klasseNoteMebis(null), "");
+  const k7 = { jahrgang: 7, zweig: "mug", dran: dranFor(7, "mug") };
+  assert.equal(klasseNoteMebis(k7), `${klasseText(k7)} (aus dem Lernpaket deiner Lehrkraft)`);
+  // klasseZeile: „aus dem Lernpaket“ nur, wenn der Jahrgang der des Pakets ist
+  assert.equal(klasseZeile(k6, k6), klasseNoteMebis(k6));
+  assert.equal(klasseZeile(k6, k7), klasseNote(k6));
+  assert.equal(klasseZeile(k6, null), klasseNote(k6));
+  assert.equal(klasseZeile(null, k6), "");
+  assert.equal(klasseZeile(null, null), "");
+});
+
+test("mebis: Karte „Fortschritt sichern“ mit dem mebis-Text nur bei ok/leer, sonst ohne Text; Wechsel nach fehler beim nächsten render", async () => {
+  for (const status of M_STATUS) {
+    await withStatsDom(async (el) => {
+      mStart(bProbe(), { status });
+      const speichert = status === "ok" || status === "leer";
+      assert.equal(el("#sSichernText").textContent, speichert ? SICHERN_TEXT_MEBIS : "", status);
+      assert.equal(el("#sSichernText").hidden, !speichert, status);
+      assert.equal(el("#sSichernTitel").textContent, B_TITEL);
+      assert.equal(el("#sBackup").textContent, B_BTN_S);
+      assert.equal(el("#sRestore").textContent, B_BTN_L);
+    });
+  }
+  await withStatsDom(async (el) => {
+    const { sitzung } = mStart(bProbe(), { status: "ok" });
+    sitzung.status = "fehler";
+    render();
+    assert.equal(el("#sSichernText").textContent, "");
+    assert.equal(el("#sSichernText").hidden, true);
+  });
+  // Web-Version (ohne ctx.mebis): Text aus init, render fasst ihn nicht an
+  await withStatsDom(async (el) => {
+    bStart(bProbe());
+    assert.equal(el("#sSichernText").textContent, B_TEXT);
+    assert.equal(el("#sSichernText").hidden, false);
+  });
+});
+
+test("mebis: kein Home-Tipp (auch nicht auf dem iPhone in Safari); Web-Version zeigt ihn weiter", async () => {
+  for (const status of M_STATUS) {
+    await withStatsDom(async (el) => {
+      mStart(bProbe(), { status });
+      assert.equal(el("#sHomeTip").textContent, "", status);
+      assert.equal(el("#sHomeTip").hidden, true, status);
+    }, { nav: M_IPHONE, win: M_BROWSER });
+  }
+  await withStatsDom(async (el) => {
+    bStart(bProbe());
+    assert.equal(el("#sHomeTip").textContent, B_TIPP);
+  }, { nav: M_IPHONE, win: M_BROWSER });
+});
+
+test("mebis: kein persist() – weder nach einer Runde noch bei „Sicherung speichern“; die Datei wird trotzdem gespeichert", async () => {
+  const nav = { userAgent: "Mozilla/5.0 (Macintosh)", storage: { persisted: async () => { throw new Error("persisted gerufen"); }, persist: async () => { throw new Error("persist gerufen"); } } };
+  await withStatsDom(async (el) => {
+    const { ctx } = mStart(bProbe(), { status: "ok" });
+    const calls = [];
+    const ask = (n) => { calls.push(n); return Promise.resolve(true); };
+    assert.equal(persistAfterRound({ answered: 5 }, "N", ask), false);
+    assert.equal(persistOnBackup("N", ask), false);
+    // auch mit den Voreinstellungen (echtes askPersist mit navigator)
+    assert.equal(persistAfterRound({ answered: 5 }), false);
+    assert.equal(persistOnBackup(), false);
+    globalThis.document.createElement = () => ({ click() {}, remove() {} });
+    globalThis.document.body = { appendChild() {} };
+    const urlAlt = globalThis.URL.createObjectURL;
+    globalThis.URL.createObjectURL = () => "blob:x";
+    try { await el("#sBackup").fire("click"); } finally { globalThis.URL.createObjectURL = urlAlt; }
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(el("#sBackupMsg").textContent, B_ERSTELLT(bName(new Date())));
+    assert.deepEqual(ctx.asks, []);
+    assert.deepEqual(calls, []);
+  }, { nav });
+  // zurück in der Web-Version (init ohne mebis): wieder gefragt
+  await withStatsDom(async () => {
+    bStart(bProbe());
+    const calls = [];
+    assert.equal(persistAfterRound({ answered: 5 }, "N", (n) => { calls.push(n); }), true);
+    assert.equal(persistOnBackup("M", (n) => { calls.push(n); }), true);
+    assert.deepEqual(calls, ["N", "M"]);
+  });
+});
+
+test("mebis: Sicherung laden – bei ok/leer „In mebis: …“ und „Dein Fortschritt in mebis wird …“, sonst die Zeilen der Web-Version", async () => {
+  const quelle = bProbe({ stars: 3, answered: 40 });
+  const text = bText(quelle, B_NOW);
+  for (const status of M_STATUS) {
+    await withStatsDom(async (el) => {
+      const dev = bProbe({ stars: 1, answered: 5 });
+      const { ctx } = mStart(dev, { status });
+      const vorher = bClone(dev);
+      await bPickFile(el, bFile(text));
+      const speichert = status === "ok" || status === "leer";
+      assert.equal(el("#sicherungGeraet").textContent, speichert ? "In mebis: 1\u00a0Stern, 5\u00a0Aufgaben." : "Auf diesem Gerät: 1\u00a0Stern, 5\u00a0Aufgaben.", status);
+      assert.equal(el("#sicherungNote").textContent, speichert ? M_ERSETZT : B_ERSETZT, status);
+      assert.equal(el("#sicherungDatei").textContent, "Sicherung vom 09.12.2026: 3\u00a0Sterne, 40\u00a0Aufgaben.");
+      assert.deepEqual(ctx.state, vorher);
+      // Laden ersetzt wie in der Web-Version (ein ctx.save, das im mebis-Modus in den Adapter geht)
+      await bAnswer(el, "ja");
+      assert.deepEqual(ctx.state, bMerge(vorher, bRead(text, B_BOX, new Date()).stand));
+      assert.equal(ctx.saves, 1);
+      assert.equal(el("#sBackupMsg").textContent, B_GELADEN);
+    });
+  }
+  // backupPick: inMebis wählt nur die Zeile des Geräts
+  const dev = bProbe({ stars: 2, answered: 3 });
+  const web = await backupPick(bFile(text), dev, PACKS, B_NOW);
+  const me = await backupPick(bFile(text), dev, PACKS, B_NOW, true);
+  assert.deepEqual({ ...me, geraet: web.geraet }, web);
+  assert.equal(me.geraet, mDlg(bSum(dev, PACKS)));
+  // Web-Version: Zeile des Dialogs bleibt der Text aus init (render und Wahl fassen sie nicht an)
+  await withStatsDom(async (el) => {
+    bStart(bProbe());
+    await bPickFile(el, bFile(text));
+    assert.equal(el("#sicherungNote").textContent, B_ERSETZT);
+    assert.match(el("#sicherungGeraet").textContent, /^Auf diesem Gerät: /);
+  });
+});
+
+test("mebis: Jahrgangszeile „aus dem Lernpaket deiner Lehrkraft“ nur für den Jahrgang des Pakets", async () => {
+  const k7 = { jahrgang: 7, zweig: null, dran: dranFor(7) };
+  for (const [jg, paket, text] of [[7, k7, "Jahrgang 7 (aus dem Lernpaket deiner Lehrkraft)"], [5, k7, "Jahrgang 5 (über den Link deiner Lehrkraft)"],
+    [7, null, "Jahrgang 7 (über den Link deiner Lehrkraft)"], [null, k7, ""]]) {
+    await withStatsDom(async (el) => {
+      mStart(bProbe({ jg }), { klasse: paket });
+      assert.equal(el("#sKlasse").textContent, text, `${jg}`);
+      assert.equal(el("#sKlasse").hidden, !jg);
+    });
+  }
+  await withStatsDom(async (el) => {
+    bStart(bProbe({ jg: 7 }));
+    assert.equal(el("#sKlasse").textContent, "Jahrgang 7 (über den Link deiner Lehrkraft)");
+  });
+});

@@ -50,6 +50,11 @@ const zahlen = (sum) => `${anzahl(sum.sterne, "Stern", "Sterne")}, ${anzahl(sum.
 export const dlgDatei = (tag, sum) => `Sicherung vom ${datumText(tag)}: ${zahlen(sum)}.`;
 export const dlgGeraet = (sum) => `Auf diesem Gerät: ${zahlen(sum)}.`;
 
+// Sicherung laden im mebis-Modus (Welle 15 F, AP 3; freigegeben 09.12.2026, PLAN Welle 15 F „Texte“): der Dialog nennt
+// statt des Geräts den Stand in mebis – nur, wenn die App in mebis speichern kann (Status ok/leer, views/stats.js)
+export const DLG_ERSETZT_MEBIS = "Dein Fortschritt in mebis wird durch die Sicherung ersetzt.";
+export const dlgMebis = (sum) => `In mebis: ${zahlen(sum)}.`;
+
 /* ---------- Datei schreiben und lesen (rein) ---------- */
 
 const isPlain = (o) => o !== null && typeof o === "object" && !Array.isArray(o);
