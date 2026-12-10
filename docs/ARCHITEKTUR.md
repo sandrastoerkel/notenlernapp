@@ -72,7 +72,9 @@ src/
   views/learn.js        Lernen: Reiter je Inhalt (seit Welle 11), Notenzeile zum Antippen, Lerntafeln der Pakete
   views/blitz.js        Blitz (60 Sekunden)
   views/stats.js        Statistik (mit Notenkarte seit Paket G; Fächer des Karteikastens, Jahrgang seit Welle 11;
-                        Karte „Fortschritt sichern“ seit Welle 15 D)
+                        Zurücksetzen, Textlink „Für Lehrkräfte“)
+  views/sichern.js      Reiter „Sichern“ (seit Welle 15 G): Karte „Fortschritt sichern“ (Welle 15 D; bis 15 G in der
+                        Statistik) mit Speichern, Laden, Home-Tipp, Bitte um dauerhaften Speicher, mebis-Texten
   views/lehrkraft.js    Seite „Für Lehrkräfte“ (#lehrkraft): Link und QR-Code für die Klasse (seit Welle 11); seit
                         Welle 15 F Karte „In mebis als Lernpaket“ mit Download des Pakets
   app.js                Navigation und Verdrahtung, Adress-Angaben #lehrkraft und #klasse=…; seit Welle 15 F der
@@ -684,9 +686,11 @@ geschützte Leerzeichen, umbrechen darf sie nur vor dem zweiten „=“; „= 2 
 Entscheidung Sandra 10.12.2026); Hinweise und Lerntafel nennen `BEAT_RULE`. Die Hinweise der Stufen 1–3 enden mit `BEAT_NOTE`
 („Die Rückmeldung nennt auch die Dauer (1 Schlag = 1 Viertelnote = 2 Achtelnoten).“), das erste Bild der Vorführung fragt wie die Aufgabe. In den Stufen 1–3 stehen Rückmeldungen und Vorführung 1
 mit „(dauert ½ Schlag)“ (`DAUERT`), in den Stufen 5, 7, 9 „Achtelnote = ½ Schlag“. Nach jeder Frage nach der
-Dauer (Stufen 4, 5, 6, 7, 10) hängen `display`, `reveal` und `partial` bei Achteln und Sechzehnteln (Note, Pause, auch
-punktiert) den Satz `bridgeOf(e)` an: „Zwei Achtel füllen einen Schlag.“ bzw. „Vier Sechzehntel füllen einen Schlag.“
-(aus `beats` und `valueName` gebildet; Korrektur iPhone, Entscheidung Sandra 10.12.2026). „Schläge im 4/4-Takt“ kommt in
+Dauer (Stufen 4, 5, 6, 7, 10) hängen `display`, `reveal` und `partial` bei Achteln und Sechzehnteln (Note, Pause, ohne
+Punkt) den Satz `bridgeOf(e)` an: „Zwei Achtel füllen einen Schlag.“ bzw. „Vier Sechzehntel füllen einen Schlag.“
+(aus `beats` und `valueName` gebildet; Korrektur iPhone, Entscheidung Sandra 10.12.2026) und setzen `q.waitOk`. Seit
+Welle 15 G (C1 der Prüfung) nicht nach der punktierten Achtel (`bridgeOf` → `""`, kein `q.waitOk`; „Richtig!
+Punktierte Achtelnote = ¾ Schlag“ mit 41 Zeichen zählt wieder in `okTextsMax`, Stufe 7 und 10 laufen dort weiter). „Schläge im 4/4-Takt“ kommt in
 keinem Text mehr vor; „Ein 4/4-Takt hat vier Schläge“ bleibt dort, wo der ganze Takt gemeint ist (Stufen 8, 9).
 Stufe 6: Frage `PROMPT_6` und Texte nach Schritt 1 gleich mit und ohne Punkt; den Punkt nennt erst `dotWay`.
 Balken (Welle 10): `beamGroups(els)` rechnet aus den Einsatzzeiten (`onsetsOf`) die Gruppen – nur Achtel und
@@ -1145,7 +1149,11 @@ Ein Wechsel des Tabs beendet eine laufende Runde (Üben und Blitz) ohne Eintrag.
 
 Jede Ansicht exportiert `init(ctx)` (einmal beim Start, Ereignisse binden) und
 `render(arg)` (bei jedem Wechsel auf den Tab; `arg` optional, seit Welle 11). Üben und Blitz exportieren
-zusätzlich `stop()` und `handleKey(e)`. Die Ansicht `lehrkraft` hat keinen Reiter in der unteren Leiste.
+zusätzlich `stop()` und `handleKey(e)`. Die Ansicht `lehrkraft` hat keinen Reiter in der unteren Leiste. Seit Welle 15 G
+hat die Leiste sechs Reiter: Start, Üben, Lernen, Blitz, Statistik, Sichern (`.tabs-inner` mit
+`repeat(6, 1fr)`; gemessen bei 320 px: jeder Reiter ≥ 46 px breit, „Statistik“ 54 px mit 46 px Beschriftung, keine
+Beschriftung außerhalb ihres Reiters, in Chromium, WebKit und Firefox – `ueberlauf.mjs` prüft das mit `REITER`). Kein
+Reiter hat eine Angabe in der Adresszeile; nur `#lehrkraft` (ohne Reiter).
 `app.js` baut den gemeinsamen Kontext:
 
 ```js
@@ -1153,13 +1161,13 @@ const ctx = {
   state,        // aktueller Zustand aus store.load(); wird beim Zurücksetzen ersetzt,
                 // Ansichten lesen ihn deshalb immer als ctx.state
   save,         // () => store.save(ctx.state)
-  show,         // (view, arg) => Ansicht wechseln: "home" | "practice" | "learn" | "blitz" | "stats" | "lehrkraft";
+  show,         // (view, arg) => Ansicht wechseln: "home" | "practice" | "learn" | "blitz" | "stats" | "sichern" | "lehrkraft";
                 // arg (optional, seit Welle 11) geht an render der Ansicht, z. B. { tab } für „Lernen“
   renderTop,    // Kopfzeile (Serie, XP, Ton-Knopf) neu zeichnen
   packs,        // PACKS aus src/packs/index.js
-  roundDone,    // nach der Ergebniskarte: stats.persistAfterRound (seit Welle 15 D)
+  roundDone,    // nach der Ergebniskarte: sichern.persistAfterRound (seit Welle 15 D; bis 15 G stats.persistAfterRound)
   mebis,        // seit Welle 15 F: { sitzung, klasse } im mebis-Modus (Sitzung aus scorm.start, Jahrgang des
-                // Lernpakets oder null), sonst null – gelesen nur in views/stats.js
+                // Lernpakets oder null), sonst null – gelesen in views/sichern.js (Karte) und views/stats.js (Jahrgang)
 };
 ```
 
@@ -1376,11 +1384,13 @@ Statistik (`src/views/stats.js`, seit Paket F) exportiert reine Hilfsfunktionen
   `recent` (letzte 12 Antworten); weicht das von der Gesamtzahl ab, lautet
   `detail` z. B. „… zuletzt 11 von 12 richtig (insgesamt 30 von 45) …“.
 
-Karte „Fortschritt sichern“ (seit Welle 15 D, AP 2; Texte nur aus `src/sicherung.js`, per `textContent`):
+Karte „Fortschritt sichern“ (seit Welle 15 D, AP 2; seit Welle 15 G im Reiter „Sichern“, `src/views/sichern.js`,
+`<section id="view-sichern">`, Kopf „Sichern“ / `<h2 id="sSichernTitel">`; IDs, Texte und Abläufe unverändert aus
+`stats.js` verschoben; Texte nur aus `src/sicherung.js`, per `textContent`):
 `#sSichernTitel`, `#sSichernText`, Knöpfe `#sBackup` „Sicherung speichern“ und `#sRestore` „Sicherung laden“ (öffnet
 `<input type="file" id="sFile" hidden>`), Meldung `#sBackupMsg` (`aria-live="polite"`, `render` leert sie), Tipp
-`#sHomeTip` (`homeTip(navigator, window)`, versteckt bei `""`); darunter unverändert `#sResetRow`, `#sKlasse`,
-„Für Lehrkräfte“. Die Knöpfe werden einmal in `init` verdrahtet (liegen außerhalb von `#sResetRow`). Abläufe ohne
+`#sHomeTip` (`homeTip(navigator, window)`, versteckt bei `""`). `#sResetRow`, `#sKlasse` und „Für Lehrkräfte“ bleiben
+am Ende der Statistik (eigene Karte). Die Knöpfe werden einmal in `init` verdrahtet. Abläufe ohne
 DOM: `backupSave(state, { now, save, nav, doc })` → „Sicherung erstellt: …“ nach Teilen/Download, `""` nach Abbruch;
 `backupPick(file, state, packs, now)` → `null` (keine Datei), `{ msg }` (Größe unbekannt oder über `MAX_BYTES` – vor
 dem Lesen –, nicht lesbar, keine/neuere Sicherung) oder `{ stand, datei, geraet }` (Zeilen des Dialogs);
@@ -1388,7 +1398,8 @@ dem Lesen –, nicht lesbar, keine/neuere Sicherung) oder `{ stand, datei, gerae
 `persistAfterRound(state, nav, ask)` ruft `askPersist` erst bei `answered > 0`, `persistOnBackup(nav, ask)` ohne Bedingung (beide nicht abgewartet; Korrektur C4). „Sicherung speichern“ startet erst `backupSave`, dann `persistOnBackup` – zur Vorsicht, damit das Teilen-Blatt den Klick behält (`askPersist` wartet heute zuerst auf `persisted()`); ein Test verlangt `nav.share` vor dem ersten `persisted()` (Folgekorrektur C-N3). Die Kacheln maskieren ihre Werte (`esc`, Korrektur A1). Dialog
 `<dialog id="sicherungDialog" class="klasse-dialog">` mit `#sicherungDatei`, `#sicherungGeraet`, `#sicherungNote`,
 Knöpfen `#sicherungYes` (`value="ja"`, „Laden“) und `#sicherungNo` („Nicht laden“, bekommt den Fokus); erst `close`
-mit `returnValue === "ja"` setzt `ctx.state`, ruft `ctx.save()` und `render()` und meldet „Sicherung geladen.“;
+mit `returnValue === "ja"` setzt `ctx.state`, ruft `ctx.save()` und `render()` von „Sichern“ (das `ctx.renderTop()`
+ruft; die Statistik zeigt den Stand beim nächsten Öffnen) und meldet „Sicherung geladen.“;
 `returnValue` wird vor jedem Öffnen geleert, `#sFile.value` nach jeder Wahl (dieselbe Datei noch einmal wählbar).
 
 ## Sicherungsdatei (`src/sicherung.js`, seit Welle 15 D)
@@ -1421,7 +1432,7 @@ kein Umbruch „5 / Sterne“ bei 320 px). Gerät: `homeTip(nav, win)` (nur Safa
 Home-Bildschirm-App), `saveFile(text, name, { nav, doc })` → `"teilen" | "abgebrochen" | "download" | "keiner"`
 (Teilen-Blatt nur bei `isMobile(nav)`, sonst Download), `askPersist(nav)` (einmal
 je Sitzung, nur wenn `persisted()` false liefert). Kein neues Spielstand-Feld; nur `store.load`/`store.save` greifen
-auf `localStorage` zu. `src/app.js`: `ctx.roundDone` ruft `stats.persistAfterRound(ctx.state, navigator)` nach der Ergebniskarte
+auf `localStorage` zu. `src/app.js`: `ctx.roundDone` ruft `sichern.persistAfterRound(ctx.state, navigator)` nach der Ergebniskarte
 (Üben, gemischte Runden, Blitz), `ctx.save` speichert nur;
 die Tastatur ruht, solange `#sicherungDialog` offen ist.
 
@@ -2091,7 +2102,8 @@ in `npm test`; Aufruf bei laufendem Server, Adresse über `BASE=…`, eigener Br
   sechsstelliger Zahl der Aufgaben, Dateien Sicherung/„neuer“ (`format` + 1)/fremd, erwartete Texte aus den Konstanten
   von `src/sicherung.js` –, `SICHERUNG_VIEW`, `sicherungDiff`, `sicherungWaehlen` (über „Sicherung laden“ und den
   Dateidialog), `sicherungSpeichern` (Download); die reinen in `test/screens.test.js` getestet). `ueberlauf.mjs`
-  (`sicherungStates` je Breite ohne und mit iPhone-`userAgent`, `NUR_SICHERUNG=1`): Statistik, Meldungen „erstellt“,
+  (`sicherungStates` je Breite ohne und mit iPhone-`userAgent`, `NUR_SICHERUNG=1`; seit Welle 15 G über den Reiter
+  „Sichern“): Ansicht ohne Meldung, Meldungen „erstellt“,
   „keine“, „neuer“, Dialog mit großen Zahlen (dazu: keine Zahl in einer anderen Zeile als ihr Wort), „geladen“.
   `pruefung.mjs`: Szene „sicherung“ (sieben Bilder je Ordner).
 - `mebis.mjs` (seit Welle 15 F, AP 4): der ganze Weg des Lernpakets in jedem Motor, den Playwright hat (`ENGINE`,
@@ -2099,15 +2111,16 @@ in `npm test`; Aufruf bei laufendem Server, Adresse über `BASE=…`, eigener Br
   Lehrkräfte“ (Jahrgang 6 + MuG) → Download-Ereignis → `python3 -m zipfile -t` → entpacken (Dateien gegen
   `PAKET_DATEIEN`, Marke und `data-klasse`) → eigener kleiner Server mit Ersatz-Moodle-Rahmen (`API_1484_11` im
   Speicher, 64.000-Grenze mit 406, 403 für ein nie gesetztes Element, 103 bei zweitem `Initialize`, Aufzeichnung) →
-  erster Start mit Frage nach dem Jahrgang, Runde, Statistik, iframe neu laden (Stand zurück, `cmi.exit`, `Terminate`,
+  erster Start mit Frage nach dem Jahrgang, Runde, Statistik und „Sichern“ (seit Welle 15 G), iframe neu laden (Stand zurück, `cmi.exit`, `Terminate`,
   nur die drei Elemente, Wert in Node über `liesWert` gelesen) → „zweites Gerät“ mit denselben Daten bei 320 und
   420 px ohne Überlauf im Rahmen (mit Selbsttest der Überlauf-Prüfung) → großer Stand als `z1:` hin und zurück →
   manipulierte `cmi.suspend_data` (unlesbar, `z1:` kaputt, neuere Version) und ohne API: Leiste mit dem Text aus
   `MEBIS_LEISTE`, nichts geschrieben, Wert unverändert, `cmi.exit` gesetzt. In jedem Kontext `localStorage` leer, kein
   Service Worker, keine Konsolenfehler. Ohne die `localStorage`-Helfer aus `spiel.mjs` (eigene `CUR_MEBIS`: Stufe aus
   der Kopfzeile der Übung und `PACKS`; geantwortet mit `PICK`, weiter mit `goOn`). `pruefung.mjs`: Szene „mebis“
-  (zehn Bilder je Ordner: Karte nach Download und bei fehlender Datei, Frage nach dem Jahrgang, Statistik, Dialog
-  „Sicherung laden?“ mit „In mebis: …“, Leisten commit/unlesbar/neuer/ohne API, Karte ohne Text); der mebis-Modus
+  (elf Bilder je Ordner seit Welle 15 G: Karte nach Download und bei fehlender Datei, Frage nach dem Jahrgang,
+  Statistik mit Jahrgang, „Sichern“ mit mebis-Text, Dialog „Sicherung laden?“ mit „In mebis: …“, Leisten
+  commit/unlesbar/neuer/ohne API, „Sichern“ ohne Text); der mebis-Modus
   dort über `page(…, { mebis })`: `index.html` per `route` durch `paketIndexHtml`, Ersatz-API im Fenster.
 - `vergleich.mjs` (seit Welle 13, Prüfung Schritt 2; ohne Browser und ohne Server): `node docs/screens/vergleich.mjs
   <Basis-Commit> [--fokus]` legt den alten Stand als Arbeitsbaum daneben, spielt mit festem Zufall jede Stufe aus

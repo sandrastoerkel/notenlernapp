@@ -8062,6 +8062,32 @@ iPhone (punktierte Achtel ohne den Satz „Zwei Achtel füllen einen Schlag.“)
   Gegenproben in einer Kopie (grün → Test); `ueberlauf.mjs` `BREITEN=320` und `BREITEN=420`; `mebis.mjs` in Chromium,
   WebKit, Firefox; Bilder des Reiters bei 320 px hell/dunkel in WebKit; README-Bilder neu.
 
+### Umgesetzt 15 G (10.12.2026, Opus, Zweig `welle-15g`)
+- e19f399 Feinplan; e6fef82 Bau (Reiter, Ansicht, `src/views/sichern.js`, C1, Cache `notenheld-v0.2.0-24`); f3ae1a5
+  Test aus den Gegenproben; e46c54d Skripte (`ueberlauf.mjs` mit `REITER`, `pruefung.mjs`, `mebis.mjs`,
+  `screenshots.mjs`) und README-Bilder (sechs Reiter, neues Bild `sichern-hell.png`/`-dunkel.png`).
+- Wie im Feinplan; Startwert des Umsetzers: Zurücksetzen, Jahrgang und „Für Lehrkräfte“ bleiben in der Statistik
+  (eigene Karte), der Teil „Fortschritt sichern“ steht nur noch im Reiter „Sichern“. **[OFFEN Sandra]** ob auch
+  „Fortschritt zurücksetzen“ in den Reiter „Sichern“ soll.
+- Reiter bei 320 px (Chromium, WebKit, Firefox gleich): Start, Üben, Lernen, Blitz je 46,2 px, Statistik 54,3 px
+  (Beschriftung 46,3 px), Sichern 48,8 px (40,8 px); keine Beschriftung außerhalb ihres Reiters, kein Seitenüberlauf;
+  bei 360 px alle 54,7 px, bei 420 px 64,7 px. Schrift und Abstände unverändert (`.72rem`, `padding 10px 4px 8px`),
+  nur `repeat(6, 1fr)`.
+- C1: `bridgeOf(e)` → `""` bei `e.dot`. `vergleich.mjs 3c8414d`: 592 Runden, 16 mit Unterschieden, alle in Notenwerte 6
+  (8) und 7 (8), jeweils ab der ersten Aufgabe mit punktierter Achtel nach der Dauer: „… ¾ Schlag. Zwei Achtel füllen
+  einen Schlag.“ → „… ¾ Schlag“ (richtig, daneben, Stufe 6 Schritt 2) und in 4 Runden von Stufe 7 danach kein „Nächste
+  Aufgabe“ (läuft weiter wie vor d740da8). Notenwerte 10 zieht in den festen Zufallsfolgen keine punktierte Achtel.
+- Gegenproben (Kopie, 22 Veränderungen an Quelltext, index.html, CSS, sw.js, Paketliste): 20 rot, 2 grün („render ohne
+  `ctx.renderTop`“, „Laden ohne `render`“) → Test „Nach „Laden“: Ansicht neu gezeichnet …“ in `test/views/sichern.test.js`,
+  danach beide rot.
+- Tests: 1171 grün (`npm test`, jede der 47 Dateien einzeln mit `timeout 120`). Geändert (15 G), je Stelle markiert:
+  `test/views/stats.test.js` (Abschnitte 15 D/15 F: Importe aus `sichern.js`, `bStart`/`mStart` mit beiden Ansichten,
+  Reihenfolge der Karte, Kacheln nach „Laden“ über `render()`, `roundDone`), `test/mebis-modus.test.js` (Reiter-Liste,
+  `zeigeSichern`, `sichern.persist*`), `test/packs/notenwerte.test.js` (Stufe 6 `p:n8.`, Stufe 7 `4:b:n8.`, K6). Neu:
+  `test/views/sichern.test.js` (8), C1 in `notenwerte.test.js` und `engine.test.js`, `sw.test.js` „-24“.
+- Außerhalb des Repos: `mebis-test/ANLEITUNG-Lernpaket-fuer-Lehrkraefte.md` (drei Stellen „in der Statistik“ → „im
+  Reiter „Sichern““; gilt erst, wenn 15 G mit 15 F live ist).
+
 ## Später (nicht geplant, nur notiert)
 
 - Altschlüssel für Bratsche als Stufen in „Noten lesen“.
