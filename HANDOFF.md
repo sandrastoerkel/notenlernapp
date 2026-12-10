@@ -5,6 +5,7 @@
 ## Stand (10.12.2026, abends – Sandra ab jetzt ~2 Wochen weg)
 - Live: `main` ae17ffc (Welle 15 F mebis-Lernpaket + Korrektur iPhone, Cache -23, 1160 Tests).
 - Worktree `~/notenlernapp-15g`, Zweig `welle-15g` (enthält main): Welle 15 G Reiter „Sichern“ gebaut + Nachtrag (Bewertungs-Satz, C1). **Als Nächstes:** C1-Test schärfen (Gegenprobe bleibt grün, PLAN „Nachtrag 15 G“), Browser-Läufe wiederholen (ueberlauf 320/420, mebis.mjs 3 Motoren), unabhängige Prüfung (Fable, sonst Opus), Push nach A0 B0.
+- Urlaubs-Lauf 10.12.2026 (Cloud): C1-Test geschärft (7ebde09; Gegenproben 9 von 9 rot), 1171 Tests grün, `vergleich.mjs ae17ffc` nur die Achtel-Brücke in Notenwerte 6/7; Browser-Läufe und Ergebnisse: PLAN „Umgesetzt 15 G“. **Als Nächstes:** unabhängige Prüfung (Fable, sonst Opus), Push nach A0 B0.
 - Danach Welle 16 „Ganz- und Halbtonschritte“: Plan + Prüfnachtrag `~/Documents/Sandra-Cowork/PROJECTS/notenheld/2026-12-10_Fable_Plan_Welle16_Ganz-Halbtonschritte.md` (baubar, 3 APs nacheinander, Cache nach 15 G +1).
 - Dann 15 E, Kadenz + Akkordsymbole, Hören 2, Liedanfänge (Liste `…/notenheld/2026-12-10_Liedanfaenge-Intervalle.md`) – PLAN „Entscheidungen Sandra 10.12.2026“ Punkte 1–20.
 
