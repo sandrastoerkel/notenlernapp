@@ -252,12 +252,49 @@ test("start: Initialize \"false\" mit 103 (schon gestartet, nach dem Neuladen) z
     n.api.Initialize = () => { n.log.push(["Initialize", ""]); return antwort; };
     assert.equal((await starte(n)).status, "fehler", String(antwort));
   }
-  // dieselben Antworten mit Code 103: auch fehler – 103 zählt nur zusammen mit genau "false" (Prüfung 15 F, C1)
-  for (const antwort of ["", "ja", "TRUE", undefined]) {
+  // dieselben Antworten mit Code 103: auch fehler – 103 zählt nur zusammen mit genau "false" (Prüfung 15 F, C1).
+  // Geschärft im Urlaubs-Lauf 10.12.2026: vorher stand hier der nicht importierte Name SCHON_GESTARTET; der Ersatz-
+  // GetLastError warf deshalb, start() fing die Ausnahme und meldete „fehler“ – auch mit der alten Bedingung (Gegenprobe
+  // blieb grün). Jetzt "103" wörtlich, und der Test verlangt, dass start() bis zum Lesen kommt (keine Ausnahme), dass
+  // die Sitzung nie schreibt und kein Terminate schickt. Die Ersatz-API ist „locker“: sie liefert "" mit Code 0 auch
+  // ohne Start – mit der alten Bedingung würde daraus „leer“ (beschreibbar).
+  for (const antwort of ["", "ja", "TRUE", "1", undefined, null]) {
     const n = moodle({ locker: true });
     n.api.Initialize = () => { n.log.push(["Initialize", ""]); return antwort; };
-    n.api.GetLastError = ((alt) => () => (n.log.at(-1)[0] === "Initialize" ? SCHON_GESTARTET : alt()))(n.api.GetLastError);
-    assert.equal((await starte(n)).status, "fehler", `${String(antwort)} + 103`);
+    let fragen = 0;
+    n.api.GetLastError = ((alt) => () => { fragen++; return n.log.at(-1)[0] === "Initialize" ? "103" : alt(); })(n.api.GetLastError);
+    const sitzung = await starte(n);
+    const wo = `${String(antwort)} + 103`;
+    assert.equal(sitzung.status, "fehler", wo);
+    assert.ok(n.log.some((e) => e[0] === "GetValue" && e[1] === "cmi.suspend_data"), `${wo}: bis zum Lesen gekommen`);
+    assert.ok(fragen >= 1, wo);
+    sitzung.storage.setItem(KEY_V2, JSON.stringify(st));
+    sitzung.speichereJetzt();
+    sitzung.beenden();
+    assert.equal(n.schreibe().length, 0, `${wo}: nie geschrieben`);
+    assert.ok(!n.log.some((e) => e[0] === "Terminate"), `${wo}: kein Terminate`);
+  }
+  // Gegenstück mit derselben Ersatz-API: genau "false" + 103 zählt als gestartet (leer, beschreibbar, Terminate)
+  {
+    const n = moodle({ locker: true });
+    n.api.Initialize = () => { n.log.push(["Initialize", ""]); return "false"; };
+    n.api.GetLastError = ((alt) => () => (n.log.at(-1)[0] === "Initialize" ? "103" : alt()))(n.api.GetLastError);
+    const sitzung = await starte(n);
+    assert.equal(sitzung.status, "leer", "false + 103");
+    sitzung.beenden();
+    assert.ok(n.log.some((e) => e[0] === "Terminate"), "false + 103: Terminate");
+  }
+  // Antworten der API werden als Text gelesen: true (Wahrheitswert) zählt wie "true", 103 (Zahl) wie "103"
+  {
+    const n = moodle({ locker: true });
+    n.api.Initialize = () => { n.log.push(["Initialize", ""]); return true; };
+    assert.equal((await starte(n)).status, "leer", "true als Wahrheitswert");
+  }
+  {
+    const n = moodle({ locker: true });
+    n.api.Initialize = () => { n.log.push(["Initialize", ""]); return "false"; };
+    n.api.GetLastError = ((alt) => () => (n.log.at(-1)[0] === "Initialize" ? 103 : alt()))(n.api.GetLastError);
+    assert.equal((await starte(n)).status, "leer", "false + 103 als Zahl");
   }
 });
 
