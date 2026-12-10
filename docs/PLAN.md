@@ -8154,3 +8154,11 @@ Branch paket-a und committe auf Deutsch. Erfinde keine Musiktheorie.
 
 Für Welle 2 danach je Paket eine eigene Session mit dem Prompt aus dem
 jeweiligen Abschnitt (B bis E), jeweils auf einem eigenen Branch.
+
+
+### Geprüft 15 G (Fable, unabhängig, 10.12.2026, Kopf 4659caf gegen main ae17ffc)
+- Urteil **A0 B0 C8 – push-bereit**. Eigene Zahlen des Prüfers: `npm test` 1171 grün; `vergleich.mjs ae17ffc` 592 Runden, 16 mit Unterschieden, alle Notenwerte 6 (8) und 7 (8) – die Achtel-Brücke (C1), in vier Runden von Stufe 7 zusätzlich kein „Nächste Aufgabe“; `mebis.mjs` Chromium, WebKit, Firefox je 103 ok / 0 Fehler; `ueberlauf.mjs` 320 und 420 je 0 Treffer / 0 Überlappungen / 0 Konsolenfehler; Reiter „Sichern“ bei 320/360 px in drei Motoren ohne Überlauf; Gegenproben 22, davon 21 rot, 1 grün (C2).
+- Startkarten-Messung (tonleitern-10 erster Knopf 641 px bei 320 px, Grenze 580): in ae17ffc und 4659caf gleich – nicht durch 15 G.
+- C1 Satz zur Bewertungsspalte „mit 0“ etwas zu bestimmt (Spalte vermutlich leer, bis die Aktivität erneut gespeichert wird) – später „(leer oder mit 0)“ [OFFEN Kollegentest] · C2 `hidden` an `#view-sichern` ohne Test · C3 überholte Zeilen in „Umgesetzt/Nachtrag 15 G“ · C4 Bewertungs-Satz gehört in die Text-Liste von 15 G · C5 Sachstand README/CLAUDE.md/HANDOFF (mit dem Push nachgezogen) · C6 mebis ohne Speichern: „Sichern“ ohne Satz (wie 15 F C3) · C7 Wortwahl in Doku künftig neutral · C8 Anleitung außerhalb des Repos nicht geprüft [OFFEN].
+- Entscheidungen des Prüfers: „Fortschritt zurücksetzen“ bleibt in der Statistik (Startwert bestätigt); Entwurfstexte (Reiter und Oberzeile „Sichern“, Bewertungs-Satz, Wegfall des Satzes nach der punktierten Achtel) dürfen live und bleiben zur Durchsicht durch Sandra.
+- Hinweis: Die geplante Ergänzung in `CLAUDE.md` „Arbeitsweise“ (Verweis auf den Auftrag auf Zweig `urlaub`) wurde vom Berechtigungssystem der Sitzung abgelehnt und ist nicht eingetragen [OFFEN Sandra].
