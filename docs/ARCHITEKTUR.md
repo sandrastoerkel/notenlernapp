@@ -20,9 +20,16 @@ src/
   staff.js              SVG-Zeichner für Notenzeile, Noten, Pausen, Vorzeichen, Klaviatur (liefert Strings)
   audio.js              Töne per Web Audio; seit Welle 14 auch Planung auf der Uhr des AudioContext (schedule), Klick,
                         Entsperren aus einem Klick (unlock)
-  store.js              Fortschritt: Zustand, Freischaltung, Serie, Persistenz
+  store.js              Fortschritt: Zustand, Freischaltung, Serie, Persistenz; seit Welle 15 F useStorage(adapter)
+                        (eigener Speicher statt localStorage, im mebis-Modus)
   sicherung.js          Sicherungsdatei (seit Welle 15 D): Datei schreiben/lesen, Laden mit Jahrgang des Geräts,
                         Home-Tipp iPhone/iPad, Teilen/Download, dauerhaften Speicher anfragen
+  zip.js                ZIP-Archiv „stored“ (ohne Kompression, UTF-8-Namen, kein ZIP64): crc32, dosZeit, zipStored
+                        (rein, seit Welle 15 F)
+  scorm.js              mebis-Lernpaket: SCORM-2004-Schnittstelle (API_1484_11) finden, Stand aus cmi.suspend_data
+                        lesen und schreiben (Sicherungsformat, groß gepackt als „z1:“), Speicher-Adapter (seit Welle 15 F)
+  mebis-paket.js        mebis-Lernpaket bauen: imsmanifest.xml, index.html mit Marke und Jahrgang, Dateiliste,
+                        Dateiname (rein bis auf baueMebisPaket mit übergebenem fetch; seit Welle 15 F)
   adapt.js              adaptive Auswahl: Zustand je Note (neu, unsicher, langsam, sicher), Gewichte (seit Paket G)
   engine.js             generischer Rundenablauf (10 Aufgaben, Feedback, Sterne, XP; seit Welle 11 auch gemischte Runden)
   repeat.js             Wiederholung über Tage (Karteikasten), Voraussetzungen, „Grundlagen wiederholen“, Fehlermuster
@@ -66,8 +73,10 @@ src/
   views/blitz.js        Blitz (60 Sekunden)
   views/stats.js        Statistik (mit Notenkarte seit Paket G; Fächer des Karteikastens, Jahrgang seit Welle 11;
                         Karte „Fortschritt sichern“ seit Welle 15 D)
-  views/lehrkraft.js    Seite „Für Lehrkräfte“ (#lehrkraft): Link und QR-Code für die Klasse (seit Welle 11)
-  app.js                Navigation und Verdrahtung, Adress-Angaben #lehrkraft und #klasse=…
+  views/lehrkraft.js    Seite „Für Lehrkräfte“ (#lehrkraft): Link und QR-Code für die Klasse (seit Welle 11); seit
+                        Welle 15 F Karte „In mebis als Lernpaket“ mit Download des Pakets
+  app.js                Navigation und Verdrahtung, Adress-Angaben #lehrkraft und #klasse=…; seit Welle 15 F der
+                        mebis-Modus (Top-Level-await auf scorm.start, Leiste #mebisBar)
 test/                   node --test; eine Datei je Modul, z. B. test/music.test.js (test/qrleser.js: Leser nur für Tests)
 docs/                   Konzept, Architektur, Plan; docs/screens/ Bildschirmfotos und Prüfskripte (Playwright)
 ```
@@ -1126,8 +1135,24 @@ const ctx = {
                 // arg (optional, seit Welle 11) geht an render der Ansicht, z. B. { tab } für „Lernen“
   renderTop,    // Kopfzeile (Serie, XP, Ton-Knopf) neu zeichnen
   packs,        // PACKS aus src/packs/index.js
+  roundDone,    // nach der Ergebniskarte: stats.persistAfterRound (seit Welle 15 D)
+  mebis,        // seit Welle 15 F: { sitzung, klasse } im mebis-Modus (Sitzung aus scorm.start, Jahrgang des
+                // Lernpakets oder null), sonst null – gelesen nur in views/stats.js
 };
 ```
+
+mebis-Modus in `app.js` (seit Welle 15 F, AP 3): `MEBIS` nur aus `<html data-modus="mebis">` (vom Paketbauer gesetzt,
+nie aus einer gefundenen Schnittstelle). Das Modul wartet oben mit **Top-Level-await** auf
+`scorm.start({ win: window, boxIds: boxIds(PACKS), melde: mebisLeiste })` (nur im mebis-Zweig; ohne Marke
+`undefined`, kein Warten) und ruft `store.useStorage(sitzung.storage)` **vor** `store.load` im Kontext; `ctx.save`
+bleibt wörtlich gleich. Am Ende des Starts: `sitzung.verdrahte(window, document)`, Leiste je Status, Link „Für
+Lehrkräfte“ (sein `<p>`) versteckt, Jahrgang aus `data-klasse` (`parseLink`) → gültig und anders als
+`state.klasse` → `askKlasse(k, false)` (Texte des Lehrkraft-Links, ohne `clearHash`; „Nicht übernehmen“ gilt nur für
+diesen Seitenaufruf). Kein Service Worker. Leiste `#mebisBar` (`#mebisBarText`, `#mebisBarClose` „Schließen“, wie
+`#klasseBar`): Texte in `MEBIS_LEISTE` (exportiert, `Object.freeze`; Schlüssel `fehler`, `unlesbar`, `neuer`,
+`commit`), Zuordnung `LEISTE_ART` (Status `ohne-api` und `fehler` → `fehler`; `ok`/`leer` → keine Leiste); dieselbe
+Funktion bekommt als `melde` die Meldungen der Sitzung („fehler“: Stand auch gepackt zu groß, „commit“: SetValue
+oder Commit scheitert).
 
 Tastendrücke mit Strg, Alt oder Cmd werden ignoriert, alle anderen gehen an
 `handleKey` der aktiven Ansicht (nicht, solange die Bestätigung des Jahrgangs oder der große QR-Code offen ist).
@@ -1378,6 +1403,56 @@ auf `localStorage` zu. `src/app.js`: `ctx.roundDone` ruft `stats.persistAfterRou
 (Üben, gemischte Runden, Blitz), `ctx.save` speichert nur;
 die Tastatur ruht, solange `#sicherungDialog` offen ist.
 
+Im mebis-Modus (seit Welle 15 F, AP 3; `ctx.mebis`): `persistAfterRound`/`persistOnBackup` liefern `false` (kein
+`persist()`), kein Home-Tipp; `#sSichernText` zeigt `SICHERN_TEXT_MEBIS` nur, wenn die App in mebis speichert
+(`schreibbar(sitzung.status)`, also ok/leer), sonst ist der Text leer (Titel und Knöpfe bleiben); der Dialog
+„Sicherung laden?“ zeigt dann `dlgMebis(sum)` „In mebis: …“ und `DLG_ERSETZT_MEBIS`, sonst die Zeilen der
+Web-Version; `#sKlasse` „Jahrgang 6 (aus dem Lernpaket deiner Lehrkraft)“, wenn `state.klasse` gleich der Einstellung
+des Pakets ist (`sameKlasse`).
+
+## mebis-Lernpaket (`src/zip.js`, `src/scorm.js`, `src/mebis-paket.js`, seit Welle 15 F)
+
+Lehrkräfte laden auf „Für Lehrkräfte“ (Karte „In mebis als Lernpaket“, Knopf `#tMebis`, Meldung `#tMebisMsg`, Texte
+`MEBIS_*` in `views/lehrkraft.js`) ein SCORM-2004-Paket herunter, das sie in ihren mebis-Kurs legen; mebis speichert
+dann den Stand im Kurs. Keine ZIP im Repo: das Paket entsteht im Gerät aus der laufenden Version.
+
+- **Paket bauen** (`mebis-paket.js`): `baueMebisPaket({ k, packs, holen = fetch })` → `{ name, bytes }`; jede Datei aus
+  `PAKET_DATEIEN` (= `PRECACHE` aus `sw.js` ohne `./`, gleiche Reihenfolge; `test/mebis-paket.test.js` hält das fest)
+  muss mit `ok` kommen, sonst Error → „Das Lernpaket konnte nicht erstellt werden. …“. Inhalt: `imsmanifest.xml`
+  (`manifestXml`, SCORM 2004 4th Edition, ein SCO, feste Kennungen `KENNUNGEN` `notenheld` / `notenheld-org` /
+  `notenheld-item` / `notenheld-res` – nie ändern, sie tragen in mebis die Daten beim Ersetzen), `index.html` über
+  `paketIndexHtml(html, klasseWert(k, packs))`: `<html lang="de" data-modus="mebis" data-klasse="…">` (Attribut-escaped,
+  `data-klasse` = Teil des Lehrkraft-Links nach `#`, `""` ohne Einstellung), ohne `<link rel="manifest">`. Dateiname
+  `paketName(k, packs)`: `notenheld-mebis-jahrgang-7.zip`, `…-jahrgang-7-mug.zip`, `notenheld-mebis-eigene-auswahl.zip`
+  (Auswahl weicht von der Voreinstellung ab), ohne Einstellung `notenheld-mebis.zip`. Gespeichert über
+  `lehrkraft.saveZip` (wie `sicherung.saveFile`, Typ `application/zip`: Teilen-Blatt auf Handy/Tablet, sonst Download).
+- **ZIP** (`zip.js`): `zipStored(eintraege, datum)` – lokale Köpfe + zentrales Verzeichnis, Methode 0, UTF-8-Bit;
+  `python3 -m zipfile -t` im Test.
+- **Verbindung** (`scorm.js`): `findApi(win)` sucht `API_1484_11` im Fenster und bis zu `SUCHTIEFE` = 10 Eltern, dann
+  in `opener`. `start(...)` → Sitzung mit `status` aus `STATUS`:
+  `ok` (gelesen) · `leer` (`cmi.suspend_data` `""` mit `GetLastError()` in `LEER_CODES` = 0 oder 403) · `ohne-api` ·
+  `unlesbar` (kaputt, `z1:` ohne `DecompressionStream`, über `MAX_BYTES`) · `neuer` (Sicherungsformat einer neueren
+  Version) · `fehler` (`Initialize` nicht `"true"` – außer `"false"` mit `SCHON_GESTARTET` 103 –, Fehlercode beim
+  Lesen, Ausnahme, Zeitlimit `ZEITLIMIT_MS` = 3 s). Geschrieben wird nur bei `ok`/`leer` (`schreibbar`). Mit
+  Schnittstelle wird in jedem Status `cmi.exit = "suspend"` gesetzt und `cmi.completion_status` `unknown`/`not
+  attempted` → `incomplete`, dann `Commit`. Genutzt werden nur `cmi.suspend_data`, `cmi.exit`,
+  `cmi.completion_status` (keine Bewertung, keine Zeit).
+- **Format**: `cmi.suspend_data` ist das Sicherungsformat aus Welle 15 D (`backupText`, gelesen über `readBackup` mit
+  `boxIds`): ein Format, eine Prüfung, kein neues Spielstand-Feld, `SICHERUNG_FORMAT` bleibt 1. Bis `SUSPEND_MAX` =
+  64.000 Zeichen (Moodle `CMIString64000`) roh, darüber `"z1:" + Base64(deflate-raw)` über `CompressionStream`
+  (`packe`/`entpacke`, beim Entpacken bei `MAX_BYTES` gedeckelt); auch gepackt zu groß oder ohne Strom → Status
+  `fehler` + Meldung, nichts geschrieben.
+- **Adapter** `sitzung.storage` für `store.useStorage`: `getItem(KEY_V2)` → zuletzt gesetzter Wert, sonst
+  `JSON.stringify(stand)` (null ohne Stand); jeder andere Schlüssel (auch `KEY_V1`) → null; `setItem` merkt den
+  neuesten Wert und plant das Schreiben (Entprellung `ENTPRELLUNG_MS` = 10 s, kodiert wird einmal je Schreiben);
+  `removeItem` tut nichts. `store.load` schreibt nichts zurück; Umstellungen gehen mit dem nächsten Speichern nach
+  mebis. Im mebis-Modus also kein `localStorage` (geteilte Schul-iPads; alle mebis-Pakete teilen einen Ursprung).
+- **Schreiben**: `speichereJetzt()` (roh synchron, gepackt asynchron; ein älterer gepackter Lauf überschreibt keinen
+  neueren), `beenden()` (Offenes schreiben, dann `Terminate`). `verdrahte(win, doc)`: `visibilitychange` hidden →
+  schreiben; `pagehide` ohne `persisted` → `beenden`, mit `persisted` nur schreiben; `pageshow` mit `persisted` →
+  `location.reload()`. Ein gepackter Stand kann beim Entladen abbrechen (nur sehr große Stände; die Entprellung
+  schreibt ihn meist vorher).
+
 ## Adaptive Auswahl (`src/adapt.js`, seit Paket G)
 
 Rein, ohne DOM, getestet in `test/adapt.test.js`. Die Startwerte stehen als
@@ -1621,10 +1696,12 @@ hell).
 `src/repeat.js`, `src/klasse.js`, `src/qr.js` und `src/views/lehrkraft.js`, damit Seite und QR-Code auch offline
 erscheinen), jeder Eintrag als Datei existiert und die Cache-Version seit Welle 11 mindestens
 `notenheld-v0.2.0-14` ist, seit Welle 13 mindestens `-16`, seit Welle 14 mindestens `-17`, seit Welle 15 C `-19`, seit Welle 15 D `-20` mit
-`src/sicherung.js`, seit der Folgekorrektur C-N1 bis C-N3 `-21` (Stand: `notenheld-v0.2.0-21`; seit Welle 14 mit den vier Dateien des Pakets „Hören“; seit Welle 13 mit
+`src/sicherung.js`, seit der Folgekorrektur C-N1 bis C-N3 `-21`, seit Welle 15 F `-22` mit `src/zip.js`, `src/scorm.js`
+und `src/mebis-paket.js` (Stand: `notenheld-v0.2.0-22`; seit Welle 14 mit den vier Dateien des Pakets „Hören“; seit Welle 13 mit
 `src/chord.js` und den vier Dateien des Pakets „Dreiklänge“, ohne `src/packs/akkorde.js`; seit Welle 12 mit
 `src/packs/noten-lage.js`, `noten-hilfen.js` und `noten-demo.js`). Beim Aktivieren löscht der Worker alte Caches
-der App und übernimmt die offenen Seiten (`clients.claim`).
+der App und übernimmt die offenen Seiten (`clients.claim`). Im mebis-Modus registriert `app.js` keinen Worker (das
+Paket enthält `sw.js` nicht; `manifest.webmanifest` liegt bei, ist aber nicht verlinkt).
 
 Updates (seit Paket F): Der neue Worker ruft beim Installieren **kein**
 `skipWaiting` auf, sondern wartet. `src/app.js` registriert den Worker (nur
@@ -1639,7 +1716,8 @@ Seite lädt nicht neu. Kommt die App aus dem Hintergrund zurück
 
 ## Fortschritt (`src/store.js`)
 
-Zustand (persistiert unter `localStorage["notenheld.v2"]`):
+Zustand (persistiert unter `localStorage["notenheld.v2"]`; im mebis-Modus seit Welle 15 F über
+`store.useStorage(adapter)` statt dessen im Adapter der Sitzung aus `scorm.js`, also in `cmi.suspend_data`):
 
 ```js
 {
@@ -1994,6 +2072,21 @@ in `npm test`; Aufruf bei laufendem Server, Adresse über `BASE=…`, eigener Br
   (`sicherungStates` je Breite ohne und mit iPhone-`userAgent`, `NUR_SICHERUNG=1`): Statistik, Meldungen „erstellt“,
   „keine“, „neuer“, Dialog mit großen Zahlen (dazu: keine Zahl in einer anderen Zeile als ihr Wort), „geladen“.
   `pruefung.mjs`: Szene „sicherung“ (sieben Bilder je Ordner).
+- `mebis.mjs` (seit Welle 15 F, AP 4): der ganze Weg des Lernpakets in jedem Motor, den Playwright hat (`ENGINE`,
+  Voreinstellung `chromium,webkit,firefox`; ein fehlender Motor wird als „nicht installiert“ genannt): Seite „Für
+  Lehrkräfte“ (Jahrgang 6 + MuG) → Download-Ereignis → `python3 -m zipfile -t` → entpacken (Dateien gegen
+  `PAKET_DATEIEN`, Marke und `data-klasse`) → eigener kleiner Server mit Ersatz-Moodle-Rahmen (`API_1484_11` im
+  Speicher, 64.000-Grenze mit 406, 403 für ein nie gesetztes Element, 103 bei zweitem `Initialize`, Aufzeichnung) →
+  erster Start mit Frage nach dem Jahrgang, Runde, Statistik, iframe neu laden (Stand zurück, `cmi.exit`, `Terminate`,
+  nur die drei Elemente, Wert in Node über `liesWert` gelesen) → „zweites Gerät“ mit denselben Daten bei 320 und
+  420 px ohne Überlauf im Rahmen (mit Selbsttest der Überlauf-Prüfung) → großer Stand als `z1:` hin und zurück →
+  manipulierte `cmi.suspend_data` (unlesbar, `z1:` kaputt, neuere Version) und ohne API: Leiste mit dem Text aus
+  `MEBIS_LEISTE`, nichts geschrieben, Wert unverändert, `cmi.exit` gesetzt. In jedem Kontext `localStorage` leer, kein
+  Service Worker, keine Konsolenfehler. Ohne die `localStorage`-Helfer aus `spiel.mjs` (eigene `CUR_MEBIS`: Stufe aus
+  der Kopfzeile der Übung und `PACKS`; geantwortet mit `PICK`, weiter mit `goOn`). `pruefung.mjs`: Szene „mebis“
+  (zehn Bilder je Ordner: Karte nach Download und bei fehlender Datei, Frage nach dem Jahrgang, Statistik, Dialog
+  „Sicherung laden?“ mit „In mebis: …“, Leisten commit/unlesbar/neuer/ohne API, Karte ohne Text); der mebis-Modus
+  dort über `page(…, { mebis })`: `index.html` per `route` durch `paketIndexHtml`, Ersatz-API im Fenster.
 - `vergleich.mjs` (seit Welle 13, Prüfung Schritt 2; ohne Browser und ohne Server): `node docs/screens/vergleich.mjs
   <Basis-Commit> [--fokus]` legt den alten Stand als Arbeitsbaum daneben, spielt mit festem Zufall jede Stufe aus
   `PACKS` als ganze Runde im Ersatz-DOM (beide Eingabearten, zwei Zufallsfolgen, Antworten richtig und daneben) und
