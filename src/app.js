@@ -11,8 +11,43 @@ import * as stats from "./views/stats.js";
 import * as lehrkraft from "./views/lehrkraft.js";
 import { stopDemos } from "./demo.js";
 import { isKlasseLink, parseLink, sameKlasse, klasseText } from "./klasse.js";
+import * as scorm from "./scorm.js";
 
 const $ = (s) => document.querySelector(s);
+
+/* ---------- mebis-Lernpaket (Welle 15 F, AP 3) ---------- */
+
+// mebis-Modus nur über die Marke im Paket (<html data-modus="mebis">, gesetzt vom Paketbauer src/mebis-paket.js), nie
+// aus einer gefundenen Schnittstelle erraten. Ohne Marke bleibt alles wie in der Web-Version.
+const MEBIS = document.documentElement.dataset.modus === "mebis";
+// Texte der Leiste (freigegeben 09.12.2026, PLAN Welle 15 F „Texte“); "fehler" gilt auch ohne Schnittstelle
+export const MEBIS_LEISTE = Object.freeze({
+  fehler: "mebis antwortet nicht. Dein Fortschritt wird diesmal nicht gespeichert. Speichere am Ende eine Sicherung als Datei.",
+  unlesbar: "Dein Fortschritt in mebis ließ sich nicht lesen. Er bleibt, wie er ist; diesmal wird nichts gespeichert.",
+  neuer: "Dein Fortschritt in mebis stammt aus einer neueren Version von Notenheld. Bitte deine Lehrkraft, das Lernpaket zu erneuern.",
+  commit: "Speichern in mebis hat nicht geklappt. Speichere zur Sicherheit eine Sicherung als Datei.",
+});
+const LEISTE_ART = { "ohne-api": "fehler", fehler: "fehler", unlesbar: "unlesbar", neuer: "neuer", commit: "commit" };
+// Leiste zeigen (wie #klasseBar): art ist ein Status aus scorm.start (ok/leer: keine Leiste) oder eine Meldung der
+// Sitzung (melde: "fehler", wenn ein Stand zu groß zum Schreiben wird; "commit", wenn Speichern in mebis scheitert)
+function mebisLeiste(art) {
+  const text = MEBIS_LEISTE[LEISTE_ART[art]];
+  if (!text) return;
+  const bar = $("#mebisBar");
+  $("#mebisBarText").textContent = text;
+  bar.hidden = false;
+  $("#mebisBarClose").onclick = () => { bar.hidden = true; };
+}
+// Verbindung zu mebis und Stand aus cmi.suspend_data, bevor der Stand geladen wird; im mebis-Modus liest und schreibt
+// store.load/store.save nur über den Adapter der Sitzung (kein localStorage)
+const sitzung = MEBIS ? await scorm.start({ win: window, boxIds: boxIds(PACKS), melde: mebisLeiste }) : undefined;
+if (sitzung) store.useStorage(sitzung.storage);
+// Jahrgang aus dem Lernpaket (data-klasse, Teil des Lehrkraft-Links nach #): nur eine gültige Einstellung, sonst null
+const paketKlasse = (() => {
+  if (!MEBIS) return null;
+  const k = parseLink(document.documentElement.dataset.klasse || "", PACKS);
+  return k && !k.keine ? k : null;
+})();
 // lehrkraft: Seite „Für Lehrkräfte“ (Welle 11, Schritt 12), nur über #lehrkraft, ohne Reiter in der unteren Leiste
 const VIEWS = { home, practice, learn, blitz, stats, lehrkraft };
 const TEACHER_HASH = "#lehrkraft";
@@ -30,6 +65,8 @@ const ctx = {
   show,
   renderTop,
   packs: PACKS,
+  // mebis-Modus (Welle 15 F): Sitzung und Jahrgang des Lernpakets für die Statistik, sonst null
+  mebis: MEBIS ? { sitzung, klasse: paketKlasse } : null,
 };
 
 function renderTop() {
@@ -122,8 +159,8 @@ function watchUpdates(reg) {
   });
 }
 
-// Service Worker nur über https oder auf dem eigenen Rechner (localhost)
-if ("serviceWorker" in navigator && (location.protocol === "https:" || ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname))) {
+// Service Worker nur über https oder auf dem eigenen Rechner (localhost); im mebis-Modus nie (Welle 15 F)
+if (!MEBIS && "serviceWorker" in navigator && (location.protocol === "https:" || ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname))) {
   let reloaded = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
     if (!updateRequested || reloaded) return;
@@ -152,8 +189,8 @@ function showLinkHint() {
 
 // Bestätigung im Dialog: k ist das Ergebnis von parseLink (Setzen) oder { keine: true } (Entfernen).
 // Erst „Übernehmen“ bzw. „Entfernen“ schreibt den Stand (store.setKlasse / clearKlasse); Escape und „Nicht …“
-// lassen alles, wie es war.
-function askKlasse(k) {
+// lassen alles, wie es war. ausAdresse false (Jahrgang aus dem Lernpaket, Welle 15 F): die Adresszeile bleibt.
+function askKlasse(k, ausAdresse = true) {
   const dlg = $("#klasseDialog"), old = ctx.state.klasse;
   const remove = !!k.keine;
   $("#klasseTitle").textContent = remove ? "Jahrgang entfernen?" : "Einstellung deiner Lehrkraft übernehmen?";
@@ -168,7 +205,7 @@ function askKlasse(k) {
   $("#klasseNo").textContent = remove ? "Nicht entfernen" : "Nicht übernehmen";
   dlg.returnValue = "";
   dlg.onclose = () => {
-    clearHash();
+    if (ausAdresse) clearHash();
     if (dlg.returnValue !== "ja") return;
     if (remove) store.clearKlasse(ctx.state); else store.setKlasse(ctx.state, k);
     ctx.save();
@@ -202,4 +239,14 @@ window.addEventListener("hashchange", () => { readViewHash(); readKlasseLink(); 
 audio.setMuted(ctx.state.muted);
 Object.values(VIEWS).forEach((v) => v.init(ctx));
 show(location.hash === TEACHER_HASH ? "lehrkraft" : "home");
+if (sitzung) {
+  // Schreiben beim Verlassen der Seite, Terminate, Neuladen aus dem Zwischenspeicher (scorm.js)
+  sitzung.verdrahte(window, document);
+  mebisLeiste(sitzung.status);
+  // „Für Lehrkräfte“ gibt es im Lernpaket nicht (der Link in der Statistik ist versteckt)
+  document.querySelectorAll('a[href="#lehrkraft"]').forEach((a) => { (a.closest("p") || a).hidden = true; });
+  // Jahrgang aus dem Lernpaket: anders als der gesetzte → derselbe Dialog wie beim Link (Texte unverändert), ohne die
+  // Adresszeile; „Nicht übernehmen“ gilt nur für diesen Seitenaufruf (kein neues Feld, beim nächsten Öffnen fragt er wieder)
+  if (paketKlasse && !sameKlasse(paketKlasse, ctx.state.klasse)) askKlasse(paketKlasse, false);
+}
 readKlasseLink();

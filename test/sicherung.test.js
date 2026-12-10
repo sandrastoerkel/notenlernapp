@@ -863,3 +863,23 @@ test("C-N2: STAND_FELDER sind genau die Felder von fresh() und der Schreibwege (
   // und jeder dieser Stände ergibt eine Sicherung, die lädt
   for (const s of staende) assert.equal(readBackup(backupText(s, now), BOX, now).ok, true);
 });
+
+/* ---------- Welle 15 F, AP 3: Dialogzeilen im mebis-Modus ---------- */
+import { DLG_ERSETZT_MEBIS, dlgMebis } from "../src/sicherung.js";
+
+test("mebis (Welle 15 F): Dialogzeilen wie im Plan freigegeben, Zahl und Wort mit geschütztem Leerzeichen", () => {
+  const zeile = PLAN.split("\n").find((z) => z.startsWith("- Sicherung laden in mebis:"));
+  const [ersetzt, mebis] = [...zeile.matchAll(/„([^“]*)“/g)].map((m) => m[1]);
+  assert.equal(DLG_ERSETZT_MEBIS, ersetzt);
+  assert.equal(DLG_ERSETZT_MEBIS, "Dein Fortschritt in mebis wird durch die Sicherung ersetzt.");
+  assert.equal(mebis, "In mebis: n Sterne, m Aufgaben.");
+  assert.equal(dlgMebis({ sterne: 5, aufgaben: 40 }), "In mebis: 5\u00a0Sterne, 40\u00a0Aufgaben.");
+  assert.equal(dlgMebis({ sterne: 1, aufgaben: 1 }), "In mebis: 1\u00a0Stern, 1\u00a0Aufgabe.");
+  assert.equal(dlgMebis({ sterne: 0, aufgaben: 0 }), "In mebis: 0\u00a0Sterne, 0\u00a0Aufgaben.");
+  // dieselben Zahlen wie die Zeile des Geräts, nur der Anfang anders
+  for (const sum of [{ sterne: 0, aufgaben: 2 }, { sterne: 7, aufgaben: 1 }]) {
+    assert.equal(dlgMebis(sum).replace(/^In mebis: /, ""), dlgGeraet(sum).replace(/^Auf diesem Gerät: /, ""));
+  }
+  // die Texte der Web-Version bleiben
+  assert.equal(DLG_ERSETZT, "Dein Fortschritt auf diesem Gerät wird durch die Sicherung ersetzt.");
+});
