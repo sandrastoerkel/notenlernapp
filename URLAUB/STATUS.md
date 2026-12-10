@@ -1,7 +1,7 @@
 # Notenheld – Status Urlaubs-Lauf
 
 ## Sperre
-frei
+Lauf gestartet 2026-12-10T11:21Z (UTC), geplanter Lauf Opus – 15 G
 
 ## Jetzt dran (höchstens 5 Zeilen)
 - Arbeitszweig: `welle-15g` (f4349ad)
