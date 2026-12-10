@@ -22,6 +22,8 @@ export const STATUS = Object.freeze(["ok", "leer", "ohne-api", "unlesbar", "neue
 export const schreibbar = (status) => status === "ok" || status === "leer";
 
 const API_NAME = "API_1484_11";
+// Fehlercodes, mit denen ein leeres cmi.suspend_data als „leer“ gilt: 0 (kein Fehler), 403 (Wert nicht gesetzt)
+export const LEER_CODES = Object.freeze(["0", "403"]);
 // Elternkette: das Fenster selbst und höchstens 10 Stufen darüber (wie im Testpaket mebis-test/)
 export const SUCHTIEFE = 10;
 
@@ -162,7 +164,7 @@ function markiere(api) {
 // einer aus STATUS:
 //   ohne-api  keine Schnittstelle gefunden
 //   fehler    Initialize nicht "true", GetValue mit Fehlercode, Ausnahme oder Zeitlimit (ZEITLIMIT_MS)
-//   leer      cmi.suspend_data ist "" und GetLastError() "0" (erster Start: beschreibbar)
+//   leer      cmi.suspend_data ist "" und GetLastError() "0" oder "403" (erster Start: beschreibbar)
 //   ok        gelesen (readBackup), stand ist der Spielstand
 //   neuer     Sicherungsformat aus einer neueren Version
 //   unlesbar  alles andere (kaputt, „z1:“ ohne DecompressionStream, über MAX_BYTES)
@@ -183,8 +185,11 @@ export async function start({
     const wert = api.GetValue("cmi.suspend_data");
     const code = String(api.GetLastError());
     markiere(api);
-    if (!initialisiert || code !== "0" || typeof wert !== "string") return { status: "fehler" };
-    if (wert === "") return { status: "leer" };
+    if (!initialisiert || typeof wert !== "string") return { status: "fehler" };
+    // leer: "" mit 0 oder mit 403 („nicht gesetzt“, SCORM 2004 für ein nie geschriebenes cmi.suspend_data;
+    // Entscheidung des Koordinators 10.12.2026, Startwert); jeder andere Fehlercode → fehler
+    if (wert === "" && LEER_CODES.includes(code)) return { status: "leer" };
+    if (code !== "0") return { status: "fehler" };
     return liesWert(wert, boxIds, jetzt(), Dekomp);
   })().catch(() => {
     markiere(api);
@@ -284,12 +289,14 @@ function sitzungFuer(api, startStatus, stand, initialisiert, { jetzt, Komp, uhr,
     removeItem() { /* nichts: im mebis-Modus wird nichts gelöscht */ },
   };
 
-  // Seite verlassen: bei visibilitychange (hidden) schreiben, bei pagehide schreiben und beenden; pageshow aus dem
-  // Zwischenspeicher des Browsers (persisted) → neu laden (die Sitzung ist dann beendet). neuLaden: Voreinstellung
+  // Seite verlassen: bei visibilitychange (hidden) schreiben; bei pagehide schreiben und – nur wenn die Seite nicht in
+  // den Zwischenspeicher des Browsers kommt (persisted false) – beenden (Terminate); mit persisted nur schreiben
+  // (Entscheidung des Koordinators 10.12.2026, Startwert: sonst wäre die API eines mit zwischengespeicherten
+  // Moodle-Rahmens schon beendet). pageshow aus dem Zwischenspeicher (persisted) → neu laden. neuLaden: Voreinstellung
   // win.location.reload().
   function verdrahte(win, doc, neuLaden = () => win.location.reload()) {
     doc.addEventListener("visibilitychange", () => { if (doc.visibilityState === "hidden") speichereJetzt(); });
-    win.addEventListener("pagehide", () => beenden());
+    win.addEventListener("pagehide", (e) => { if (e && e.persisted === true) speichereJetzt(); else beenden(); });
     win.addEventListener("pageshow", (e) => { if (e && e.persisted) neuLaden(); });
   }
 

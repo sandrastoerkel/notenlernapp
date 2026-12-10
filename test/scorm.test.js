@@ -24,7 +24,7 @@ const ELEMENTE = new Set(["cmi.suspend_data", "cmi.exit", "cmi.completion_status
 // 103 schon gestartet, 132/142/143 vor dem Start bzw. nach dem Ende, 403 nicht gesetzt, 406 Typ passt nicht – hier:
 // cmi.suspend_data über der Grenze).
 function moodle({ suspend = "", completion = "not attempted", init = "true", leseCode = "0", grenze = SUSPEND_MAX,
-  setzen = "true", commit = "true", wirft = null, locker = false } = {}) {
+  setzen = "true", commit = "true", wirft = null, locker = false, wertTrotzCode = false } = {}) {
   const daten = { "cmi.suspend_data": suspend, "cmi.completion_status": completion, "cmi.exit": "" };
   const log = [];
   const gesehen = new Set();
@@ -44,7 +44,7 @@ function moodle({ suspend = "", completion = "not attempted", init = "true", les
       if (wirft === "GetValue") throw new Error("kaputt");
       if ((!gestartet && !locker) || beendet) { code = "122"; return ""; }
       code = el === "cmi.suspend_data" ? leseCode : "0";
-      return code === "0" ? daten[el] ?? "" : "";
+      return code === "0" || wertTrotzCode ? daten[el] ?? "" : "";
     },
     SetValue(el, v) {
       log.push(["SetValue", el, v]);
@@ -191,6 +191,30 @@ test("start leer: \"\" mit GetLastError 0 → leer, beschreibbar; cmi.exit und c
   }
 });
 
+test("start leer auch mit 403 (Wert nicht gesetzt, SCORM 2004): beschreibbar; 403 mit Inhalt bleibt fehler", async () => {
+  const m = moodle({ leseCode: "403" });
+  const uhr = handUhr();
+  const sitzung = await start({ win: fenster(m.api), boxIds: BOX, jetzt, uhr });
+  assert.equal(sitzung.status, "leer");
+  assert.equal(sitzung.stand, null);
+  assert.equal(m.daten["cmi.exit"], "suspend");
+  const st = gespielt();
+  sitzung.storage.setItem(KEY_V2, JSON.stringify(st));
+  assert.equal(uhr.offen.size, 1);
+  uhr.laufe();
+  assert.equal(m.persistiert["cmi.suspend_data"], backupText(st, JETZT));
+  // 403 zusammen mit einem Wert ist widersprüchlich: fehler, nie geschrieben
+  const m2 = moodle({ leseCode: "403", wertTrotzCode: true, suspend: backupText(fresh(), JETZT) });
+  const s2 = await starte(m2);
+  assert.equal(s2.status, "fehler");
+  s2.storage.setItem(KEY_V2, JSON.stringify(st));
+  s2.beenden();
+  assert.equal(m2.schreibe().length, 0);
+  // nur 0 und 403 gelten als leer
+  for (const code of ["0", "403"]) assert.equal((await starte(moodle({ leseCode: code }))).status, "leer", code);
+  for (const code of ["101", "122", "301", "401", "404", "405", "406"]) assert.equal((await starte(moodle({ leseCode: code }))).status, "fehler", code);
+});
+
 test("start ok: gespeicherte Sicherung wird über readBackup gelesen, Adapter liefert sie an store.load", async () => {
   const stand = gespielt();
   const m = moodle({ suspend: backupText(stand, JETZT), completion: "incomplete" });
@@ -303,9 +327,10 @@ test("start neuer: Sicherung aus einer neueren Version → neuer, nie geschriebe
   assert.equal(m.persistiert["cmi.exit"], "suspend");
 });
 
-test("start fehler: Initialize false, Lesefehler (auch \"\" mit 403), Ausnahme → fehler, nie geschrieben", async () => {
+test("start fehler: Initialize false, Lesefehler (\"\" mit 301, 401, 122), Ausnahme → fehler, nie geschrieben", async () => {
   const faelle = [
-    moodle({ init: "false" }), moodle({ leseCode: "403" }), moodle({ leseCode: "301", suspend: backupText(fresh(), JETZT) }),
+    moodle({ init: "false" }), moodle({ leseCode: "301" }), moodle({ leseCode: "401" }), moodle({ leseCode: "122" }),
+    moodle({ leseCode: "301", suspend: backupText(fresh(), JETZT) }),
     moodle({ wirft: "GetValue" }), moodle({ wirft: "Initialize" }),
     // Initialize meldet "false", GetValue antwortet trotzdem ("" mit 0): bleibt fehler, nicht leer
     moodle({ init: "false", locker: true }),
@@ -320,7 +345,7 @@ test("start fehler: Initialize false, Lesefehler (auch \"\" mit 403), Ausnahme �
     nurDreiElemente(m);
   }
   // auch bei einem Lesefehler mit gestarteter Schnittstelle: cmi.exit gesetzt und Terminate
-  const m = moodle({ leseCode: "403" });
+  const m = moodle({ leseCode: "301" });
   const sitzung = await starte(m);
   sitzung.beenden();
   assert.equal(m.persistiert["cmi.exit"], "suspend");
@@ -579,6 +604,50 @@ test("Seite verlassen: visibilitychange hidden schreibt, pagehide schreibt und b
   win.feuere("pageshow", { persisted: true });
   assert.equal(neu, 1);
   nurDreiElemente(m);
+});
+
+test("pagehide mit persisted: nur schreiben, kein Terminate; danach schreibt die Sitzung weiter, pagehide ohne persisted beendet", async () => {
+  const ereignis = () => {
+    const h = {};
+    return { h, addEventListener: (t, f) => { (h[t] = h[t] || []).push(f); }, feuere: (t, e = {}) => (h[t] || []).forEach((f) => f(e)) };
+  };
+  const m = moodle();
+  const uhr = handUhr();
+  const sitzung = await start({ win: fenster(m.api), boxIds: BOX, jetzt, uhr });
+  const win = ereignis(), doc = ereignis();
+  let neu = 0;
+  sitzung.verdrahte(win, doc, () => { neu++; });
+  const a = gespielt();
+  sitzung.storage.setItem(KEY_V2, JSON.stringify(a));
+  win.feuere("pagehide", { persisted: true });
+  assert.equal(m.schreibe().length, 1, "geschrieben");
+  assert.equal(m.log.at(-1)[0], "Commit");
+  assert.ok(!m.log.some((e) => e[0] === "Terminate"), "kein Terminate");
+  assert.equal(uhr.offen.size, 0);
+  // Seite kommt zurück: neu laden (wie geplant); die Sitzung ist noch offen und schreibt
+  win.feuere("pageshow", { persisted: true });
+  assert.equal(neu, 1);
+  a.xp = 99;
+  sitzung.storage.setItem(KEY_V2, JSON.stringify(a));
+  assert.equal(uhr.offen.size, 1, "Schreiben wieder geplant");
+  win.feuere("pagehide", { persisted: true });
+  assert.equal(JSON.parse(m.persistiert["cmi.suspend_data"]).stand.xp, 99);
+  assert.ok(!m.log.some((e) => e[0] === "Terminate"));
+  // nur persisted === true zählt; false oder fehlend beendet
+  win.feuere("pagehide", { persisted: false });
+  assert.equal(m.log.filter((e) => e[0] === "Terminate").length, 1);
+  const m2 = moodle();
+  const s2 = await start({ win: fenster(m2.api), boxIds: BOX, jetzt, uhr: handUhr() });
+  const w2 = ereignis();
+  s2.verdrahte(w2, ereignis(), () => {});
+  w2.feuere("pagehide", {});
+  assert.equal(m2.log.filter((e) => e[0] === "Terminate").length, 1, "ohne persisted: Terminate");
+  const m3 = moodle();
+  const s3 = await start({ win: fenster(m3.api), boxIds: BOX, jetzt, uhr: handUhr() });
+  const w3 = ereignis();
+  s3.verdrahte(w3, ereignis(), () => {});
+  w3.feuere("pagehide", { persisted: "ja" });
+  assert.equal(m3.log.filter((e) => e[0] === "Terminate").length, 1, "nur true zählt");
 });
 
 test("beenden mit großem Stand: erst gepackt schreiben, dann Terminate", async () => {
