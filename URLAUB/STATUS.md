@@ -1,7 +1,7 @@
 # Notenheld – Status Urlaubs-Lauf
 
 ## Sperre
-frei
+Lauf gestartet 2026-12-11 22:20 UTC (= 2026-12-12 06:20 KL), Welle 16 AP 1
 
 ## Jetzt dran (höchstens 5 Zeilen)
 - Live: `main` ce18ffd = Welle 15 G (Cache `notenheld-v0.2.0-24`, Pages-Lauf ok, `sw.js` live geprüft)
