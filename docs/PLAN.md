@@ -8149,7 +8149,7 @@ Vorschlag“); Name „Welle 16“. Planprüfung durch unabhängigen Opus-Agente
 ### Planprüfung 12.12.2026 (Fable)
 
 - Prüfung der Übernahme und des Abgleichs: **A0 B3 C6, „baubar nach Korrektur“**. Korrigiert im Commit
-  „Welle 16 Plan-Schritt: Planprüfung Fable (A0 B3 C6) eingearbeitet“ (Hash im Nachtrag darunter):
+  „Welle 16 Plan-Schritt: Planprüfung Fable (A0 B3 C6) eingearbeitet“ (a9253d7):
   B1 `test/views/stats.test.js:571, :644` fest in AP 2; B2 Erwartung von `vergleich.mjs --umbenannt` aus dem Inhalt der
   Spur begründet (Abschnitt 8, Nachtrag B3); B3 Zusagen je Zeile mit Zustandsraum, Testdatei und Gegenprobe, Teilmenge
   zu Risiko 4 begründet, Tests zu Entscheidung 6 und B6, Form von `dran.schritte` (Abschnitt 4); C1 Vorhersage der
