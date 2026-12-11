@@ -2,9 +2,11 @@
 
 ## Offen für Sandra (nach dem Urlaub)
 
-- **10.12.2026, geplanter Lauf:** Die im Auftrag vorgesehene Ergänzung in `CLAUDE.md` „Arbeitsweise“ (der Auftrag auf Zweig `urlaub` gilt bis 26.12.2026 als Ja) wurde vom Berechtigungssystem der Cloud-Sitzung abgelehnt; nicht eingetragen, nicht umgangen.
+- **10.12.2026, geplanter Lauf:** Die im Auftrag vorgesehene Ergänzung in `CLAUDE.md` „Arbeitsweise“ (der Auftrag auf Zweig `urlaub` gilt bis 26.12.2026 als Ja) wurde vom Berechtigungssystem der Cloud-Sitzung abgelehnt; nicht eingetragen, nicht umgangen. **Erledigt 2026-12-12 06:30 KL:** im Lauf Welle 16 eingetragen (Zweig `welle-16`, 17fa045).
 - **10.12.2026, geplanter Lauf:** Der Push auf `main` (Fast-Forward `welle-15g` ce18ffd, Prüfung A0 B0) wurde vom Berechtigungssystem der Cloud-Sitzung abgelehnt („Destructive or Unwanted Actions“). `main` bleibt ae17ffc. Möglicher Weg: Push auf `main` selbst auslösen oder für geplante Läufe freigeben. **Erledigt 2026-12-12 00:25:** Push im geplanten Lauf angenommen, `main` = ce18ffd.
 
 ## Entschieden ohne Sandra (wer, wann, Begründung, Commit)
 
 - **10.12.2026, Fable (Prüfung 15 G, 4659caf):** „Fortschritt zurücksetzen“ bleibt in der Statistik (Startwert bestätigt; Fehltipp neben „Sicherung speichern“ vermeiden). Entwurfstexte von 15 G dürfen live. Reiter nicht verkleinern. Bericht `URLAUB/berichte/2026-12-10_Pruefung_Fable_Welle15G.md`.
+- **12.12.2026, Fable (Planprüfung Welle 16) + Opus-Bauagent, 1a17741:** alle Voreinstellungen des Welle-16-Plans (Paket `schritte`, Tonleitern 10 Stufen, `SICHERUNG_FORMAT` 2, Cache -25) bleiben. Neu als Startwert: `vergleich.mjs --umbenannt` bildet auch die Stufen-IDs im Ergebnis ab, Erwartung 0 Unterschiede; eine Sicherung im Format 1, die schon den Marker `schritte-neu` trägt, lädt wie bisher; der Jahrgangs-Dialog öffnet nach der Umstellung nur dann erneut, wenn das gespeicherte `tonleitern` von der alten Jahrgangs-Voreinstellung abwich. Begründung: PLAN „Welle 16“, Zusagen 4 und 9.
+

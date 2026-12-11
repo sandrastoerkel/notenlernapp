@@ -25,3 +25,6 @@ Regeln für jeden Eintrag: Ja/Nein-Frage mit eigenem Startzustand; nennt Welle, 
 ## Andere Entscheidungen ohne Sandra
 
 - **Welle 15 G (Fable, 10.12.2026).** **Startzustand: Statistik geöffnet.** „Fortschritt zurücksetzen“, die Jahrgangszeile und „Für Lehrkräfte“ bleiben in der Statistik, nur die Sicherung zieht in „Sichern“. Ist das für dich in Ordnung? (Grund: Zurücksetzen neben „Sicherung speichern“ wäre ein Fehltipp mit Folgen)
+- **Welle 16 Plan (Fable + Opus, 12.12.2026, Zweig `welle-16` 1a17741, PLAN „Welle 16“).** **Startzustand: App mit einem alten Spielstand, in dem Tonleitern Stufe 1–3 gespielt sind.** Nach dem Update stehen diese drei Stufen im neuen Paket „Ganz- und Halbtonschritte“ (Kurzname „Tonschritte“) vor „Intervalle“, und „Tonleitern“ hat 10 Stufen (alt 4–13). Ist das für dich in Ordnung? (noch nicht gebaut; die Texte kommen mit dem Bau auf diese Liste)
+- **Welle 16 Plan (12.12.2026).** **Startzustand: Lehrkraft hatte einen Link mit eigenem „Tonleitern bis Stufe n“ bestätigt.** Nach dem Update fragt die App den Jahrgang noch einmal nach, weil sich die Nummern der Tonleitern-Stufen verschoben haben. In Ordnung?
+
