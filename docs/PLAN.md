@@ -8130,20 +8130,31 @@ iPhone (punktierte Achtel ohne den Satz „Zwei Achtel füllen einen Schlag.“)
 - **Nachtrag 12.12.2026 (Urlaubs-Lauf):** Push `welle-15g` → `main` als Fast-Forward ae17ffc..ce18ffd am 12.12.2026,
   00:25 Uhr Kuala Lumpur angenommen; Pages-Lauf ce18ffd erfolgreich, live `sw.js` = `notenheld-v0.2.0-24` (Quelle:
   `URLAUB/STATUS.md` auf dem Zweig `urlaub`). Welle 15 G ist live; die beiden [OFFEN] oben sind damit erledigt (die
-  Zeile in `CLAUDE.md` „Arbeitsweise“ zum Auftrag auf dem Zweig `urlaub` ist mit Welle 16 AP 1 eingetragen).
+  Zeile in `CLAUDE.md` „Arbeitsweise“ zum Auftrag auf dem Zweig `urlaub` ist mit dem Plan-Schritt der Welle 16 (AP 0) eingetragen).
 
 ## Welle 16: Ganz- und Halbtonschritte vor Intervalle 3
 
 Feinplan von Fable (10.12.2026) mit dem Nachtrag der Planprüfung (unabhängiger Opus, 10.12.2026, A3 B7 C8, „baubar
 nach Korrektur“); Quelle: Kopie `URLAUB/unterlagen/2026-12-10_Fable_Plan_Welle16_Ganz-Halbtonschritte.md` auf dem
 Zweig `urlaub` (das Original liegt auf Sandras Rechner unter `PROJECTS/notenheld/`). Übernommen am 12.12.2026 (Opus,
-Urlaubs-Lauf, Welle 16 AP 1 „Plan“). Inhalt unverändert; Zeilenangaben auf den Stand `main` ce18ffd gebracht (Liste
+Urlaubs-Lauf, Welle 16 **Plan-Schritt (AP 0)**; im Commit 9eb2ff1 noch „AP 1 (Plan)“ genannt – „AP 1“ heißt ab hier nur
+der Bau „Paket, Kanten, Jahrgang“). Inhalt unverändert; Zeilenangaben auf den Stand `main` ce18ffd gebracht (Liste
 im Abgleich). Auftrag: PLAN „Entscheidungen Sandra 10.12.2026“, Punkt 6. Der **Nachtrag** gilt vor den Abschnitten
 1–9, wo er ihnen widerspricht; die **Dateizuordnung im Abgleich** ersetzt Abschnitt 5, Abschnitt 7 und die Startliste
 im Nachtrag.
 
 **Koordinator 10.12.2026:** alle Voreinstellungen (fett) gelten nach Sandras Regel vom 08.12.2026 („nimm immer deinen
 Vorschlag“); Name „Welle 16“. Planprüfung durch unabhängigen Opus-Agenten (erledigt, Nachtrag).
+
+### Planprüfung 12.12.2026 (Fable)
+
+- Prüfung der Übernahme und des Abgleichs: **A0 B3 C6, „baubar nach Korrektur“**. Korrigiert im Commit
+  „Welle 16 Plan-Schritt: Planprüfung Fable (A0 B3 C6) eingearbeitet“ (Hash im Nachtrag darunter):
+  B1 `test/views/stats.test.js:571, :644` fest in AP 2; B2 Erwartung von `vergleich.mjs --umbenannt` aus dem Inhalt der
+  Spur begründet (Abschnitt 8, Nachtrag B3); B3 Zusagen je Zeile mit Zustandsraum, Testdatei und Gegenprobe, Teilmenge
+  zu Risiko 4 begründet, Tests zu Entscheidung 6 und B6, Form von `dran.schritte` (Abschnitt 4); C1 Vorhersage der
+  nach AP 1 roten Tests (Dateizuordnung); C2 „Plan-Schritt (AP 0)“; C3 Wortlaut zu `qr.test.js:118` und
+  `qr-gegenprobe.py`; C4 fünf Kommentare in AP 1; C5 Verweis bei Entscheidung 9.
 
 ### Abgleich mit main ce18ffd (12.12.2026)
 
@@ -8194,6 +8205,13 @@ Vorschlag“); Name „Welle 16“. Planprüfung durch unabhängigen Opus-Agente
     `s.migrated` als ganze Liste nach `migrateAll` – mit dem siebten Marker „geändert (Welle 16)“ (AP 2).
   - `test/sicherung.test.js:163, :308` nutzen `format: 2` als „fremder Rahmen“ bzw. unlesbare Datei, `:169-173` die
     Schleife `[2, 3, 100]` als „neuer“ – mit Format 2 sind das gültige Formate (AP 2).
+  - `test/views/stats.test.js:571, :644` setzen `neuer.format = 2` und erwarten „neuere Version“ (`B_NEUER`) – mit
+    `SICHERUNG_FORMAT` 2 wäre die Datei gültig und der Test rot oder falsch-grün (Planprüfung 12.12., B1). AP 2:
+    `neuer.format = SICHERUNG_FORMAT + 1`, „geändert (Welle 16)“.
+  - Weitere Kommentare mit alten Nummern oder „sechs Paketen“ (Planprüfung 12.12., C4, Zeilen nachgesehen):
+    `src/klasse.js:145` („die Tabelle nennt alle sechs“), `src/packs/hoeren.js:172-173` („wie Tonleitern 1“),
+    `src/engine.js:350` („in Tonleitern 11 und Dreiklänge 3, 5, 6“), `src/views/home.js:93` (Beispiel „Tonleitern 5“),
+    `test/packs/hoeren.test.js:875` („mit sechs Paketen“); alle AP 1.
   - Kommentare mit alten Tonleitern-Nummern: `src/views/practice.js:33, :92` („Tonleitern 10“ = Sprüche-Stufe, neu 7),
     `src/klasse.js:30-31, :34-35` (Mu5/Mu6 → Tonleitern 1–9 bzw. 1–13); AP 1.
   - `test/store.test.js:731`: Testtitel sagt „alle fünf Marker“ (es sind sechs, nach Welle 16 sieben) – AP 2 zieht den
@@ -8216,7 +8234,7 @@ Vorschlag“); Name „Welle 16“. Planprüfung durch unabhängigen Opus-Agente
 Reihenfolge AP 1 → AP 2 → AP 3, nacheinander. Am Ende von AP 1 dürfen nur Tests in AP-2-Dateien rot sein (Liste im
 Bericht); nach AP 2 ist `npm test` ganz grün. Zeilen = Stand ce18ffd, Startpunkt – jeder Agent sucht vor dem Bau neu.
 
-**AP 1 Paket, Kanten, Jahrgang – 12 Quelldateien, 17 Testdateien**
+**AP 1 Paket, Kanten, Jahrgang – 14 Quelldateien, 17 Testdateien**
 - `src/packs/schritte.js` (neu)
 - `src/packs/tonleitern.js` – Stufen 1–3 `:1015-1041` ziehen um, `VORAUSSETZUNGEN` `:1003-1013`, IDs `:1137`, Tafeln
   „Bauplan Dur“ `:1230-1231`; exportieren (C8): `stepQuestion` `:242`, `STEP_DEMO` `:707`, `planHelps` `:709`,
@@ -8224,26 +8242,29 @@ Bericht); nach AP 2 ist `npm test` ganz grün. Zeilen = Stand ce18ffd, Startpunk
 - `src/packs/index.js:7, :12`
 - `src/views/learn.js:18-28` (`LEARN_TABS`, Kommentar)
 - `src/packs/intervalle.js:569-571` (Kommentar), `:575-576` (Intervalle 3, 4)
-- `src/packs/hoeren.js:174-175`
+- `src/packs/hoeren.js:174-175`, Kommentar `:172-173`
 - `src/packs/dreiklang.js:404-409` (neun Stellen `tonleitern-9` → `tonleitern-6`)
-- `src/klasse.js:52-54` (`D5`–`D7`), Kommentare `:30-31`, `:34-35`
+- `src/klasse.js:52-54` (`D5`–`D7`), Kommentare `:30-31`, `:34-35`, `:145`
 - `src/repeat.js:425-427` (Kommentar; Regel `:432`, `:451` bleibt)
 - `sw.js` (`:4` Cache `-25`, `PRECACHE` `./src/packs/schritte.js` bei den Paketdateien `:31-46`)
 - `src/mebis-paket.js` (`PAKET_DATEIEN` `:33-48`, an derselben Stelle wie in `PRECACHE`)
 - `src/views/practice.js:33, :92` (nur Kommentare)
+- `src/engine.js:350` (nur Kommentar)
+- `src/views/home.js:93` (nur Kommentar)
 - Tests: `test/packs/schritte.test.js` (neu); `test/packs/tonleitern.test.js` (ganze Datei, u. a. `:3-39`, `:398-405`,
   `:628-631`, `:947-974`, `:1001-1022`, `:1051-1052`; Stufe-1–3-Tests → `schritte.test.js`); `test/views/learn.test.js:70-72,
   :91, :103-105`; `test/sw.test.js` (Test „-25“ anhängen); `test/mebis-paket.test.js` (`:35-41` liest `PRECACHE`,
   voraussichtlich ohne Änderung); `test/repeat.test.js:69-99, :155-166, :222-224, :355-425, :515-526, :534-535, :548,
   :573, :676, :707-709, :731-732, :738-751, :822, :863-864, :1089, :1131-1137`; `test/packs/hoeren.test.js:39, :769,
-  :875-892`; `test/hoeren-stummel.js:12`; `test/klasse.test.js:34, :59-65, :90, :105, :173, :205-207, :266`;
+  :875-892`, Kommentar `:875`; `test/hoeren-stummel.js:12`; `test/klasse.test.js:34, :59-65, :90, :105, :173, :205-207, :266`;
   `test/views/home.test.js:26-45, :127, :139-182, :345-373, :479-505`; `test/views/practice.test.js:168, :182-184,
   :275, :284-322, :360-382, :409, :419, :435-437, :523`; `test/engine.test.js:276, :440, :529, :546-552`;
   `test/repeat.sim.test.js:106, :117`; `test/packs/dreiklang.test.js:926`; `test/views/lehrkraft.test.js:35, :37`
   (`:90` `tonleitern: 7` bleibt gültig); `test/sprueche.test.js:185, :337` (A1: `no` 8→5, 10→7, 11→8, Testtitel);
-  `test/qr.test.js:118` (Kommentar, C7).
+  `test/qr.test.js:118` (Linktext im Code, Testdaten des QR-Lesers mit `tonleitern:5`: bleibt gültig, die Nummer
+  bedeutet danach Tonleitern 5 neu; anpassen oder mit Satz belassen, C7).
 
-**AP 2 Umstellung und Sicherung – 3 Quelldateien, 9 Testdateien**
+**AP 2 Umstellung und Sicherung – 3 Quelldateien, 10 Testdateien**
 - `src/store.js` (`MIGRATION_SCHRITTE`, `RENAMED_SCHRITTE`, `DRAN_SCHRITTE`, `migrateSchritte`; `fresh()` `:33-63` mit
   `migrated` `:36`; `migrateV1` `:66-77`; `migrateAll` `:383-390`; Kommentare `:378-382`, `:415`)
 - `src/sicherung.js` (`:6-7` Import, `MARKER` `:98-100`, `SICHERUNG_FORMAT` `:16` → 2, Kommentar `:86-88`)
@@ -8253,16 +8274,35 @@ Bericht); nach AP 2 ist `npm test` ganz grün. Zeilen = Stand ce18ffd, Startpunk
   `:850`, `:859`, `:976`, `:991`, `:1007`); `test/sicherung.test.js:14, :71-72, :121-133, :163, :169-173, :267, :308,
   :330-341, :746-750`; `test/sicherung-faelle.js:77, :139` (Formen von `migrated`); `test/scorm.test.js:126, :317-330`
   (C5); `test/noten-umstellung.test.js:9, :24, :231-235, :284, :313, :322, :329-348`; `test/dreiklang-umstellung.test.js:11,
-  :63-68, :136, :281-288, :387, :407-421, :440-460`; `test/noten-paket.test.js:16, :138-143` (Kanten, nach AP 1 rot),
-  `:191-199, :272`; `test/hoeren-jahrgang.test.js:11-12, :171-186`.
-- Nur lesen, nicht ändern: `test/sicherung-alt.json` (17 alte Stände, Eingabe für Zusage 6). Geprüft, voraussichtlich
-  ohne Änderung: `test/views/stats.test.js:6, :10, :218, :273-278, :782` (nimmt je einen Marker aus `fresh()`; der
-  neue Marker bleibt gesetzt) – falls doch, gehört die Datei AP 2.
+  :63-68, :136, :281-288, :387, :407-421, :440-460`; `test/noten-paket.test.js:16, :135-143` (Kanten, nach AP 1 rot),
+  `:191-199, :272`; `test/hoeren-jahrgang.test.js:11-12, :171-186`; `test/views/stats.test.js:571, :644`
+  (`neuer.format = 2` → `SICHERUNG_FORMAT + 1`, „geändert (Welle 16)“; Planprüfung 12.12., B1).
+- Nur lesen, nicht ändern: `test/sicherung-alt.json` (17 alte Stände, Eingabe für Zusage 6). In
+  `test/views/stats.test.js` nehmen `:6, :10, :218, :273-278, :782` je einen Marker aus `fresh()`; der neue Marker
+  bleibt dort gesetzt, diese Stellen bleiben voraussichtlich unverändert (die Datei gehört AP 2, wegen `:571, :644`).
+- Weitere `format`-Stellen (gesucht: `grep -rn "format = 2\|format: 2\|\[2, 3, 100\]" test/ docs/screens/`): nur
+  `sicherung.test.js:163, :169-173, :308` und `views/stats.test.js:571, :644`. Rahmen mit `format: 1`
+  (`sicherung.test.js:129, :140, :146`, `views/stats.test.js:648, :753`) bleiben gültig (alte Dateien laden weiter).
+
+**Vorhersage: rot nach AP 1** (aus dem Code abgeleitet, nicht gelaufen; AP 1 meldet die echte Liste):
+- sicher: `test/store.test.js:559-566` (Paketreihenfolge, `ids(PACKS).tonleitern` mit 13 IDs, `:560`, `:565`);
+  `test/noten-paket.test.js:135-143` (Kanten auf Noten-Stufen je Stufe mit den alten Tonleitern-IDs 1–5; `stepNeeds`
+  von `tonleitern-4`).
+- wahrscheinlich: Tests in AP-2-Dateien, die alte Stände mit Tonleitern-IDs ≥ 4 über `load`/`migrateAll` mit
+  `boxIds(PACKS)` umstellen und Kasten-Einträge für diese IDs erwarten (`migrateWiederholen` legt nur Einträge für
+  IDs aus `boxIds` an; `tonleitern-11` … `-13` gibt es nach AP 1 nicht mehr, `tonleitern-1` … `-10` haben eine andere
+  Hilfen-Eigenschaft) – u. a. in `test/store.test.js:115-298` und `test/sicherung.test.js:121-133`; welche genau,
+  [OFFEN] bis zum Lauf.
+- bleiben grün (Vorhersage): `test/scorm.test.js` (Format bleibt in AP 1 bei 1), Tests, die `fresh().migrated`
+  vergleichen (`store.js` ändert sich erst in AP 2), `test/noten-umstellung.test.js:228-240` und
+  `test/dreiklang-umstellung.test.js:278-300` (rufen `migrateNoten`/`migrateDreiklang` direkt; `dran.tonleitern`
+  bleibt dort unberührt).
 
 **AP 3 Skripte, Vergleich, Doku – 4 Skripte, 1 Testdatei, Doku**
 - `docs/screens/ueberlauf.mjs:449, :459, :672`; `docs/screens/pruefung.mjs:50, :143, :164, :167, :184 (C1), :189,
   :200, :479` (und die Bildnamen mit `tonleitern-3`); `docs/screens/vergleich.mjs:109-110` (Option `--umbenannt`, B3);
-  `docs/screens/qr-gegenprobe.py:45, :51` (Kommentar, C7).
+  `docs/screens/qr-gegenprobe.py:45, :51` (Linktexte im Code – Probe-Links mit `tonleitern:5,akkorde:6`; bleiben als alte
+  Links gültig, Bedeutung der Nummer neu; anpassen oder mit Satz belassen, C7).
 - `test/screens.test.js` (neue Regel neben `:84-96`: keine Tonleitern-/Schritte-ID von Hand, nur über
   `renamed(…, RENAMED_SCHRITTE, …)` oder `PACKS`).
 - Doku: `docs/ARCHITEKTUR.md` (u. a. `:1669-1670`), `docs/KONZEPT.md`, `README.md`, `CLAUDE.md` „Stand“,
@@ -8341,7 +8381,8 @@ Perspektiven live gehen; Sandra prüft sie danach; kommen auf `URLAUB/NACHPRUEFU
    mit Format 2 sagt sie „neuere Version“. Alte Dateien (Format 1, `test/sicherung-alt.json`) laden weiter.
 8. **`schritte` nicht in `NEU_SEIT_W14`**. Grund: die Umstellung trägt ihn aus `tonleitern` ein.
 9. **Texte von Intervalle 3 unverändert**. Grund: Sandra 26.11. „Wortlaut unverändert“; „Dafür brauchst du: … · Ganz-
-   und Halbtonschritte“ ergänzt sich aus `skill`.
+   und Halbtonschritte“ ergänzt sich aus `skill`. Siehe Nachtrag B1 und B7: Empfehlung nach Fehlern in Schritt 2,
+   Tipp „… hast du in der App noch nicht geübt.“ und „Tonschritte n“ ändern trotzdem Texte rund um Intervalle 3/4.
 10. **Name „Welle 16“** (Koordinator).
 
 ### 3. Genaue Formen
@@ -8388,18 +8429,77 @@ stehen. Reihenfolge `migrateAll`: `…, migrateDreiklang, migrateSchritte, migra
 
 ### 4. Zusagen (jede als Test über alle Zustände, mit Gegenprobe)
 
-1. Sterne, beste Runde, Runden, `last`/`day`, Merker `offen` jeder alten Tonleitern-Stufe stehen danach unter der
-   neuen ID; andere Pakete unverändert.
-2. Was offen war, bleibt offen: offen_neu = umbenannt(offen_alt) ∪ {`tonleitern-1`} – über Marke/`dran.tonleitern`
-   0…13 × `unlockAll` × Jahrgang × Zweig.
-3. Kasten, `basics`, `basicsOk`, `geuebt`, `stoff`: unverändert unter neuer ID, keine Fälligkeit verschoben.
-4. Jahrgang: `dran`/`klasseOffen` nach `DRAN_SCHRITTE`; alte Voreinstellung → `dranFor(j, zweig)`; kein zweiter Dialog
-   (Nachtrag B6: nur für die Voreinstellung); `vz` bleibt.
-5. Zweites Laufen ändert nichts; `current` für alle 13 alten Werte; v1-Stand; Kette aller Fassungen; `load` mit echten
-   `PACKS`.
-6. Sicherung: 17 Stände aus `test/sicherung-alt.json` → Sicherung → `readBackup` gleich; `format === 2`; Format 3 →
-   „neuer“; unbekannter Marker → „keine“. (Koordinator: auch mebis-`suspend_data` aus 15 F mit Format 1 lädt.)
-7. statKeys der drei Stufen wörtlich wie bisher, `notes` unverändert.
+Je Zusage: Zustandsraum · Testdatei · benannte Gegenprobe (in einer Kopie des Repos; bleibt sie grün, wird sie zum Test).
+Neu gefasst nach der Planprüfung 12.12.2026 (B3); Inhalt der Zusagen 1–7 wie im Plan vom 10.12.
+
+1. **Einträge wandern:** Sterne, beste Runde, Runden, `last`/`day`, Merker `offen` jeder alten Tonleitern-Stufe stehen
+   danach unter der neuen ID; andere Pakete unverändert. · Raum: jede der 13 alten IDs einzeln mit vollem Eintrag, ohne
+   Eintrag, mit nur `offen: true`; Kollision (alte `tonleitern-4` und schon vorhandene `tonleitern-1`, alte
+   `tonleitern-1` und vorhandene `schritte-1`); dazu je ein Eintrag in jedem anderen Paket. · `test/schritte-umstellung.test.js`
+   · Gegenproben: `put` ohne `mergeLevel` (Kollision verliert Runden); `RENAMED_SCHRITTE` mit `tonleitern-13` →
+   `tonleitern-9` (um eins verschoben).
+2. **Was offen war, bleibt offen:** offen_neu ⊇ umbenannt(offen_alt) ∪ {`tonleitern-1`}, gemessen mit `isUnlocked` alt
+   (13 Stufen) gegen neu. · Raum (Risiko 4: nicht 3^13 × alles, sondern begründete Aufzählung): `isUnlocked`
+   (`store.js:506-516`) liest nur `unlockAll`, `played`, `offen`, `no ≤ klasseOffenBis` und `best` der Vorgängerin
+   (`unlockedBy`, `store.js:481-487`; Tonleitern und Schritte haben kein `requires`). Stufen hängen also nur über
+   „Vorgängerin ≥ 8“ zusammen. Deshalb: (a) alle 2^13 = 8192 Ketten „best ≥ 8 ja/nein“ der 13 alten Stufen (gespielt,
+   best 9 bzw. 5), ohne Jahrgang, `unlockAll` aus; (b) je alte Stufe einzeln: Eintrag fehlt / nur `offen: true` /
+   gespielt mit best < 8 (13 × 3); (c) `klasse.dran.tonleitern` 0…13 × `klasseOffen.tonleitern` 0…13 × `unlockAll`
+   {aus, an} × Jahrgang {keiner, 5, 6, 13} × Zweig {ohne, mug} auf drei Ketten (leer, alle ≥ 8, nur alt 1–3 ≥ 8) =
+   14 · 14 · 2 · 4 · 2 · 3 = 9408 Stände. Jahrgang 7–12 lesen für Tonleitern dieselben Zahlen wie 6 (`D6`/`D7`), der
+   Zweig ändert Tonleitern nicht (`mug` nur Intervalle, Dreiklänge). · `test/schritte-umstellung.test.js` · Gegenproben:
+   `DRAN_SCHRITTE` ohne `Math.max(…, 0)` (negative Marke); `offen` beim Umbenennen weggelassen.
+3. **Kasten und Merker:** `rep`, `basics`, `basicsOk`, `geuebt`, `stoff` unverändert unter neuer ID, keine Fälligkeit
+   verschoben. · Raum: je Feld jede der 13 alten IDs; Kollision je Feld (B5: `mergeRep`, `minDay`, späterer Tag);
+   Feld fehlt, falsche Form (keine Liste bzw. kein Objekt, Nicht-Zeichenketten in `stoff`), Doppelte in `stoff`. ·
+   `test/schritte-umstellung.test.js` · Gegenproben: `rep` ohne `mergeRep`; `stoff` ohne „Doppelte raus“; `geuebt`
+   nicht umbenannt; leeres `stoff`/`geuebt` angelegt, wo das Feld fehlte.
+4. **Jahrgang:** `dran`/`klasseOffen` nach `DRAN_SCHRITTE`; die alten Voreinstellungen landen genau auf
+   `dranFor(j, zweig)` (J5: `tonleitern` 9 → `schritte` 3, `tonleitern` 6; ab J6: 13 → 3 und 10 – keine Sonderregel
+   nötig); kein zweiter Dialog nur für die Voreinstellung (B6); `vz` bleibt. · Raum: `dran.tonleitern` 0…13, fehlend,
+   unbrauchbar (`"7"`, −1, 1,5, `null`) × vorhandenes `schritte` (fehlt, 0, 2, 3, unbrauchbar) × Jahrgang 5…13 × Zweig;
+   dasselbe für `klasseOffen`. · `test/schritte-umstellung.test.js` · Gegenproben: `DRAN_SCHRITTE` mit `n - 2`;
+   vorhandenes `schritte` nicht als Maximum; `vz` beim Neuaufbau von `klasse` vergessen.
+   **Genaue Form (vor dem Bau festgelegt, Regel CLAUDE.md; Startwert Opus 12.12.2026, Prüfer bestätigt):**
+   - `klasse.dran.tonleitern` ist eine ganze Zahl n ≥ 0 → danach `dran.schritte = max(vorhandenes schritte, wenn ganze
+     Zahl ≥ 0, sonst –; min(n, 3))` und `dran.tonleitern = max(n − 3, 0)`.
+   - `dran.tonleitern` fehlt oder ist unbrauchbar → `dran` bleibt, wie es ist; **`dran.schritte` wird nicht angelegt**
+     (fehlt). Gelesen wird nur über `klasse.dranBis` (`klasse.js:187-197`; im Spielstand über `store.klasseDran`/
+     `klasseOffenBis`): ein fehlender Schlüssel ergibt 0, weil `schritte` nicht in `NEU_SEIT_W14` steht
+     (Entscheidung 8). Vorher las `dranBis` für `tonleitern` ebenfalls 0 – es öffnet sich also weder mehr noch weniger.
+   - `klasseOffen` (Marke) nach derselben Regel; gelesen nur über `store.klasseMarke` (ganze Zahl > 0 zählt).
+   - Links: `parseLink` beginnt mit `dranFor(j, zweig)` (`klasse.js:123`); ein Link ohne `schritte` bekommt daher die
+     Voreinstellung des Jahrgangs, ein gespeichertes `klasse.dran` aus einem Link hat immer beide Schlüssel.
+5. **Einmal und in der Kette:** zweites Laufen ändert nichts; `current` für alle 13 alten Werte; v1-Stand; Kette aller
+   Fassungen; `load` mit echten `PACKS`. · Raum: Marker-Listen jeder Fassung (v1, vor W7, vor W11, vor W12, vor W13,
+   vor W16) × `current` alle 13 alten Tonleitern-IDs und je eine ID jedes anderen Pakets. · `test/schritte-umstellung.test.js`
+   · Gegenproben: Marker nicht gesetzt (zweiter Lauf benennt `tonleitern-1` erneut um); `migrateSchritte` in
+   `migrateAll` vor `migrateTonleitern` (alte Welle-8-Nummern würden doppelt verschoben).
+6. **Sicherung:** 17 Stände aus `test/sicherung-alt.json` → Sicherung → `readBackup` gleich; `format === 2`; Format 3 →
+   „neuer“; unbekannter Marker → „keine“; Format ≥ 2 ohne `schritte-neu` → „keine“ (C4); mebis-`suspend_data` mit
+   Format 1 lädt, Format 2 im alten Paket → „neuer“, nichts geschrieben (C5). Startwert: eine Datei mit Format 1 **und**
+   Marker `schritte-neu` wird gelesen wie bisher (der Rahmen der Tests, `sicherung.test.js:146`, baut so eine Datei;
+   eine ältere App erzeugt sie nie). · Raum: 17 Fälle × {Format 1, 2, 3}, Marker-Listen mit/ohne `schritte-neu`. ·
+   `test/sicherung.test.js`, `test/scorm.test.js`, `test/views/stats.test.js:571, :644` · Gegenproben:
+   `SICHERUNG_FORMAT` bleibt 1; `MARKER` ohne `MIGRATION_SCHRITTE`; Prüfung „Format ≥ 2 braucht den Marker“
+   weggelassen.
+7. **statKeys:** die drei Stufen liefern statKeys wörtlich wie bisher (`stepStat`, „Halbton e'–f'“), `notes`
+   unverändert. · Raum: jeder Eintrag von `ITEMS_1..3` (je Stufe der ganze Vorrat). · `test/packs/schritte.test.js` ·
+   Gegenprobe: `stepStat` in `schritte.js` neu geschrieben (Bindestrich statt Halbgeviertstrich).
+8. **Alte Links (Entscheidung 6) öffnen mehr, schließen nie:** `dran=tonleitern:n` wird mit den neuen Nummern gelesen;
+   n = 11…13 → `parseLink` = `null` (vorhandener Hinweis). · Raum: n = 0…13 × vorhandener Stand (frisch; umgestellter
+   Stand mit `dran.tonleitern` alt 0…13 und Marke; drei Ketten aus Zusage 2) × Jahrgang {5, 6, 13} × Zweig; Prüfung:
+   nach `parseLink` + `setKlasse` ist die Menge offener Stufen ⊇ vorher (`setKlasse` hebt die Marke nur,
+   `store.js:566-578`). · `test/klasse.test.js` (`parseLink` n = 0…13, AP 1) und `test/schritte-umstellung.test.js`
+   (umgestellte Stände, AP 2) · Gegenproben: `parseLink` ohne Grenze `levelCount` (n = 11 gültig); `setKlasse` ohne
+   `raiseKlasseOffen` des bisherigen `klasse`.
+9. **Dialog nach der Umstellung (B6):** Voreinstellung: `sameKlasse(umgestellt.klasse, parseLink("#klasse=j[&zweig=mug]"))`
+   ist wahr (kein Dialog, `app.js:228`). Ein bestätigter Link, dessen `tonleitern` von der alten Voreinstellung des
+   Jahrgangs abwich (alt n ≠ 9 bzw. 13), ergibt beim erneuten Öffnen desselben alten Links `sameKlasse` falsch – der
+   Dialog öffnet erneut (gewollt; der Link liest `schritte` aus der Voreinstellung und `tonleitern:n` neu; gilt auch
+   für die Klasse im mebis-Paket, `app.js:254`). Weicht der Link nur in anderen Paketen ab, bleibt `sameKlasse` wahr. ·
+   Raum: j 5…13 × Zweig × alt n 0…13 × ein weiteres Paket abweichend ja/nein. · `test/schritte-umstellung.test.js`; Satz in ARCHITEKTUR (AP 3) · Gegenprobe:
+   `DRAN_SCHRITTE` lässt `tonleitern` unverändert (dann wäre auch die Voreinstellung „anders“).
 
 ### 5. Bestehende Tests („geändert (Welle 16)“, je mit Stelle) – ersetzt durch die Dateizuordnung im Abgleich
 
@@ -8447,7 +8547,19 @@ Reihenfolge AP 1 → (AP 2 ∥ AP 3) → AP 4.
 
 - Je AP: `npm test`, jede Testdatei einzeln mit `timeout` (Umstellungs-Tests < 60 s).
 - `vergleich.mjs ce18ffd` (Plan: „main nach 15 F“): ohne Mapping erwartete Unterschiede nur in Tonleitern; mit
-  `--umbenannt RENAMED_SCHRITTE` 0.
+  `--umbenannt RENAMED_SCHRITTE` **0** (Planprüfung 12.12., B2: gewählt ist die Abbildung, keine Liste erlaubter
+  Unterschiede). Die Option bildet drei Dinge ab: die Schlüssel der Spur (`level.id|…`), den Samen (neue Seite sät mit
+  der alten `no`) und die Stufen-IDs im Ergebnis der Runde (`log[].id`, `engine.js:1004`; das Ergebnis ist der letzte
+  Eintrag jeder Spur, `vergleich.mjs:123`). Warum dann nichts anderes abweicht: Die Spur (`snap`, `vergleich.mjs:104`)
+  hält nur Notenzeile, Rückmeldung, Knöpfe, Markierungen, Klaviatur, „Nächste Aufgabe“, Zähler, Punkte, Eingabe, Hilfen
+  und Fokus einer Runde **einer** Stufe fest; `startRound` bekommt dort keine Pakete, nur `fresh()`. Kurzname und
+  Nummer („Tonschritte n“, `originText`, `engine.js:137`) zeigt die Engine nur in gemischten Runden (`engine.js:855`),
+  die die Spur nicht spielt; Voraussetzungen, Empfehlung nach Fehlern, „Dafür brauchst du“, Tipp und „Grundlagen
+  wiederholen“ (Nachtrag B1/B7) entstehen in Ansichten und `repeat.js`, nicht in der Engine (`grep needs
+  src/engine.js`: kein Treffer). Diese Änderungen prüfen `test/views/practice.test.js`, `test/views/home.test.js`,
+  `test/repeat.test.js`, `test/views/lehrkraft.test.js` und die Browser-Läufe, nicht `vergleich.mjs`. [OFFEN] bis zum
+  Lauf in AP 3, ob eine Aufgabe, Hilfe oder Rückmeldung der umgezogenen Stufen Stufen-ID oder -Nummer der App trägt
+  (die Texte in `tonleitern.js` nennen nur Tonleiterstufen wie „3. Stufe“).
 - Gegenproben in Repo-Kopie (Kante entfernt, `D5.schritte` 0, `LEARN_TABS` ohne `schritte`, `sw.js` ohne Datei,
   `MARKER`/`fresh()` ohne Marker …); grüne → Test.
 - Browser: `ueberlauf.mjs` 320 + 420 (Startkarte Intervalle 3, Tonleitern 9, acht Reiter, Lehrkraft-Seite),
@@ -8460,7 +8572,7 @@ Reihenfolge AP 1 → (AP 2 ∥ AP 3) → AP 4.
 1. ~~Rebase auf 15 F~~ – entfällt (Zweig ab ce18ffd); `SICHERUNG_FORMAT` 2 erst in Welle 16.
 2. Alte Links `tonleitern:11–13` werden ungültig.
 3. 320 × 640: längere Zeile „Dafür brauchst du“ auf Intervalle 3.
-4. Umstellungs-Tests über 3^13 Stände langsam → Teilmenge mit Begründung.
+4. Umstellungs-Tests über 3^13 Stände langsam → Teilmenge mit Begründung (aufgezählt in Zusage 2, Planprüfung 12.12.).
 5. `vergleich.mjs` ohne Mapping zeigt erwartete Tonleitern-Unterschiede.
 6. Acht Reiter in „Lernen“ bei 320 px.
 7. Zusage „Jahrgang öffnet, schließt nie“: nach Umstellung genau `tonleitern-1` (alt 4) zusätzlich offen.
@@ -8504,7 +8616,8 @@ Zeilen auf ce18ffd nachgezogen; die vollständige Dateizuordnung steht im Abglei
   Probe-Paket; der Kommentar beschreibt die Regel allgemein (kein Bezug auf Hören 3). Tests `repeat.test.js:731-732`,
   `practice.test.js:284-293, 318-322` „geändert (Welle 16)“.
 - **B3:** `vergleich.mjs --umbenannt RENAMED_SCHRITTE`: neue Seite sät mit der **alten** `no` (Umkehrung der Tabelle),
-  Schlüssel werden abgebildet; dann 0 Unterschiede erwartet.
+  Schlüssel werden abgebildet; dann 0 Unterschiede erwartet. Ergänzt (Planprüfung 12.12., B2): auch die Stufen-IDs in
+  `log` des Ergebnisses werden abgebildet; Begründung und Grenzen in Abschnitt 8.
 - **B4:** Reiter „Tonleitern“ verliert die Schlüsselwahl (Violin/Bass), „Tonschritte“ bekommt sie → in Abschnitt 6;
   Test „schritte mit Schlüsselwahl, tonleitern ohne“.
 - **B5:** Umstellung: Kollision bei `levels` über das Muster `put` aus `migrateNoten` (`store.js:211`, Plan: `:208`;
