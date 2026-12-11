@@ -1,7 +1,7 @@
 # Notenheld – Status Urlaubs-Lauf
 
 ## Sperre
-frei
+Lauf seit 2026-12-11 16:20 UTC (2026-12-12 00:20 KL), Cloud, Opus koordiniert
 
 ## Jetzt dran (höchstens 5 Zeilen)
 - Arbeitszweig: `welle-15g` (ce18ffd, gepusht) – 15 G fertig und geprüft (A0 B0 C8), **Push auf `main` steht aus** (im Lauf abgelehnt, siehe FRAGEN)
