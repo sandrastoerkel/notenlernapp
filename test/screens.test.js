@@ -128,6 +128,25 @@ test("Skripte: keine hingeschriebene ID von „Tonleitern“ oder „Ganz- und H
     // nicht zusammengesetzt ("tonleitern-" + n, `tonleitern-${n}`) und nicht über eine Tabelle gelesen (RENAMED_SCHRITTE[…])
     assert.doesNotMatch(c, /["'`]tonleitern-(["'`]|\$\{)/, `${f}: ID von „Tonleitern“ zusammengesetzt`);
     assert.doesNotMatch(c, /RENAMED_SCHRITTE\s*\[/, `${f}: RENAMED_SCHRITTE[…] ohne Prüfung der Eigenschaft (renamed)`);
+    // Prüfung AP 3, C3: auch nicht aus Teilen ("tonleitern" + "-9", ["schritte", 1].join("-")): der Name eines Pakets
+    // als Text nur in packById(…), ein Text „-<Zahl>“ (Endung einer ID) gar nicht
+    for (const m of c.matchAll(/["'`](tonleitern|schritte)-?(["'`]|\$\{)/g)) {
+      assert.match(c.slice(Math.max(0, m.index - 20), m.index), /packById\(\s*$/, `${f}: ${m[0]} – ID aus Teilen zusammengesetzt (Paket nur über packById)`);
+      assert.doesNotMatch(m[0], /-/, `${f}: ${m[0]} – ID aus Teilen zusammengesetzt`);
+    }
+    assert.doesNotMatch(c, /["'`]-\d+["'`]/, `${f}: Endung einer ID („-<Zahl>“) als Text – ID aus Teilen zusammengesetzt`);
+    // RENAMED_SCHRITTE nur im import aus src/store.js und als Tabelle in renamed(…, RENAMED_SCHRITTE, …) – nicht über
+    // Object.values/keys/entries, nicht umbenannt (const T = RENAMED_SCHRITTE), nicht über store.RENAMED_SCHRITTE.
+    // Ausnahme vergleich.mjs (bildet die Tabelle ab, PLAN Welle 16 B3): nur !store.RENAMED_SCHRITTE und
+    // Object.entries(store.RENAMED_SCHRITTE); in Texten (Meldungen) steht danach ein Wort.
+    for (const m of c.matchAll(/RENAMED_SCHRITTE/g)) {
+      const before = c.slice(Math.max(0, m.index - 400), m.index), after = c.slice(m.index + m[0].length, m.index + m[0].length + 400);
+      if (/^ [a-zäöü]/.test(after)) continue;
+      const ok = f === "vergleich.mjs"
+        ? /(!store\.|Object\.entries\(store\.)$/.test(before)
+        : (/renamed\([^()]*$/.test(before) && /^,/.test(after)) || (/import\s*\{[^}]*$/.test(before) && /^[^{}]*\}\s*from\s*["'][./]*src\/store\.js["']/.test(after));
+      assert.ok(ok, `${f}: RENAMED_SCHRITTE außerhalb von import und renamed(…, RENAMED_SCHRITTE, …): …${before.slice(-40)}${m[0]}${after.slice(0, 20)}…`);
+    }
   }
   // die Stellen der Skripte (PLAN Welle 16, AP 3): ueberlauf.mjs Startkarten (früher tonleitern-10 mit Zusatz zum
   // Aufklappen, früher tonleitern-12 mit Empfehlung), pruefung.mjs Probe-Stände und Startkarten
@@ -138,6 +157,14 @@ test("Skripte: keine hingeschriebene ID von „Tonleitern“ oder „Ganz- und H
   assert.match(u, /if \(!LEVEL\[TL_MORE\]\.hintMore\) throw/);
   assert.match(p, /const NEEDY = \["intervall-3", TL_NEEDY, DK_CARD, "notenwerte-6"\];/);
   assert.match(p, /if \(rest\.join\(\) !== TS_3\) throw/);
+  // Prüfung AP 3, C2: die Skripte verlangen die Eigenschaften (renamed bricht sonst ab) – Deklarationen mit genau diesen
+  const R = (name, f, alt, props) => new RegExp(`const ${name} = renamed\\("${f}", RENAMED_SCHRITTE, "${alt}", \\{ ${props} \\},`);
+  assert.match(u, R("TL_MORE", "ueberlauf.mjs", "tonleitern-10", "helps: true, twoSteps: true"));
+  assert.match(u, R("TL_NEEDY", "ueberlauf.mjs", "tonleitern-12", "helps: true, twoSteps: true, needs: true"));
+  assert.match(p, R("TS_1", "pruefung.mjs", "tonleitern-1", "helps: true, guess: true"));
+  assert.match(p, R("TS_2", "pruefung.mjs", "tonleitern-2", "helps: true"));
+  assert.match(p, R("TS_3", "pruefung.mjs", "tonleitern-3", "box: true, guess: true, input: \"choices\""));
+  assert.match(p, R("TL_NEEDY", "pruefung.mjs", "tonleitern-12", "helps: true, twoSteps: true, needs: true"));
   // die Eigenschaften, die die Skripte verlangen, haben die Stufen wirklich (sonst bräche das Skript ab)
   assert.equal(renamed("probe", RENAMED_SCHRITTE, "tonleitern-10", { helps: true, twoSteps: true }), "tonleitern-7");
   assert.ok(LEVELS["tonleitern-7"].hintMore);
