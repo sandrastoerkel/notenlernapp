@@ -170,13 +170,15 @@ function fort() {
 }
 const NICHTS = fort();
 // vier Stufen fällig: die Runde nimmt drei (Namensraster, Auswahlknöpfe, zwei Schritte), danach „Noch eine Wiederholung“
-// mit der vierten (zwei Knöpfe)
+// mit der vierten (zwei Knöpfe). Welle 16: „Ganz- und Halbtonschritte“ steht in PACKS vor „Intervalle“ – bei gleichem
+// Fälligkeitstag nähme die erste Runde TS_3 statt Intervalle 4 (die Prüfung unten brach so ab); Intervalle 4 ist
+// deshalb seit gestern fällig (einen Tag früher gespielt), TS_3 seit heute.
 function faellig() {
   const s = fort();
-  Object.assign(s.levels, { "intervall-4": lv(8, 1, d(-3)), [TS_2]: lv(9, 1, d(-3)), [TS_3]: lv(8, 1, d(-2)) });
+  Object.assign(s.levels, { "intervall-4": lv(8, 1, d(-4)), [TS_2]: lv(9, 1, d(-3)), [TS_3]: lv(8, 1, d(-2)) });
   Object.assign(s.rep, {
     [NOTEN_NAMES]: { fach: 2, faellig: d(-2), zuletzt: d(-5) }, "notenwerte-5": { fach: 1, faellig: d(-1), zuletzt: d(-2) },
-    "intervall-4": { fach: 2, faellig: d(0), zuletzt: d(-3) }, [TS_3]: { fach: 1, faellig: d(0), zuletzt: d(-2) },
+    "intervall-4": { fach: 2, faellig: d(-1), zuletzt: d(-4) }, [TS_3]: { fach: 1, faellig: d(0), zuletzt: d(-2) },
   });
   return s;
 }

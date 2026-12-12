@@ -1271,8 +1271,9 @@ Startseite (`src/views/home.js`, seit Welle 11, Schritt 8 und 12; reine Teile ge
   gespielt, wieder dran oder zuletzt unter 8 von 10), Grund `reasonText`: „Tipp: „Vorzeichen im Violinschlüssel“
   hast du in der App noch nicht geübt.“ (Wortlaut Sandra, 26.11.2026). Nie Pflicht. `ueberlauf.mjs` prüft
   Reihenfolge und Lücken auf allen Startkarten (`startCards`) und gibt die Lage der Knöpfe für acht Karten aus
-  (`START_CARDS`); bei 320 × 640 mit Empfehlung beginnt der erste Knopf auf Intervalle 3, Tonleitern 12 und seit
-  Welle 12 Noten lesen 12 im ersten Bildschirm (geprüft, `FIRST_SCREEN_320`), Tonleitern 10 nicht (641 px).
+  (`START_CARDS`); bei 320 × 640 mit Empfehlung beginnt der erste Knopf auf Intervalle 3, Tonleitern 9 (bis Welle 15:
+  12) und seit Welle 12 Noten lesen 12 im ersten Bildschirm (geprüft, `FIRST_SCREEN_320`; gemessen 13.12.2026: 569,
+  569 und 576 px, Grenze 580), Tonleitern 7 (bis Welle 15: 10) nicht (641 px).
 - Ergebniskarte der normalen Runde: Satz `engine.resultMessage(stars, { correct, total, short })` (10 von 10
   „Stark, alles richtig.“; mit Fehlermuster oder „Grundlagen wiederholen“ zuerst nur der erste Teil, z. B. „Noch
   wacklig.“), dazu `repeatNote` (Karteikasten über `repeat.afterRound`: „Geschafft – kommt morgen zum Wiederholen

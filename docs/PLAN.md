@@ -8903,8 +8903,29 @@ als eigener Commit.
   `migrateSchritte` mit Satz zu B6/Zusage 9, Sicherung Format 2, mebis-Format, Exporte, Skripte, `vergleich.mjs
   --umbenannt`, Stufennummern alt → neu an den Stellen mit heutiger Bedeutung), KONZEPT (Absatz Welle 16, „sieben
   Pakete“), README (Paketliste, Lernen-Reiter, Welle 16, Skripte), `CLAUDE.md` nur „Stand“, HANDOFF, LESSONS.
-- **Tests:** `npm test` nach 73808e6: 1209 Tests, 1209 pass, 0 fail (1 neuer Test). Einzelläufe und Browser-Läufe:
-  eigener Commit.
+- **Tests:** `npm test` nach 73808e6 und nach 9a4e76b: 1209 Tests, 1209 pass, 0 fail (1 neuer Test). Jede der 49
+  Testdateien einzeln mit `timeout 600`: alle grün, zusammen 1209 pass.
+- **Browser-Läufe (13.12.2026, Server `python3 -m http.server 8080` im Arbeitsbaum):**
+  - `ueberlauf.mjs --selftest`: in Ordnung.
+  - `BREITEN=420`: **0 Treffer (0 Überlappung), 0 Konsolenfehler**, Ende 0. `BREITEN=320`: erster Lauf (parallel zu
+    420, `mebis.mjs` und Einzeltests) brach ab – `page.click('#klasseBarClose')` nach 30 s, die Leiste „Link passt
+    nicht“ nach `#klasse=99` war nicht sichtbar (`ueberlauf.mjs:743`, wahrscheinlich Zeit: Wechsel nur der Raute bei
+    voller Last, 400 ms Wartezeit); zweiter Lauf: **0 Treffer (0 Überlappung), 0 Konsolenfehler**, Ende 0. Als
+    wackliger Lauf in HANDOFF [OFFEN].
+  - Startkarten 320 × 640 mit Empfehlung (oberer Rand des ersten Knopfs, Grenze 580): Intervalle 3 **569**,
+    Tonleitern 9 (alt 12) **569**, Noten lesen 12 576 – Rückfall C2 („Ganz-/Halbtonschritte“) nicht nötig;
+    **Tonleitern 7 (alt 10) 641** (wie vor Welle 16, nicht durch Welle 16). 420 × 640: Intervalle 3 561, Tonleitern 7
+    605, Tonleitern 9 608.
+  - `mebis.mjs` (WebKit und Firefox mit `playwright install webkit firefox` nachgeladen): **Chromium, WebKit, Firefox
+    je 103 ok, 0 Fehler** (395 s).
+  - `pruefung.mjs`: erster Start brach am Anfang ab – Stand „faellig“: die Runde „Wiederholen“ nahm `schritte-3` statt
+    Intervalle 4 (bei gleichem Fälligkeitstag zählt die Reihenfolge von `PACKS`, und „Ganz- und Halbtonschritte“ steht
+    seit Welle 16 vor „Intervalle“). Die Prüfung des Skripts hat das gefunden; Probe-Stand angepasst (Intervalle 4
+    seit gestern fällig, `TS_3` seit heute; Kommentar am Ort). Danach: **1230 Bilder (615 Ansichten × 2) und 329
+    Teilbilder** in `/tmp/notenheld-pruefung-w16/`, Ende 0 (1717 s). Angesehen (420 px hell): Startkarte Intervalle 3
+    mit Empfehlung („Dafür brauchst du: … Ganz- und Halbtonschritte (Tonschritte 3)“), Startkarte Tonleitern 9 mit
+    Empfehlung, Reiter „Tonschritte“ mit Schlüsselwahl und Tafel „Bauplan Dur“, Reiter „Tonleitern“ ohne
+    Schlüsselwahl, zweite Runde „Wiederholen“ mit „Tonschritte · Stufe 3“ und zwei Knöpfen – sehen richtig aus.
 
 ### Geprüft AP 3 und Welle 16 (unabhängige Prüfung aus drei Perspektiven)
 - [noch nicht geprüft]
