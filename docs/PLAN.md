@@ -8739,7 +8739,85 @@ geschlossen, Test „Für Lehrkräfte“).
   `store.test.js` und `noten-paket.test.js`); jede Datei einzeln: rot nur diese beiden.
 
 ### Umgesetzt AP 2 (Umstellung und Sicherung)
-- [noch nicht gebaut]
+Opus (Bau), 12.12.2026, Zweig `welle-16`, Basis 8e71cba. Commits: ad1a43f (Schritt 0: wackliger Test), c1e95ed (Bau und
+Tests).
+- **Schritt 0 – wackliger Test `test/packs/noten.test.js:326`** („Schritt 3: zweischrittig …“, Regel R-8): Ursache im
+  Test, nicht in der App. Der Helfer `alle()` zog mit `Math.random` höchstens 400 Aufgaben, bis jede Note des Vorrats
+  einmal da war; „Noten lesen 15“ hat 42 Noten. Nachgestellt: in 34 von 20000 Aufrufen fehlte danach noch eine Note
+  (etwa 1 von 590); die Datei ruft `alle()` für Stufe 15 zweimal auf → etwa einmal rot in 300 Läufen (passt zu „1 in
+  340“). Behoben: `alle()` übergibt `ctx.rand` mit festem Zufall (mulberry32, Startwert 16, wie die Häufigkeitstests in
+  `intervalle`/`tonleitern`); Stufe 15 braucht damit 182 Züge (Grenze 400 unverändert), die anderen höchstens 33.
+  Beleg: 500 Einzelläufe der Datei, 0 rot. Erwartung unverändert.
+- **Gebaut:** `src/store.js`: `MIGRATION_SCHRITTE = "schritte-neu"`, `RENAMED_SCHRITTE` (13 Einträge, eingefroren),
+  `DRAN_SCHRITTE(n)` (n > 13 wie 13), `migrateSchritte` (ein Durchgang in neue Objekte; `levels` mit `put`/`mergeLevel`
+  wie `migrateNoten`; `current`; `rep` mit `mergeRep`, `basicsOk` früherer Tag, `basics` und `geuebt` späterer Tag –
+  bei Kollision gewinnt sonst der gültige, ohne gültigen der umbenannte Eintrag; `stoff` umbenannt, Reihenfolge
+  bleibt, Doppelte raus, Nicht-Zeichenketten bleiben; fehlende oder falsch geformte Felder bleiben, wie sie sind;
+  `klasse.dran`/`klasseOffen` nach der „Genauen Form“ in Zusage 4, `vz` bleibt; kein eigener Merker `offen` nötig – die
+  Stufen hängen in derselben Kette wie vorher, `tonleitern-1` ist als erste Stufe des Pakets immer offen); `fresh()`
+  mit sieben Markern; `migrateAll`: `…, migrateDreiklang, migrateSchritte, migrateWiederholen, migrateKlasseOffen`;
+  `migrateV1` lässt den Marker stehen (nur Kommentar). `src/sicherung.js`: Import, `MARKER` mit `MIGRATION_SCHRITTE`,
+  `SICHERUNG_FORMAT = 2`, neu `MARKER_AB_FORMAT = { 2: MIGRATION_SCHRITTE }` – `readBackup` lehnt eine Datei mit
+  Format ≥ 2 ohne den Marker ab („keine“, C4; auch ohne Feld `migrated`); Format 1 mit dem Marker wird gelesen wie
+  bisher (Startwert Zusage 6). `src/scorm.js:1-6`: nur Kommentar (A2). Kein neues Spielstand-Feld (`STAND_FELDER`
+  unverändert).
+- **Entscheidungen beim Bau (leicht rückgängig zu machen):**
+  1. Neues Export `MARKER_AB_FORMAT` statt einer festen Bedingung in `readBackup` (eine Stelle, testbar).
+  2. `test/noten-umstellung.test.js`: keine Erwartung geändert. Ihre `kette` ist eine dokumentierte Teilfolge (ohne
+     `migrateDreiklang` seit Welle 13); dort nur ein Kommentar, dass `migrateSchritte` mit Absicht fehlt. Die in der
+     Dateizuordnung genannten Zeilen (`:231-235, :284, :313, :322, :329-348`) blieben grün und sachlich richtig.
+  3. `test/dreiklang-umstellung.test.js:63-68, :136, :281-288, :387` (Einträge `tonleitern-9`, Marke `tonleitern: 13`
+     als „anderes Paket“) unverändert: `oldState` dort behält "schritte-neu", `migrateSchritte` läuft in diesen Tests
+     nicht; die Erwartung „andere Pakete bleiben“ gilt weiter.
+  4. `test/store.test.js`: Tests der älteren Umstellungen behalten die Tonleitern-IDs in Welle-8-Zählung; neue Helfer
+     `W16(id)`/`W16_LEVELS` bilden die Erwartung nach Welle 16 ab (Satz am Kopf der Helfer).
+- **Neue Tests:** `test/schritte-umstellung.test.js` (17 Tests): Tabelle/Hilfen gleich, Zusage 1 (13 IDs × voll/offen/
+  fehlt, Kollisionen), Zusage 2 (a) 2 × 2^13 Ketten mit Gleichheit „offen danach = umbenannt(offen davor) ∪
+  {tonleitern-1}“, (b) 13 × 3, (c) 9408 Stände mit Jahrgang/Marke/unlockAll/Zweig, auch nach `migrateKlasseOffen` und
+  „Jahrgang entfernen“; Zusage 3 (je Feld, Kollision je Feld, `stoff`, fehlende/falsche Felder); Zusage 4 (20 × 5 × 9 ×
+  2 Fälle, alte Voreinstellung = `dranFor`); Zusage 5 (Marker, `current` alle 13, Kette aller Fassungen über `load` mit
+  `PACKS`, Reihenfolge in `migrateAll`); Zusage 8 für umgestellte Stände (1386 Links); Zusage 9 (9 × 2 × 14 × 2).
+  `test/sicherung.test.js`: zwei Tests „Welle 16, Zusage 6“ (Format 1/2/3 × Marker-Listen; 17 alte Stände × Format 1,
+  2, 3). `test/scorm.test.js`: zwei Tests C5 (mebis-Stand Format 1 lädt, wird umgestellt, als Format 2 geschrieben;
+  Format nach dem eigenen → „neuer“, nichts geschrieben). Gegenprobe von Hand mit dem Code von ce18ffd (`git archive`,
+  Scratchpad): die alte App liest eine Datei dieser Version als `{ ok: false, grund: "neuer" }`, diese App liest eine
+  Datei der alten (Format 1) mit `ok: true`. `test/sicherung-faelle.js`: Fall `["schritte-neu", "fremd"]` (bekannter
+  mit fremdem Marker → keine Sicherung).
+- **Geänderte Erwartungen („geändert (Welle 16)“, je am Ort kommentiert):**
+  - Marker-Listen um "schritte-neu" (nach "dreiklang-neu", vor "wiederholen"): `store.test.js` (`fresh()`, `load`
+    alter Stände, v1, `ALL4`, `fromSaved`), `noten-paket.test.js` (Reihenfolge `migrateAll`, Testtitel),
+    `dreiklang-umstellung.test.js` (`migrateV1`), `hoeren-jahrgang.test.js` (`MARKER` sieben; „vor W13“ ohne beide neuen
+    Marker, neue Fassung „vor W16“). Grund: siebter Marker (Abschnitt 3).
+  - `store.test.js` Titel „alle fünf Marker“ → „alle sieben Marker“ (Abgleich, es waren schon sechs).
+  - IDs nach `load`/`migrateAll` alter Stände über `W16(…)` (`store.test.js`: Intervalle neu, Tonleitern Welle 8,
+    Notenwerte, Paketreihenfolge; `noten-paket.test.js`: fremder Kasten-Eintrag `tonleitern-5` → `tonleitern-2`;
+    `dreiklang-umstellung.test.js` „vor W7“: `tonleitern-13` → `tonleitern-10`). Grund: `migrateSchritte` läuft für
+    Stände ohne den Marker.
+  - `store.test.js` „Umstellung Tonleitern: Freischaltung danach“ (a): alte Stufe 4 war zu, bis 3 geschafft – jetzt
+    offen (`tonleitern-1` ist erste Stufe des Pakets). Öffnet mehr, schließt nichts (Zusage 2 „∪ {tonleitern-1}“);
+    dazu ein Schritt weiter geprüft (alt 5 zu, bis alt 4 geschafft).
+  - `store.test.js` „über load … v1“: statt „`tonleitern-8` fehlt“ jetzt die ganze Liste der Tonleitern-/Schritte-IDs
+    (nach Welle 16 ist `tonleitern-8` die alte 11 und belegt) – nicht gelockert, die Liste ist strenger.
+  - `store.test.js` „Paketreihenfolge“: sieben Pakete, `OLD_ORDER` mit `schritte`, Tonleitern 10 IDs + Schritte 3 IDs;
+    der „Stand nach allen Umstellungen“ trägt den Marker und die IDs nach Welle 16.
+  - `store.test.js` `migrateWiederholen` (direkt aufgerufen): IDs in aktueller Zählung (`tonleitern-5` alt → `-2`;
+    `tonleitern-5` neu hat Hilfen). `fromSaved`: der Stand „vor Welle 11“ trägt "schritte-neu" (sonst wäre er ohne
+    Liste nicht „unverändert“).
+  - `noten-paket.test.js` Kanten auf „Noten lesen“: `schritte-1..3`, `tonleitern-1/-2` statt `tonleitern-1..5`;
+    `stepNeeds` von `tonleitern-1` = `[["schritte-3"], ["noten-12"]]` (Kanten aus AP 1, rot seit AP 1).
+  - `dreiklang-umstellung.test.js` `kette` mit `migrateSchritte` (sonst wiche sie bei Ständen ohne Marker von
+    `migrateAll` ab).
+  - Format: `sicherung.test.js:71-72` 1 → 2; `:163` fremde App mit `SICHERUNG_FORMAT + 1` (vorher 2); `:169-173`
+    `[SICHERUNG_FORMAT + 1, SICHERUNG_FORMAT + 2, 100]` (vorher `[2, 3, 100]`); `:308` „neuer“ mit `SICHERUNG_FORMAT + 1`;
+    `views/stats.test.js:571, :644` `neuer.format = SICHERUNG_FORMAT + 1` (B1 der Planprüfung); `scorm.test.js:126`
+    „SICHERUNG_FORMAT bleibt 1“ → „suspend_data nutzt SICHERUNG_FORMAT (seit Welle 16: 2)“ (C5); `scorm.test.js:317-330`
+    alte Stände als Datei mit `format: 1` (so schrieb sie das alte Paket; mit Format 2 ohne Marker keine Sicherung).
+- **Tests (echte Läufe, 12.12.2026):** vorher (8e71cba) 1183 Tests, 1176 pass / 7 fail (nur `store.test.js` 5,
+  `noten-paket.test.js` 2). Nach AP 2 (c1e95ed): `npm test` **1204 Tests, 1204 pass, 0 fail**; jede der 49
+  Testdateien einzeln mit `timeout 600`: alle grün, zusammen 1204 pass.
+- **Gegenproben:** [OFFEN – Zahlen folgen als eigener Commit]
+- **Nicht in AP 2:** Skripte (`ueberlauf.mjs`, `pruefung.mjs`, `vergleich.mjs --umbenannt`, `qr-gegenprobe.py`), Regel in
+  `test/screens.test.js`, Doku (ARCHITEKTUR u. a. Satz zu B6/Zusage 9), Browser-Läufe – AP 3.
 
 ### Geprüft AP 2
 - [noch nicht geprüft]
