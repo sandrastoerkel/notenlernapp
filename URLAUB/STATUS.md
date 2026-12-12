@@ -1,7 +1,7 @@
 # Notenheld – Status Urlaubs-Lauf
 
 ## Sperre
-frei
+Lauf 2026-12-12 22:20 UTC (2026-12-13 06:20 KL) – Prüfung Welle 16
 
 ## Jetzt dran (höchstens 5 Zeilen)
 - Live: `main` ce18ffd = Welle 15 G (Cache -24). Arbeitszweig `welle-16` (15cb281, gepusht): AP 1–3 gebaut, je Fable-geprüft; `npm test` 1209/0, Browser-Läufe grün (Bericht 2026-12-13)
