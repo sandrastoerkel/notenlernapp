@@ -8713,7 +8713,30 @@ geschlossen, Test „Für Lehrkräfte“).
   Doku, Browser-Läufe (AP 2, AP 3). ARCHITEKTUR `:1669-1670` (148 Zeichen / Version 8) zieht AP 3 nach.
 
 ### Geprüft AP 1
-- [noch nicht geprüft]
+- **Prüfer:** Fable, unabhängig, 12.12.2026. **Urteil: bestanden mit Hinweisen, A0 B1 C5.**
+- **Zahlen des Prüfers:** `npm test` 1183 Tests, 1176 pass / 7 fail; rot nur `test/store.test.js` und
+  `test/noten-paket.test.js` (AP-2-Dateien, wie vorhergesagt); 16 eigene Veränderungen am Quelltext, davon 14 rot,
+  2 grün → B1.
+- **B1** (`test/packs/schritte.test.js:35-44`): Test „… wörtlich wie Tonleitern 1–3“ prüfte die Hinweise nur mit
+  `startsWith`/`endsWith`; grün blieben „e'–fis' ein Halbton“ im Hinweis von Stufe 2 und ein anderes Beispielbild
+  (`treble:G:2`). **Behoben** in 4d9521f: alle drei Hinweise im ganzen Wortlaut von ce18ffd
+  (`tonleitern.js:1019, :1028, :1037`), `example` gegen `stepQuestion(find(ITEMS_n, key)).svg`. Gegenprobe in einer
+  Kopie: beide Veränderungen jetzt rot.
+- **C1** veraltete Testtitel/Kommentare (`hoeren.test.js:38` „sechstes und letztes Paket“, `:877-878` „148 Zeichen“
+  → 159 / QR 9, `tonleitern.test.js:49` „13 Stufen“ → „(alte Zählung …)“, `practice.test.js:419` Tonleitern 10/12 →
+  7/9): **behoben** in 4d9521f.
+- **C5** `test/repeat.test.js:660` n 3 → 2 ohne Grund: **behoben** in 4d9521f („geändert (Welle 16)“: 6 Aufgaben
+  auf drei Grundlagen = 2 + 2 + 2).
+- **Offen:**
+  - C2 wackliger Test `test/packs/noten.test.js:326` „Schritt 3: zweischrittig genau die Stufen mit Hilfen …“: einmal
+    rot in 340 Einzelläufen des Prüfers (beim Bau: einmal rot im Einzellauf, nach 4d9521f einmal rot in `npm test`,
+    Test 593); gab es schon vor Welle 16; Ursache [OFFEN] → im nächsten Arbeitspaket finden (HANDOFF).
+  - C3 Tests der alten Stufen 1–3 bleiben in `tonleitern.test.js` (alte Zählung) – angenommen.
+  - C4 Kommentare in `tonleitern.js` zählen 1–13 – AP 3.
+  - Für AP 2: `RENAMED_SCHRITTE` fehlt noch (alte Spielstände nennen alte IDs) → **AP 1 darf nicht allein live gehen.**
+  - ARCHITEKTUR „148 Zeichen, Version 8“ → 159 / 9: AP 3.
+- **Tests nach den Korrekturen (4d9521f):** `npm test` 1183 Tests, 1176 pass / 7 fail (dieselben sieben in
+  `store.test.js` und `noten-paket.test.js`); jede Datei einzeln: rot nur diese beiden.
 
 ### Umgesetzt AP 2 (Umstellung und Sicherung)
 - [noch nicht gebaut]
