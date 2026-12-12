@@ -205,6 +205,12 @@ test("Zusage 3: Kollision je Feld – rep über mergeRep, basicsOk früherer Tag
   assert.deepEqual(s.basics, { "schritte-2": "2026-12-05" });
   assert.deepEqual(s.basicsOk, { "schritte-2": "2026-12-01" });
   assert.deepEqual(s.geuebt, { "schritte-2": "2026-12-07" });
+  // Gegenprobe-Lücke (AP 2, `rep` ohne `mergeRep` blieb grün): jeder Teil kommt aus einem anderen Eintrag – kleineres
+  // Fach aus dem vorhandenen, frühere Fälligkeit aus dem umbenannten, späteres „zuletzt“ aus dem vorhandenen
+  const r = oldState({ rep: { "schritte-1": { fach: 1, faellig: "2026-12-20", zuletzt: "2026-12-05" },
+    "tonleitern-1": { fach: 3, faellig: "2026-12-10", zuletzt: "2026-12-01" } } });
+  migrateSchritte(r);
+  assert.deepEqual(r.rep, { "schritte-1": { fach: 1, faellig: "2026-12-10", zuletzt: "2026-12-05" } });
   // umgekehrte Tage
   const t = oldState({ basics: { "schritte-2": "2026-12-09", "tonleitern-2": "2026-12-05" },
     basicsOk: { "schritte-2": "2026-12-09", "tonleitern-2": "2026-12-05" }, geuebt: { "schritte-2": "2026-12-01", "tonleitern-2": "2026-12-04" } });
