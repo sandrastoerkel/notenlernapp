@@ -539,6 +539,13 @@ test("Welle 13: jeder Link, den das alte buildLink erzeugen konnte, wird angenom
 /* ---------- Welle 16: Paket schritte, Tonleitern mit 10 Stufen (Entscheidung 6, Zusage 8) ---------- */
 
 test("Welle 16, Zusage 8: alte Links dran=tonleitern:n – n = 0 … 10 mit neuer Bedeutung, 11 … 13 ungültig; öffnen nur mehr", () => {
+  // Stände: die fünf aus STAENDE, dazu je einer mit gesetztem Jahrgang 13 (MuG) mit und ohne Marke (ohne Marke wie
+  // ein Stand von vor der Marke, Gegenprobe: setKlasse ohne raiseKlasseOffen des bisherigen klasse)
+  const mitJ13 = STAENDE.flatMap((s0) => {
+    const a = setKlasse(clone(s0), parseLink("#klasse=13&zweig=mug", PACKS));
+    const b = clone(a); b.klasseOffen = {};
+    return [a, b];
+  });
   for (const j of [5, 6, 13]) for (const zweig of [null, "mug"]) {
     const kopf = `#klasse=${j}${zweig ? "&zweig=mug" : ""}`;
     for (let n = 0; n <= 13; n++) {
@@ -547,7 +554,7 @@ test("Welle 16, Zusage 8: alte Links dran=tonleitern:n – n = 0 … 10 mit neue
       // schritte aus der Voreinstellung des Jahrgangs, tonleitern = n (kein Umrechnen)
       assert.deepEqual(k, { jahrgang: j, zweig, dran: { ...dranFor(j, zweig), tonleitern: n } }, `${kopf} tonleitern:${n}`);
       assert.equal(k.dran.schritte, 3);
-      for (const s0 of STAENDE) {
+      for (const s0 of [...STAENDE, ...mitJ13]) {
         const vorher = offen(s0);
         const t = setKlasse(clone(s0), k);
         assert.ok(superset(offen(t), vorher), `${kopf} tonleitern:${n}`);

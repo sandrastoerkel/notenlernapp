@@ -646,3 +646,17 @@ test("Seite: fehlt eine Datei (kein Netz, nicht im Cache), steht „… konnte n
     }, { fetchFehlt: fehlt });
   }
 });
+
+// Welle 16 (B7): neue Zeile „Ganz- und Halbtonschritte“, Tonleitern-Auswahl mit neuen Nummern und Titeln
+test("Welle 16: Auswahl für Tonschritte (3 Stufen) und Tonleitern (10 Stufen, neue Nummern)", () => {
+  const labels = (id) => optionsFor(PACKS.find((p) => p.id === id)).map((o) => o.label);
+  assert.equal(PACKS.find((p) => p.id === "schritte").title, "Ganz- und Halbtonschritte");
+  assert.deepEqual(labels("schritte"), ["noch nichts", "bis Stufe 1 · Ganz- und Halbtonschritte in C-Dur",
+    "bis Stufe 2 · Bauplan der Dur-Tonleiter", "bis Stufe 3 · Ganz- und Halbtonschritte ohne Hilfen"]);
+  const t = labels("tonleitern");
+  assert.equal(t.length, 11);
+  assert.equal(t[1], "bis Stufe 1 · Welcher Ton fehlt?");
+  assert.equal(t[10], "bis Stufe 10 · Parallele Molltonart ohne Hilfen");
+  // Reihenfolge der Zeilen wie PACKS: Tonschritte vor Intervallen
+  assert.deepEqual(PACKS.map((p) => p.id).slice(1, 4), ["notenwerte", "schritte", "intervalle"]);
+});
