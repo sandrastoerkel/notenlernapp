@@ -223,6 +223,82 @@ test("Zusage 3: Kollision je Feld – rep über mergeRep, basicsOk früherer Tag
   assert.deepEqual(u.geuebt, { "schritte-1": "2026-12-05" });
 });
 
+// Korrektur nach der Prüfung AP 2 (Fable 12.12.2026, B1, C1, C2, C3)
+test("Prüfung AP 2, B1: Kollision mit ungültigem Eintrag – der gültige gewinnt; sind beide ungültig, der umbenannte (je Feld)", () => {
+  const KARTE_OK = { fach: 2, faellig: "2026-12-15", zuletzt: null };
+  // Feld → [gültiger Wert, zwei ungültige Werte]
+  const FELDER = { rep: [KARTE_OK, "x", 5], basics: ["2026-12-05", "x", 5], basicsOk: ["2026-12-05", "x", 5], geuebt: ["2026-12-05", "x", 5] };
+  for (const [feld, [gut, boese1, boese2]] of Object.entries(FELDER)) {
+    // vorhanden ungültig, umbenannt gültig → umbenannt
+    let s = oldState({});
+    s[feld] = { "schritte-1": boese1, "tonleitern-1": gut };
+    migrateSchritte(s);
+    assert.deepEqual(s[feld], { "schritte-1": gut }, `${feld}: umbenannt gültig`);
+    // vorhanden gültig, umbenannt ungültig → vorhanden
+    s = oldState({});
+    s[feld] = { "schritte-1": gut, "tonleitern-1": boese1 };
+    migrateSchritte(s);
+    assert.deepEqual(s[feld], { "schritte-1": gut }, `${feld}: vorhanden gültig`);
+    // beide ungültig → der umbenannte
+    s = oldState({});
+    s[feld] = { "schritte-1": boese1, "tonleitern-1": boese2 };
+    migrateSchritte(s);
+    assert.deepEqual(s[feld], { "schritte-1": boese2 }, `${feld}: beide ungültig`);
+  }
+});
+
+test("Prüfung AP 2, C1: merge(vorhanden, umbenannt) – beide Reihenfolgen der Kollision ergeben dasselbe (rep, basics, basicsOk, geuebt)", () => {
+  const A = { rep: { fach: 1, faellig: "2026-12-20", zuletzt: "2026-12-05" }, basics: "2026-12-01", basicsOk: "2026-12-01", geuebt: "2026-12-01" };
+  const B = { rep: { fach: 3, faellig: "2026-12-10", zuletzt: "2026-12-01" }, basics: "2026-12-09", basicsOk: "2026-12-09", geuebt: "2026-12-09" };
+  const SOLL = { rep: { fach: 1, faellig: "2026-12-10", zuletzt: "2026-12-05" }, basics: "2026-12-09", basicsOk: "2026-12-01", geuebt: "2026-12-09" };
+  for (const feld of Object.keys(A)) for (const [vorhanden, umbenannt] of [[A, B], [B, A]]) {
+    const s = oldState({});
+    s[feld] = { "schritte-3": clone(vorhanden[feld]), "tonleitern-3": clone(umbenannt[feld]) };
+    migrateSchritte(s);
+    assert.deepEqual(s[feld], { "schritte-3": SOLL[feld] }, `${feld} ${vorhanden === A ? "A, B" : "B, A"}`);
+  }
+});
+
+test("Prüfung AP 2, C2: Schlüssel wie \"constructor\" oder \"toString\" sind keine alten IDs – nichts wird angelegt oder verändert", () => {
+  const FREMD = ["constructor", "toString", "__proto__", "hasOwnProperty", "valueOf"];
+  for (const k of FREMD) {
+    // JSON.parse legt auch "__proto__" als eigenen Schlüssel an (wie ein Stand aus localStorage)
+    const roh = JSON.parse(JSON.stringify({ [k]: 1 }).replace("1", '{ "stars": 1, "best": 6, "played": 1 }'));
+    const s = oldState({});
+    s.levels = roh;
+    s.rep = JSON.parse(`{"${k}": { "fach": 1, "faellig": "2026-12-12", "zuletzt": null }}`);
+    s.basics = JSON.parse(`{"${k}": "2026-12-01"}`);
+    s.basicsOk = JSON.parse(`{"${k}": "2026-12-01"}`);
+    s.geuebt = JSON.parse(`{"${k}": "2026-12-01"}`);
+    s.stoff = [k, "tonleitern-4"];
+    s.current = k;
+    const vorher = clone({ levels: s.levels, rep: s.rep, basics: s.basics, basicsOk: s.basicsOk, geuebt: s.geuebt });
+    migrateSchritte(s);
+    assert.equal(s.current, k, k);
+    assert.deepEqual(s.stoff, [k, "tonleitern-1"], k);
+    for (const feld of ["levels", "rep", "basics", "basicsOk", "geuebt"]) {
+      assert.deepEqual(Object.keys(s[feld]), [k], `${k} ${feld}`);
+      assert.deepEqual(clone(s[feld]), vorher[feld], `${k} ${feld}`);
+      assert.equal(typeof s[feld][k] === "function", false, `${k} ${feld}`);
+    }
+  }
+});
+
+test("Prüfung AP 2, C3: levels-Kollision mit einem Eintrag, der kein Objekt ist – das Objekt gewinnt, sonst der umbenannte", () => {
+  const OK = { stars: 2, best: 8, played: 3, offen: true };
+  for (const boese of ["x", 5, null, [1, 2], true]) {
+    let s = oldState({ levels: { "schritte-1": boese, "tonleitern-1": OK } });
+    migrateSchritte(s);
+    assert.deepEqual(s.levels, { "schritte-1": OK }, `vorhanden ${JSON.stringify(boese)}`);
+    s = oldState({ levels: { "schritte-1": OK, "tonleitern-1": boese } });
+    migrateSchritte(s);
+    assert.deepEqual(s.levels, { "schritte-1": OK }, `umbenannt ${JSON.stringify(boese)}`);
+    s = oldState({ levels: { "schritte-1": "y", "tonleitern-1": boese } });
+    migrateSchritte(s);
+    assert.deepEqual(s.levels, { "schritte-1": boese }, `beide ${JSON.stringify(boese)}`);
+  }
+});
+
 test("Zusage 3: stoff – umbenannt, Reihenfolge bleibt, Doppelte raus, Nicht-Zeichenketten bleiben; fehlende/falsche Felder bleiben", () => {
   const s = oldState({ stoff: ["noten-5", "tonleitern-13", "tonleitern-3", "intervall-2", "tonleitern-2"] });
   migrateSchritte(s);

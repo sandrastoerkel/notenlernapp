@@ -356,16 +356,23 @@ export const DRAN_SCHRITTE = (n) => {
 };
 const ganzeZahl = (n) => Number.isInteger(n) && n >= 0;
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+// Neue ID zu einer alten (nur eigene Schlüssel der Tabelle: "constructor", "toString" … sind keine alten IDs), sonst null
+const neueId = (id) => (typeof id === "string" && own(RENAMED_SCHRITTE, id) ? RENAMED_SCHRITTE[id] : null);
+// Eigenen Schlüssel setzen, auch "__proto__" (wie JSON.parse ihn anlegt; eine Zuweisung setzte den Prototyp)
+const setze = (o, k, v) => { Object.defineProperty(o, k, { value: v, enumerable: true, writable: true, configurable: true }); };
 
 // Einträge je Stufen-ID nach RENAMED_SCHRITTE umbenennen (rep, basics, basicsOk, geuebt) – in ein neues Objekt, erst
 // die übrigen, dann die umbenannten. Ist die neue ID schon belegt (nur bei beschädigten Ständen), führt merge beide
-// zusammen, wenn ok beide annimmt; sonst gewinnt der Eintrag, den ok annimmt, und ohne den der umbenannte.
+// zusammen, wenn ok beide annimmt; sonst gewinnt der Eintrag, den ok annimmt, und nimmt ok keinen an, der umbenannte.
+// merge(vorhanden, umbenannt): Für gültige Einträge ist die Reihenfolge gleichgültig – minDay/maxDay sind symmetrisch,
+// mergeRep nimmt Fach, Fälligkeit und „zuletzt“ symmetrisch und hat sonst keine Felder (repOk in sicherung.js erlaubt
+// nur diese drei); ein Test prüft beide Reihenfolgen.
 function renameSchritte(map, merge, ok) {
   if (!isMap(map)) return map;
   const out = {};
-  for (const [id, e] of Object.entries(map)) if (!RENAMED_SCHRITTE[id]) out[id] = e;
+  for (const [id, e] of Object.entries(map)) if (!neueId(id)) setze(out, id, e);
   for (const [id, e] of Object.entries(map)) {
-    const to = RENAMED_SCHRITTE[id];
+    const to = neueId(id);
     if (!to) continue;
     if (!own(out, to)) out[to] = e;
     else if (ok(out[to]) && ok(e)) out[to] = merge(out[to], e);
@@ -387,11 +394,17 @@ export function migrateSchritte(s) {
   if (done.includes(MIGRATION_SCHRITTE)) return false;
   const old = isMap(s.levels) ? s.levels : {};
   const levels = {};
-  const put = (to, st) => { levels[to] = levels[to] ? { ...levels[to], ...st, ...mergeLevel(levels[to], st) } : st; };
-  for (const [id, st] of Object.entries(old)) if (!RENAMED_SCHRITTE[id]) put(id, st);
-  for (const [id, st] of Object.entries(old)) if (RENAMED_SCHRITTE[id]) put(RENAMED_SCHRITTE[id], st);
+  // Kollision (nur beschädigte Stände): zwei Einträge (Objekte) zusammenführen wie migrateNoten; ist einer kein Objekt,
+  // gewinnt das Objekt, sind beide keins, der umbenannte (Korrektur nach der Prüfung, C3)
+  const put = (to, st) => {
+    if (!own(levels, to)) setze(levels, to, st);
+    else if (isMap(levels[to]) && isMap(st)) levels[to] = { ...levels[to], ...st, ...mergeLevel(levels[to], st) };
+    else if (!isMap(levels[to])) levels[to] = st;
+  };
+  for (const [id, st] of Object.entries(old)) if (!neueId(id)) put(id, st);
+  for (const [id, st] of Object.entries(old)) if (neueId(id)) put(neueId(id), st);
   s.levels = levels;
-  if (RENAMED_SCHRITTE[s.current]) s.current = RENAMED_SCHRITTE[s.current];
+  if (neueId(s.current)) s.current = neueId(s.current);
   if (isMap(s.rep)) s.rep = renameSchritte(s.rep, mergeRep, isMap);
   if (isMap(s.basics)) s.basics = renameSchritte(s.basics, maxDay, isDay);
   if (isMap(s.basicsOk)) s.basicsOk = renameSchritte(s.basicsOk, minDay, isDay);
@@ -399,7 +412,7 @@ export function migrateSchritte(s) {
   if (Array.isArray(s.stoff)) {
     const out = [];
     for (const x of s.stoff) {
-      const to = typeof x === "string" && RENAMED_SCHRITTE[x] ? RENAMED_SCHRITTE[x] : x;
+      const to = neueId(x) || x;
       if (typeof to !== "string" || !out.includes(to)) out.push(to);
     }
     s.stoff = out;
