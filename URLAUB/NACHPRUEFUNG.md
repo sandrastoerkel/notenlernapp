@@ -17,6 +17,12 @@ Regeln für jeden Eintrag: Ja/Nein-Frage mit eigenem Startzustand; nennt Welle, 
 - **Startzustand: Seite „Für Lehrkräfte“, Karte „In mebis als Lernpaket“.** Nach „Notenheld gibt keine Bewertung an mebis.“ steht: „mebis zeigt trotzdem eine Bewertungsspalte mit 0 – bitte verbergen Sie sie in den Bewertungen.“ Passt der Satz? (Fable C1: „mit 0“ ist vermutlich zu bestimmt, Vorschlag „(leer oder mit 0)“ – klärt der Kollegentest)
 - **Startzustand: Notenwerte Stufe 7, Aufgabe mit punktierter Achtel.** Nach der Antwort steht nur „… ¾ Schlag“, ohne „Zwei Achtel füllen einen Schlag.“, und die Runde läuft ohne „Nächste Aufgabe“ weiter. In Ordnung?
 
+**Welle 16 AP 1, Zweig `welle-16` 4d9521f, noch nicht live** (Texte aus PLAN „Texte – Entwurf“, Fable-Prüfung AP 1 A0 B1 C5, B1 behoben). Ist der Text für dich in Ordnung? (ja/nein je Zeile)
+- **Startzustand: frischer Spielstand, Intervalle Stufe 3 öffnen, Liste „Dafür brauchst du“.** Dort steht „Ganz- und Halbtonschritte (Tonschritte 3)“. Passt das?
+- **Startzustand: frischer Spielstand, Intervalle Stufe 3 starten, Tonschritte 3 nie gespielt.** Über den Knöpfen steht „Tipp: „Ganz- und Halbtonschritte“ hast du in der App noch nicht geübt.“ Passt der Satz? (Breite bei 320 px wird in AP 3 gemessen)
+- **Startzustand: Intervalle Stufe 3, Runde mit oft falschem zweiten Schritt beendet.** Es steht „Der zweite Schritt (Ganz- und Halbtonschritte) hat oft nicht geklappt. Das übst du in Tonschritte, Stufe 3.“ Passt der Satz?
+- **Startzustand: Tonschritte Stufe 2, schwache Runde beendet.** Der Knopf heißt „Tonschritte 2 mit Hilfen üben“. Passt der Name?
+
 
 ## Prüfungen, die Opus statt Fable gemacht hat (Fable prüft nach)
 
@@ -27,4 +33,6 @@ Regeln für jeden Eintrag: Ja/Nein-Frage mit eigenem Startzustand; nennt Welle, 
 - **Welle 15 G (Fable, 10.12.2026).** **Startzustand: Statistik geöffnet.** „Fortschritt zurücksetzen“, die Jahrgangszeile und „Für Lehrkräfte“ bleiben in der Statistik, nur die Sicherung zieht in „Sichern“. Ist das für dich in Ordnung? (Grund: Zurücksetzen neben „Sicherung speichern“ wäre ein Fehltipp mit Folgen)
 - **Welle 16 Plan (Fable + Opus, 12.12.2026, Zweig `welle-16` 1a17741, PLAN „Welle 16“).** **Startzustand: App mit einem alten Spielstand, in dem Tonleitern Stufe 1–3 gespielt sind.** Nach dem Update stehen diese drei Stufen im neuen Paket „Ganz- und Halbtonschritte“ (Kurzname „Tonschritte“) vor „Intervalle“, und „Tonleitern“ hat 10 Stufen (alt 4–13). Ist das für dich in Ordnung? (noch nicht gebaut; die Texte kommen mit dem Bau auf diese Liste)
 - **Welle 16 Plan (12.12.2026).** **Startzustand: Lehrkraft hatte einen Link mit eigenem „Tonleitern bis Stufe n“ bestätigt.** Nach dem Update fragt die App den Jahrgang noch einmal nach, weil sich die Nummern der Tonleitern-Stufen verschoben haben. In Ordnung?
-
+- **Welle 16 AP 1 (Opus-Bau, 12.12.2026, `welle-16` 5aac0a1; Fable: vertretbar, C3).** **Startzustand: Repo, Ordner `test/packs/`.** Die Tests der alten Tonleitern-Stufen 1–3 bleiben in `tonleitern.test.js` (laufen über „Tonschritte + Tonleitern“ mit alter Zählung), `schritte.test.js` prüft Paketform, Texte, Kanten und Tafeln. In Ordnung?
+- **Welle 16 AP 1 (Opus-Bau, 12.12.2026).** **Startzustand: Tonschritte Stufe 1, Hinweis lesen.** Im Hinweis steht „Halbton e–f“ (ohne Oktavstriche, wie bisher in Tonleitern 1), der Plan schrieb „e'–f'“. Der Code blieb so. In Ordnung?
+- **Welle 16 AP 1 (gemessen, 12.12.2026).** **Startzustand: Seite „Für Lehrkräfte“, Link mit allen Einstellungen.** Der längste Lehrkraft-Link hat jetzt 159 Zeichen, der QR-Code Version 9 (vorher 148 / 8). In Ordnung?
