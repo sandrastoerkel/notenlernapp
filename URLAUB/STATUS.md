@@ -1,13 +1,13 @@
 # Notenheld – Status Urlaubs-Lauf
 
 ## Sperre
-Lauf 2026-12-12 16:20 UTC (= 2026-12-13 00:20 KL), Cloud, Opus – Welle 16 AP 3
+frei
 
 ## Jetzt dran (höchstens 5 Zeilen)
-- Live: `main` ce18ffd = Welle 15 G (Cache -24). Arbeitszweig `welle-16` (eee7414, gepusht): AP 1 + AP 2 gebaut und Fable-geprüft; `npm test` 1208/0, wackliger Test noten.test.js:326 behoben (ad1a43f)
-- Nächstes Arbeitspaket: Welle 16 **AP 3** Skripte/Vergleich/Doku/Browser nach PLAN „Welle 16“ (`vergleich.mjs --umbenannt` = 0, Regel in `test/screens.test.js`, ARCHITEKTUR 159/9 + B6/Zusage 9, Kommentare `tonleitern.js`, `ueberlauf.mjs` 320/420, `mebis.mjs` 3 Motoren), dann Prüfung der Welle aus drei Perspektiven (A0 B0) und Push auf `main`
-- Kein Push auf `main` vor AP 3 + Prüfung A0 B0
-- [OFFEN] Zweig `welle-15g` löschen: `git push origin --delete welle-15g` → „send-pack: unexpected disconnect while reading sideband packet“; C-Befunde 15 G (C1–C8), Plan C6/C7, AP 1 C3/C4 später
+- Live: `main` ce18ffd = Welle 15 G (Cache -24). Arbeitszweig `welle-16` (15cb281, gepusht): AP 1–3 gebaut, je Fable-geprüft; `npm test` 1209/0, Browser-Läufe grün (Bericht 2026-12-13)
+- Nächstes Arbeitspaket: **Prüfung der ganzen Welle 16 aus drei Perspektiven** (Zusagen gegen Code, A0 B0 nötig), dabei C1–C3, C5 aus „Geprüft AP 3“ beheben; danach Push `welle-16` → `main` (Fast-Forward), Pages-Lauf und live `sw.js` = -25 prüfen
+- Vor Push: `npm test`, Dateien einzeln, `vergleich.mjs ce18ffd --umbenannt` = 0, ueberlauf 320/420 (320 einmal wacklig: `#klasseBarClose`), mebis 3 Motoren
+- [OFFEN] Zweig `welle-15g` löschen: `git push origin --delete welle-15g` → „fatal: the remote end hung up unexpectedly“ (13.12.); C-Befunde 15 G, Plan C6/C7, AP 1 C3/C4 später
 
 ## Einträge (ein Eintrag je Lauf, höchstens ca. 500 Zeichen)
 
@@ -22,3 +22,5 @@ Lauf 2026-12-12 16:20 UTC (= 2026-12-13 00:20 KL), Cloud, Opus – Welle 16 AP 3
 **Lauf 2026-12-12 12:20 – 2026-12-12 13:15 KL (Cloud, Opus koordiniert) – Welle 16 AP 1 Bau** – Opus-Bau 5aac0a1, 9f5a25c, 0dada3d (Paket `schritte`, Tonleitern 10, Kanten, Jahrgang, Reiter „Tonschritte“, Cache -25); Fable-Prüfung bestanden mit Hinweisen A0 B1 C5, Nacharbeit 4d9521f, 8e71cba; gepusht. `npm test` 1183/1176/7, rot nur AP-2-Dateien (Vorhersage). Gegenproben 22/22 rot, Fable 16 → 14 rot, B1 behoben. Lehrkraft-Link 159 Z./QR 9. Wackliger Test noten.test.js:326 [OFFEN]. Bericht `berichte/2026-12-12_Lauf_Welle16_AP1.md`.
 
 **Lauf 2026-12-12 18:20 – 2026-12-12 19:20 KL (Cloud, Opus koordiniert) – Welle 16 AP 2 Umstellung/Sicherung** – Opus-Bau ad1a43f (wackliger Test: Ursache Zufallsziehung in `alle()`, fester Startwert, 500 Läufe 0 rot), c1e95ed (`migrateSchritte`, Marker 7, `SICHERUNG_FORMAT` 2), 666e007, PLAN d4f867c/e9ee937; Fable-Prüfung bestanden mit Hinweisen A0 B1 C4 → 9a7419b, eee7414; gepusht. `npm test` 1183/7 rot → 1208/0, 49 Dateien einzeln 0 rot. Gegenproben 40/40, Fable 12/15 (B1 behoben). Bericht `berichte/2026-12-12_Lauf_Welle16_AP2.md`.
+
+**Lauf 2026-12-13 00:20 – 2026-12-13 01:25 KL (Cloud, Opus koordiniert) – Welle 16 AP 3 Skripte/Vergleich/Doku** – Opus-Bau 73808e6, 9a4e76b, 2b7b94d; PLAN 15cb281; gepusht. `npm test` 1209/0, 49 Dateien einzeln 0 rot. `vergleich.mjs ce18ffd` 80 Unterschiede (nur Tonleitern), `--umbenannt` 0. ueberlauf 420 0/0/0, 320 0/0 im 2. Lauf (1. Lauf Zeitlimit, wacklig [OFFEN]); mebis 3 Motoren je 103/0; pruefung 1230 Bilder. Gegenproben 18/18. Fable: A0 B0 C5. Bericht `berichte/2026-12-13_Lauf_Welle16_AP3.md`.
