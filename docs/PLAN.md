@@ -8641,7 +8641,76 @@ Zeilen auf ce18ffd nachgezogen; die vollständige Dateizuordnung steht im Abglei
 - **C6:** ~~Cache-Nummer nach dem Rebase auf 15 F festlegen (15 F +1).~~ Erledigt: `notenheld-v0.2.0-25` (15 G = -24).
 
 ### Umgesetzt AP 1 (Paket, Kanten, Jahrgang)
-- [noch nicht gebaut]
+Opus (Bau), 12.12.2026, Zweig `welle-16`, Basis 1a17741. Commits: 5aac0a1 (Bau und Tests), 9f5a25c (Gegenprobe-Lücke
+geschlossen, Test „Für Lehrkräfte“).
+- **Gebaut:** `src/packs/schritte.js` (neu; Stufen `schritte-1..3`, Titel/Hinweise/Untertitel/Aufgaben/Hilfen/statKeys
+  wörtlich wie Tonleitern 1–3 – Stufenliste per `diff` gegen ce18ffd geprüft: gleich; Lerntafeln „Bauplan Dur“ Violin
+  und Bass; `short: "Tonschritte"`, Untertitel „Ganzton, Halbton und der Bauplan der Dur-Tonleiter“);
+  `tonleitern.js` 10 Stufen, `VORAUSSETZUNGEN` wie Abschnitt 3, exportiert `stepQuestion`, `STEP_DEMO`, `planHelps`,
+  `planBoard`, dazu `find` und `check` (von `schritte.js` gebraucht); `PACKS` `[noten, notenwerte, schritte,
+  intervalle, tonleitern, dreiklang, hoeren]`; `LEARN_TABS` mit `{ id: "schritte", label: "Tonschritte" }` vor
+  „Intervalle“ (Schlüsselwahl folgt aus `clef` der Tafeln: „Tonschritte“ mit, „Tonleitern“ ohne); Kanten
+  `intervalle.js` 3/4 (`needs` + `stepNeeds` → `schritte-3`), `hoeren.js` 1/2 → `schritte-3`, `dreiklang.js` 9–14
+  `tonleitern-9` → `tonleitern-6` (neun Stellen); `klasse.js` D5/D6/D7 mit `schritte: 3`, Tonleitern 6 bzw. 10;
+  `sw.js` Cache `notenheld-v0.2.0-25`, `./src/packs/schritte.js` nach `notenwerte.js` in `PRECACHE` und
+  `PAKET_DATEIEN`; Kommentare `repeat.js` (Sonderregel allgemein), `practice.js:33, :92`, `engine.js:350`,
+  `home.js:93`, `klasse.js:30-31, :34-35, :145`, `hoeren.js:172-173`, `intervalle.js:569-571`.
+- **Entscheidungen beim Bau (leicht rückgängig zu machen):**
+  1. Die übrigen Kommentare in `tonleitern.js` nennen die Stufen weiter in alter Zählung (1–13); der Kopf der Datei
+     sagt das mit der Abbildung (Stufe n alt = `tonleitern-(n − 3)`, 1–3 = `schritte-1..3`). Grund: kleinster Diff,
+     keine Verwechslung im Code.
+  2. `test/packs/tonleitern.test.js` behält die Tests der früheren Stufen 1–3 (über `L = [...schritte.levels,
+     ...tonleitern.levels]`, `byId(n)` = alte Stufe n, Satz im Kopf der Datei) statt sie nach `schritte.test.js` zu
+     verschieben; `schritte.test.js` prüft Paketform, Texte, Zusage 7, Kanten und Tafeln. Schleifen über
+     `tonleitern.levels`/`tonleitern.learn` laufen jetzt über alle 13 Stufen bzw. alle Tafeln (sonst wären die drei
+     Stufen still aus den Prüfungen gefallen).
+  3. `test/repeat.test.js` und `test/views/practice.test.js`: alle Tonleitern-IDs per Tabelle umgeschrieben (alt 1–3
+     → `schritte-n`, alt n → `tonleitern-(n − 3)`), Satz im Kopf der Datei; inhaltliche Änderungen einzeln markiert.
+  4. Plan-Text „Halbton e'–f'“ (Zusage 7): `stepStat` liefert ohne Oktavstriche „Halbton e–f“ (Code gilt, Test
+     prüft das).
+- **Neue Tests:** `test/packs/schritte.test.js` (7 Tests, u. a. Zusage 7 über jeden Eintrag von `ITEMS_1..3`);
+  `test/klasse.test.js` Zusage 8 (n = 0…13 × Jahrgang 5/6/13 × Zweig × 15 Stände, n ≤ 10 gültig mit Voreinstellung
+  `schritte`, 11–13 `null`, offene Stufen ⊇ vorher) und `buildLink` mit `schritte`; `test/repeat.test.js` Sonderregel
+  `gapsOf` über ein Probe-Paket (und: in den echten Paketen trifft sie seit Welle 16 keine Stufe mehr);
+  `test/sw.test.js` Cache ≥ -25 und `schritte.js` nach `notenwerte.js`; `test/views/lehrkraft.test.js` Auswahl
+  Tonschritte/Tonleitern; `test/engine.test.js` prüft jetzt, dass es jede ID der Liste `want` gibt (vorher fielen
+  `tonleitern-3`/`-11` nach der Umbenennung still heraus).
+- **Geänderte Erwartungen („geändert (Welle 16)“, je am Ort kommentiert):** Paketlisten (`tonleitern.test.js`,
+  `hoeren.test.js`, `home.test.js` Kurznamen/Gruppen, `practice.test.js` Listen); IDs/Nummern alt → neu
+  (`engine.test.js` keepRow, helpsTitle, startRound-Plätze, okWaits-Liste; `klasse.test.js`; `repeat.sim.test.js`;
+  `dreiklang.test.js:926`; `sprueche.test.js` `no` 8→5, 10→7, 11→8 und Testtitel; `lehrkraft.test.js:35` 13→10;
+  `hoeren-stummel.js:12`); Lerntafeln (`tonleitern.test.js`, `learn.test.js`: acht Reiter, „Bauplan Dur“ im Reiter
+  „Tonschritte“, Schlüsselwahl schritte ja / tonleitern nein); Jahrgangstabelle; Intervalle 3/4 mit `schritte-3`
+  (`repeat.test.js` Tabellen, `stepNeedsOf`, `needsText` „· Ganz- und Halbtonschritte“, W-B4 (a)/(b) mit
+  `schritte-3`, `gapsOf` Schritt 2 → `schritte-3` statt „Stufe 3 mit Hilfen“; `practice.test.js` „Dafür brauchst du“
+  mit „Ganz- und Halbtonschritte (Tonschritte 3)“, `resultBasics` Schritt 2 → Grundlage `schritte-3` (vorher
+  `intervall-3` mit Hilfen), `placesText`/`needOffer` mit „Tonschritte“, `helpOffer`-Tabelle); längster
+  Lehrkraft-Link (`hoeren.test.js`): gemessen **159 Zeichen, QR-Version 9** (vorher 148 / 8; Link
+  `…#klasse=5&zweig=mug&dran=noten:14,notenwerte:9,schritte:2,intervalle:10,tonleitern:10,dreiklang:16,hoeren:10&vz=2`).
+  `qr.test.js:118`: Link mit `tonleitern:5` belassen, Satz dazu (C7).
+- **Texte:** alle aus „Texte – Entwurf“, kein weiterer neuer Text. Gesehen in Tests: „Tipp: „Ganz- und
+  Halbtonschritte“ hast du in der App noch nicht geübt.“, „Der zweite Schritt (Ganz- und Halbtonschritte) hat oft
+  nicht geklappt. Das übst du in Tonschritte, Stufe 3.“, „Tonschritte 2 mit Hilfen üben“. Rückfall C2
+  („Ganz-/Halbtonschritte“) nicht angewendet – Messung bei 320 × 640 [OFFEN] bis zu den Browser-Läufen in AP 3.
+- **Tests (echte Läufe, 12.12.2026):** `npm test` vorher (1a17741) 1171 pass / 0 fail; nach AP 1 (9f5a25c) 1183
+  Tests, **1176 pass / 7 fail**. Jede Datei einzeln mit `timeout 600`: rot nur `test/store.test.js` (5: `:120`
+  Umstellung über load, `:264` Umstellung Tonleitern Freischaltung, `:559` Paketreihenfolge, `:568` gespeicherte
+  Stände, `:753` migrateWiederholen) und `test/noten-paket.test.js` (2: `:126` Kanten auf Noten lesen, `:270`
+  Karteikasten mit `tonleitern-5` aus `:272`). **Stimmt mit der Vorhersage** (beide „sicher“ genannten Stellen rot,
+  die übrigen in AP-2-Dateien aus „wahrscheinlich“; `scorm.test.js`, `sicherung.test.js`, Umstellungs-Dateien grün).
+  Einmal rot, danach 18 Läufe grün: `test/packs/noten.test.js` (ein Einzellauf; welcher Test, nicht festgehalten –
+  [OFFEN], wahrscheinlich Zufall in einem Häufigkeitstest; in `npm test` grün).
+- **Gegenproben** (Kopie des Repos je Probe, Skript im Scratchpad, 22 Proben): 21 rot, 1 grün → Test ergänzt, danach
+  rot. Proben: `stepStat` in `schritte.js` mit Bindestrich (Z7); `parseLink` ohne Grenze `levelCount` (Z8);
+  `setKlasse` ohne `raiseKlasseOffen` des bisherigen `klasse` (Z8 – **war grün**, Zusage-8-Test um Stände mit
+  Jahrgang 13 mit/ohne Marke erweitert, jetzt rot); D5 `schritte` 0; D6 `tonleitern` 9; `LEARN_TABS` ohne
+  `schritte`; `sw.js` ohne `schritte.js`; Cache bleibt -24; `PAKET_DATEIEN` ohne `schritte.js`; Intervalle 3
+  Schritt 2 ohne Grundlage; Intervalle 4 ohne `schritte-3`; Hören 1 → `noten-12`; Dreiklänge 13 → `tonleitern-5`;
+  Tonleitern 9 ohne `stepNeeds`; Tonleitern 6 ohne `skill`; Tafel „Bauplan Dur“ ohne `clef`; `schritte` hinter
+  `intervalle`; ohne `short`; `schritte-3` ohne `guess`; Untertitel Stufe 3 geändert; `gapsOf` ohne Sonderregel;
+  `buildLink` nennt `schritte` immer.
+- **Nicht in AP 1:** Umstellung (`migrateSchritte`, `SICHERUNG_FORMAT` 2, Zusagen 1–6, 9), Skripte, `vergleich.mjs`,
+  Doku, Browser-Läufe (AP 2, AP 3). ARCHITEKTUR `:1669-1670` (148 Zeichen / Version 8) zieht AP 3 nach.
 
 ### Geprüft AP 1
 - [noch nicht geprüft]
