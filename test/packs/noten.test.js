@@ -309,12 +309,22 @@ test("Abschlussprüfung Welle 10: Hinweis Vorzeichen (seit Welle 12 Stufe 12) er
 /* ---------- Welle 12, Schritt 3: zwei Denkschritte (PLAN Abschnitt 1 und 6) ---------- */
 
 const ART = { 1: "lage", 2: "lage", 6: "lage", 7: "lage", 4: "zaehlen", 9: "zaehlen", 11: "vorzeichen", 13: "vorzeichen" };
-// jede Aufgabe einer Stufe: question mit ctx, bis jede Note des Vorrats einmal da war (ohne ctx.state)
+// Fester Zufall (mulberry32) für alle(): Die Stufe zieht über ctx.rand. Vorher zog alle() mit Math.random; bei
+// „Noten lesen 15“ (42 Noten) fehlte nach 400 Zügen in etwa 1 von 590 Aufrufen noch eine Note (gemessen: 34 von
+// 20000) – der Test „Schritt 3: zweischrittig …“ war deshalb etwa einmal in 300 Läufen rot (Welle 16, Schritt 0).
+const prng = (seed) => () => {
+  seed = (seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+// jede Aufgabe einer Stufe: question mit ctx, bis jede Note des Vorrats einmal da war (ohne ctx.state);
+// jeder Aufruf zieht dieselbe Folge (Startwert 16)
 function alle(l, state) {
-  const out = new Map();
+  const out = new Map(), rand = prng(16);
   let prev = null;
   for (let i = 0; i < 400 && out.size < l.items.length; i++) {
-    prev = l.question(prev, state ? { notes: {}, round: [], state } : { notes: {}, round: [] });
+    prev = l.question(prev, state ? { notes: {}, round: [], state, rand } : { notes: {}, round: [], rand });
     out.set(prev.statKey, prev);
   }
   assert.equal(out.size, l.items.length, l.id);
