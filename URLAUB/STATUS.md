@@ -1,13 +1,13 @@
 # Notenheld – Status Urlaubs-Lauf
 
 ## Sperre
-Lauf 2026-12-12 22:20 UTC (2026-12-13 06:20 KL) – Prüfung Welle 16
+frei
 
 ## Jetzt dran (höchstens 5 Zeilen)
-- Live: `main` ce18ffd = Welle 15 G (Cache -24). Arbeitszweig `welle-16` (15cb281, gepusht): AP 1–3 gebaut, je Fable-geprüft; `npm test` 1209/0, Browser-Läufe grün (Bericht 2026-12-13)
-- Nächstes Arbeitspaket: **Prüfung der ganzen Welle 16 aus drei Perspektiven** (Zusagen gegen Code, A0 B0 nötig), dabei C1–C3, C5 aus „Geprüft AP 3“ beheben; danach Push `welle-16` → `main` (Fast-Forward), Pages-Lauf und live `sw.js` = -25 prüfen
-- Vor Push: `npm test`, Dateien einzeln, `vergleich.mjs ce18ffd --umbenannt` = 0, ueberlauf 320/420 (320 einmal wacklig: `#klasseBarClose`), mebis 3 Motoren
-- [OFFEN] Zweig `welle-15g` löschen: `git push origin --delete welle-15g` → „fatal: the remote end hung up unexpectedly“ (13.12.); C-Befunde 15 G, Plan C6/C7, AP 1 C3/C4 später
+- **Live: `main` cd64699 = Welle 16** (Cache -25, Pages success, live `sw.js` -25 geprüft); Zweig `welle-16` = `main`
+- Nächstes Arbeitspaket: **Welle 15 E** Lehrkraft-Link für „Wiederholen nach Stoff“ – Plan (Fable) in `docs/PLAN.md` + Planprüfung, neuer Zweig `welle-15e` ab `origin/main`
+- Browser: WebKit/Firefox fehlen im frischen Container → `npx playwright install webkit firefox` (ging); `ueberlauf.mjs` 320/420 parallel je ~15 min
+- [OFFEN] Zweig `welle-15g` löschen: push --delete „Everything up-to-date“ (Zweig bleibt), API-DELETE 403 (Proxy); C-Befunde Welle 16 auf NACHPRUEFUNG
 
 ## Einträge (ein Eintrag je Lauf, höchstens ca. 500 Zeichen)
 
@@ -24,3 +24,5 @@ Lauf 2026-12-12 22:20 UTC (2026-12-13 06:20 KL) – Prüfung Welle 16
 **Lauf 2026-12-12 18:20 – 2026-12-12 19:20 KL (Cloud, Opus koordiniert) – Welle 16 AP 2 Umstellung/Sicherung** – Opus-Bau ad1a43f (wackliger Test: Ursache Zufallsziehung in `alle()`, fester Startwert, 500 Läufe 0 rot), c1e95ed (`migrateSchritte`, Marker 7, `SICHERUNG_FORMAT` 2), 666e007, PLAN d4f867c/e9ee937; Fable-Prüfung bestanden mit Hinweisen A0 B1 C4 → 9a7419b, eee7414; gepusht. `npm test` 1183/7 rot → 1208/0, 49 Dateien einzeln 0 rot. Gegenproben 40/40, Fable 12/15 (B1 behoben). Bericht `berichte/2026-12-12_Lauf_Welle16_AP2.md`.
 
 **Lauf 2026-12-13 00:20 – 2026-12-13 01:25 KL (Cloud, Opus koordiniert) – Welle 16 AP 3 Skripte/Vergleich/Doku** – Opus-Bau 73808e6, 9a4e76b, 2b7b94d; PLAN 15cb281; gepusht. `npm test` 1209/0, 49 Dateien einzeln 0 rot. `vergleich.mjs ce18ffd` 80 Unterschiede (nur Tonleitern), `--umbenannt` 0. ueberlauf 420 0/0/0, 320 0/0 im 2. Lauf (1. Lauf Zeitlimit, wacklig [OFFEN]); mebis 3 Motoren je 103/0; pruefung 1230 Bilder. Gegenproben 18/18. Fable: A0 B0 C5. Bericht `berichte/2026-12-13_Lauf_Welle16_AP3.md`.
+
+**Lauf 2026-12-13 06:20 – 2026-12-13 07:10 KL (Cloud, Opus koordiniert) – Welle 16 geprüft und live** – Opus-Nacharbeit C1–C3, C5: cb9eba5, 00fd8ab, 385aee6; Fable-Gesamtprüfung (3 Perspektiven) push-bereit A0 B0 C5, 36/36 Mutationen rot; Doku cd64699. `npm test` 1210/0, 49 Dateien einzeln 0 rot; `vergleich --umbenannt` 592/0; ueberlauf 320/420 je 0/0/0; mebis 3 Motoren je 103/0. `main` ce18ffd..cd64699 FF, Pages success, live -25. Rückblick: gut – Mutationen; Zeitfresser – Browser-Installation. Bericht `berichte/2026-12-13_Lauf_Welle16_live.md`.
