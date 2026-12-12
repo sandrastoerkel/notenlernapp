@@ -8963,7 +8963,14 @@ als eigener Commit.
 - C4 bleibt Regelvorschlag in LESSONS (braucht Sandras Ja).
 
 ### Geprüft Welle 16 (unabhängige Prüfung aus drei Perspektiven)
-- [noch nicht geprüft]
+- **Prüfer:** Fable, unabhängig, Diff ce18ffd..385aee6, Perspektiven Schülerin (10–12), Lehrkraft, Technik/Zusagen gegen Code. **Urteil: push-bereit, A0 B0 C5.** Alle Texte aus „Texte – Entwurf“ aus allen drei Perspektiven gut (dürfen live; Sandra prüft nach).
+- **Zahlen des Prüfers:** `npm test` 1210/1210; `vergleich.mjs ce18ffd --umbenannt` 592 Runden, 0 Unterschiede, Code 0; Rundweg Sicherung alt (Format 1, Jahrgang 5) → neu: 0 Abweichungen, Format 2 in der alten App „neuer“. 36 Veränderungen am echten Quelltext (Kopie), alle rot.
+- **Zahlen des Koordinators (13.12.2026, 385aee6):** `npm test` 1210/1210; 49 Testdateien einzeln mit `timeout 600` 0 rot; `vergleich.mjs ce18ffd` 568 Runden / 80 Unterschiede (Tonleitern, erwartet), `--umbenannt` 592 / 0 / Code 0; `ueberlauf.mjs --selftest` ok; `ueberlauf.mjs` 320 px und 420 px je 0 Treffer / 0 Überlappung / 0 Konsolenfehler (Chromium; das Skript kennt nur Chromium); `mebis.mjs` Chromium, WebKit, Firefox je 103 ok / 0 Fehler.
+- **C1** Intervalle 4, Schritt 2: Empfehlung jetzt „Das übst du in Tonschritte, Stufe 3.“ statt „Mit Hilfen übst du das in Stufe 3.“ (Tonschritte 3 ohne Hilfen) – so geplant, Nachprüf-Liste (ob zusätzlich „Stufe 3 mit Hilfen üben“).
+- **C2** Startkarte Intervalle 4 mit vier Einträgen „Dafür brauchst du“ – im `ueberlauf.mjs`-Lauf 0 Treffer.
+- **C3** Früher verteilte Lehrkraft-Links mit `tonleitern:n` lesen die neuen Nummern (öffnen mehr, nie weniger) – Nachprüf-Liste.
+- **C4** README-Beispiel Cache und „noch nicht live“ in README/CLAUDE „Stand“ – beim Live-Schritt nachgezogen.
+- **C5** (vor Welle 16) Titel Intervalle 10 „Fehler finden“ enthält ein Wort der Liste – live seit früherer Welle, für Sandra vorgemerkt.
 
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
