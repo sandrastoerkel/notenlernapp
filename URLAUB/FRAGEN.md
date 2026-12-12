@@ -5,6 +5,11 @@
 - **10.12.2026, geplanter Lauf:** Die im Auftrag vorgesehene Ergänzung in `CLAUDE.md` „Arbeitsweise“ (der Auftrag auf Zweig `urlaub` gilt bis 26.12.2026 als Ja) wurde vom Berechtigungssystem der Cloud-Sitzung abgelehnt; nicht eingetragen, nicht umgangen. **Erledigt 2026-12-12 06:30 KL:** im Lauf Welle 16 eingetragen (Zweig `welle-16`, 17fa045).
 - **10.12.2026, geplanter Lauf:** Der Push auf `main` (Fast-Forward `welle-15g` ce18ffd, Prüfung A0 B0) wurde vom Berechtigungssystem der Cloud-Sitzung abgelehnt („Destructive or Unwanted Actions“). `main` bleibt ae17ffc. Möglicher Weg: Push auf `main` selbst auslösen oder für geplante Läufe freigeben. **Erledigt 2026-12-12 00:25:** Push im geplanten Lauf angenommen, `main` = ce18ffd.
 
+## Entschieden von Sandra (im Chat während des Urlaubs-Laufs)
+
+- **13.12.2026, Wortliste:** Die Liste „verbotene Wörter“ gilt nicht mehr (in den pädagogischen Leitlinien schon am 02.12.2026 entfernt). Läufe werten solche Wörter nicht mehr als Befund und legen deswegen keine Fragen mehr an. Die veralteten Zeilen in `CLAUDE.md` und die zugehörigen Wortprüfungen in Tests/Skripten dürfen in einem späteren Arbeitspaket entfernt werden (Sandras Ja).
+- **13.12.2026, Fragen:** Fragen an Sandra landen weiter hier in `FRAGEN.md`; die Läufe fragen nicht im Chat und warten nicht.
+
 ## Entschieden ohne Sandra (wer, wann, Begründung, Commit)
 
 - **10.12.2026, Fable (Prüfung 15 G, 4659caf):** „Fortschritt zurücksetzen“ bleibt in der Statistik (Startwert bestätigt; Fehltipp neben „Sicherung speichern“ vermeiden). Entwurfstexte von 15 G dürfen live. Reiter nicht verkleinern. Bericht `URLAUB/berichte/2026-12-10_Pruefung_Fable_Welle15G.md`.
