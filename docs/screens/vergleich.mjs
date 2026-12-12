@@ -13,9 +13,9 @@
 //       Schlüssel der Spur (level.id|…) heißt wie alt, der Same nimmt die alte Nummer (no der alten Stufe, aus der Spur
 //       des Basis-Commits), und die Stufen-IDs im Ergebnis der Runde (log[].id) werden zurück auf die alte ID gesetzt.
 //       Sonst wird nichts abgebildet: jeder andere Unterschied (Text, Knöpfe, Hilfen, Zähler) bleibt ein Unterschied.
-// Braucht keinen Browser und keinen Server. Stufen, die es nur auf einer Seite gibt, werden genannt und übersprungen.
-// Ende mit Code 1 bei Unterschieden. Das Ersatz-DOM ersetzt wie ein Browser bei jeder Zuweisung an innerHTML die
-// Kinder; ein Knopf, den es nicht mehr gibt, zählt beim Fokus als „weg“ (im Browser: body).
+// Braucht keinen Browser und keinen Server. Stufen, die es nur auf einer Seite gibt, werden genannt und übersprungen;
+// mit --umbenannt zählen sie als Unterschied (Ende 1). Ende mit Code 1 bei Unterschieden. Das Ersatz-DOM ersetzt wie
+// ein Browser bei jeder Zuweisung an innerHTML die Kinder; ein Knopf, den es nicht mehr gibt, zählt beim Fokus als „weg“ (im Browser: body).
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -41,8 +41,12 @@ if (args[0] !== "--spur") {
     // die alte Spur schreibt daneben die Nummer jeder Stufe (alt.json.no); mit --umbenannt liest die neue Spur sie
     const a = spur(alt, join(tmp, "alt.json")), b = spur(ROOT, join(tmp, "neu.json"), umbenannt ? ["--umbenannt", join(tmp, "alt.json.no")] : []);
     const nur = (x, y) => [...new Set(Object.keys(x).filter((k) => !(k in y)).map((k) => k.split("|")[0]))];
-    if (nur(a, b).length) console.log("nur im alten Stand:", nur(a, b).join(", "));
-    if (nur(b, a).length) console.log("nur im neuen Stand:", nur(b, a).join(", "));
+    const nurAlt = nur(a, b), nurNeu = nur(b, a);
+    if (nurAlt.length) console.log("nur im alten Stand:", nurAlt.join(", "));
+    if (nurNeu.length) console.log("nur im neuen Stand:", nurNeu.join(", "));
+    // mit --umbenannt ist jede Stufe auf beiden Seiten abgebildet: eine Stufe nur auf einer Seite ist ein Unterschied
+    // (Prüfung AP 3, C1). Ohne --umbenannt bleibt sie nur genannt (neue Pakete gibt es nur im neuen Stand).
+    const einseitig = umbenannt ? nurAlt.length + nurNeu.length : 0;
     let runden = 0; const anders = [];
     for (const k of Object.keys(a)) {
       if (!(k in b)) continue;
@@ -53,7 +57,7 @@ if (args[0] !== "--spur") {
       const felder = typeof s === "object" && typeof t === "object" ? Object.keys({ ...s, ...t }).filter((f) => JSON.stringify(s[f]) !== JSON.stringify(t[f])) : ["Ergebnis"];
       anders.push(`${k} (Stufe|Eingabe|Folge|Fokus): ab Schritt ${i}, Felder ${felder.join(", ")}`);
     }
-    console.log(`${runden} Runden verglichen (${base} gegen den Arbeitsbaum${fokus ? ", mit Fokus" : ""}${umbenannt ? ", umbenannte Stufen über RENAMED_SCHRITTE abgebildet" : ""}): ${anders.length ? anders.length + " mit Unterschieden" : "kein Unterschied"}`);
+    console.log(`${runden} Runden verglichen (${base} gegen den Arbeitsbaum${fokus ? ", mit Fokus" : ""}${umbenannt ? ", umbenannte Stufen über RENAMED_SCHRITTE abgebildet" : ""}): ${anders.length ? anders.length + " mit Unterschieden" : "kein Unterschied"}${einseitig ? `; ${einseitig} ${einseitig === 1 ? "Stufe" : "Stufen"} nur auf einer Seite (zählt mit --umbenannt als Unterschied)` : ""}`);
     anders.slice(0, 30).forEach((x) => console.log("  - " + x));
     // Ausgezählt je Paket (Welle 13, Schritt 8): belegt „außerhalb von … nichts geändert“ auch über die 30 Zeilen hinaus
     if (anders.length) {
@@ -61,7 +65,7 @@ if (args[0] !== "--spur") {
       for (const x of anders) { const p = x.split("|")[0].replace(/-\d+$/, ""); jePaket[p] = (jePaket[p] || 0) + 1; }
       console.log("je Paket: " + Object.entries(jePaket).map(([p, n]) => `${p} ${n}`).join(", "));
     }
-    code = anders.length ? 1 : 0;
+    code = anders.length || einseitig ? 1 : 0;
   } finally {
     execFileSync("git", ["worktree", "remove", "--force", alt], { cwd: ROOT, stdio: "ignore" });
     rmSync(tmp, { recursive: true, force: true });

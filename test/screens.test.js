@@ -148,6 +148,15 @@ test("Skripte: keine hingeschriebene ID von „Tonleitern“ oder „Ganz- und H
   assert.throws(() => renamed("probe", RENAMED_SCHRITTE, "tonleitern-14"), /tonleitern-14 steht nicht in der Umbenennungstabelle/);
 });
 
+// Prüfung AP 3, C1: mit --umbenannt ist jede Stufe auf beiden Seiten abgebildet – eine Stufe nur auf einer Seite (in
+// beide Richtungen) zählt als Unterschied und beendet mit Code 1; ohne --umbenannt bleibt sie nur genannt (neue Pakete).
+test("vergleich.mjs: mit --umbenannt endet eine Stufe nur auf einer Seite mit Code 1", () => {
+  const v = code(src("vergleich.mjs"));
+  assert.match(v, /const nurAlt = nur\(a, b\), nurNeu = nur\(b, a\);/);
+  assert.match(v, /const einseitig = umbenannt \? nurAlt\.length \+ nurNeu\.length : 0;/);
+  assert.match(v, /code = anders\.length \|\| einseitig \? 1 : 0;/);
+});
+
 /* ---------- Welle 14, AP 6: Hörprobe (spiel.mjs) ohne Browser ---------- */
 
 import { HOERPROBE, HOERCHECK, HOERPROBE_STAND, hoerprobeText } from "../docs/screens/spiel.mjs";
