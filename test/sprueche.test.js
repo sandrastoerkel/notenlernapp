@@ -182,7 +182,7 @@ test("Sicherheit: eigener Spruch mit <b> und & wird nur als Text eingesetzt", ()
   assert.ok(setzeEigen(s, "kreuze", "Fünf <b>C</b>owboys Gehen Durch Alle Ecken Heim&").ok === false);
   s.sprueche.kreuze = { eigen: "Fünf Cowboys Gehen Durch Alle Ecken Heim<b>&</b>" };
   assert.ok(checkSpruch("kreuze", s.sprueche.kreuze.eigen).ok);
-  const t8 = tonleitern.levels.find((l) => l.no === 8);
+  const t8 = tonleitern.levels.find((l) => l.no === 5); // geändert (Welle 16): alt Tonleitern 8 = neu 5
   const h = helpsHtml(t8, makeRound(t8, 1)[0], { state: s });
   assert.ok(h.includes("Heim&lt;b&gt;&amp;&lt;/b&gt;") && !h.includes("<b>&</b>"));
   // Hinweise und Rückmeldungen sind Text (textContent): dort steht der Spruch wörtlich
@@ -328,21 +328,22 @@ test("Lerntafel „Merkhilfen“: gewählter Spruch und Auswahl je Schlüssel", 
   assert.deepEqual(LEGEND.bass.filter(([k]) => k === "Merkspruch").map(([, v]) => v.spruch), ["bass-linien", "bass-raeume"]);
 });
 
-test("Tonleitern: ganze Reihenfolge (aus music.js) und Sprüche in Stufe 8, 10, 11 und im Quintenzirkel", () => {
+test("Tonleitern: ganze Reihenfolge (aus music.js) und Sprüche in Stufe 5, 7, 8 und im Quintenzirkel", () => {
+  // geändert (Welle 16): Stufen 8, 10, 11 heißen jetzt 5, 7, 8 (Titel und by(…) nachgezogen)
   assert.deepEqual(SHARPS_ALL, ["Fis", "Cis", "Gis", "Dis", "Ais", "Eis", "His"]);
   assert.deepEqual(FLATS_ALL, ["B", "Es", "As", "Des", "Ges", "Ces", "Fes"]);
   // die Be-Reihe ist die Kreuz-Reihe rückwärts (Stammtöne)
   assert.deepEqual(FLATS_ALL.map((x) => x[0]), [...SHARPS_ALL].reverse().map((x) => (x[0] === "H" ? "B" : x[0])));
   const s = fresh();
   const by = (no) => tonleitern.levels.find((l) => l.no === no);
-  // Stufe 10 (Abschlussprüfung Welle 10): Startkarte kurz (Regel in zwei nummerierten Zeilen, Tonarten-Sprüche),
+  // Stufe 7, bis Welle 16 Stufe 10 (Abschlussprüfung Welle 10): Startkarte kurz (Regel in zwei nummerierten Zeilen, Tonarten-Sprüche),
   // die ganze Reihenfolge mit Sprüchen in den Hilfen; „Kreuz-Reihe rückwärts“ als Buchstaben erklärt
-  const h10 = startHint(by(10), { state: s });
+  const h10 = startHint(by(7), { state: s });
   assert.ok(h10.includes("\n1. Das entscheidende Vorzeichen") && h10.includes("\n2. Die Tonart"), h10);
   // Nachprüfung: Die ganze Reihenfolge mit dem gewählten Spruch steht (wie im Plan) auch auf der Startkarte,
   // als zwei kurze Zeilen; Erklärung der Be-Reihe und Tonarten-Sprüche nur in den Hilfen. Seit Sandras
   // Entscheidung (26.11.2026) zum Aufklappen: „Reihenfolge der Vorzeichen“ (startMore), Inhalt unverändert
-  const m10 = startMore(by(10), { state: s });
+  const m10 = startMore(by(7), { state: s });
   assert.equal(m10.summary, "Reihenfolge der Vorzeichen");
   assert.equal(m10.text, "♯: Fis Cis Gis Dis Ais Eis His („Fünf Cowboys Gehen Durch Alle Einkaufs-Hallen“)\n♭: B Es As Des Ges Ces Fes („Brezen Essen Asse Des Gesangs“ bis Ges)");
   assert.ok(!h10.includes("♯:") && !h10.includes("♭:"), h10);
@@ -350,11 +351,11 @@ test("Tonleitern: ganze Reihenfolge (aus music.js) und Sprüche in Stufe 8, 10, 
   assert.ok(h10.split("\n").length <= 7 && h10.length <= 420, h10);
   for (const t of [h10, m10.text]) assert.ok(!t.includes("rückwärts") && !t.includes("Geh Du Alter"));
   { const e = fresh(); setzeEigen(e, "kreuze", "F<b> C G D A E H"); waehle(e, "kreuze", 1);
-    assert.ok(startMore(by(10), { state: e }).text.startsWith("♯: Fis Cis Gis Dis Ais Eis His („"));
+    assert.ok(startMore(by(7), { state: e }).text.startsWith("♯: Fis Cis Gis Dis Ais Eis His („"));
     // eigener Spruch: als Text, nie als HTML (die Startkarte setzt ihn per textContent ein)
     e.sprueche.kreuze = { eigen: "Fünf Cowboys Gehen Durch Alle Ecken Heim<b>&</b>" };
-    assert.ok(startMore(by(10), { state: e }).text.includes("(„Fünf Cowboys Gehen Durch Alle Ecken Heim<b>&</b>“)")); }
-  const help10 = (st) => helpsHtml(by(10), makeRound(by(10), 1)[0], { state: st });
+    assert.ok(startMore(by(7), { state: e }).text.includes("(„Fünf Cowboys Gehen Durch Alle Ecken Heim<b>&</b>“)")); }
+  const help10 = (st) => helpsHtml(by(7), makeRound(by(7), 1)[0], { state: st });
   assert.ok(help10(s).includes("Kreuze: Fis Cis Gis Dis Ais Eis His („Fünf Cowboys Gehen Durch Alle Einkaufs-Hallen“)"));
   assert.ok(help10(s).includes("Be: B Es As Des Ges Ces Fes – dieselben Buchstaben wie bei den Kreuzen, rückwärts: H E A D G C F (H mit ♭ heißt B) („Brezen Essen Asse Des Gesangs“ für die ersten fünf)"));
   for (const t of [h10, help10(s), circleBoard(s)]) assert.ok(!t.includes("Kreuz-Reihe rückwärts"));
@@ -366,10 +367,10 @@ test("Tonleitern: ganze Reihenfolge (aus music.js) und Sprüche in Stufe 8, 10, 
   // eigener Spruch in den Hilfen maskiert
   const t = fresh(); setzeEigen(t, "kreuze", "F<b> C G D A E H");
   assert.ok(help10(t).includes("F&lt;b&gt; C G D A E H") && !help10(t).includes("F<b>"));
-  assert.ok(startHint(by(8), { state: s }).includes("Merksprüche: ♯ „Fritz Christian Geht Durch Alle Ecken Heim“, ♭ „Bananen Essen Affen Den Ganzen“."));
-  assert.ok(textOf(by(11).hint, { state: s }).includes("♭: „Frische Bananen Essen Affen Den Ganzen“"));
-  const q10 = makeRound(by(10), 1)[0];
-  assert.ok(helpsHtml(by(10), q10, { state: s }).includes("♭: F B Es As Des Ges („Frische Bananen Essen Affen Den Ganzen“)"));
+  assert.ok(startHint(by(5), { state: s }).includes("Merksprüche: ♯ „Fritz Christian Geht Durch Alle Ecken Heim“, ♭ „Bananen Essen Affen Den Ganzen“."));
+  assert.ok(textOf(by(8).hint, { state: s }).includes("♭: „Frische Bananen Essen Affen Den Ganzen“"));
+  const q10 = makeRound(by(7), 1)[0];
+  assert.ok(helpsHtml(by(7), q10, { state: s }).includes("♭: F B Es As Des Ges („Frische Bananen Essen Affen Den Ganzen“)"));
   const cb = circleBoard(s);
   assert.ok(cb.includes("Fis Cis Gis Dis Ais Eis His") && cb.includes("B Es As Des Ges Ces Fes"));
   assert.ok(cb.includes('<span data-spruch-show="be-tonarten">Frische Bananen Essen Affen Den Ganzen</span>'));

@@ -422,9 +422,10 @@ export function afterMixedAnswer(state, packs, kind, a, heute) {
 // Ergebnis: [{ need, count, step }] mit count >= LUECKE_AB, nach count absteigend, bei gleicher Zahl nach dem
 // Schritt (erster vor zweitem), sonst in der Reihenfolge von needsOf. step: Index des Schritts, wenn alle gezählten Fehler zu dieser Grundlage aus demselben Schritt einer
 // Stufe mit stepNeeds kamen, sonst null („die Antwort“).
-// Sonderfall (docs/PLAN.md, Abschnitt 2, Intervalle 4): Ein Schritt ohne Grundlage (stepNeeds[i] = []) in einer
+// Sonderfall (docs/PLAN.md, Welle 11, Abschnitt 2): Ein Schritt ohne Grundlage (stepNeeds[i] = []) in einer
 // Stufe ohne Hilfen, deren Stufe direkt davor Hilfen hat, zählt für jene Stufe; der Eintrag trägt helps: true
-// („Stufe 3 mit Hilfen üben“ statt „Grundlagen wiederholen“).
+// („Stufe n mit Hilfen üben“ statt „Grundlagen wiederholen“). Bis Welle 16 traf das Intervalle 4 (Schritt 2); seit
+// Welle 16 hat dort Schritt 2 die Grundlage schritte-3, die Regel bleibt allgemein (Test über ein Probe-Paket).
 export function gapsOf(packs, level, log) {
   if (!level) return [];
   const pos = position(packs, level.id);

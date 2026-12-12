@@ -273,7 +273,8 @@ test("svgResultClass: ganze Zeile ok/bad, mit keepRow keine Klasse", () => {
 });
 
 test("keepRow: nur Tonleitern Stufe 4 bis 7 und Intervalle 8 und 9 (Bauen), alle anderen Stufen färben die ganze Zeile", () => {
-  const keep = ["tonleitern-4", "tonleitern-5", "tonleitern-6", "tonleitern-7", "intervall-8", "intervall-9"];
+  // geändert (Welle 16): alt tonleitern-4 … -7 = neu tonleitern-1 … -4
+  const keep = ["tonleitern-1", "tonleitern-2", "tonleitern-3", "tonleitern-4", "intervall-8", "intervall-9"];
   for (const pack of PACKS) for (const level of pack.levels) {
     let prev = null;
     for (let i = 0; i < 30; i++) {
@@ -437,9 +438,11 @@ test("Abschlussprüfung Welle 10: Weiterlaufen nach „richtig“ je Stufe, nich
   const { okWaits, okTextsMax, OK_SAMPLE } = await import("../src/engine.js");
   // Korrektur iPhone (Entscheidung Sandra 10.12.2026, „Nur bei Achtel warten“): Notenwerte 5, 7, 10 laufen weiter wie
   // vorher; nur Aufgaben mit q.waitOk warten (eigener Test unten), sie zählen in okTextsMax nicht
-  const want = { "notenwerte-3": false, "notenwerte-10": false, "notenwerte-5": false, "notenwerte-7": false, "tonleitern-3": false, "tonleitern-11": true, "dreiklang-8": true, "dreiklang-6": false, "dreiklang-10": true, "intervall-2": false,
+  const want = { "notenwerte-3": false, "notenwerte-10": false, "notenwerte-5": false, "notenwerte-7": false, "schritte-3": false, "tonleitern-8": true, /* geändert (Welle 16): alt tonleitern-3, -11 */ "dreiklang-8": true, "dreiklang-6": false, "dreiklang-10": true, "intervall-2": false,
     // Welle 13, Schritt 3: alle Stufen ohne Hilfen von „Dreiklänge“ (12, 14, 16 fest über autoNext: false)
     "dreiklang-2": false, "dreiklang-4": false, "dreiklang-12": true, "dreiklang-14": true, "dreiklang-16": true };
+  // Welle 16: jede ID aus want muss es geben (sonst prüfte die Liste nach einer Umbenennung still nichts mehr)
+  const geprueft = new Set();
   for (const p of PACKS) for (const level of p.levels) {
     if (hasHelps(level)) continue;
     const w = okWaits(level);
@@ -455,8 +458,10 @@ test("Abschlussprüfung Welle 10: Weiterlaufen nach „richtig“ je Stufe, nich
       assert.equal(waitsAfter(level, true, feedbackText(prev, true)), w, level.id);
     }
     if (level.id in want) assert.equal(w, want[level.id], level.id);
+    if (level.id in want) geprueft.add(level.id);
     if (level.id.startsWith("noten-")) assert.equal(w, false, `${level.id}: Noten lesen läuft weiter`);
   }
+  assert.deepEqual([...geprueft].sort(), Object.keys(want).sort());
   // level.autoNext setzt es fest
   assert.equal(waitsAfter({ autoNext: true, question: () => ({ display: "x".repeat(99) }) }, true, "x".repeat(99)), false);
   assert.equal(waitsAfter({ autoNext: false, question: () => ({ display: "x" }) }, true, "x"), true);
@@ -526,7 +531,7 @@ test("helpsTitle: nennt nur, was die Stufe zeigt; alle Stufen mit Klaviatur und 
     ["noten-7", "Hilfen: Merkspruch für die Zwischenräume"], ["noten-9", "Hilfen: Notennamen der Reihe nach"],
     ["noten-11", "Hilfen: Vorzeichen"], ["noten-13", "Hilfen: Vorzeichen"],
     ["notenwerte-1", "Hilfen: Merkmale"], ["notenwerte-2", "Hilfen: Pausen"], ["notenwerte-4", "Hilfen: Notenwert-Pyramide"],
-    ["notenwerte-6", "Hilfen: Notenwert-Pyramide"], ["notenwerte-8", "Hilfen: Zählleiste und Pyramide"], ["tonleitern-12", "Hilfen: Klaviatur"],
+    ["notenwerte-6", "Hilfen: Notenwert-Pyramide"], ["notenwerte-8", "Hilfen: Zählleiste und Pyramide"], ["tonleitern-9", "Hilfen: Klaviatur"], // geändert (Welle 16): alt tonleitern-12
     // Welle 13 (PLAN Abschnitt 3)
     ["dreiklang-1", "Hilfen: Klaviatur und Terzen"], ["dreiklang-3", "Hilfen: Klaviatur und Terzen"], ["dreiklang-5", "Hilfen: Stellungen"],
     ["dreiklang-7", "Hilfen: Terzenreihe"], ["dreiklang-9", "Hilfen: Stufen in Dur"], ["dreiklang-11", "Hilfen: Klaviatur und Terzen"],
@@ -547,16 +552,17 @@ test("startRound setzt die Überschrift der Hilfen (ui.helpsTitle, optional); oh
   const ui = () => ({ staff: fakeEl(), feedback: fakeEl(), count: fakeEl(), dots: fakeEl(), answers: fakeEl(), typed: fakeEl(), piano: fakeEl(), helps: fakeEl(), helpsTitle: fakeEl(), helpsBody: fakeEl(), next: fakeEl() });
   const hooks = { state: fresh(), save() {}, onFinish() {} };
   const a = ui(); a.helpsTitle.textContent = "Hilfen: Klaviatur und Tabelle";
-  startRound(tl.levels[11], a, hooks);
+  // geändert (Welle 16): Plätze um drei nach vorn (alt levels[11], [9], [12])
+  startRound(tl.levels[8], a, hooks);
   assert.equal(a.helpsTitle.textContent, "Hilfen: Klaviatur");
-  startRound(tl.levels[9], a, hooks);
+  startRound(tl.levels[6], a, hooks);
   assert.equal(a.helpsTitle.textContent, "Hilfen: Klaviatur und Tabelle");
-  startRound(tl.levels[12], a, hooks);
+  startRound(tl.levels[9], a, hooks);
   assert.equal(a.helps.hidden, true);
   assert.equal(a.helpsTitle.textContent, "Hilfen: Klaviatur und Tabelle", "Stufe ohne Hilfen: Bereich verborgen, Text unberührt");
   // ohne ui.helpsTitle läuft die Runde wie bisher
   const b = ui(); delete b.helpsTitle;
-  startRound(tl.levels[11], b, hooks);
+  startRound(tl.levels[8], b, hooks);
   assert.equal(b.helps.hidden, false);
   stop();
 });

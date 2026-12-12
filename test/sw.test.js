@@ -198,3 +198,12 @@ test("Cache-Version seit Welle 15 G (Reiter „Sichern“, punktierte Achtel ohn
   assert.ok(list.includes("./src/views/sichern.js"));
   assert.ok(list.indexOf("./src/views/sichern.js") === list.indexOf("./src/views/stats.js") + 1, "nach stats.js");
 });
+
+test("Cache-Version seit Welle 16 (Paket „Ganz- und Halbtonschritte“) mindestens -25, schritte.js im Cache", () => {
+  // neues Modul src/packs/schritte.js; tonleitern.js, intervalle.js, hoeren.js, dreiklang.js, klasse.js, learn.js
+  // geändert: installierte Geräte müssen die neuen Dateien laden
+  const n = +sw.match(/^const CACHE = "notenheld-v[\d.]+-(\d+)";$/m)[1];
+  assert.ok(n >= 25, String(n));
+  assert.ok(list.includes("./src/packs/schritte.js"));
+  assert.ok(list.indexOf("./src/packs/schritte.js") === list.indexOf("./src/packs/notenwerte.js") + 1, "nach notenwerte.js");
+});

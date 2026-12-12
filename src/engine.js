@@ -347,7 +347,7 @@ export const waitsForNext = (level) => hasHelps(level);
 // Warten nach einer Aufgabe (rein): Stufe mit Hilfen → ja; daneben (auch Teilerfolg) → immer; richtig ohne
 // Hilfen → nur in Stufen, deren richtige Rückmeldungen länger als AUTO_OK_MAX werden können (okWaits), sonst
 // nach answerDelay von selbst weiter.
-// Seit der Abschlussprüfung Welle 10 gilt die Grenze je Stufe, nicht je Text: Sonst lief in Tonleitern 11 und
+// Seit der Abschlussprüfung Welle 10 gilt die Grenze je Stufe, nicht je Text: Sonst lief in Tonleitern 11 (seit Welle 16 Tonleitern 8) und
 // Dreiklänge 3, 5, 6 nur ein Teil der richtigen Antworten von selbst weiter (unvorhersehbar). Eine Stufe ohne
 // Hilfen wartet auch nach „richtig“, wenn irgendeine ihrer richtigen Rückmeldungen länger als AUTO_OK_MAX ist
 // (okWaits); level.autoNext (true/false) setzt es fest. Ohne level.question (Testobjekte) gilt der Text selbst.

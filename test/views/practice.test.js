@@ -1,3 +1,6 @@
+// Welle 16: Alle Stufen-IDs von „Tonleitern“ in dieser Datei sind auf die neuen IDs umgeschrieben (geändert
+// (Welle 16): alt tonleitern-1 … -3 → schritte-1 … -3, alt tonleitern-n → tonleitern-(n − 3)); inhaltliche
+// Änderungen sind einzeln mit „geändert (Welle 16)“ markiert.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -165,7 +168,7 @@ test("Startkarte: zweischrittige Stufen sagen „Beide Schritte müssen stimmen.
     else assert.equal(startHint(level), level.hear ? `${HEAR_NOTE}\n${textOf(level.hint)}` : textOf(level.hint), level.id);
   }
   assert.deepEqual(two, ["noten-1", "noten-2", "noten-4", "noten-6", "noten-7", "noten-9", "noten-11", "noten-13", "notenwerte-1", "notenwerte-4", "notenwerte-6", "notenwerte-8",
-    "intervall-3", "intervall-4", "intervall-5", "intervall-6", "intervall-7", "tonleitern-4", "tonleitern-10", "tonleitern-12",
+    "intervall-3", "intervall-4", "intervall-5", "intervall-6", "intervall-7", "tonleitern-1", "tonleitern-7", "tonleitern-9",
     "dreiklang-1", "dreiklang-3", "dreiklang-5", "dreiklang-7", "dreiklang-9", "dreiklang-11", "dreiklang-13", "dreiklang-15",
     "hoeren-3", "hoeren-7", "hoeren-9"]);
   // die Startkarte nutzt startHint
@@ -179,9 +182,9 @@ test("Welle 10, B5/B15: Tastaturhinweis ohne Klammerzusatz, Ergebniskarte mit Ko
   assert.equal(avgText(0.1), "0,1");
   assert.equal(avgText(2.345), "2,3");
   assert.equal(resultLine({ id: "noten" }, 12, 2.34), "+12 XP · Ø 2,3 s pro Note");
-  for (const id of ["notenwerte", "tonleitern", "intervalle", "dreiklang"]) assert.equal(resultLine({ id }, 5, 0.1), "+5 XP · Ø 0,1 s pro Aufgabe");
+  for (const id of ["notenwerte", "schritte", "tonleitern", "intervalle", "dreiklang"]) assert.equal(resultLine({ id }, 5, 0.1), "+5 XP · Ø 0,1 s pro Aufgabe");
   // Korrektur M4 (Welle 14): ohne Durchschnitt (nur Hör-Aufgaben, keine Zeitmessung) nur die Erfahrungspunkte
-  for (const id of ["noten", "notenwerte", "intervalle", "tonleitern", "dreiklang", "hoeren"]) {
+  for (const id of ["noten", "notenwerte", "schritte", "intervalle", "tonleitern", "dreiklang", "hoeren"]) { // Welle 16: mit schritte
     assert.equal(resultLine({ id }, 80, null), "+80 XP");
     assert.equal(resultLine({ id }, 80, undefined), "+80 XP");
     assert.equal(resultLine({ id }, 80, NaN), "+80 XP");
@@ -240,10 +243,11 @@ test("Startkarte: „Dafür brauchst du: …“ mit Knöpfen, Knopf und Grund de
   assert.equal(needsHtml(PACKS, "noten-1"), "");
   const h = needsHtml(PACKS, "intervall-3");
   assert.ok(h.startsWith("Dafür brauchst du: "), h);
-  assert.deepEqual([...h.matchAll(/data-need="([^"]+)"/g)].map((m) => m[1]), ["intervall-2", "noten-12"]);
+  // geändert (Welle 16, Entscheidung 9, B1): dazu schritte-3 „Ganz- und Halbtonschritte (Tonschritte 3)“
+  assert.deepEqual([...h.matchAll(/data-need="([^"]+)"/g)].map((m) => m[1]), ["intervall-2", "noten-12", "schritte-3"]);
   // J-B1/J-C1 (Korrektur nach der Prüfung Welle 11): fortlaufend mit Kommas, die Stufe sichtbar (Kurzname des Pakets),
   // das Komma ohne Leerzeichen am Knopf (kein Komma am Zeilenanfang), kein „·“ mehr
-  assert.equal(h.replace(/<[^>]+>/g, ""), `Dafür brauchst du: Notenstufen zählen (Intervalle${NB}2), Vorzeichen im Violinschlüssel (Noten lesen${NB}12)`);
+  assert.equal(h.replace(/<[^>]+>/g, ""), `Dafür brauchst du: Notenstufen zählen (Intervalle${NB}2), Vorzeichen im Violinschlüssel (Noten lesen${NB}12), Ganz- und Halbtonschritte (Tonschritte${NB}3)`);
   assert.ok(/<button type="button" class="link"/.test(h));
   assert.ok(h.includes("</button>, <button") && !h.includes("·"), h);
   assert.equal(needLabel(PACKS, "notenwerte-3"), `Notenwerte und Pausen erkennen (Notenwerte${NB}3)`);
@@ -256,6 +260,8 @@ test("Startkarte: „Dafür brauchst du: …“ mit Knöpfen, Knopf und Grund de
   // Fähigkeit ohne Klammerzusatz wie in „Dafür brauchst du“ (J-B1: kürzer, die Knöpfe rücken nach oben)
   assert.equal(reasonText(PACKS, { kind: "schwach", id: "intervall-2" }), "Tipp: „Notenstufen zählen“ lag zuletzt unter 8 von 10.");
   assert.equal(reasonText(PACKS, null), "");
+  // Welle 16 (B7): Tipp für alle, die Tonschritte nicht gespielt haben
+  assert.equal(reasonText(PACKS, { kind: "nie", id: "schritte-3" }), "Tipp: „Ganz- und Halbtonschritte“ hast du in der App noch nicht geübt.");
   assert.equal(basicsTitle(PACKS, "intervall-3"), `für Intervalle, Stufe${NB}3`);
   assert.equal(MIXED_HEAD.grundlagen, "Grundlagen wiederholen");
   // Wortwahl: kein Druck („wieder dran“, nicht „überfällig“)
@@ -272,7 +278,7 @@ test("Ergebniskarte: Zahlwörter, Orte, Satz zum Fehlermuster, Knöpfe", () => {
     ["Drei", "Vier", "Fünf", "Sechs", "Sieben", "Acht", "Neun", "Zehn"]);
   assert.equal(placesText(PACKS, ["intervall-2"]), "Intervalle, Stufe 2");
   assert.equal(placesText(PACKS, ["notenwerte-3", "notenwerte-5", "notenwerte-7"]), "Notenwerte, Stufen 3, 5 und 7");
-  assert.equal(placesText(PACKS, ["intervall-2", "tonleitern-3"]), "Intervalle, Stufe 2 und in Tonleitern, Stufe 3");
+  assert.equal(placesText(PACKS, ["intervall-2", "schritte-3"]), "Intervalle, Stufe 2 und in Tonschritte, Stufe 3"); // geändert (Welle 16): Kurzname „Tonschritte“
   assert.equal(placesText(PACKS, ["dreiklang-2", "intervall-4"]), "Dreiklänge, Stufe 2 und in Intervalle, Stufe 4");
   // Korrektur nach der Prüfung Welle 11 (J-B7, W-B5): ohne Nachzählen; einschrittig keine Behauptung über die Ursache
   assert.equal(gapText(PACKS, { needs: ["intervall-2"], count: 3, step: 0 }),
@@ -317,10 +323,16 @@ test("Ergebniskarte: „Grundlagen wiederholen“ zuerst unter 5 Richtigen, sons
   // der erste Schritt geht vor, auch wenn der zweite öfter danebenlag
   r = resultBasics(PACKS, intervalle, iv4, 2, log("intervall-4", [[false, true], [false, true], [false, true], [true, false], [true, false], [true, false], [true, false], [true, false]]));
   assert.deepEqual(r.gaps.map((g) => [g.needs, g.helps]), [[["intervall-2"], false]]);
-  // nur der zweite Schritt: „Stufe 3 mit Hilfen üben“ (open), kein „Grundlagen wiederholen“
+  // nur der zweite Schritt: geändert (Welle 16, Nachtrag B1) – vorher „Stufe 3 mit Hilfen üben“ (open intervall-3,
+  // helps: true); jetzt die Grundlage schritte-3, „Grundlagen wiederholen“ übt genau sie (kein Knopf „… öffnen“)
   r = resultBasics(PACKS, intervalle, iv4, 5, log("intervall-4", [[true, false], [true, false], [true, false]]));
-  assert.deepEqual(r.gaps.map((g) => [g.needs, g.helps, g.open]), [[["intervall-3"], true, "intervall-3"]]);
-  assert.deepEqual(r.only, []);
+  assert.deepEqual(r.gaps.map((g) => [g.needs, g.helps, g.open]), [[["schritte-3"], false, null]]);
+  assert.equal(r.gaps[0].text, `Der zweite Schritt (Ganz- und Halbtonschritte) hat oft nicht geklappt. Das übst du in Tonschritte, Stufe${NB}3.`);
+  assert.deepEqual(r.only, ["schritte-3"]);
+  // dasselbe in Intervalle 3 (Stufe mit Hilfen; vorher kein Angebot)
+  r = resultBasics(PACKS, intervalle, lv(intervalle, 3), 5, log("intervall-3", [[true, false], [true, false], [true, false]]));
+  assert.deepEqual(r.gaps.map((g) => [g.needs, g.helps, g.open]), [[["schritte-3"], false, null]]);
+  assert.deepEqual(r.only, ["schritte-3"]);
   r = resultBasics(PACKS, intervalle, lv(intervalle, 6), 7, log("intervall-6", [[false, false], [false, false], [false, false]]));
   assert.deepEqual(r.gaps.map((g) => g.needs), [["intervall-2"]]);
   assert.deepEqual(r.only, ["intervall-2"]);
@@ -357,16 +369,16 @@ test("Runde „Wiederholen“: Kopf, Urteil je Stufe, Knopf bei „noch wacklig�
     `Noten lesen${NB}12 · 4${NB}von${NB}4 · ${OK}sitzt · wieder in${NB}7${NB}Tagen`);
   assert.equal(reviewLine(PACKS, { id: "notenwerte-5", n: 3, richtig: 2, urteil: "fast", sitzt: false, fach: 2, inTagen: 1 }),
     `Notenwerte${NB}5 · 2${NB}von${NB}3 · ${AGAIN}fast · morgen noch einmal`);
-  assert.equal(reviewLine(PACKS, { id: "tonleitern-5", n: 3, richtig: 1, urteil: "wacklig", sitzt: false, fach: 1, inTagen: 1 }),
-    `Tonleitern${NB}5 · 1${NB}von${NB}3 · ${AGAIN}noch${NB}wacklig · morgen noch einmal`);
+  assert.equal(reviewLine(PACKS, { id: "tonleitern-2", n: 3, richtig: 1, urteil: "wacklig", sitzt: false, fach: 1, inTagen: 1 }),
+    `Tonleitern${NB}2 · 1${NB}von${NB}3 · ${AGAIN}noch${NB}wacklig · morgen noch einmal`); // geändert (Welle 16): alt Tonleitern 5
   assert.equal(reviewLine(PACKS, { id: "dreiklang-2", n: 10, richtig: 10, urteil: "sitzt", sitzt: true, fach: 5, inTagen: 30 }),
     `Dreiklänge${NB}2 · 10${NB}von${NB}10 · ${OK}sitzt · wieder in${NB}30${NB}Tagen`);
   // ältere Ergebnisse ohne Zahlen: ohne „… von …“
   assert.equal(reviewLine(PACKS, { id: "intervall-4", sitzt: true, fach: 3, inTagen: 7 }), `Intervalle${NB}4 · ${OK}sitzt · wieder in${NB}7${NB}Tagen`);
   // nichts Rotes: keine Klasse für „bad“ in der Zeile
-  assert.ok(!/class=/.test(reviewLine(PACKS, { id: "tonleitern-5", n: 3, richtig: 0, urteil: "wacklig", sitzt: false, fach: 1, inTagen: 1 })));
+  assert.ok(!/class=/.test(reviewLine(PACKS, { id: "tonleitern-2", n: 3, richtig: 0, urteil: "wacklig", sitzt: false, fach: 1, inTagen: 1 })));
   // Stufe mit Hilfen direkt davor: „Stufe 4 mit Hilfen üben“; sonst die Stufe selbst
-  assert.deepEqual(practiceOffer(PACKS, "tonleitern-5"), { id: "tonleitern-4", label: `Stufe${NB}4 mit Hilfen üben` });
+  assert.deepEqual(practiceOffer(PACKS, "tonleitern-2"), { id: "tonleitern-1", label: `Stufe${NB}1 mit Hilfen üben` }); // geändert (Welle 16): alt Stufe 4
   assert.deepEqual(practiceOffer(PACKS, "intervall-4"), { id: "intervall-3", label: `Stufe${NB}3 mit Hilfen üben` });
   assert.deepEqual(practiceOffer(PACKS, "noten-15"), { id: "noten-15", label: `Stufe${NB}15 üben` });
   // seit Welle 12: vor Noten lesen 12 steht Stufe 11 mit Hilfen
@@ -378,8 +390,8 @@ test("Runde „Wiederholen“: Kopf, Urteil je Stufe, Knopf bei „noch wacklig�
   // über sitzt (nicht sitzt = noch wacklig)
   assert.deepEqual(reviewOffers(PACKS, [
     { id: "noten-12", urteil: "sitzt", sitzt: true }, { id: "notenwerte-5", urteil: "fast", sitzt: false },
-    { id: "tonleitern-5", urteil: "wacklig", sitzt: false }, { id: "intervall-4", sitzt: false },
-  ]).map((o) => o && o.id), [null, null, "tonleitern-4", "intervall-3"]);
+    { id: "tonleitern-2", urteil: "wacklig", sitzt: false }, { id: "intervall-4", sitzt: false },
+  ]).map((o) => o && o.id), [null, null, "tonleitern-1", "intervall-3"]);
   // Satz auf der Ergebniskarte einer normalen Runde
   assert.equal(repeatNote(null), "");
   assert.equal(repeatNote({ id: "noten-5", sitzt: true, fach: 1, inTagen: 1, neu: true }), "Geschafft – kommt morgen zum Wiederholen wieder.");
@@ -406,7 +418,7 @@ test("Startkarte: Knöpfe direkt unter dem Hinweis, „Dafür brauchst du“ und
 // Aufklappen; Intervalle 3 und Tonleitern 12 leicht gekürzt, die Strategie bleibt (ueberlauf.mjs misst die Lage)
 test("Startkarte: Zusatz zum Aufklappen nur in Tonleitern 10, Hinweise Intervalle 3 und Tonleitern 12 gekürzt", () => {
   const withMore = PACKS.flatMap((p) => p.levels).filter((l) => startMore(l, {})).map((l) => l.id);
-  assert.deepEqual(withMore, ["tonleitern-10"]);
+  assert.deepEqual(withMore, ["tonleitern-7"]);
   assert.equal(startMore({ hint: "H." }), null);
   // natives <details> im Hinweis (ein <details> darf nicht in einem <p> stehen), Text per textContent
   const html = readFileSync(new URL("../../index.html", import.meta.url), "utf8");
@@ -416,7 +428,7 @@ test("Startkarte: Zusatz zum Aufklappen nur in Tonleitern 10, Hinweise Intervall
     && src.includes("p.textContent = more.text;") && !/innerHTML = [^;\n]*more\b/.test(src));
   const css = readFileSync(new URL("../../css/style.css", import.meta.url), "utf8");
   assert.match(css, /\.hint-more > summary \{[^}]*min-height: 44px/);
-  const tl = PACKS.find((p) => p.id === "tonleitern"), I3 = startHint(lv(intervalle, 3)), T12 = startHint(tl.levels[11]);
+  const tl = PACKS.find((p) => p.id === "tonleitern"), I3 = startHint(lv(intervalle, 3)), T12 = startHint(tl.levels[8]); // geändert (Welle 16): alt levels[11]
   assert.equal(I3, "Zwei Schritte:\n1. Grobbestimmung = nur die Zahl: Prime, Sekunde, Terz … – aus den Notenstufen.\n"
     + "2. Feinbestimmung = rein, klein oder groß – aus den Halbtönen.\n"
     + "Rein sind hier Prime, Quarte, Quinte, Oktave. Klein oder groß: Sekunde, Terz, Sexte, Septime.\nBeide Schritte müssen stimmen.");
@@ -432,9 +444,9 @@ test("„Grundlagen wiederholt“: Knopf zum Üben je Zeile mit Fehlern, Hauptkn
   assert.deepEqual(needOffer(PACKS, "noten-12"), { id: "noten-11", label: `Noten lesen${NB}11 mit Hilfen üben` });
   assert.deepEqual(needOffer(PACKS, "noten-15"), { id: "noten-15", label: `Noten lesen${NB}15 üben` });
   assert.deepEqual(needOffer(PACKS, "notenwerte-5"), { id: "notenwerte-4", label: `Notenwerte${NB}4 mit Hilfen üben` });
-  assert.deepEqual(needOffer(PACKS, "tonleitern-3"), { id: "tonleitern-2", label: `Tonleitern${NB}2 mit Hilfen üben` });
+  assert.deepEqual(needOffer(PACKS, "schritte-3"), { id: "schritte-2", label: `Tonschritte${NB}2 mit Hilfen üben` }); // geändert (Welle 16)
   assert.deepEqual(needOffer(PACKS, "dreiklang-2"), { id: "dreiklang-1", label: `Dreiklänge${NB}1 mit Hilfen üben` });
-  assert.deepEqual(needOffer(PACKS, "tonleitern-9"), { id: "tonleitern-8", label: `Tonleitern${NB}8 mit Hilfen üben` });
+  assert.deepEqual(needOffer(PACKS, "tonleitern-6"), { id: "tonleitern-5", label: `Tonleitern${NB}5 mit Hilfen üben` }); // geändert (Welle 16): alt 9 → 8
   const res = (perLevel) => ({ perLevel, total: perLevel.reduce((a, e) => a + e.n, 0), correct: perLevel.reduce((a, e) => a + e.ok, 0) });
   // Bild 042: Intervalle 2 · 0 von 3 → Hauptknopf „Intervalle 1 mit Hilfen üben“, „Zurück“ nicht hervorgehoben
   let p = basicsResultPlan(PACKS, res([{ id: "noten-12", n: 3, ok: 3 }, { id: "intervall-2", n: 3, ok: 0 }]));
@@ -520,7 +532,9 @@ test("helpOffer: Stufe ohne Hilfen unter 8 Richtigen → die Stufe mit Hilfen di
     noten: ["3→2", "5→4", "8→7", "10→9", "12→11", "14→13"],
     notenwerte: ["3→2", "5→4", "7→6", "9→8"],
     intervalle: ["2→1", "4→3", "6→5", "9→8"],
-    tonleitern: ["3→2", "5→4", "7→6", "9→8", "11→10", "13→12"],
+    // geändert (Welle 16): alt Tonleitern 3→2 ist Tonschritte 3→2, die übrigen um drei nach vorn
+    schritte: ["3→2"],
+    tonleitern: ["2→1", "4→3", "6→5", "8→7", "10→9"],
     dreiklang: ["2→1", "4→3", "6→5", "8→7", "10→9", "12→11", "14→13", "16→15"],
     hoeren: ["2→1", "4→3", "6→5", "8→7", "10→9"],
   });

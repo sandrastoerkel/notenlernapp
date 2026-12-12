@@ -28,11 +28,12 @@ export const vzOf = (state) => vzVon(state && state.klasse);
 //   (beide Schlüssel und beide Vorzeichen, deshalb auch die Stufen 13 und 14; PLAN Welle 12, Abschnitt 9);
 //   „Noten- und Pausenwerte bis zum Sechzehntelwert“ → Notenwerte 1–5, dazu 6–10 (Punktierung, Takt füllen; nicht
 //   wörtlich genannt, [OFFEN Sandra]); „diatonische Intervalle“ → Intervalle 1–2; „Ganz- und Halbtonschritt“,
-//   „Dur-Tonleitern mit unterschiedlichen Grundtönen“ → Tonleitern 1–9; „Dur-Dreiklang (Grundform)“ hat keine eigene
+//   „Dur-Tonleitern mit unterschiedlichen Grundtönen“ → Tonschritte 1–3 und Tonleitern 1–6 (bis Welle 16:
+//   Tonleitern 1–9; die drei Stufen „Ganz- und Halbtonschritte“ sind seit Welle 16 das Paket schritte); „Dur-Dreiklang (Grundform)“ hat keine eigene
 //   Stufe (Dreiklänge 1 fragt Dur oder Moll) → 0 [OFFEN Sandra].
 // - 6 (Mu6): „Intervalle bis zur Oktave: rein, groß und klein“ → Intervalle 1–4; nur MuG „übermäßige und verminderte
-//   Intervalle“ → Intervalle 1–10; „Tonleitern und Dreiklänge in Dur und Moll; Dreiklangsumkehrung“ → Tonleitern
-//   1–13 (10–11 und die parallele Molltonart als Auslegung, [OFFEN Sandra]), Dreiklänge 1–8 (Welle 13: Dur und Moll
+//   Intervalle“ → Intervalle 1–10; „Tonleitern und Dreiklänge in Dur und Moll; Dreiklangsumkehrung“ → Tonschritte
+//   1–3 und Tonleitern 1–10 (bis Welle 16 Tonleitern 1–13; 7–8 und die parallele Molltonart als Auslegung, [OFFEN Sandra]), Dreiklänge 1–8 (Welle 13: Dur und Moll
 //   1–2, Umkehrungen 5–6, Grundton 7–8; vermindert und übermäßig 3–4 liegen in der Reihe davor; Sandra 26.11.2026:
 //   passt so).
 // - 7 (Mu7): „Haupt- und Nebenstufen“ → Dreiklänge 9–10; Kompetenzerwartung für alle „… ebenso wie den
@@ -49,9 +50,9 @@ export const vzOf = (state) => vzVon(state && state.klasse);
 //   Rhythmusverläufe … praktisch nach[vollziehen]“ → 3–4); ab 6 → 10 (Mu6 „bestimmen Intervalle bis zur Quinte sowie
 //   Dreiklangsformen in Dur und Moll nach dem Höreindruck“ → 5–10), danach Wiederholung. MuG wie die anderen (die
 //   MuG-Inhalte zum Hören, Tonfolgen notieren, sind nicht in Welle 14).
-const D5 = { noten: 15, notenwerte: 10, intervalle: 2, tonleitern: 9, dreiklang: 0, hoeren: 4 };
-const D6 = { noten: 15, notenwerte: 10, intervalle: 4, tonleitern: 13, dreiklang: 8, hoeren: 10 };
-const D7 = { noten: 15, notenwerte: 10, intervalle: 4, tonleitern: 13, dreiklang: 14, hoeren: 10 };
+const D5 = { noten: 15, notenwerte: 10, schritte: 3, intervalle: 2, tonleitern: 6, dreiklang: 0, hoeren: 4 };
+const D6 = { noten: 15, notenwerte: 10, schritte: 3, intervalle: 4, tonleitern: 10, dreiklang: 8, hoeren: 10 };
+const D7 = { noten: 15, notenwerte: 10, schritte: 3, intervalle: 4, tonleitern: 10, dreiklang: 14, hoeren: 10 };
 // Musisches Gymnasium: ab Jahrgang 6 alle zehn Stufen der Intervalle, ab Jahrgang 7 alle 16 Stufen der Dreiklänge;
 // Hören wie ohne Zweig
 const mug = (d, j) => ({ ...d, ...(j >= 6 ? { intervalle: 10 } : {}), ...(j >= 7 ? { dreiklang: 16 } : {}) });
@@ -142,7 +143,7 @@ export function parseLink(hash, packs) {
       dran[id] = n;
     }
   }
-  // nur Pakete, die es gibt (die Tabelle nennt alle sechs); die Voreinstellung der Pakete aus NEU_SEIT_W14 bleibt
+  // nur Pakete, die es gibt (die Tabelle nennt alle sieben); die Voreinstellung der Pakete aus NEU_SEIT_W14 bleibt
   // auch ohne das Paket stehen (so ist das Ergebnis vor und nach dem Eintragen des Pakets „Hören“ dasselbe)
   for (const id of Object.keys(dran)) if (!packs.some((p) => p.id === id) && !NEU_SEIT_W14.includes(id)) delete dran[id];
   if (!("vz" in params)) return { jahrgang, zweig, dran };

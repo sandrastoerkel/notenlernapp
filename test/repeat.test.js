@@ -1,4 +1,7 @@
 // Tests für src/repeat.js: Karteikasten (Wiederholung über Tage, Welle 11, Schritt 4)
+// Welle 16: Alle Stufen-IDs von „Tonleitern“ in dieser Datei sind auf die neuen IDs umgeschrieben (geändert
+// (Welle 16): alt tonleitern-1 … -3 → schritte-1 … -3, alt tonleitern-n → tonleitern-(n − 3)); Kommentare und
+// Testtitel nennen teils noch die alte Nummer. Inhaltliche Änderungen sind einzeln mit „geändert (Welle 16)“ markiert.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -66,7 +69,7 @@ test("enter: Fach 1, fällig morgen, nur ohne vorhandenen Eintrag", () => {
 
 test("due: fällig bis heute, am längsten fällig zuerst, bei Gleichstand Grundlagen zuerst", () => {
   const s = withRep({
-    "tonleitern-5": { fach: 2, faellig: "2026-11-25", zuletzt: null },
+    "tonleitern-2": { fach: 2, faellig: "2026-11-25", zuletzt: null },
     "noten-12": { fach: 2, faellig: "2026-11-25", zuletzt: null },
     "intervall-4": { fach: 1, faellig: "2026-11-25", zuletzt: null },
     "noten-5": { fach: 1, faellig: "2026-11-25", zuletzt: null },
@@ -75,7 +78,7 @@ test("due: fällig bis heute, am längsten fällig zuerst, bei Gleichstand Grund
     "intervall-3": { fach: 1, faellig: "2026-11-20", zuletzt: null }, // mit Hilfen: nie im Kasten
     "gibt-es-nicht": { fach: 1, faellig: "2026-11-20", zuletzt: null },
   });
-  assert.deepEqual(due(s, PACKS, T), ["dreiklang-2", "noten-5", "noten-12", "intervall-4", "tonleitern-5"]);
+  assert.deepEqual(due(s, PACKS, T), ["dreiklang-2", "noten-5", "noten-12", "intervall-4", "tonleitern-2"]);
   assert.deepEqual(due(s, PACKS, "2026-11-19"), []);
   assert.deepEqual(due(fresh(), PACKS, T), []);
   assert.deepEqual(due({ ...fresh(), rep: undefined }, PACKS, T), []);
@@ -96,7 +99,7 @@ test("reviewPlan: höchstens drei Stufen, 10 / 5 + 5 / 4 + 3 + 3, Reihenfolge wi
   assert.deepEqual(reviewPlan(fresh(), PACKS, T), []);
   assert.deepEqual(reviewPlan(dueOn(["noten-5"]), PACKS, T), [{ id: "noten-5", n: 10 }]);
   assert.deepEqual(reviewPlan(dueOn(["intervall-2", "noten-5"]), PACKS, T), [{ id: "noten-5", n: 5 }, { id: "intervall-2", n: 5 }]);
-  assert.deepEqual(reviewPlan(dueOn(["tonleitern-5", "intervall-2", "noten-5", "noten-12", "dreiklang-2"]), PACKS, T),
+  assert.deepEqual(reviewPlan(dueOn(["tonleitern-2", "intervall-2", "noten-5", "noten-12", "dreiklang-2"]), PACKS, T),
     [{ id: "noten-5", n: 4 }, { id: "noten-12", n: 3 }, { id: "intervall-2", n: 3 }]);
   for (const ids of [["a-1"], ["a-1", "a-3"], ["a-1", "a-3", "b-3"], ["a-2", "b-2", "b-4"], ["a-1", "a-2", "a-3", "b-2"]]) {
     const plan = reviewPlan(dueOn(ids), FAKE, T);
@@ -152,18 +155,18 @@ test("passed für Ratestufen (W-B1): höchstens 2 · ⌊n / 10⌋ Fehler; Raten 
 });
 
 test("withGuess und applyReview: Ratestufe mit 5 Aufgaben und einem Fehler sitzt nicht mehr", () => {
-  const plan = [{ id: "tonleitern-3", n: 5, guess: true }, { id: "noten-5", n: 5 }];
-  const perLevel = withGuess([{ id: "tonleitern-3", n: 5, ok: 4 }, { id: "noten-5", n: 5, ok: 4 }], plan);
-  assert.deepEqual(perLevel, [{ id: "tonleitern-3", n: 5, ok: 4, guess: true }, { id: "noten-5", n: 5, ok: 4 }]);
-  const s = withRep({ "tonleitern-3": { fach: 2, faellig: T, zuletzt: null }, "noten-5": { fach: 2, faellig: T, zuletzt: null } });
+  const plan = [{ id: "schritte-3", n: 5, guess: true }, { id: "noten-5", n: 5 }];
+  const perLevel = withGuess([{ id: "schritte-3", n: 5, ok: 4 }, { id: "noten-5", n: 5, ok: 4 }], plan);
+  assert.deepEqual(perLevel, [{ id: "schritte-3", n: 5, ok: 4, guess: true }, { id: "noten-5", n: 5, ok: 4 }]);
+  const s = withRep({ "schritte-3": { fach: 2, faellig: T, zuletzt: null }, "noten-5": { fach: 2, faellig: T, zuletzt: null } });
   const [g, n] = applyReview(s, perLevel, T);
   assert.equal(g.sitzt, false);
   assert.equal(n.sitzt, true);
   // ohne Fehler sitzt auch die Ratestufe
-  assert.equal(applyReview(s, [{ id: "tonleitern-3", n: 5, ok: 5, guess: true }], T)[0].sitzt, true);
+  assert.equal(applyReview(s, [{ id: "schritte-3", n: 5, ok: 5, guess: true }], T)[0].sitzt, true);
   // echte Pakete: reviewPlan trägt guess an Tonleitern 3 und Dreiklänge 2
-  const plan2 = reviewPlan(dueOn(["noten-5", "tonleitern-3"]), PACKS, T);
-  assert.deepEqual(plan2, [{ id: "noten-5", n: 5 }, { id: "tonleitern-3", n: 5, guess: true }]);
+  const plan2 = reviewPlan(dueOn(["noten-5", "schritte-3"]), PACKS, T);
+  assert.deepEqual(plan2, [{ id: "noten-5", n: 5 }, { id: "schritte-3", n: 5, guess: true }]);
   // normale Runde in einer Ratestufe: 10 Aufgaben, 8 von 10 wie bisher
   const t = withRep({ "dreiklang-2": { fach: 1, faellig: T, zuletzt: null } });
   assert.equal(afterRound(t, level("dreiklang-2"), 8, T).sitzt, true);
@@ -219,9 +222,9 @@ test("applyReview (W-B2): ein Fehler bei 3 oder 4 Aufgaben → „fast“, Fach 
   const t = withRep({ "noten-5": { fach: 1, faellig: T, zuletzt: null } });
   assert.deepEqual(applyReview(t, [{ id: "noten-5", n: 3, ok: 2 }], T).map((r) => [r.urteil, r.fach]), [["fast", 1]]);
   // Ratestufe: ein Fehler bei 4 oder 5 Aufgaben → „fast“ (kein Aufstieg, kein Rückschritt), zwei → zurück
-  const g = withRep({ "tonleitern-3": { fach: 3, faellig: T, zuletzt: null } });
-  assert.deepEqual(applyReview(g, [{ id: "tonleitern-3", n: 5, ok: 4, guess: true }], T).map((r) => [r.urteil, r.fach]), [["fast", 3]]);
-  assert.deepEqual(applyReview(g, [{ id: "tonleitern-3", n: 4, ok: 2, guess: true }], T).map((r) => [r.urteil, r.fach]), [["wacklig", 2]]);
+  const g = withRep({ "schritte-3": { fach: 3, faellig: T, zuletzt: null } });
+  assert.deepEqual(applyReview(g, [{ id: "schritte-3", n: 5, ok: 4, guess: true }], T).map((r) => [r.urteil, r.fach]), [["fast", 3]]);
+  assert.deepEqual(applyReview(g, [{ id: "schritte-3", n: 4, ok: 2, guess: true }], T).map((r) => [r.urteil, r.fach]), [["wacklig", 2]]);
 });
 
 test("verdictOf: sitzt / fast / wacklig für n = 3, 4, 5, 10 (mit und ohne guess)", () => {
@@ -361,26 +364,28 @@ const NEEDS = {
   "notenwerte-6": ["notenwerte-3", "notenwerte-5"], "notenwerte-7": ["notenwerte-5"],
   "notenwerte-8": ["notenwerte-5", "notenwerte-7"], "notenwerte-9": ["notenwerte-5", "notenwerte-7"],
   "notenwerte-10": ["notenwerte-3", "notenwerte-5", "notenwerte-7", "notenwerte-9"],
+  // Welle 16: Paket schritte (bis dahin tonleitern-1 … -3, dieselben Voraussetzungen)
+  "schritte-1": ["noten-5", "noten-10"], "schritte-2": ["noten-12"], "schritte-3": ["noten-12", "noten-14"],
   "intervall-1": ["noten-5"], "intervall-2": ["noten-5", "noten-10"],
-  "intervall-3": ["intervall-2", "noten-12"], "intervall-4": ["intervall-2", "noten-12", "noten-14"],
+  // geändert (Welle 16, Nachtrag B1): Intervalle 3 und 4 brauchen schritte-3
+  "intervall-3": ["intervall-2", "noten-12", "schritte-3"], "intervall-4": ["intervall-2", "noten-12", "noten-14", "schritte-3"],
   "intervall-5": ["intervall-4"], "intervall-6": ["intervall-4"], "intervall-7": ["intervall-6"],
   "intervall-8": ["intervall-6", "noten-12"], "intervall-9": ["intervall-7", "noten-12"], "intervall-10": ["intervall-9"],
-  "tonleitern-1": ["noten-5", "noten-10"], "tonleitern-2": ["noten-12"], "tonleitern-3": ["noten-12", "noten-14"],
-  "tonleitern-4": ["tonleitern-3", "noten-12"], "tonleitern-5": ["tonleitern-3", "noten-12", "noten-14"],
-  "tonleitern-6": ["tonleitern-5"], "tonleitern-7": ["tonleitern-5"],
-  "tonleitern-8": ["tonleitern-5"], "tonleitern-9": ["tonleitern-5"],
-  "tonleitern-10": ["tonleitern-9"], "tonleitern-11": ["tonleitern-9"],
-  "tonleitern-12": ["intervall-2", "tonleitern-3"], "tonleitern-13": ["intervall-2", "tonleitern-3"],
+  "tonleitern-1": ["schritte-3", "noten-12"], "tonleitern-2": ["schritte-3", "noten-12", "noten-14"],
+  "tonleitern-3": ["tonleitern-2"], "tonleitern-4": ["tonleitern-2"],
+  "tonleitern-5": ["tonleitern-2"], "tonleitern-6": ["tonleitern-2"],
+  "tonleitern-7": ["tonleitern-6"], "tonleitern-8": ["tonleitern-6"],
+  "tonleitern-9": ["intervall-2", "schritte-3"], "tonleitern-10": ["intervall-2", "schritte-3"],
   "dreiklang-1": ["intervall-4", "noten-15"], "dreiklang-2": ["intervall-4", "noten-15"],
   "dreiklang-3": ["dreiklang-2", "intervall-4"], "dreiklang-4": ["dreiklang-2", "intervall-4"],
   "dreiklang-5": ["dreiklang-2", "intervall-2"], "dreiklang-6": ["dreiklang-2", "intervall-2"],
   "dreiklang-7": ["dreiklang-6", "noten-15"], "dreiklang-8": ["dreiklang-6", "noten-15"],
-  "dreiklang-9": ["tonleitern-9", "dreiklang-4"], "dreiklang-10": ["tonleitern-9", "dreiklang-4"],
-  "dreiklang-11": ["dreiklang-10", "intervall-4", "tonleitern-9"], "dreiklang-12": ["dreiklang-10", "intervall-4", "tonleitern-9"],
-  "dreiklang-13": ["dreiklang-12", "tonleitern-9"], "dreiklang-14": ["dreiklang-12", "tonleitern-9"],
+  "dreiklang-9": ["tonleitern-6", "dreiklang-4"], "dreiklang-10": ["tonleitern-6", "dreiklang-4"],
+  "dreiklang-11": ["dreiklang-10", "intervall-4", "tonleitern-6"], "dreiklang-12": ["dreiklang-10", "intervall-4", "tonleitern-6"],
+  "dreiklang-13": ["dreiklang-12", "tonleitern-6"], "dreiklang-14": ["dreiklang-12", "tonleitern-6"],
   "dreiklang-15": ["dreiklang-12", "dreiklang-8"], "dreiklang-16": ["dreiklang-12", "dreiklang-8"],
   // Welle 14 (PLAN Welle 14, Abschnitt 7)
-  "hoeren-1": ["tonleitern-3"], "hoeren-2": ["tonleitern-3"], "hoeren-3": ["notenwerte-5"], "hoeren-4": ["notenwerte-5", "notenwerte-7"],
+  "hoeren-1": ["schritte-3"], "hoeren-2": ["schritte-3"], "hoeren-3": ["notenwerte-5"], "hoeren-4": ["notenwerte-5", "notenwerte-7"],
   "hoeren-5": ["hoeren-2", "intervall-2"], "hoeren-6": ["hoeren-2", "intervall-2"],
   "hoeren-7": ["hoeren-6", "intervall-4"], "hoeren-8": ["hoeren-6", "intervall-4"],
   "hoeren-9": ["hoeren-8", "dreiklang-2"], "hoeren-10": ["hoeren-8", "dreiklang-2"],
@@ -392,15 +397,16 @@ const STEP_NEEDS = {
   "notenwerte-4": [["notenwerte-3"], []],
   "notenwerte-6": [["notenwerte-3"], ["notenwerte-5"]],
   "notenwerte-8": [["notenwerte-5", "notenwerte-7"], ["notenwerte-5", "notenwerte-7"]],
-  "intervall-3": [["intervall-2"], []], "intervall-4": [["intervall-2"], []],
+  // geändert (Welle 16, Nachtrag B1): Schritt 2 (Halbtöne zählen) → schritte-3, vorher ohne Grundlage
+  "intervall-3": [["intervall-2"], ["schritte-3"]], "intervall-4": [["intervall-2"], ["schritte-3"]],
   "intervall-5": [["intervall-2"], ["intervall-4"]], "intervall-6": [["intervall-2"], ["intervall-4"]],
   "intervall-7": [["intervall-2"], ["intervall-6"]],
-  "tonleitern-4": [["tonleitern-3"], ["noten-12"]],
-  "tonleitern-12": [["intervall-2"], ["tonleitern-3"]],
+  "tonleitern-1": [["schritte-3"], ["noten-12"]],
+  "tonleitern-9": [["intervall-2"], ["schritte-3"]],
   "dreiklang-1": [["intervall-4"], []], "dreiklang-3": [["intervall-4"], ["dreiklang-2"]],
   "dreiklang-5": [["intervall-2"], []], "dreiklang-7": [["noten-15"], []],
-  "dreiklang-9": [["tonleitern-9"], ["dreiklang-4"]], "dreiklang-11": [["tonleitern-9"], ["intervall-4"]],
-  "dreiklang-13": [["noten-15"], ["tonleitern-9"]], "dreiklang-15": [["dreiklang-8"], []],
+  "dreiklang-9": [["tonleitern-6"], ["dreiklang-4"]], "dreiklang-11": [["tonleitern-6"], ["intervall-4"]],
+  "dreiklang-13": [["noten-15"], ["tonleitern-6"]], "dreiklang-15": [["dreiklang-8"], []],
   "hoeren-3": [[], ["notenwerte-5"]], "hoeren-7": [["hoeren-6"], ["intervall-4"]], "hoeren-9": [["hoeren-8"], ["dreiklang-2"]],
 };
 const SKILLS = {
@@ -411,7 +417,7 @@ const SKILLS = {
   "notenwerte-9": "Takt füllen",
   "intervall-2": "Notenstufen zählen (Prime bis Oktave)", "intervall-4": "Intervalle rein, klein, groß",
   "intervall-6": "Verminderte und übermäßige Intervalle", "intervall-7": "Intervalle abwärts", "intervall-9": "Intervalle bauen",
-  "tonleitern-3": "Ganz- und Halbtonschritte", "tonleitern-5": "Dur-Tonleitern", "tonleitern-9": "Vorzeichen der Dur-Tonleitern",
+  "schritte-3": "Ganz- und Halbtonschritte", "tonleitern-2": "Dur-Tonleitern", "tonleitern-6": "Vorzeichen der Dur-Tonleitern",
   "dreiklang-2": "Dur- und Moll-Dreiklang", "dreiklang-4": "Dreiklangstypen",
   "dreiklang-6": "Umkehrungen", "dreiklang-8": "Grundton eines Dreiklangs", "dreiklang-10": "Stufendreiklänge in Dur",
   "dreiklang-12": "Dominantseptakkord aufbauen",
@@ -509,21 +515,21 @@ test("stepNeedsOf: Schritt der Aufgabe, sonst der Stufe, sonst null", () => {
   const two = qs.find((q) => q.steps.length === 2), one = qs.find((q) => q.steps.length === 1);
   assert.ok(two && one, "Intervalle 4 hat Aufgaben mit einem und mit zwei Schritten");
   assert.deepEqual(stepNeedsOf(l4, two, 0), ["intervall-2"]);
-  assert.deepEqual(stepNeedsOf(l4, two, 1), []);
+  assert.deepEqual(stepNeedsOf(l4, two, 1), ["schritte-3"]); // geändert (Welle 16, Nachtrag B1): vorher []
   // Aufgaben mit nur einem Schritt (z. B. Quinte): nur Schritt 0 = Notenstufen zählen
   assert.deepEqual(stepNeedsOf(l4, one, 0), ["intervall-2"]);
-  const t4 = level("tonleitern-4"), tq = sample(t4, 20)[0];
-  assert.deepEqual(stepNeedsOf(t4, tq, 0), ["tonleitern-3"]);
+  const t4 = level("tonleitern-1"), tq = sample(t4, 20)[0];
+  assert.deepEqual(stepNeedsOf(t4, tq, 0), ["schritte-3"]);
   assert.deepEqual(stepNeedsOf(t4, tq, 1), ["noten-12"]);
   assert.deepEqual(stepNeedsOf(level("intervall-7"), null, 1), ["intervall-6"]);
   // einschrittige Stufe: null (dann zählt needsOf als Ganzes)
-  assert.equal(stepNeedsOf(level("tonleitern-5"), sample(level("tonleitern-5"), 1)[0], 0), null);
+  assert.equal(stepNeedsOf(level("tonleitern-2"), sample(level("tonleitern-2"), 1)[0], 0), null);
   // die Aufgabe kann ihre Stufe überstimmen
   assert.deepEqual(stepNeedsOf(t4, { steps: [{ needs: ["noten-5"] }, {}] }, 0), ["noten-5"]);
   assert.deepEqual(stepNeedsOf(t4, { steps: [{ needs: ["noten-5"] }, {}] }, 1), ["noten-12"]);
   // die Rückgabe ist eine Kopie
   stepNeedsOf(t4, tq, 0).push("x");
-  assert.deepEqual(t4.stepNeeds[0], ["tonleitern-3"]);
+  assert.deepEqual(t4.stepNeeds[0], ["schritte-3"]);
 });
 
 test("skillOf und needsText", () => {
@@ -531,8 +537,9 @@ test("skillOf und needsText", () => {
   assert.equal(skillOf(level("noten-13")), "Vorzeichen im Bassschlüssel"); // ohne skill: Titel
   assert.equal(skillOf(level("intervall-3")), "Rein, klein, groß"); // ohne skill: Titel
   assert.equal(skillOf(null), "");
-  assert.equal(needsText(PACKS, "intervall-3"), "Notenstufen zählen (Prime bis Oktave) · Vorzeichen im Violinschlüssel");
-  assert.equal(needsText(PACKS, "intervall-4"), "Notenstufen zählen (Prime bis Oktave) · Vorzeichen im Violinschlüssel · Vorzeichen im Bassschlüssel");
+  // geändert (Welle 16, Entscheidung 9): „· Ganz- und Halbtonschritte“ aus skill von schritte-3 ergänzt
+  assert.equal(needsText(PACKS, "intervall-3"), "Notenstufen zählen (Prime bis Oktave) · Vorzeichen im Violinschlüssel · Ganz- und Halbtonschritte");
+  assert.equal(needsText(PACKS, "intervall-4"), "Notenstufen zählen (Prime bis Oktave) · Vorzeichen im Violinschlüssel · Vorzeichen im Bassschlüssel · Ganz- und Halbtonschritte");
   assert.equal(needsText(PACKS, "dreiklang-2"), "Intervalle rein, klein, groß · Noten in beiden Schlüsseln");
   assert.equal(needsText(PACKS, "notenwerte-5"), "Notenwerte und Pausen erkennen");
   assert.equal(needsText(PACKS, "noten-1"), "");
@@ -542,10 +549,10 @@ test("skillOf und needsText", () => {
   assert.deepEqual(level("noten-15").needs, ["noten-5", "noten-10", "noten-12", "noten-14"]);
 });
 
-test("guess: genau die Stufen mit zwei Antwortknöpfen (Tonleitern 1–3, Dreiklänge 2)", () => {
+test("guess: genau die Stufen mit zwei Antwortknöpfen (Tonschritte 1–3, bis Welle 16 Tonleitern 1–3, Dreiklänge 2)", () => {
   const guess = ALL.filter(({ l }) => l.guess === true).map(({ l }) => l.id);
   // Welle 14: Hören 1, 2 (Ganz- oder Halbtonschritt) und 10 (Dur oder Moll ohne Hilfen)
-  assert.deepEqual(guess, ["tonleitern-1", "tonleitern-2", "tonleitern-3", "dreiklang-2", "hoeren-1", "hoeren-2", "hoeren-10"]);
+  assert.deepEqual(guess, ["schritte-1", "schritte-2", "schritte-3", "dreiklang-2", "hoeren-1", "hoeren-2", "hoeren-10"]);
   for (const { l } of ALL) {
     const qs = sample(l, 100);
     const twoButtons = qs.every((q) => {
@@ -570,7 +577,7 @@ test("basicsPlan: 6 Aufgaben gleich verteilt für 1, 2, 3, 4 Voraussetzungen; on
   assert.deepEqual(basicsPlan(PACKS, "notenwerte-10"),
     [{ id: "notenwerte-3", n: 2 }, { id: "notenwerte-5", n: 2 }, { id: "notenwerte-7", n: 1 }, { id: "notenwerte-9", n: 1 }]);
   assert.deepEqual(basicsPlan(PACKS, "intervall-4", 6, "intervall-2"), [{ id: "intervall-2", n: 6 }]);
-  assert.deepEqual(basicsPlan(PACKS, "tonleitern-13", 6, ["intervall-2", "tonleitern-3"]), [{ id: "intervall-2", n: 3 }, { id: "tonleitern-3", n: 3 }]);
+  assert.deepEqual(basicsPlan(PACKS, "tonleitern-10", 6, ["intervall-2", "schritte-3"]), [{ id: "intervall-2", n: 3 }, { id: "schritte-3", n: 3 }]);
   assert.deepEqual(basicsPlan(PACKS, "noten-1"), []);
   assert.deepEqual(basicsPlan(PACKS, "gibt-es-nicht"), []);
   // jede Stufe mit Voraussetzungen: zusammen 6 Aufgaben, nur Stufen ohne Hilfen
@@ -645,13 +652,15 @@ test("W-B4 (a): fehlerfreie Grundlage zählt auch für die Nachbarstufe (Interva
   // „Noten mit Vorzeichen“ hast du in der App noch nicht geübt.
   // seit Welle 12 braucht Intervalle 4 dazu noten-14 (Vorzeichen im Bassschlüssel); die beiden gemeinsamen
   // Grundlagen zählen weiter für beide Stufen
-  assert.deepEqual(needsOf(PACKS, "intervall-4"), [...needsOf(PACKS, "intervall-3"), "noten-14"]);
+  // geändert (Welle 16, Nachtrag B1): beide brauchen dazu schritte-3 (am Ende); Intervalle 4 = Intervalle 3 + noten-14
+  assert.deepEqual(needsOf(PACKS, "intervall-3"), ["intervall-2", "noten-12", "schritte-3"]);
+  assert.deepEqual(needsOf(PACKS, "intervall-4"), ["intervall-2", "noten-12", "noten-14", "schritte-3"]);
   const s = fresh();
   assert.equal(basicsOffer(s, PACKS, "intervall-4", T).recommend, true);
-  const perLevel = [{ id: "intervall-2", n: 3, ok: 3 }, { id: "noten-12", n: 3, ok: 3 }];
+  const perLevel = [{ id: "intervall-2", n: 2, ok: 2 }, { id: "noten-12", n: 2, ok: 2 }, { id: "schritte-3", n: 2, ok: 2 }];
   afterBasics(s, "intervall-3", 6, 6, T);
   assert.deepEqual(afterBasicsLevels(s, PACKS, perLevel, T), []);
-  assert.deepEqual(s.basicsOk, { "intervall-2": T, "noten-12": T });
+  assert.deepEqual(s.basicsOk, { "intervall-2": T, "noten-12": T, "schritte-3": T });
   assert.equal(basicsOffer(s, PACKS, "intervall-3", T).recommend, false);
   // Intervalle 4: offen ist nur noch die eigene Grundlage noten-14
   assert.deepEqual(basicsOffer(s, PACKS, "intervall-4", T), { show: true, recommend: true, reason: { kind: "nie", id: "noten-14" } });
@@ -665,7 +674,7 @@ test("W-B4 (a): fehlerfreie Grundlage zählt auch für die Nachbarstufe (Interva
   assert.equal(basicsOffer(t, PACKS, "intervall-3", T).recommend, false); // Merker der Zielstufe (höchstens ein Fehler)
   assert.deepEqual(basicsOffer(t, PACKS, "intervall-4", T).reason, { kind: "nie", id: "noten-12" });
   // eine Runde nur zu den übrigen Grundlagen (nach einem Fehlermuster) zählt für diese
-  afterBasicsLevels(t, PACKS, [{ id: "noten-12", n: 3, ok: 3 }, { id: "noten-14", n: 3, ok: 3 }], addDays(T, 1));
+  afterBasicsLevels(t, PACKS, [{ id: "noten-12", n: 3, ok: 3 }, { id: "noten-14", n: 3, ok: 3 }, { id: "schritte-3", n: 3, ok: 3 }], addDays(T, 1)); // geändert (Welle 16): mit schritte-3
   assert.equal(basicsOffer(t, PACKS, "intervall-4", addDays(T, 1)).recommend, false);
   // später neu zutreffend: eine schwache normale Runde nach dem Tag weckt die Empfehlung wieder
   played(t, "noten-12", 5, addDays(T, 2));
@@ -673,7 +682,7 @@ test("W-B4 (a): fehlerfreie Grundlage zählt auch für die Nachbarstufe (Interva
   // derselbe Merker gilt für jede Stufe mit dieser Voraussetzung (Tonleitern 2 braucht noten-12)
   const u = fresh();
   afterBasicsLevels(u, PACKS, [{ id: "noten-12", n: 6, ok: 6 }], T);
-  assert.equal(basicsOffer(u, PACKS, "tonleitern-2", T).recommend, false);
+  assert.equal(basicsOffer(u, PACKS, "schritte-2", T).recommend, false);
   // Fortschritt: Zurücksetzen löscht ihn
   assert.deepEqual(reset(u).basicsOk, {});
 });
@@ -704,12 +713,13 @@ test("W-B4 (b): fällige Grundlage mit mindestens 3 Aufgaben, bestanden → zäh
   const x = withRep(rep());
   assert.equal(afterBasicsLevels(x, PACKS, [{ id: "noten-12", n: 6, ok: 5 }], T)[0].urteil, "sitzt");
   // Ratestufe (Tonleitern 3) mit 3 Aufgaben: nur fehlerfrei
-  const g = withRep({ "tonleitern-3": { fach: 1, faellig: T, zuletzt: null } });
-  assert.deepEqual(afterBasicsLevels(g, PACKS, [{ id: "tonleitern-3", n: 6, ok: 5 }], T), []);
-  assert.equal(afterBasicsLevels(g, PACKS, [{ id: "tonleitern-3", n: 3, ok: 3 }], T)[0].urteil, "sitzt");
+  const g = withRep({ "schritte-3": { fach: 1, faellig: T, zuletzt: null } });
+  assert.deepEqual(afterBasicsLevels(g, PACKS, [{ id: "schritte-3", n: 6, ok: 5 }], T), []);
+  assert.equal(afterBasicsLevels(g, PACKS, [{ id: "schritte-3", n: 3, ok: 3 }], T)[0].urteil, "sitzt");
   // danach ist die Empfehlung „ist wieder dran“ weg (nicht mehr fällig)
   const y = withRep(rep());
   played(y, "noten-12", 9); played(y, "intervall-2", 9);
+  played(y, "schritte-3", 9); // geändert (Welle 16): Intervalle 3 braucht auch schritte-3, hier gespielt und nicht fällig
   assert.deepEqual(basicsOffer(y, PACKS, "intervall-3", T).reason, { kind: "faellig", id: "intervall-2" });
   afterBasicsLevels(y, PACKS, [{ id: "intervall-2", n: 3, ok: 3 }, { id: "noten-12", n: 3, ok: 3 }], T);
   assert.equal(basicsOffer(y, PACKS, "intervall-3", T).recommend, false);
@@ -728,27 +738,28 @@ test("gapsOf: Muster aus docs/PLAN.md, Abschnitt 2 (echte Stufen)", () => {
   assert.deepEqual(g("intervall-4", [F, F, F, OK]), [{ need: "intervall-2", count: 3, step: 0 }]);
   // Aufgaben mit nur einem Schritt (Prime, Quarte …) zählen für Schritt 1
   assert.deepEqual(g("intervall-4", [F, [false], [false]]), [{ need: "intervall-2", count: 3, step: 0 }]);
-  // Intervalle 4, Schritt 2 daneben: keine Grundlage, sondern Stufe 3 mit Hilfen
-  assert.deepEqual(g("intervall-4", [S, S, S, B]), [{ need: "intervall-3", count: 4, step: 1, helps: true }]);
-  // Intervalle 3 hat die Hilfen selbst: Schritt 2 ohne Angebot
-  assert.deepEqual(g("intervall-3", [S, S, S]), []);
+  // geändert (Welle 16, Nachtrag B1): Intervalle 3 und 4, Schritt 2 daneben → Grundlage schritte-3 (vorher in
+  // Intervalle 4 „Stufe 3 mit Hilfen“ mit helps: true, in Intervalle 3 kein Angebot)
+  assert.deepEqual(g("intervall-4", [S, S, S, B]), [{ need: "schritte-3", count: 4, step: 1 }]);
+  assert.deepEqual(g("intervall-3", [S, S, S]), [{ need: "schritte-3", count: 3, step: 1 }]);
+  assert.deepEqual(g("intervall-3", [S, S, OK]), []);
   // Intervalle 5/6: Schritt 2 → intervall-4; Intervalle 7: → intervall-6
   assert.deepEqual(g("intervall-6", [S, S, S]), [{ need: "intervall-4", count: 3, step: 1 }]);
   assert.deepEqual(g("intervall-7", [S, B, S]), [{ need: "intervall-6", count: 3, step: 1 }]);
   // Tonleitern 4: Schritt 1 → tonleitern-3, Schritt 2 → noten-12; nach Zahl geordnet
-  assert.deepEqual(g("tonleitern-4", [F, F, F]), [{ need: "tonleitern-3", count: 3, step: 0 }]);
-  assert.deepEqual(g("tonleitern-4", [F, F, F, S, S, S, B]),
-    [{ need: "tonleitern-3", count: 4, step: 0 }, { need: "noten-12", count: 4, step: 1 }]);
-  assert.deepEqual(g("tonleitern-4", [B, S, S, S, F]),
+  assert.deepEqual(g("tonleitern-1", [F, F, F]), [{ need: "schritte-3", count: 3, step: 0 }]);
+  assert.deepEqual(g("tonleitern-1", [F, F, F, S, S, S, B]),
+    [{ need: "schritte-3", count: 4, step: 0 }, { need: "noten-12", count: 4, step: 1 }]);
+  assert.deepEqual(g("tonleitern-1", [B, S, S, S, F]),
     [{ need: "noten-12", count: 4, step: 1 }]);
   // Tonleitern 5 (ein Schritt): beide als Ganzes
-  assert.deepEqual(g("tonleitern-5", [[false], [false], [false]]),
-    [{ need: "tonleitern-3", count: 3, step: null }, { need: "noten-12", count: 3, step: null }, { need: "noten-14", count: 3, step: null }]);
+  assert.deepEqual(g("tonleitern-2", [[false], [false], [false]]),
+    [{ need: "schritte-3", count: 3, step: null }, { need: "noten-12", count: 3, step: null }, { need: "noten-14", count: 3, step: null }]);
   // Tonleitern 12: Stammton → intervall-2, Molltonart → tonleitern-3; Tonleitern 13: beide als Ganzes
-  assert.deepEqual(g("tonleitern-12", [F, F, F]), [{ need: "intervall-2", count: 3, step: 0 }]);
-  assert.deepEqual(g("tonleitern-12", [S, S, S]), [{ need: "tonleitern-3", count: 3, step: 1 }]);
-  assert.deepEqual(g("tonleitern-13", [[false], [false], [false]]),
-    [{ need: "intervall-2", count: 3, step: null }, { need: "tonleitern-3", count: 3, step: null }]);
+  assert.deepEqual(g("tonleitern-9", [F, F, F]), [{ need: "intervall-2", count: 3, step: 0 }]);
+  assert.deepEqual(g("tonleitern-9", [S, S, S]), [{ need: "schritte-3", count: 3, step: 1 }]);
+  assert.deepEqual(g("tonleitern-10", [[false], [false], [false]]),
+    [{ need: "intervall-2", count: 3, step: null }, { need: "schritte-3", count: 3, step: null }]);
   // Notenwerte 4 und 6: Notenwert daneben → notenwerte-3; Notenwerte 6, Dauer → notenwerte-5
   assert.deepEqual(g("notenwerte-4", [F, F, F]), [{ need: "notenwerte-3", count: 3, step: 0 }]);
   assert.deepEqual(g("notenwerte-4", [S, S, S]), [], "Notenwerte 4, Schritt 2: führt die Dauer selbst ein (mit Hilfen)");
@@ -819,7 +830,7 @@ test("reviewPlan ohne Ton liest nur: Fach und Fälligkeit der Hörstufen bleiben
   assert.equal(hearOnlyWaiting({ ...s, rep: {} }, HEAR_FAKE, T), false);
   assert.equal(hearOnlyWaiting({ ...s, rep: { ...s.rep, "a-3": { fach: 1, faellig: T, zuletzt: null } } }, HEAR_FAKE, T), false);
   // die echten Pakete ohne „Hören“: nichts ändert sich mit Ton aus
-  const echt = dueOn(["tonleitern-5", "intervall-2", "noten-5", "noten-12", "dreiklang-2"]);
+  const echt = dueOn(["tonleitern-2", "intervall-2", "noten-5", "noten-12", "dreiklang-2"]);
   assert.deepEqual(reviewPlan({ ...echt, muted: true }, PACKS, T), reviewPlan(echt, PACKS, T));
   assert.equal(hearOnlyWaiting({ ...echt, muted: true }, PACKS, T), false);
 });
@@ -860,8 +871,8 @@ test("stoffOf (Welle 15 C): gesperrte Stufen bleiben gemerkt", () => {
 
 test("setStoff (Welle 15 C): speichert die bereinigte Liste; leer oder Müll löscht das Feld", () => {
   const s = fresh();
-  assert.deepEqual(setStoff(s, PACKS, ["tonleitern-5", "noten-3", "noten-3", "noten-2", "quatsch"]), ["noten-3", "tonleitern-5"]);
-  assert.deepEqual(s.stoff, ["noten-3", "tonleitern-5"]);
+  assert.deepEqual(setStoff(s, PACKS, ["tonleitern-2", "noten-3", "noten-3", "noten-2", "quatsch"]), ["noten-3", "tonleitern-2"]);
+  assert.deepEqual(s.stoff, ["noten-3", "tonleitern-2"]);
   assert.deepEqual(stoffOf(s, PACKS), s.stoff);
   // eine eigene Kopie, nicht die übergebene Liste
   const ids = ["noten-5"];
@@ -1086,7 +1097,7 @@ test("afterStoffLevels (Welle 15 C): Stufen mit Hilfen, unbekannte, leere und do
   assert.deepEqual(t.basicsOk, { "intervall-2": T, "noten-12": T });
   // Ratestufe, nie gespielt, 4 von 4: kommt in Fach 1
   const g = fresh();
-  assert.equal(afterStoffLevels(g, PACKS, [{ id: "tonleitern-3", n: 4, ok: 4, guess: true }], T)[0].fach, 1);
+  assert.equal(afterStoffLevels(g, PACKS, [{ id: "schritte-3", n: 4, ok: 4, guess: true }], T)[0].fach, 1);
 });
 
 test("afterStoffLevels (Welle 15 C): stuft nie zurück und schreibt nie state.levels", () => {
@@ -1128,7 +1139,7 @@ test("stoffSuggest (Welle 15 C): ohne Jahrgang leer; mit Jahrgang die Voraussetz
   }
   const s7 = fresh();
   setKlasse(s7, { jahrgang: 7, zweig: null, dran: dranFor(7) });
-  assert.deepEqual(stoffSuggest(s7, PACKS), ["intervall-4", "tonleitern-9", "dreiklang-4", "dreiklang-10", "dreiklang-12"]);
+  assert.deepEqual(stoffSuggest(s7, PACKS), ["intervall-4", "tonleitern-6", "dreiklang-4", "dreiklang-10", "dreiklang-12"]);
   // Jahrgang 8 bringt nichts Neues: leer (der Knopf erscheint dann nicht)
   const s8 = fresh();
   setKlasse(s8, { jahrgang: 8, zweig: null, dran: dranFor(8) });
@@ -1449,4 +1460,29 @@ test("„Grundlagen wiederholen“ (B2) über Tage: nach Fehlern zu einer nie ge
     assert.deepEqual(s.rep, {});
     for (const d of [0, 1, 30]) assert.equal(offer(s, addDays(T, d)).recommend, false);
   }
+});
+
+// Welle 16, Nachtrag B1: Die Sonderregel „Schritt ohne Grundlage in einer Stufe ohne Hilfen, davor eine Stufe mit
+// Hilfen → jene Stufe mit Hilfen (helps: true)“ bleibt, auch wenn keine echte Stufe sie mehr braucht (Probe-Paket)
+test("gapsOf: Schritt ohne Grundlage → Stufe mit Hilfen davor (Probe-Paket, Welle 16)", () => {
+  const H = { helps: ["klaviatur"] };
+  const probe = { id: "probe", levels: [
+    { id: "probe-1", no: 1 },
+    { id: "probe-2", no: 2, ...H },
+    { id: "probe-3", no: 3, needs: ["probe-1"], stepNeeds: [["probe-1"], []] },
+    { id: "probe-4", no: 4, ...H, needs: ["probe-1"], stepNeeds: [["probe-1"], []] },
+  ] };
+  const packs = [probe];
+  const lv = (id) => probe.levels.find((l) => l.id === id);
+  const S = [true, false], F = [false, true];
+  const g = (id, list) => gapsOf(packs, lv(id), logOf(id, list));
+  assert.deepEqual(g("probe-3", [S, S, S]), [{ need: "probe-2", count: 3, step: 1, helps: true }]);
+  assert.deepEqual(g("probe-3", [F, F, F]), [{ need: "probe-1", count: 3, step: 0 }]);
+  // die Stufe hat selbst Hilfen: kein Angebot für den Schritt ohne Grundlage
+  assert.deepEqual(g("probe-4", [S, S, S]), []);
+  // in den echten Paketen trifft die Regel seit Welle 16 keine Stufe mehr (bis dahin Intervalle 4)
+  const echt = PACKS.flatMap((p) => p.levels.map((l, i) => ({ l, before: p.levels[i - 1] })))
+    .filter(({ l, before }) => inBox(l) && before && !inBox(before) && (l.stepNeeds || []).some((x) => x.length === 0))
+    .map(({ l }) => l.id);
+  assert.deepEqual(echt, []);
 });

@@ -36,6 +36,7 @@ export const PAKET_DATEIEN = Object.freeze([
   "./src/packs/noten-hilfen.js",
   "./src/packs/noten-demo.js",
   "./src/packs/notenwerte.js",
+  "./src/packs/schritte.js",
   "./src/packs/tonleitern.js",
   "./src/packs/intervalle.js",
   "./src/packs/dreiklang.js",

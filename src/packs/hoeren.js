@@ -170,9 +170,9 @@ const helpsOf = (no) => (H[no] ? { helps: (HELPS[no] || ["tabelle"]).slice(), he
 
 const VORAUSSETZUNGEN = {
   // guess auch in Stufe 1 (zwei Knöpfe; Regel der Architektur „guess genau die Stufen mit nur zwei Knöpfen“, wie
-  // Tonleitern 1); der Plan nennt in Abschnitt 7 nur 2 und 10 – wirkt nur in „Wiederholen“, Stufe 1 kommt nicht in den Kasten
-  1: { needs: ["tonleitern-3"], guess: true },
-  2: { needs: ["tonleitern-3"], skill: "Ganz- und Halbtonschritt hören", guess: true },
+  // Tonschritte 1, bis Welle 16 Tonleitern 1); der Plan nennt in Abschnitt 7 nur 2 und 10 – wirkt nur in „Wiederholen“, Stufe 1 kommt nicht in den Kasten
+  1: { needs: ["schritte-3"], guess: true },
+  2: { needs: ["schritte-3"], skill: "Ganz- und Halbtonschritt hören", guess: true },
   3: { needs: ["notenwerte-5"], stepNeeds: [[], ["notenwerte-5"]] },
   // skill nur an Stufen, auf die eine Kante zeigt (Architektur, Test in repeat.test.js); der Plan nennt in Abschnitt 7
   // auch „Rhythmus hören“ (4) und „Dur und Moll hören“ (10) – keine Stufe verweist dorthin, [OFFEN] im Bericht

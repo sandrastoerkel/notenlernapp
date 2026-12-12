@@ -12,12 +12,22 @@ import tonleitern, { oddQuestion, fitsKey, lowestY, LABEL_DESC,
   stepStat, gapStat, oddStat, sigStat, majorStat, minorStat, adaptOf, pickItem,
 } from "../../src/packs/tonleitern.js";
 import { PACKS } from "../../src/packs/index.js";
+import schritte from "../../src/packs/schritte.js";
 import { N, dia, midi, pc, SEMI, LETTERS, gName, helm, majorScale, majorName, minorName, majorKeyFromKeySig, relativeMinor } from "../../src/music.js";
 import { textOf, feedbackText, makeRound, choicesClass, svgResultClass, choiceSet, stepsFeedback, stepsResult, helpsHtml, hasHelps, waitsForNext, helpFrom, HELP_OCTAVES } from "../../src/engine.js";
 import { staffSvg } from "../../src/staff.js";
 import { demoHtml } from "../../src/demo.js";
 
-const L = tonleitern.levels;
+// Welle 16: Die Stufen 1–3 sind das Paket „Ganz- und Halbtonschritte“ (schritte-1 … -3), Tonleitern hat 10 Stufen
+// (alt 4–13 → tonleitern-1 … -10). Diese Datei zählt weiter wie bis Welle 15 („Stufe n“ in Testtiteln, byId(n),
+// L[n-1]): L = schritte + tonleitern hintereinander, byId(n) = alte Stufe n. Die eigenen Tests des Pakets schritte
+// stehen in test/packs/schritte.test.js.
+const S = schritte.levels, T = tonleitern.levels;
+// alle Lerntafeln der früheren 13 Stufen (Welle 16: „Bauplan Dur“ im Paket schritte)
+const LEARN = [...schritte.learn, ...tonleitern.learn];
+const L = [...S, ...T];
+// alte ID → neue ID (Welle 16): 1–3 → schritte-1 … -3, n ≥ 4 → tonleitern-(n − 3)
+const NEU_ID = (n) => (n <= 3 ? `schritte-${n}` : `tonleitern-${n - 3}`);
 // Stufen 1–9: Dur-Tonleitern; 10–13: Tonarten (Welle 8, 20.11.2026)
 const DUR = L.slice(0, 9), KEYS = L.slice(9);
 const ITEMS = [ITEMS_1, ITEMS_2, ITEMS_3, ITEMS_4, ITEMS_5, ITEMS_6, ITEMS_7, ITEMS_8, ITEMS_9];
@@ -27,7 +37,8 @@ const many = (l, n = 300) => { const out = []; let prev = null; for (let i = 0; 
 const steps = (notes) => notes.slice(1).map((n, i) => midi(n) - midi(notes[i]));
 
 test("Paket ist registriert und steht zwischen Intervallen und Dreiklängen (seit Welle 11)", () => {
-  assert.deepEqual(PACKS.map((p) => p.id), ["noten", "notenwerte", "intervalle", "tonleitern", "dreiklang", "hoeren"]); // „Hören“ seit Welle 14
+  // geändert (Welle 16): „schritte“ zwischen Notenwerten und Intervallen
+  assert.deepEqual(PACKS.map((p) => p.id), ["noten", "notenwerte", "schritte", "intervalle", "tonleitern", "dreiklang", "hoeren"]); // „Hören“ seit Welle 14
   assert.equal(tonleitern.title, "Tonleitern");
   assert.equal(tonleitern.subtitle, "Dur-Tonleitern bauen und lesen");
   // Kein Jahrgang im Paket (seit Welle 11, Schritt 11: der Jahrgang kommt über src/klasse.js)
@@ -36,11 +47,13 @@ test("Paket ist registriert und steht zwischen Intervallen und Dreiklängen (sei
 });
 
 test("13 Stufen mit eindeutigen IDs, der Reihe nach frei, Eingabearten", () => {
-  assert.deepEqual(L.map((l) => l.id), Array.from({ length: 13 }, (_, i) => `tonleitern-${i + 1}`));
+  // geändert (Welle 16): Tonleitern hat 10 Stufen tonleitern-1 … -10 (alt 4–13), alt 1–3 sind schritte-1 … -3
+  assert.deepEqual(T.map((l) => l.id), Array.from({ length: 10 }, (_, i) => `tonleitern-${i + 1}`));
+  assert.deepEqual(L.map((l, i) => l.id), Array.from({ length: 13 }, (_, i) => NEU_ID(i + 1)));
   assert.deepEqual(KEYS.map((l) => l.title), ["Tonart aus den Vorzeichen", "Tonart aus den Vorzeichen ohne Hilfen", "Parallele Molltonart", "Parallele Molltonart ohne Hilfen"]);
   assert.ok(L.every((l) => l.requires === undefined));
   L.forEach((l, i) => {
-    assert.equal(l.no, i + 1);
+    assert.equal(l.no, i < 3 ? i + 1 : i - 2); // geändert (Welle 16): neue Nummer im eigenen Paket
     assert.ok(l.title && textOf(l.hint) && l.subtitle, l.id);
     assert.ok(l.example.startsWith("<svg"), l.id);
   });
@@ -48,7 +61,7 @@ test("13 Stufen mit eindeutigen IDs, der Reihe nach frei, Eingabearten", () => {
   assert.ok(byId(5).acc && !byId(5).namesOnly);
   // Stufen mit Hilfen tragen das im Untertitel, die ohne Hilfen nicht
   const helped = [1, 2, 4, 6, 8, 10, 12];
-  L.forEach((l) => assert.equal(l.subtitle.includes("mit Hilfen"), helped.includes(l.no), l.id));
+  L.forEach((l, i) => assert.equal(l.subtitle.includes("mit Hilfen"), helped.includes(i + 1), l.id)); // geändert (Welle 16): alte Nummer = Platz
 });
 
 test("Anzahl der Aufgaben je Stufe (festgehalten)", () => {
@@ -395,14 +408,14 @@ test("staffSvg: Breite optional, ohne Angabe unverändert", () => {
 });
 
 test("Texte: keine verbotenen Wörter, Anrede du", () => {
-  const texts = L.flatMap((l) => [l.title, l.subtitle, textOf(l.hint)]).concat(tonleitern.learn.map((c) => c.render()));
+  const texts = L.flatMap((l) => [l.title, l.subtitle, textOf(l.hint)]).concat(LEARN.map((c) => c.render()));
   for (const l of L) for (const q of many(l, 50)) {
     texts.push(q.prompt, q.display, q.reveal, ...(q.choices || []));
     if (q.partial) texts.push(q.partial);
     for (const st of q.steps || []) texts.push(...st.choices, st.ok || "", st.bad || "", st.prompt || "");
   }
   for (const t of texts) assert.ok(!/Fehler!|falsch|mühelos|Held|Champion|\bSie\b/.test(t), t);
-  const levelTexts = texts.filter((t) => !tonleitern.learn.some((c) => c.render() === t));
+  const levelTexts = texts.filter((t) => !LEARN.some((c) => c.render() === t));
   assert.ok(levelTexts.every((t) => !/Tetrachord/.test(t)));
   assert.ok(textOf(byId(8).hint).includes("Der Grundton steht zweimal da, sein Vorzeichen zählt nur einmal."));
   assert.ok(textOf(byId(9).hint).includes("Der Grundton steht zweimal da, sein Vorzeichen zählt nur einmal."));
@@ -625,11 +638,14 @@ test("Tonarten-Auswahl: nie zwei gleich klingende Tonarten, immer vier verschied
   assert.ok(!(c7.includes("Ces-Dur") && c7.includes("H-Dur")), c7.join());
 });
 
-const board = (title, clef) => tonleitern.learn.find((b) => b.title === title && (!clef || b.clef === clef));
+// geändert (Welle 16): die Tafeln „Bauplan Dur“ stehen im Paket schritte, die übrigen fünf hier
+const board = (title, clef) => [...schritte.learn, ...tonleitern.learn].find((b) => b.title === title && (!clef || b.clef === clef));
 
 test("Lerntafeln: Reihenfolge, Bauplan je Schlüssel mit Bauplan-Leiste, Tabelle der Dur-Tonleitern", () => {
+  // geändert (Welle 16, Entscheidung 5, B4): „Bauplan Dur“ (Violin, Bass) zieht in den Reiter „Tonschritte“
+  assert.deepEqual(schritte.learn.map((b) => [b.title, b.clef]), [["Bauplan Dur", "treble"], ["Bauplan Dur", "bass"]]);
   assert.deepEqual(tonleitern.learn.map((b) => [b.title, b.clef]), [
-    ["So baust du eine Dur-Tonleiter", undefined], ["Bauplan Dur", "treble"], ["Bauplan Dur", "bass"], ["Dur-Tonleitern bis 4 Vorzeichen", undefined],
+    ["So baust du eine Dur-Tonleiter", undefined], ["Dur-Tonleitern bis 4 Vorzeichen", undefined],
     ["So findest du die Tonart", undefined], ["Quintenzirkel", undefined], ["So findest du die parallele Molltonart", undefined],
   ]);
   const t = board("Bauplan Dur", "treble").render();
@@ -674,10 +690,11 @@ const questionsOf = (l) => {
 };
 
 test("Hilfen: nur die Stufen 1, 2, 4, 6, 8, 10, 12, sie warten auf „Nächste Aufgabe“", () => {
-  for (const l of L) {
-    assert.equal(hasHelps(l), HELPED.includes(l.no), l.id);
-    assert.equal(waitsForNext(l), HELPED.includes(l.no), l.id);
-  }
+  // geändert (Welle 16): alte Nummer = Platz in L
+  L.forEach((l, i) => {
+    assert.equal(hasHelps(l), HELPED.includes(i + 1), l.id);
+    assert.equal(waitsForNext(l), HELPED.includes(i + 1), l.id);
+  });
   for (const no of [1, 2, 4, 6, 8]) {
     assert.deepEqual(byId(no).helps, ["klaviatur", "tabelle"]);
     // Stufe 8: dazu die Reihenfolge der Vorzeichen mit den gewählten Merksprüchen (Welle 10, Schritt 4)
@@ -944,7 +961,7 @@ test("Welle 10, A6: Bauplan 1 / ½, in Sätzen ausgeschrieben (sigWay alle neun 
     }
   }
   // Lerntafeln, Hilfen und Hinweise: kein G/H als Kürzel für einen Tonschritt
-  const texts = [planTable(), ...tonleitern.levels.map((l) => textOf(l.hint) + (textOf(l.helpText) || "")), ...tonleitern.learn.map((b) => b.render())];
+  const texts = [planTable(), ...L.map((l) => textOf(l.hint) + (textOf(l.helpText) || "")), ...LEARN.map((b) => b.render())];
   for (const t of texts) assert.ok(!/G G H|G = Ganz|H = Halb/.test(t), t.slice(0, 80));
 });
 
@@ -955,8 +972,8 @@ test("Welle 10, B5: Fachwörter beim ersten Auftreten erklärt (Tonleitern 4, 10
   assert.ok(textOf(byId(10).hint).includes("bei Kreuzen das letzte, bei Be das vorletzte"));
   assert.ok(DECISIVE_PROMPT.includes("Entscheidendes Vorzeichen = bei Kreuzen das letzte, bei Be das vorletzte"));
   // „Tetrachord“ nur in der Lerntafel (dort erklärt), in keiner Frage
-  for (const l of tonleitern.levels) for (const q of makeRound(l, 20)) assert.ok(!/Tetrachord/.test(q.prompt + JSON.stringify(q.steps || [])), l.id);
-  assert.ok(tonleitern.learn.some((b) => /Tetrachord sind vier stufenweise/.test(b.render())));
+  for (const l of L) for (const q of makeRound(l, 20)) assert.ok(!/Tetrachord/.test(q.prompt + JSON.stringify(q.steps || [])), l.id);
+  assert.ok(schritte.learn.some((b) => /Tetrachord sind vier stufenweise/.test(b.render()))); // geändert (Welle 16): Tafel im Paket schritte
 });
 
 test("Welle 10, B6/B15: Tonleitern 12 mit Start-Beschriftung an der oberen Note, Satz in den Hilfen, Stufe 8 zweizeilig", () => {
@@ -971,7 +988,7 @@ test("Welle 10, B6/B15: Tonleitern 12 mit Start-Beschriftung an der oberen Note,
     assert.ok(d.frames[3].text.endsWith("Halbtöne: Die Starttaste („Start“, kurz „S“) zählt nicht, du zählst die Schritte."), String(f));
   }
   assert.ok(textOf(byId(8).hint).includes("\n♯: Fis – Cis – Gis – Dis\n♭: B – Es – As – Des\n"), textOf(byId(8).hint));
-  assert.ok(tonleitern.levels.filter((l) => /\d\. Stufe(?! der Tonleiter)/.test(textOf(l.hint))).length === 0, "Stufe der Tonleiter ausgeschrieben");
+  assert.ok(L.filter((l) => /\d\. Stufe(?! der Tonleiter)/.test(textOf(l.hint))).length === 0, "Stufe der Tonleiter ausgeschrieben");
 });
 
 // Prüfung Schritt 2 (B6): Die Starttaste trägt in jeder Vorführung, die Halbtöne zählt, ihre Aufschrift –
@@ -998,7 +1015,7 @@ test("Prüfung Schritt 2, B6: Start-Beschriftung in allen Vorführungen, die Hal
     const d = keyDemo(f), n = d.frames.filter((fr) => starts(fr).length).length;
     assert.equal(n > 0, f > 0, String(f));
   }
-  assert.ok(!tonleitern.learn.some((b) => /wie bei den Intervallen/.test(b.render())), "Lerntafel ohne Verweis auf das spätere Paket");
+  assert.ok(!LEARN.some((b) => /wie bei den Intervallen/.test(b.render())), "Lerntafel ohne Verweis auf das spätere Paket");
 });
 
 // Prüfung Schritt 7 (B13): Der Ausschnitt der Hilfe-Klaviatur (fit) richtet sich nur nach den gegebenen Noten.
@@ -1018,7 +1035,7 @@ test("Abschlussprüfung Welle 10: Tonleitern 1–3 daneben mit Grund; Startkarte
   const { midi } = await import("../../src/music.js");
   const T = (await import("../../src/packs/tonleitern.js")).default;
   for (const no of [1, 2, 3]) {
-    const l = T.levels.find((x) => x.no === no);
+    const l = byId(no); // geändert (Welle 16): alte Stufen 1–3 = schritte-1 … -3
     for (const it of [ITEMS_1, ITEMS_2, ITEMS_3][no - 1]) {
       const d = midi(it.notes[it.i + 1]) - midi(it.notes[it.i]);
       // Grund stimmt: Ganzton = 2 Halbtöne (eine Taste dazwischen), Halbton = 1 (keine Taste)
@@ -1030,7 +1047,7 @@ test("Abschlussprüfung Welle 10: Tonleitern 1–3 daneben mit Grund; Startkarte
     }
   }
   for (const no of [4, 12]) {
-    const h = T.levels.find((x) => x.no === no).hint;
+    const h = byId(no).hint; // geändert (Welle 16): alte Nummer
     assert.ok(h.startsWith("Zwei Schritte:\n1. ") && h.includes("\n2. ") && h.includes("Stammton = Note ohne Vorzeichen."), h);
   }
 });

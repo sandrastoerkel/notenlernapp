@@ -115,6 +115,8 @@ const LINKS = [];
 for (let j = 5; j <= 13; j++) {
   LINKS.push(BASIS + "#klasse=" + j, BASIS + "#klasse=" + j + "&zweig=mug");
   LINKS.push(BASIS + "#klasse=" + j + "&dran=intervalle:6,dreiklang:2");
+  // Welle 16 (C7): tonleitern:5 bleibt ein gültiger Link; die Nummer bedeutet seit Welle 16 Tonleitern 5 neu (alt 8)
+  // – hier geht es nur ums Rücklesen des QR-Codes
   LINKS.push(BASIS + "#klasse=" + j + "&zweig=mug&dran=noten:8,notenwerte:10,intervalle:4,tonleitern:5,dreiklang:10");
 }
 // ein Link von vor Welle 13 (altes Paket „akkorde“) bleibt lesbar; die Umrechnung prüft test/klasse.test.js

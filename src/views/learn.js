@@ -16,11 +16,13 @@ let lSound = null;
 const stopSound = () => { if (lSound) lSound.stop(); lSound = null; };
 
 // Reiter (rein, getestet). Reihenfolge wie PACKS (seit Welle 11, Schritt 3 Intervalle vor Tonleitern; der Test prüft das);
-// „Takt“ steht hinter „Notenwerte“. Ein Reiter mit der id eines Pakets zeigt dessen Tafeln ohne eigenes tab.
+// „Takt“ steht hinter „Notenwerte“. Seit Welle 16 „Tonschritte“ (Paket schritte, mit den Tafeln „Bauplan Dur“ und
+// deshalb mit Schlüsselwahl) vor „Intervalle“. Ein Reiter mit der id eines Pakets zeigt dessen Tafeln ohne eigenes tab.
 export const LEARN_TABS = [
   { id: "noten", label: "Tonhöhen" },
   { id: "notenwerte", label: "Notenwerte" },
   { id: "takt", label: "Takt" },
+  { id: "schritte", label: "Tonschritte" },
   { id: "intervalle", label: "Intervalle" },
   { id: "tonleitern", label: "Tonleitern" },
   { id: "dreiklang", label: "Dreiklänge" },

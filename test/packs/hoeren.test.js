@@ -36,7 +36,8 @@ const RARE = (n) => (n.acc === 1 && (n.letter === "E" || n.letter === "H")) || (
 /* ---------- Paket und Stufen ---------- */
 
 test("Paket „Hören“: sechstes und letztes Paket, 10 Stufen hoeren-1 … -10, alle Hörstufen, Hilfen in den ungeraden", () => {
-  assert.deepEqual(PACKS.map((p) => p.id), ["noten", "notenwerte", "intervalle", "tonleitern", "dreiklang", "hoeren"]);
+  // geändert (Welle 16): „schritte“ zwischen Notenwerten und Intervallen; „Hören“ bleibt das letzte Paket
+  assert.deepEqual(PACKS.map((p) => p.id), ["noten", "notenwerte", "schritte", "intervalle", "tonleitern", "dreiklang", "hoeren"]);
   assert.equal(PACKS.at(-1), hoeren);
   assert.equal(hoeren.title, "Hören");
   assert.equal(hoeren.short, "Hören");
@@ -765,8 +766,9 @@ test("gewichtete Auswahl: eine unsichere Gruppe kommt öfter; ohne notes gleichv
 /* ---------- Voraussetzungen (Abschnitt 7) ---------- */
 
 test("Voraussetzungen wie Abschnitt 7; keine Kante aus einem anderen Paket zeigt auf „Hören“", () => {
+  // geändert (Welle 16): Hören 1, 2 → schritte-3 (alt tonleitern-3)
   assert.deepEqual(L.map((l) => needsOf(PACKS, l.id)), [
-    ["tonleitern-3"], ["tonleitern-3"], ["notenwerte-5"], ["notenwerte-5", "notenwerte-7"], ["hoeren-2", "intervall-2"], ["hoeren-2", "intervall-2"],
+    ["schritte-3"], ["schritte-3"], ["notenwerte-5"], ["notenwerte-5", "notenwerte-7"], ["hoeren-2", "intervall-2"], ["hoeren-2", "intervall-2"],
     ["hoeren-6", "intervall-4"], ["hoeren-6", "intervall-4"], ["hoeren-8", "dreiklang-2"], ["hoeren-8", "dreiklang-2"],
   ]);
   assert.deepEqual(L.map((l) => l.stepNeeds || null), [null, null, [[], ["notenwerte-5"]], null, null, null,
@@ -872,8 +874,9 @@ test("SCHRITTE wie Abschnitt 12", () => {
   });
 });
 
-// Längster Link der Seite „Für Lehrkräfte“ mit sechs Paketen (alle abweichend, MuG, vz): gemessen (PLAN Abschnitt 9,
-// [OFFEN Messung AP 3]): 148 Zeichen, QR-Code Version 8 – wie mit fünf Paketen (Bericht AP 2)
+// Längster Link der Seite „Für Lehrkräfte“ mit allen Paketen (alle abweichend, MuG, vz): gemessen (PLAN Abschnitt 9,
+// [OFFEN Messung AP 3]): 148 Zeichen, QR-Code Version 8 – wie mit fünf Paketen (Bericht AP 2).
+// geändert (Welle 16, C3): mit dem siebten Paket schritte neu gemessen, Werte unten (vorher 148 / Version 8)
 test("längster Link mit dem Paket „Hören“: Länge und QR-Version gemessen, liest sich zurück", () => {
   const BASE = "https://sandrastoerkel.github.io/notenlernapp/";
   let max = { len: 0 };
@@ -887,8 +890,8 @@ test("längster Link mit dem Paket „Hören“: Länge und QR-Version gemessen,
     assert.equal(lies(m).text, link);
     if (link.length > max.len) max = { len: link.length, version: m.version, link };
   }
-  assert.equal(max.len, 148, max.link);
-  assert.equal(max.version, 8);
+  assert.equal(max.len, 159, max.link);
+  assert.equal(max.version, 9);
 });
 
 // Prüfung M2: Die Hilfen bekommen die Aufgabe (ctx.q) – Hörbeispiele beginnen auf g', wenn die Aufgabe auf c' liegt

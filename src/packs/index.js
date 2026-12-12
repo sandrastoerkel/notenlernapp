@@ -3,10 +3,12 @@
 // Intervalle vor den Tonleitern. Spielstände hängen nicht davon ab (sie kennen nur die Stufen-IDs).
 import noten from "./noten.js";
 import notenwerte from "./notenwerte.js";
+// Seit Welle 16: „Ganz- und Halbtonschritte“ (bis dahin Tonleitern 1–3) zwischen Notenwerten und Intervallen
+import schritte from "./schritte.js";
 import intervalle from "./intervalle.js";
 import tonleitern from "./tonleitern.js";
 import dreiklang from "./dreiklang.js";
 // Seit Welle 14: „Hören“ als sechstes Paket, ganz hinten (PLAN Welle 14, Abschnitt 5)
 import hoeren from "./hoeren.js";
 
-export const PACKS = [noten, notenwerte, intervalle, tonleitern, dreiklang, hoeren].filter(Boolean);
+export const PACKS = [noten, notenwerte, schritte, intervalle, tonleitern, dreiklang, hoeren].filter(Boolean);

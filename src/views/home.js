@@ -90,7 +90,7 @@ export function continueText(state, packs) {
   return keepStufe(`${(((state.levels || {})[level.id] || {}).played || 0) > 0 ? "Weiter üben" : "Starten"}: ${packShort(pack)}, Stufe ${level.no}`);
 }
 
-// „10 Aufgaben aus Intervalle 4, Tonleitern 5 und Noten lesen 7“ (plan aus repeat.reviewPlan)
+// „10 Aufgaben aus Intervalle 4, Tonschritte 3 und Noten lesen 7“ (plan aus repeat.reviewPlan)
 export function reviewListText(packs, plan) {
   const total = plan.reduce((a, e) => a + e.n, 0);
   return `${total} Aufgaben aus ${andList(plan.map((e) => { const { pack, level } = findLevel(packs, e.id); return `${packShort(pack)}\u00a0${level.no}`; }))}`;

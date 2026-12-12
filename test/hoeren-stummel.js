@@ -9,7 +9,7 @@
 export const HOEREN_ID = "hoeren";
 
 const NEEDS = {
-  1: ["tonleitern-3"], 2: ["tonleitern-3"],
+  1: ["schritte-3"], 2: ["schritte-3"], // geändert (Welle 16): alt tonleitern-3
   3: ["notenwerte-5"], 4: ["notenwerte-5"],
   5: ["hoeren-2", "intervall-2"], 6: ["hoeren-2", "intervall-2"],
   7: ["hoeren-6", "intervall-4"], 8: ["hoeren-6", "intervall-4"],

@@ -401,12 +401,12 @@ const VORAUSSETZUNGEN = {
   6: { needs: ["dreiklang-2", "intervall-2"], skill: "Umkehrungen" },
   7: { needs: ["dreiklang-6", "noten-15"], stepNeeds: [["noten-15"], []] },
   8: { needs: ["dreiklang-6", "noten-15"], skill: "Grundton eines Dreiklangs" },
-  9: { needs: ["tonleitern-9", "dreiklang-4"], stepNeeds: [["tonleitern-9"], ["dreiklang-4"]] },
-  10: { needs: ["tonleitern-9", "dreiklang-4"], skill: "Stufendreiklänge in Dur" },
-  11: { needs: ["dreiklang-10", "intervall-4", "tonleitern-9"], stepNeeds: [["tonleitern-9"], ["intervall-4"]] },
-  12: { needs: ["dreiklang-10", "intervall-4", "tonleitern-9"], skill: "Dominantseptakkord aufbauen" },
-  13: { needs: ["dreiklang-12", "tonleitern-9"], stepNeeds: [["noten-15"], ["tonleitern-9"]] },
-  14: { needs: ["dreiklang-12", "tonleitern-9"] },
+  9: { needs: ["tonleitern-6", "dreiklang-4"], stepNeeds: [["tonleitern-6"], ["dreiklang-4"]] },
+  10: { needs: ["tonleitern-6", "dreiklang-4"], skill: "Stufendreiklänge in Dur" },
+  11: { needs: ["dreiklang-10", "intervall-4", "tonleitern-6"], stepNeeds: [["tonleitern-6"], ["intervall-4"]] },
+  12: { needs: ["dreiklang-10", "intervall-4", "tonleitern-6"], skill: "Dominantseptakkord aufbauen" },
+  13: { needs: ["dreiklang-12", "tonleitern-6"], stepNeeds: [["noten-15"], ["tonleitern-6"]] },
+  14: { needs: ["dreiklang-12", "tonleitern-6"] },
   // Schritt 2 (Name der Stellung des Vierklangs) ist neu in der Stufe: kein Muster (Stufe 6 übt andere Namen;
   // Prüfung Welle 13, Wissenschaft B2)
   15: { needs: ["dreiklang-12", "dreiklang-8"], stepNeeds: [["dreiklang-8"], []] },

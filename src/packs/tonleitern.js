@@ -1,12 +1,16 @@
-// Paket „Tonleitern“ (seit Welle 8 „Tonleitern gehirngerecht“, docs/PLAN.md): 13 Stufen, erst mit Hilfen,
-// dann ohne. Dur-Tonleitern bis 4 Vorzeichen (Stufen 1–9), Tonart aus den Vorzeichen (10, 11) und parallele
-// Molltonart (12, 13), je bis 7 Vorzeichen. Grundlage: LehrplanPLUS Gymnasium Musik Kl. 5 (Dur-Tonleitern
+// Paket „Tonleitern“ (seit Welle 8 „Tonleitern gehirngerecht“, docs/PLAN.md): seit Welle 16 10 Stufen, erst mit
+// Hilfen, dann ohne. Dur-Tonleitern bis 4 Vorzeichen (Stufen 1–6), Tonart aus den Vorzeichen (7, 8) und parallele
+// Molltonart (9, 10), je bis 7 Vorzeichen. Grundlage: LehrplanPLUS Gymnasium Musik Kl. 5 (Dur-Tonleitern
 // mit verschiedenen Grundtönen, Ganz- und Halbtonschritt) und KONZEPT-gehirngerecht (Sandra, 20.11.2026).
+// Welle 16 (PLAN „Welle 16“): Die früheren Stufen 1–3 „Ganz- und Halbtonschritte“ sind das eigene Paket `schritte`
+// (src/packs/schritte.js); dessen Aufgaben, Hilfen und Tafel „Bauplan Dur“ stehen weiter hier und werden
+// exportiert. Die Stufennummern in den Kommentaren dieser Datei zählen noch wie bis Welle 15 (13 Stufen):
+// „Stufe 1–3“ = schritte-1 … -3, „Stufe n“ (n ≥ 4) = tonleitern-(n − 3).
 // Die zwei Denkschritte: 1 (violett) = Bauplan Ganz – Ganz – Halb – Ganz – Ganz – Ganz – Halb,
 // 2 (grün) = Klaviatur: Halbtöne zählen → Vorzeichen. Bei den Tonarten: 1 = das entscheidende Vorzeichen,
 // 2 = Halbton höher bzw. ablesen; bei Moll: 1 = Terz abwärts (Stammton), 2 = drei Halbtöne abwärts.
 // In den Tonleitern nur Dur, keine Doppelvorzeichen, keine Eis/His/Ces/Fes (in den Vorzeichnungen bis 7
-// kommen Eis, His, Ces und Fes vor). Moll-Tonleitern folgen später als tonleitern-14 ff.
+// kommen Eis, His, Ces und Fes vor). Moll-Tonleitern folgen später als tonleitern-11 ff.
 import { N, LETTERS, dia, midi, pc, SEMI, gName, helm, majorScale, majorTonic, staffPos, majorKeyFromKeySig, relativeMinor, majorName, minorName, parseNoteName } from "../music.js";
 import { staffSvg, noteSvg, pianoSvg, keySigPos, TOP, S } from "../staff.js";
 import { tileTable } from "../grid.js";
@@ -239,7 +243,8 @@ export const sigStat = (it) => `Vorzeichen von ${keyName(it.notes[0])}`;
 export const majorStat = (it) => `Dur zu ${keyStat(it)}`;
 export const minorStat = (it) => `Moll zu ${majorName(it.fifths)}`;
 
-function stepQuestion(it) {
+// exportiert für das Paket „Ganz- und Halbtonschritte“ (src/packs/schritte.js, seit Welle 16)
+export function stepQuestion(it) {
   const a = it.notes[it.i], b = it.notes[it.i + 1];
   const answer = it.half ? STEP_HALF : STEP_WHOLE;
   const pair = `${helm(a)}–${helm(b)}`;
@@ -704,9 +709,9 @@ export function circleTable({ split = false } = {}) {
 
 const HELPS_BOTH = ["klaviatur", "tabelle"];
 // „Vorführen“ (erst nach der Antwort): Stufe 1 und 2 das gefragte Notenpaar, Stufe 4, 6, 8 die Tonleiter der Aufgabe
-const STEP_DEMO = (q) => stepDemo(q.notes, q.i, q.clef);
+export const STEP_DEMO = (q) => stepDemo(q.notes, q.i, q.clef);
 const SCALE_DEMO = (q) => scaleDemo(q.notes[0], q.clef);
-const planHelps = (demo) => ({ helps: HELPS_BOTH, helpText: HELP_TEXT_PLAN, helpTable: planTable(), demo });
+export const planHelps = (demo) => ({ helps: HELPS_BOTH, helpText: HELP_TEXT_PLAN, helpTable: planTable(), demo });
 const keyHelps = () => ({ helps: HELPS_BOTH, helpText: (ctx) => `${HELP_TEXT_KEY}<br>${fullOrderHtml(ctx)}`, helpTable: circleTable({ split: true }), demo: (q) => keyDemo(q.fifths, q.clef) });
 // Stufe 12: nur Klaviatur und Satz. Eine Spalte „parallel Moll“ gäbe beide Schritte durch bloßes Ablesen vor.
 const minorHelps = () => ({ helps: ["klaviatur"], helpText: HELP_TEXT_MINOR, demo: (q) => minorDemo(q.fifths) });
@@ -993,52 +998,23 @@ export function minorDemo(fifths) {
 
 /* ---------- Stufen ---------- */
 
-const check = (q, value) => value === q.answer;
-const find = (items, key) => items.find((it) => it.key === key);
+export const check = (q, value) => value === q.answer;
+export const find = (items, key) => items.find((it) => it.key === key);
 
 // Voraussetzungen (Welle 11, Tabelle in docs/PLAN.md, Abschnitt 1) je Stufennummer:
 // needs = direkte Voraussetzungen (fehlt das Feld: die nächste frühere Stufe ohne Hilfen im selben Paket),
 // stepNeeds = Voraussetzung je Denkschritt, skill = was man in der Stufe kann („Dafür brauchst du: …“),
 // guess = nur zwei Antwortknöpfe (Raten; mehr Aufgaben in der Runde „Wiederholen“). Siehe src/repeat.js.
 const VORAUSSETZUNGEN = {
-  1: { needs: ["noten-5", "noten-10"], guess: true },
-  2: { needs: ["noten-12"], guess: true },
-  3: { needs: ["noten-12", "noten-14"], guess: true, skill: "Ganz- und Halbtonschritte" },
-  4: { needs: ["tonleitern-3", "noten-12"], stepNeeds: [["tonleitern-3"], ["noten-12"]] },
-  5: { needs: ["tonleitern-3", "noten-12", "noten-14"], skill: "Dur-Tonleitern" },
-  8: { needs: ["tonleitern-5"] },
-  9: { needs: ["tonleitern-5"], skill: "Vorzeichen der Dur-Tonleitern" },
-  12: { needs: ["intervall-2", "tonleitern-3"], stepNeeds: [["intervall-2"], ["tonleitern-3"]] },
-  13: { needs: ["intervall-2", "tonleitern-3"] },
+  1: { needs: ["schritte-3", "noten-12"], stepNeeds: [["schritte-3"], ["noten-12"]] },
+  2: { needs: ["schritte-3", "noten-12", "noten-14"], skill: "Dur-Tonleitern" },
+  5: { needs: ["tonleitern-2"] },
+  6: { needs: ["tonleitern-2"], skill: "Vorzeichen der Dur-Tonleitern" },
+  9: { needs: ["intervall-2", "schritte-3"], stepNeeds: [["intervall-2"], ["schritte-3"]] },
+  10: { needs: ["intervall-2", "schritte-3"] },
 };
 
 const levels = [
-  {
-    title: "Ganz- und Halbtonschritte in C-Dur",
-    subtitle: `Violin- und Bassschlüssel · mit Hilfen · ${ITEMS_1.length} Schritte`,
-    hint: "In C-Dur liegen die Halbtonschritte zwischen e und f und zwischen h und c, also zwischen der 3. und 4. und der 7. und 8. Stufe der Tonleiter. Auf der Klaviatur: Dort liegt keine schwarze Taste dazwischen.",
-    items: ITEMS_1,
-    example: stepQuestion(find(ITEMS_1, "treble:C:2")).svg,
-    question(prev, ctx) { return stepQuestion(pickStep(ITEMS_1, prev, Math.random, HALF_P, adaptOf(ctx, stepStat))); },
-    ...planHelps(STEP_DEMO),
-  },
-  {
-    title: "Bauplan der Dur-Tonleiter",
-    subtitle: `G-, D-, F- und B-Dur · mit Hilfen · ${ITEMS_2.length} Schritte`,
-    hint: "Jede Dur-Tonleiter hat denselben Bauplan: Ganz – Ganz – Halb – Ganz – Ganz – Ganz – Halb. Die Halbtöne liegen immer zwischen der 3. und 4. und der 7. und 8. Stufe der Tonleiter. Achte auf die Vorzeichen: In D-Dur ist e'–fis' ein Ganzton, fis'–g' ein Halbton.",
-    items: ITEMS_2,
-    example: stepQuestion(find(ITEMS_2, "treble:D:2")).svg,
-    question(prev, ctx) { return stepQuestion(pickStep(ITEMS_2, prev, Math.random, HALF_P, adaptOf(ctx, stepStat))); },
-    ...planHelps(STEP_DEMO),
-  },
-  {
-    title: "Ganz- und Halbtonschritte ohne Hilfen",
-    subtitle: `Violin- und Bassschlüssel · ${KEYS_4.length} Tonarten · ${ITEMS_3.length} Schritte`,
-    hint: "Jetzt alle neun Tonarten bis 4 Vorzeichen, in beiden Schlüsseln und ohne Hilfen. Zähle die Halbtöne zwischen den beiden Noten und achte auf die Vorzeichen: In Es-Dur ist g'–as' ein Halbton.",
-    items: ITEMS_3,
-    example: stepQuestion(find(ITEMS_3, "bass:A:2")).svg,
-    question(prev, ctx) { return stepQuestion(pickStep(ITEMS_3, prev, Math.random, HALF_P, adaptOf(ctx, stepStat))); },
-  },
   {
     title: "Welcher Ton fehlt?",
     twoSteps: true,
@@ -1143,7 +1119,7 @@ const FIG = (html) => `<figure style="grid-column: 1 / -1; margin: 0">${html}</f
 
 // Bauplan: C-Dur mit Klammern an den beiden Halbtonschritten, darunter die Bauplan-Leiste.
 // Die Überschrift setzt learn.js.
-function planBoard(clef) {
+export function planBoard(clef) {
   const notes = scaleNotes(TONICS[clef].C), names = notes.map(helm);
   return `${FIG(scaleSvg(notes, clef, { marks: [[2, 3], [6, 7]] }))}
     <p style="grid-column: 1 / -1; margin: 0; text-align: center"><b>Ganz Ganz Halb · Ganz · Ganz Ganz Halb</b></p>
@@ -1227,8 +1203,6 @@ export default {
   levels,
   learn: [
     { title: "So baust du eine Dur-Tonleiter", render() { return boardHtml("scale"); }, mount: mountBoard("scale") },
-    { title: "Bauplan Dur", clef: "treble", render() { return planBoard("treble"); } },
-    { title: "Bauplan Dur", clef: "bass", render() { return planBoard("bass"); } },
     { title: "Dur-Tonleitern bis 4 Vorzeichen", render() { return keysBoard(); } },
     { title: "So findest du die Tonart", render() { return boardHtml("key"); }, mount: mountBoard("key") },
     { title: "Quintenzirkel", render(ctx) { return circleBoard(ctx && ctx.state); } },

@@ -31,7 +31,8 @@ const STAENDE = (() => {
   for (const p of PACKS) p.levels.slice(0, Math.ceil(p.levels.length / 2)).forEach((l) => recordRound(c, l.id, 8));
   recordRound(c, "intervall-7", 3); recordRound(c, "dreiklang-10", 2);
   const d = fresh(); d.unlockAll = true;
-  const e = fresh(); recordRound(e, "tonleitern-12", 4); recordRound(e, "dreiklang-2", 6);
+  // geändert (Welle 16): alt tonleitern-12 = neu tonleitern-9
+  const e = fresh(); recordRound(e, "tonleitern-9", 4); recordRound(e, "dreiklang-2", 6);
   return [a, b, c, d, e];
 })();
 const clone = (s) => JSON.parse(JSON.stringify(s));
@@ -56,9 +57,13 @@ test("Tabelle: Jahrgänge 5 bis 13, je Paket eine Zahl 0 … Stufenzahl", () => 
 
 test("Tabelle wie im PLAN (Welle 11, Abschnitt 4; Noten lesen 1–15 seit Welle 12)", () => {
   // Hören (Welle 14, PLAN Abschnitt 9): Jahrgang 5 bis Stufe 4, ab Jahrgang 6 alle zehn Stufen
-  assert.deepEqual(dranFor(5), { noten: 15, notenwerte: 10, intervalle: 2, tonleitern: 9, dreiklang: 0, hoeren: 4 });
-  assert.deepEqual(dranFor(6), { noten: 15, notenwerte: 10, intervalle: 4, tonleitern: 13, dreiklang: 8, hoeren: 10 });
-  for (const j of [7, 8, 9, 10, 11, 12, 13]) assert.deepEqual(dranFor(j), { noten: 15, notenwerte: 10, intervalle: 4, tonleitern: 13, dreiklang: 14, hoeren: 10 }, `${j}`);
+  // geändert (Welle 16, Abschnitt 3): schritte 3 in jedem Jahrgang; Tonleitern 9 → 6 (J5), 13 → 10 (ab J6) – dieselben
+  // Stufen wie vorher, nur in zwei Paketen gezählt
+  assert.deepEqual(dranFor(5), { noten: 15, notenwerte: 10, schritte: 3, intervalle: 2, tonleitern: 6, dreiklang: 0, hoeren: 4 });
+  assert.deepEqual(dranFor(6), { noten: 15, notenwerte: 10, schritte: 3, intervalle: 4, tonleitern: 10, dreiklang: 8, hoeren: 10 });
+  for (const j of [7, 8, 9, 10, 11, 12, 13]) assert.deepEqual(dranFor(j), { noten: 15, notenwerte: 10, schritte: 3, intervalle: 4, tonleitern: 10, dreiklang: 14, hoeren: 10 }, `${j}`);
+  // Reihenfolge der Schlüssel wie PACKS (Abschnitt 3)
+  for (const j of JAHRGAENGE) assert.deepEqual(Object.keys(dranFor(j)), PACKS.map((p) => p.id), `${j}`);
   // Musisches Gymnasium: ab Jahrgang 6 verminderte und übermäßige Intervalle (Intervalle bis 10), ab Jahrgang 7 auch die
   // Umkehrungen des Dominantseptakkords (Dreiklänge bis 16, Welle 13, Entscheidung 3), sonst gleich
   assert.deepEqual(dranFor(5, "mug"), dranFor(5));
@@ -87,7 +92,9 @@ test("parseLink: jede gültige Form", () => {
     { jahrgang: 6, zweig: null, dran: { ...dranFor(6), intervalle: 6, dreiklang: 2 } });
   assert.deepEqual(parseLink("#klasse=7&zweig=mug&dran=noten:0", PACKS),
     { jahrgang: 7, zweig: "mug", dran: { ...dranFor(7, "mug"), noten: 0 } });
-  assert.deepEqual(parseLink("#klasse=5&dran=tonleitern:13", PACKS), { jahrgang: 5, zweig: null, dran: { ...dranFor(5), tonleitern: 13 } });
+  // geändert (Welle 16): Tonleitern hat 10 Stufen (vorher tonleitern:13)
+  assert.deepEqual(parseLink("#klasse=5&dran=tonleitern:10", PACKS), { jahrgang: 5, zweig: null, dran: { ...dranFor(5), tonleitern: 10 } });
+  assert.deepEqual(parseLink("#klasse=6&dran=schritte:1", PACKS), { jahrgang: 6, zweig: null, dran: { ...dranFor(6), schritte: 1 } });
   assert.deepEqual(parseLink("#klasse=keine", PACKS), { keine: true });
   // ganzer Link, ohne #, Reihenfolge der Angaben, prozentkodiert (manche Programme kodieren : und ,)
   assert.deepEqual(parseLink(BASE + "#klasse=6", PACKS), parseLink("#klasse=6", PACKS));
@@ -102,7 +109,7 @@ test("parseLink: ungültige Links werden als Ganzes verworfen", () => {
     "#klasse=sechs", "#klasse= 6", "#klasse=6 ",
     "#klasse=6&dran=noten:16", "#klasse=6&dran=foo:1", "#klasse=6&dran=noten:x", "#klasse=6&dran=noten:-1",
     "#klasse=6&dran=noten:01", "#klasse=6&dran=noten", "#klasse=6&dran=", "#klasse=6&dran=noten:3,", "#klasse=6&dran=,noten:3",
-    "#klasse=6&dran=noten:3,noten:4", "#klasse=6&dran=akkorde:7", "#klasse=6&dran=dreiklang:17", "#klasse=6&dran=akkorde:1,dreiklang:2", "#klasse=6&dran=dreiklang:2,akkorde:1", "#klasse=6&dran=tonleitern:14",
+    "#klasse=6&dran=noten:3,noten:4", "#klasse=6&dran=akkorde:7", "#klasse=6&dran=dreiklang:17", "#klasse=6&dran=akkorde:1,dreiklang:2", "#klasse=6&dran=dreiklang:2,akkorde:1", "#klasse=6&dran=tonleitern:11", "#klasse=6&dran=schritte:4", /* geändert (Welle 16): vorher tonleitern:14 */
     "#klasse=6&foo=1", "#klasse=6&", "#klasse=6&&zweig=mug", "#klasse=6&klasse=7", "#klasse=6&zweig=mug&zweig=mug",
     "#klasse=6&zweig=", "#klasse=6&zweig=ja", "#klasse=6&zweig=MUG", "#Klasse=6", "#KLASSE=6", "#klasse=Keine",
     "#klasse=6&Dran=noten:3", "#klasse=6&dran=Noten:3", "#klasse=keine&zweig=mug", "#klasse=keine&dran=noten:1",
@@ -170,7 +177,8 @@ test("Jahrgang 6: Intervalle 3 und 4 sofort offen, 5 nicht (ohne Fortschritt); J
   assert.ok(isUnlocked(s, P.intervalle, "intervall-3") && isUnlocked(s, P.intervalle, "intervall-4"));
   assert.ok(!isUnlocked(s, P.intervalle, "intervall-5"));
   assert.ok(isUnlocked(s, P.dreiklang, "dreiklang-8") && !isUnlocked(s, P.dreiklang, "dreiklang-9"));
-  assert.ok(isUnlocked(s, P.tonleitern, "tonleitern-13"));
+  assert.ok(isUnlocked(s, P.tonleitern, "tonleitern-10")); // geändert (Welle 16): alt tonleitern-13
+  assert.ok(isUnlocked(s, P.schritte, "schritte-3"));
 });
 
 test("Wechsel 7 → 5 → keine schließt keine gespielte oder nach der üblichen Regel offene Stufe", () => {
@@ -202,9 +210,9 @@ test("setKlasse / clearKlasse: nur klasse und die Marke ändern sich; unbrauchba
   assert.deepEqual({ ...t, klasse: null, klasseOffen: {} }, { ...before, klasse: null, klasseOffen: {} });
   assert.deepEqual(t.klasse, { jahrgang: 6, zweig: null, dran: dranFor(6) });
   // Marke auch für „Hören“ (Welle 14, PLAN Abschnitt 9, Hochwassermarke klasseOffen.hoeren)
-  assert.deepEqual(t.klasseOffen, { noten: 15, notenwerte: 10, intervalle: 4, tonleitern: 13, dreiklang: 8, hoeren: 10 });
+  assert.deepEqual(t.klasseOffen, { noten: 15, notenwerte: 10, schritte: 3, intervalle: 4, tonleitern: 10, dreiklang: 8, hoeren: 10 }); // geändert (Welle 16)
   assert.deepEqual(clearKlasse(t).klasse, null);
-  assert.deepEqual(t.klasseOffen, { noten: 15, notenwerte: 10, intervalle: 4, tonleitern: 13, dreiklang: 8, hoeren: 10 });
+  assert.deepEqual(t.klasseOffen, { noten: 15, notenwerte: 10, schritte: 3, intervalle: 4, tonleitern: 10, dreiklang: 8, hoeren: 10 }); // geändert (Welle 16)
   for (const bad of [null, { keine: true }, { jahrgang: 4, zweig: null, dran: {} }, { jahrgang: 6, zweig: "x", dran: {} },
     { jahrgang: 6, zweig: null }, { jahrgang: 6, zweig: null, dran: { noten: -1 } }, { jahrgang: 6, zweig: null, dran: { noten: 1.5 } }]) {
     const u = clone(s);
@@ -263,7 +271,7 @@ test("Marke: Entfernen, Senken und Wechsel schließen nichts (alle Jahrgänge 5�
 test("Marke: 7 → 5 → keine – alles aus Jahrgang 7 bleibt offen; Abschnitte folgen der aktuellen Einstellung", () => {
   const s = setKlasse(fresh(), parseLink("#klasse=7", PACKS));
   const bei7 = offen(s);
-  assert.ok(bei7.has("dreiklang-14") && bei7.has("tonleitern-13") && bei7.has("intervall-4"));
+  assert.ok(bei7.has("dreiklang-14") && bei7.has("tonleitern-10") && bei7.has("schritte-3") && bei7.has("intervall-4"));
   setKlasse(s, parseLink("#klasse=5", PACKS));
   assert.ok(superset(offen(s), bei7));
   // „Jetzt dran“ und „Darüber hinaus“ richten sich nach Jahrgang 5: Dreiklänge sind „Darüber hinaus“, aber offen
@@ -526,4 +534,40 @@ test("Welle 13: jeder Link, den das alte buildLink erzeugen konnte, wird angenom
   }
   // ohne das Paket „Dreiklänge“ (Stummel-Liste) ist akkorde unbekannt
   assert.equal(parseLink("#klasse=7&dran=akkorde:2", PACKS.filter((p) => p.id !== "dreiklang")), null);
+});
+
+/* ---------- Welle 16: Paket schritte, Tonleitern mit 10 Stufen (Entscheidung 6, Zusage 8) ---------- */
+
+test("Welle 16, Zusage 8: alte Links dran=tonleitern:n – n = 0 … 10 mit neuer Bedeutung, 11 … 13 ungültig; öffnen nur mehr", () => {
+  for (const j of [5, 6, 13]) for (const zweig of [null, "mug"]) {
+    const kopf = `#klasse=${j}${zweig ? "&zweig=mug" : ""}`;
+    for (let n = 0; n <= 13; n++) {
+      const k = parseLink(`${kopf}&dran=tonleitern:${n}`, PACKS);
+      if (n > 10) { assert.equal(k, null, `${kopf} tonleitern:${n}`); continue; }
+      // schritte aus der Voreinstellung des Jahrgangs, tonleitern = n (kein Umrechnen)
+      assert.deepEqual(k, { jahrgang: j, zweig, dran: { ...dranFor(j, zweig), tonleitern: n } }, `${kopf} tonleitern:${n}`);
+      assert.equal(k.dran.schritte, 3);
+      for (const s0 of STAENDE) {
+        const vorher = offen(s0);
+        const t = setKlasse(clone(s0), k);
+        assert.ok(superset(offen(t), vorher), `${kopf} tonleitern:${n}`);
+        // die Stufen bis n und alle drei Tonschritte sind danach offen
+        for (let m = 1; m <= n; m++) assert.ok(offen(t).has(`tonleitern-${m}`), `${kopf} tonleitern:${n} → ${m}`);
+        for (let m = 1; m <= 3; m++) assert.ok(offen(t).has(`schritte-${m}`));
+      }
+    }
+  }
+});
+
+test("Welle 16: buildLink nennt schritte und tonleitern nur bei Abweichung; Link liest sich zurück", () => {
+  for (const j of JAHRGAENGE) {
+    assert.equal(buildLink(BASE, { jahrgang: j, zweig: null, dran: dranFor(j) }, PACKS), `${BASE}#klasse=${j}`);
+  }
+  const k = { jahrgang: 6, zweig: null, dran: { ...dranFor(6), schritte: 2, tonleitern: 4 } };
+  const link = buildLink(BASE, k, PACKS);
+  assert.equal(link, `${BASE}#klasse=6&dran=schritte:2,tonleitern:4`);
+  assert.deepEqual(parseLink(link, PACKS), k);
+  for (let n = 0; n <= 3; n++) assert.deepEqual(parseLink(`#klasse=5&dran=schritte:${n}`, PACKS).dran.schritte, n);
+  assert.equal(parseLink("#klasse=5&dran=schritte:4", PACKS), null);
+  assert.throws(() => buildLink(BASE, { jahrgang: 6, zweig: null, dran: { ...dranFor(6), tonleitern: 11 } }, PACKS));
 });

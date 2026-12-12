@@ -566,14 +566,15 @@ const withHelps = (kind, text = HELP_TEXT) => ({
 // needs = direkte Voraussetzungen (fehlt das Feld: die nächste frühere Stufe ohne Hilfen im selben Paket),
 // stepNeeds = Voraussetzung je Denkschritt, skill = was man in der Stufe kann („Dafür brauchst du: …“),
 // guess = nur zwei Antwortknöpfe (Raten; mehr Aufgaben in der Runde „Wiederholen“). Siehe src/repeat.js.
-// Stufe 3 und 4, Schritt 2 (Halbtöne zählen): keine Grundlage – Stufe 3 führt das Zählen selbst mit Klaviatur
-// und Tabelle ein; „Ganz- und Halbtonschritte“ liegen seit Welle 11 im späteren Paket Tonleitern (PLAN, Abschnitt 1).
+// Stufe 3 und 4, Schritt 2 (Halbtöne zählen): Grundlage „Ganz- und Halbtonschritte“ (schritte-3). Seit Welle 16
+// liegt das Paket schritte vor den Intervallen (PLAN „Welle 16“, Nachtrag B1); bis dahin hatte Schritt 2 keine
+// Grundlage, weil die drei Stufen als Tonleitern 1–3 im späteren Paket lagen.
 // Aufgaben mit nur einem Schritt (Prime, Quarte, Quinte, Oktave) haben nur Schritt 1 (Notenstufen zählen).
 const VORAUSSETZUNGEN = {
   1: { needs: ["noten-5"] },
   2: { needs: ["noten-5", "noten-10"], skill: "Notenstufen zählen (Prime bis Oktave)" },
-  3: { needs: ["intervall-2", "noten-12"], stepNeeds: [["intervall-2"], []] },
-  4: { needs: ["intervall-2", "noten-12", "noten-14"], stepNeeds: [["intervall-2"], []], skill: "Intervalle rein, klein, groß" },
+  3: { needs: ["intervall-2", "noten-12", "schritte-3"], stepNeeds: [["intervall-2"], ["schritte-3"]] },
+  4: { needs: ["intervall-2", "noten-12", "noten-14", "schritte-3"], stepNeeds: [["intervall-2"], ["schritte-3"]], skill: "Intervalle rein, klein, groß" },
   5: { stepNeeds: [["intervall-2"], ["intervall-4"]] },
   6: { stepNeeds: [["intervall-2"], ["intervall-4"]], skill: "Verminderte und übermäßige Intervalle" },
   7: { stepNeeds: [["intervall-2"], ["intervall-6"]], skill: "Intervalle abwärts" },

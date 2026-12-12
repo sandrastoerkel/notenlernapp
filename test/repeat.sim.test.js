@@ -103,7 +103,8 @@ test("nach langer Pause mit vielen fälligen Stufen: immer nur eine Runde, Grund
   // sie muss eine Stufe ohne Hilfen sein (im Kasten)
   const DK = RENAMED_AKKORDE["akkorde-3"];
   assert.ok(inBox(PACKS.flatMap((p) => p.levels).find((l) => l.id === DK)), DK);
-  const ids = ["tonleitern-5", DK, "intervall-4", "noten-12", "notenwerte-9", "noten-5", "intervall-2"];
+  // geändert (Welle 16): alt tonleitern-5 = neu tonleitern-2
+  const ids = ["tonleitern-2", DK, "intervall-4", "noten-12", "notenwerte-9", "noten-5", "intervall-2"];
   const s = { ...fresh(), rep: Object.fromEntries(ids.map((id) => [id, { fach: 2, faellig: "2026-12-01", zuletzt: "2026-11-28" }])) };
   const rounds = [];
   while (due(s, PACKS, heute).length) {
@@ -114,7 +115,7 @@ test("nach langer Pause mit vielen fälligen Stufen: immer nur eine Runde, Grund
   }
   assert.deepEqual(rounds, [
     ["noten-5", "noten-12", "notenwerte-9"],
-    ["intervall-2", "intervall-4", "tonleitern-5"],
+    ["intervall-2", "intervall-4", "tonleitern-2"],
     [DK],
   ]);
   for (const id of ids) assert.equal(s.rep[id].fach, 3);

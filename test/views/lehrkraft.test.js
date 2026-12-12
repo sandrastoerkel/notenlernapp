@@ -32,7 +32,8 @@ test("linkFor: Voreinstellung ohne dran, MuG mit zweig=mug, eigene Auswahl nur m
   // MuG mit Intervalle bis 10 = Voreinstellung des MuG → kein dran
   assert.equal(linkFor(BASE, form(7, true, { intervalle: 10 }), PACKS), `${BASE}#klasse=7&zweig=mug`);
   // dieselbe Zahl wie die Voreinstellung steht nie im Link, Reihenfolge der Pakete
-  assert.equal(linkFor(BASE, form(9, false, { dreiklang: 2, noten: 3, tonleitern: 13 }), PACKS), `${BASE}#klasse=9&dran=noten:3,dreiklang:2`);
+  // geändert (Welle 16): Voreinstellung Tonleitern ab Jahrgang 6 ist 10 (vorher 13)
+  assert.equal(linkFor(BASE, form(9, false, { dreiklang: 2, noten: 3, tonleitern: 10 }), PACKS), `${BASE}#klasse=9&dran=noten:3,dreiklang:2`);
   // 0 = „noch nichts“
   assert.equal(linkFor(BASE, form(5, false, { tonleitern: 0 }), PACKS), `${BASE}#klasse=5&dran=tonleitern:0`);
   // Basis mit Angabe nach „#“: die Angabe fällt weg

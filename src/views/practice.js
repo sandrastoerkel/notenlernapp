@@ -30,7 +30,7 @@ export const resultLine = (pack, gained, avg) => (typeof avg === "number" && Num
 // Eingesetzt wird der Hinweis per textContent (eigene Sprüche bleiben Text).
 export const startHint = (level, ctx) => {
   const hint = engine.textOf(level.hint, ctx);
-  // mehrzeilige Hinweise (Tonleitern 10: Reihenfolge und Sprüche) bekommen den Zusatz in eine eigene Zeile
+  // mehrzeilige Hinweise (Tonleitern 7, bis Welle 16 Tonleitern 10: Reihenfolge und Sprüche) bekommen den Zusatz in eine eigene Zeile
   const text = level.twoSteps ? `${hint}${hint.includes("\n") ? "\n" : " "}${TWO_STEPS_NOTE}` : hint;
   // Hörstufen (Welle 14): erste Zeile HEAR_NOTE
   return level.hear ? `${HEAR_NOTE}\n${text}` : text;
@@ -89,7 +89,7 @@ export function hearChoices(level) {
   return hearChoiceCache.get(level);
 }
 // Zusatz zum Aufklappen unter dem Hinweis (rein, getestet; Sandra, 26.11.2026): level.hintMore = { summary, text },
-// text darf eine Funktion (ctx) => Text sein (Tonleitern 10: Reihenfolge der ♯ und ♭ mit dem gewählten Spruch).
+// text darf eine Funktion (ctx) => Text sein (Tonleitern 7, bis Welle 16 Tonleitern 10: Reihenfolge der ♯ und ♭ mit dem gewählten Spruch).
 // Auf der Startkarte ein natives <details>, zu Beginn zugeklappt; eingesetzt per textContent (eigene Sprüche).
 export const startMore = (level, ctx) => (level && level.hintMore
   ? { summary: level.hintMore.summary, text: engine.textOf(level.hintMore.text, ctx) } : null);

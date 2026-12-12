@@ -1,7 +1,7 @@
 // Service Worker von Notenheld: legt alle App-Dateien in einen versionierten Cache,
 // damit die App nach dem ersten Laden auch ohne Netz läuft.
 // Bei jedem Release CACHE erhöhen, sonst bekommen Geräte die neuen Dateien nicht.
-const CACHE = "notenheld-v0.2.0-24";
+const CACHE = "notenheld-v0.2.0-25";
 
 // Alle Dateien der App, relativ zum Ort von sw.js (GitHub Pages liegt unter /notenlernapp/).
 // test/sw.test.js prüft, dass jede Datei aus src/, css/, fonts/ und icons/ hier steht.
@@ -34,6 +34,7 @@ const PRECACHE = [
   "./src/packs/noten-hilfen.js",
   "./src/packs/noten-demo.js",
   "./src/packs/notenwerte.js",
+  "./src/packs/schritte.js",
   "./src/packs/tonleitern.js",
   "./src/packs/intervalle.js",
   "./src/packs/dreiklang.js",
