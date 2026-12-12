@@ -8927,7 +8927,18 @@ als eigener Commit.
     Empfehlung, Reiter „Tonschritte“ mit Schlüsselwahl und Tafel „Bauplan Dur“, Reiter „Tonleitern“ ohne
     Schlüsselwahl, zweite Runde „Wiederholen“ mit „Tonschritte · Stufe 3“ und zwei Knöpfen – sehen richtig aus.
 
-### Geprüft AP 3 und Welle 16 (unabhängige Prüfung aus drei Perspektiven)
+### Geprüft AP 3 (Fable, 13.12.2026)
+- **Prüfer:** Fable, unabhängig, Diff eee7414..2b7b94d. **Urteil: bestanden mit Hinweisen, A0 B0 C5.**
+- **Zahlen des Prüfers:** `npm test` 1209/1209 (49 Dateien), `test/screens.test.js` 24/24; `vergleich.mjs ce18ffd` 568 Runden / 80 Unterschiede (alle Tonleitern), mit `--umbenannt` (auch mit `--fokus`) 592 Runden / 0. Doku gegen Code: 7 Pakete (15/10/3/10/10/16/10), 8 Reiter, 7 Marker, längster Link 159 Zeichen / QR 9. Browser-Läufe nicht wiederholt (Zahlen aus dem Bau).
+- **Gegenproben des Prüfers:** 21 rot / 29 (Regel 13/20, Vergleich 8/9; 1 gleichwertig nicht gewertet).
+- **C1** `vergleich.mjs:44-45`: Stufe nur auf einer Seite → genannt, aber Ende 0 (Gegenprobe `hoeren-10` entfernt bleibt 0). Vorschlag: mit `--umbenannt` dann `code = 1`.
+- **C2** `test/screens.test.js:124-141`: Regel prüft nicht, dass die Skripte die Eigenschaften verlangen (`TL_MORE`, `TL_NEEDY`, `TS_1`, `TS_3`). Vorschlag: `assert.match` auf die Deklarationen.
+- **C3** `test/screens.test.js:129`: zusammengesetzte IDs (`"tonleitern" + "-9"`, `.join`, `Object.values(RENAMED_SCHRITTE)`) entgehen der Regel.
+- **C4** `CLAUDE.md` „Regeln“ nennt noch `/tmp/notenheld-pruefung-w14/` – Regelvorschlag in LESSONS (braucht Sandras Ja).
+- **C5** `ueberlauf.mjs:464`: Kommentar „Tonleitern 12“ ohne „(seit Welle 16: 9)“.
+- C1–C3, C5 gehen in die Prüfung der ganzen Welle (nächster Lauf) bzw. werden dort behoben.
+
+### Geprüft Welle 16 (unabhängige Prüfung aus drei Perspektiven)
 - [noch nicht geprüft]
 
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
