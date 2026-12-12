@@ -46,7 +46,7 @@ test("Paket ist registriert und steht zwischen Intervallen und Dreiklängen (sei
   assert.equal(tonleitern.blitz, null);
 });
 
-test("13 Stufen mit eindeutigen IDs, der Reihe nach frei, Eingabearten", () => {
+test("13 Stufen (alte Zählung: Tonschritte 1–3 + Tonleitern 1–10) mit eindeutigen IDs, der Reihe nach frei, Eingabearten", () => {
   // geändert (Welle 16): Tonleitern hat 10 Stufen tonleitern-1 … -10 (alt 4–13), alt 1–3 sind schritte-1 … -3
   assert.deepEqual(T.map((l) => l.id), Array.from({ length: 10 }, (_, i) => `tonleitern-${i + 1}`));
   assert.deepEqual(L.map((l, i) => l.id), Array.from({ length: 13 }, (_, i) => NEU_ID(i + 1)));

@@ -657,6 +657,8 @@ test("W-B4 (a): fehlerfreie Grundlage zählt auch für die Nachbarstufe (Interva
   assert.deepEqual(needsOf(PACKS, "intervall-4"), ["intervall-2", "noten-12", "noten-14", "schritte-3"]);
   const s = fresh();
   assert.equal(basicsOffer(s, PACKS, "intervall-4", T).recommend, true);
+  // geändert (Welle 16): n 3 → 2 je Grundlage – die Runde „Grundlagen wiederholen“ hat 6 Aufgaben, mit der dritten
+  // Grundlage schritte-3 also 2 + 2 + 2 statt 3 + 3 (passend zu afterBasics(…, 6, 6, …))
   const perLevel = [{ id: "intervall-2", n: 2, ok: 2 }, { id: "noten-12", n: 2, ok: 2 }, { id: "schritte-3", n: 2, ok: 2 }];
   afterBasics(s, "intervall-3", 6, 6, T);
   assert.deepEqual(afterBasicsLevels(s, PACKS, perLevel, T), []);

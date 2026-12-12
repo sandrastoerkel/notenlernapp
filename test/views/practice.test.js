@@ -414,9 +414,9 @@ test("Startkarte: Knöpfe direkt unter dem Hinweis, „Dafür brauchst du“ und
   assert.match(src, /if \(offer\.recommend\) \{ start\.before\(why\); start\.before\(btn\); \} else start\.after\(btn\);/);
 });
 
-// Sandra (26.11.2026, „Offen für Sandra“ 20): Startkarte Tonleitern 10 mit der Reihenfolge der Vorzeichen zum
-// Aufklappen; Intervalle 3 und Tonleitern 12 leicht gekürzt, die Strategie bleibt (ueberlauf.mjs misst die Lage)
-test("Startkarte: Zusatz zum Aufklappen nur in Tonleitern 10, Hinweise Intervalle 3 und Tonleitern 12 gekürzt", () => {
+// Sandra (26.11.2026, „Offen für Sandra“ 20): Startkarte Tonleitern 10 (seit Welle 16 Tonleitern 7) mit der Reihenfolge der Vorzeichen zum
+// Aufklappen; Intervalle 3 und Tonleitern 12 (seit Welle 16: 9) leicht gekürzt, die Strategie bleibt (ueberlauf.mjs misst die Lage)
+test("Startkarte: Zusatz zum Aufklappen nur in Tonleitern 7, Hinweise Intervalle 3 und Tonleitern 9 gekürzt", () => {
   const withMore = PACKS.flatMap((p) => p.levels).filter((l) => startMore(l, {})).map((l) => l.id);
   assert.deepEqual(withMore, ["tonleitern-7"]);
   assert.equal(startMore({ hint: "H." }), null);

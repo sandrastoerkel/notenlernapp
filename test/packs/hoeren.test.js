@@ -35,7 +35,7 @@ const RARE = (n) => (n.acc === 1 && (n.letter === "E" || n.letter === "H")) || (
 
 /* ---------- Paket und Stufen ---------- */
 
-test("Paket „Hören“: sechstes und letztes Paket, 10 Stufen hoeren-1 … -10, alle Hörstufen, Hilfen in den ungeraden", () => {
+test("Paket „Hören“: letztes Paket (seit Welle 16 das siebte), 10 Stufen hoeren-1 … -10, alle Hörstufen, Hilfen in den ungeraden", () => {
   // geändert (Welle 16): „schritte“ zwischen Notenwerten und Intervallen; „Hören“ bleibt das letzte Paket
   assert.deepEqual(PACKS.map((p) => p.id), ["noten", "notenwerte", "schritte", "intervalle", "tonleitern", "dreiklang", "hoeren"]);
   assert.equal(PACKS.at(-1), hoeren);
@@ -875,8 +875,8 @@ test("SCHRITTE wie Abschnitt 12", () => {
 });
 
 // Längster Link der Seite „Für Lehrkräfte“ mit allen Paketen (alle abweichend, MuG, vz): gemessen (PLAN Abschnitt 9,
-// [OFFEN Messung AP 3]): 148 Zeichen, QR-Code Version 8 – wie mit fünf Paketen (Bericht AP 2).
-// geändert (Welle 16, C3): mit dem siebten Paket schritte neu gemessen, Werte unten (vorher 148 / Version 8)
+// Welle 16, C3): mit sieben Paketen 159 Zeichen, QR-Code Version 9 (gemessen 12.12.2026; geändert (Welle 16): bis
+// Welle 15 mit sechs Paketen 148 Zeichen, Version 8)
 test("längster Link mit dem Paket „Hören“: Länge und QR-Version gemessen, liest sich zurück", () => {
   const BASE = "https://sandrastoerkel.github.io/notenlernapp/";
   let max = { len: 0 };

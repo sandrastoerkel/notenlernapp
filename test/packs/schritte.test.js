@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import schritte from "../../src/packs/schritte.js";
-import tonleitern, { ITEMS_1, ITEMS_2, ITEMS_3, STEP_WHOLE, STEP_HALF, planTable, HELP_TEXT_PLAN, stepDemo } from "../../src/packs/tonleitern.js";
+import tonleitern, { ITEMS_1, ITEMS_2, ITEMS_3, STEP_WHOLE, STEP_HALF, planTable, HELP_TEXT_PLAN, stepDemo, stepQuestion, find } from "../../src/packs/tonleitern.js";
 import { PACKS } from "../../src/packs/index.js";
 import { gName, midi } from "../../src/music.js";
 import { textOf, hasHelps, waitsForNext } from "../../src/engine.js";
@@ -39,10 +39,16 @@ test("Titel, Untertitel und Hinweise wörtlich wie Tonleitern 1–3 bis Welle 15
     "G-, D-, F- und B-Dur · mit Hilfen · 28 Schritte",
     "Violin- und Bassschlüssel · 9 Tonarten · 126 Schritte",
   ]);
-  assert.ok(textOf(L[0].hint).startsWith("In C-Dur liegen die Halbtonschritte zwischen e und f und zwischen h und c,"));
-  assert.ok(textOf(L[1].hint).startsWith("Jede Dur-Tonleiter hat denselben Bauplan: Ganz – Ganz – Halb – Ganz – Ganz – Ganz – Halb."));
-  assert.ok(textOf(L[2].hint).endsWith("In Es-Dur ist g'–as' ein Halbton."));
-  assert.ok(L.every((l) => l.example.startsWith("<svg")));
+  // ganzer Wortlaut wie Tonleitern 1–3 auf ce18ffd (src/packs/tonleitern.js:1019, :1028, :1037; Prüfung AP 1, B1)
+  assert.deepEqual(L.map((l) => textOf(l.hint)), [
+    "In C-Dur liegen die Halbtonschritte zwischen e und f und zwischen h und c, also zwischen der 3. und 4. und der 7. und 8. Stufe der Tonleiter. Auf der Klaviatur: Dort liegt keine schwarze Taste dazwischen.",
+    "Jede Dur-Tonleiter hat denselben Bauplan: Ganz – Ganz – Halb – Ganz – Ganz – Ganz – Halb. Die Halbtöne liegen immer zwischen der 3. und 4. und der 7. und 8. Stufe der Tonleiter. Achte auf die Vorzeichen: In D-Dur ist e'–fis' ein Ganzton, fis'–g' ein Halbton.",
+    "Jetzt alle neun Tonarten bis 4 Vorzeichen, in beiden Schlüsseln und ohne Hilfen. Zähle die Halbtöne zwischen den beiden Noten und achte auf die Vorzeichen: In Es-Dur ist g'–as' ein Halbton.",
+  ]);
+  // Beispielbild wie bisher: dieselbe Aufgabe wie auf ce18ffd (treble:C:2, treble:D:2, bass:A:2)
+  assert.deepEqual(L.map((l) => l.example), [
+    stepQuestion(find(ITEMS_1, "treble:C:2")).svg, stepQuestion(find(ITEMS_2, "treble:D:2")).svg, stepQuestion(find(ITEMS_3, "bass:A:2")).svg,
+  ]);
   // Hilfen nur in 1 und 2, wie bisher
   assert.deepEqual(L.map(hasHelps), [true, true, false]);
   assert.deepEqual(L.map((l) => waitsForNext(l)), [true, true, false]);
