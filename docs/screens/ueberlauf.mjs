@@ -461,7 +461,7 @@ const FIRST_SCREEN = ["notenwerte-6", ...DK.levels.map((l) => l.id)];
 const VZ_LEVELS = DK.levels.filter((l) => STUFEN_MIT_VZ.includes(l.no));
 for (const l of VZ_LEVELS) if (typeof l.subtitle !== "function") throw new Error(`ueberlauf.mjs: ${l.id} hängt von vz ab, Untertitel ist aber keine Funktion`);
 if (!VZ_LEVELS.length) throw new Error("ueberlauf.mjs: keine Stufe mit Tonarten-Auswahl");
-// Welle 12, Schritt 7: dazu Noten lesen 12 (Hinweis leicht gekürzt wie bei Intervalle 3 und Tonleitern 12)
+// Welle 12, Schritt 7: dazu Noten lesen 12 (Hinweis leicht gekürzt wie bei Intervalle 3 und Tonleitern 12, seit Welle 16: 9)
 const FIRST_SCREEN_320 = ["intervall-3", TL_NEEDY, "noten-12"];
 // läuft in der Seite: Teile der Startkarte in ihrer Reihenfolge, Lage im Dokument und Grenze des ersten Bildschirms
 const INTRO = () => {

@@ -8938,6 +8938,30 @@ als eigener Commit.
 - **C5** `ueberlauf.mjs:464`: Kommentar „Tonleitern 12“ ohne „(seit Welle 16: 9)“.
 - C1–C3, C5 gehen in die Prüfung der ganzen Welle (nächster Lauf) bzw. werden dort behoben.
 
+### Behoben C1–C3, C5 aus AP 3 (13.12.2026)
+- **C1** (cb9eba5) `vergleich.mjs`: mit `--umbenannt` zählt eine Stufe nur auf einer Seite (alt oder neu) als
+  Unterschied, Ende 1; die Zusammenfassung nennt „n Stufe(n) nur auf einer Seite“. Ohne `--umbenannt` bleibt sie nur
+  genannt (neue Pakete gibt es nur im neuen Stand; die 80 Unterschiede in Tonleitern beenden dort ohnehin mit 1). Test
+  in `test/screens.test.js` (Form der Entscheidung). Gegenproben in einer Kopie: `hoeren-10` im neuen Stand entfernt
+  → Ende 1; `hoeren-11` nur im neuen Stand → Ende 1; Kopie unverändert → Ende 0. Am Test: 4 Veränderungen an
+  `vergleich.mjs`, alle rot.
+- **C2/C3** (00fd8ab) `test/screens.test.js`: die Deklarationen `TL_MORE`, `TL_NEEDY` (`ueberlauf.mjs`) und `TS_1`,
+  `TS_2`, `TS_3`, `TL_NEEDY` (`pruefung.mjs`) mit genau den verlangten Eigenschaften; IDs aus Teilen fallen auf
+  (Paketname als Text nur in `packById(…)`, kein Text „-<Zahl>“, `RENAMED_SCHRITTE` nur im `import` aus `src/store.js`
+  und in `renamed(…, RENAMED_SCHRITTE, …)`; Ausnahme `vergleich.mjs`: nur `!store.RENAMED_SCHRITTE` und
+  `Object.entries(store.RENAMED_SCHRITTE)`). Gegenproben in einer Kopie: 16 Veränderungen (7 Eigenschaften entfernt
+  oder geändert; `"schritte" + "-3"`, `["schritte", 3].join("-")`, `"tonleitern" + "-9"`, `["tonleitern", "1"].join("-")`,
+  `Object.values(RENAMED_SCHRITTE)[2]`, `Object.keys(RENAMED_SCHRITTE).find(…)`, `const T = RENAMED_SCHRITTE`,
+  `Object.entries(store.RENAMED_SCHRITTE)` in `ueberlauf.mjs`, `{ ...store.RENAMED_SCHRITTE }` in `vergleich.mjs`) – alle
+  rot, mit dem Test vor dem Commit alle grün; dazu `"schritte-" + 3` (schon vorher rot).
+- **C5** `ueberlauf.mjs:464`: „Tonleitern 12, seit Welle 16: 9“ (`RENAMED_SCHRITTE["tonleitern-12"]` = `tonleitern-9`).
+- **Geänderte Erwartungen:** keine; nur neue Prüfungen (ein neuer Test, Test „Skripte: keine hingeschriebene ID …“
+  um Prüfungen ergänzt).
+- **Zahlen:** `npm test` 1210/1210 (vorher 1209, +1 Test C1); 30 Testdateien einzeln, 0 rot.
+  `vergleich.mjs ce18ffd`: 568 Runden / 80 Unterschiede (alle Tonleitern), Ende 1; `--umbenannt`: 592 / 0, Ende 0;
+  `--umbenannt --fokus`: 592 / 0, Ende 0.
+- C4 bleibt Regelvorschlag in LESSONS (braucht Sandras Ja).
+
 ### Geprüft Welle 16 (unabhängige Prüfung aus drei Perspektiven)
 - [noch nicht geprüft]
 
