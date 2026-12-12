@@ -25,4 +25,4 @@ Während Sandras Urlaub (bis 26.12.2026) arbeitet der Urlaubs-Lauf in der Cloud 
 - `test/packs/hoeren.test.js:875-892` hält den längsten Lehrkraft-Link mit 148 Zeichen / QR-Version 8 fest; mit `schritte` neu messen (AP 1, C3).
 - `test/packs/tonleitern.test.js` greift über den Platz in der Liste zu (`byId(n) = L[n-1]`, `slice(0, 9)`): ganze Datei in AP 1.
 - Playwright liegt global (`spiel.mjs` → `loadPlaywright()`).
-- [OFFEN] Wackliger Test: `test/packs/noten.test.js:326` „Schritt 3: zweischrittig genau die Stufen mit Hilfen …“ – einmal rot in 340 Einzelläufen (Prüfung AP 1, Fable 12.12.2026; am 12.12. auch einmal rot in `npm test`), gab es schon vor Welle 16; Ursache [OFFEN] → im nächsten Arbeitspaket finden und beheben (Regel R-8).
+- Wackliger Test `test/packs/noten.test.js:326` „Schritt 3: zweischrittig …“: **behoben ad1a43f** (Ursache im Test: `alle()` zog mit `Math.random` höchstens 400-mal, bei „Noten lesen 15“ mit 42 Noten fehlte in etwa 1 von 590 Aufrufen eine; jetzt fester Zufall; 500 Einzelläufe, 0 rot; PLAN „Umgesetzt AP 2“).

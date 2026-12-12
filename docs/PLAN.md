@@ -8835,7 +8835,29 @@ Tests), d4f867c (dieser Eintrag), 666e007 (Gegenprobe-Lücke geschlossen).
   `test/screens.test.js`, Doku (ARCHITEKTUR u. a. Satz zu B6/Zusage 9), Browser-Läufe – AP 3.
 
 ### Geprüft AP 2
-- [noch nicht geprüft]
+- **Prüfer:** Fable, unabhängig, 12.12.2026. **Urteil: bestanden mit Hinweisen, A0 B1 C4.**
+- **Zahlen des Prüfers:** `npm test` 1204/1204; 49 Dateien einzeln grün; 15 eigene Veränderungen am Quelltext, 12 rot,
+  3 grün (eine gleichwertig, eine = B1, eine = C1); die alte App (ce18ffd) liest eine Datei dieser Version als „neuer“.
+- **B1** (`store.js` `renameSchritte`, `else if (!ok(out[to])) out[to] = e;`): Regel „beide ungültig → der
+  umbenannte“ ungetestet, Veränderung `&& ok(e)` blieb grün. **Behoben** in 9a7419b: Test „Prüfung AP 2, B1“ (je Feld
+  `rep`, `basics`, `basicsOk`, `geuebt`: vorhanden ungültig, umbenannt ungültig, beide ungültig).
+- **C1** Reihenfolge von `merge` ungetestet: **behoben** in 9a7419b – Kommentar (für gültige Einträge gleichgültig:
+  `minDay`/`maxDay` symmetrisch, `mergeRep` symmetrisch in Fach/Fälligkeit/„zuletzt“, `repOk` erlaubt keine weiteren
+  Felder) und Test „Prüfung AP 2, C1“ über beide Reihenfolgen. Die Veränderung `merge(e, out[to])` bleibt deshalb grün
+  (gleichwertig, kein Testloch).
+- **C2** `RENAMED_SCHRITTE[id]` las auch geerbte Schlüssel („constructor“, „toString“): **behoben** in 9a7419b –
+  `neueId` liest nur eigene Schlüssel; dazu `setze` (eigener Schlüssel auch für „__proto__“, wie `JSON.parse` ihn
+  anlegt; eine Zuweisung hätte den Prototyp gesetzt und den Eintrag verloren). Test „Prüfung AP 2, C2“ (fünf Schlüssel
+  in `levels`, `rep`, `basics`, `basicsOk`, `geuebt`, `stoff`, `current`).
+- **C3** `put` breitete bei Kollision einen Eintrag aus, der kein Objekt ist: **behoben** in 9a7419b – zusammengeführt
+  nur zwei Objekte, sonst gewinnt das Objekt, sind beide keins, der umbenannte. Test „Prüfung AP 2, C3“.
+- **C4** HANDOFF nannte den wackligen Test `noten.test.js:326` noch [OFFEN]: nachgezogen („behoben ad1a43f“); die
+  übrige HANDOFF-Pflege gehört zu AP 3.
+- **Gegenproben der Korrektur** (Kopie des Repos, 7 Veränderungen): 6 rot, 1 grün = `merge(e, out[to])` (C1,
+  gleichwertig, s. o.). Rot: B1 `&& ok(e)`, B1 Zeile weg, C2 `neueId` ohne `own`, C2 `setze` als Zuweisung, C3 `put`
+  ohne Objekt-Prüfung, C3 „beide ungültig → vorhandener bleibt“.
+- **Tests nach 9a7419b:** `npm test` 1208 Tests, 1208 pass, 0 fail (4 neue Tests); 49 Dateien einzeln grün (zusammen
+  1208 pass).
 
 ### Umgesetzt AP 3 (Skripte, Vergleich, Doku)
 - [noch nicht gebaut]
