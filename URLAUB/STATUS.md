@@ -1,7 +1,7 @@
 # Notenheld – Status Urlaubs-Lauf
 
 ## Sperre
-frei
+Lauf seit 2026-12-12 04:20 UTC (12:20 KL), Cloud, Opus koordiniert – Welle 16 AP 1 Bau
 
 ## Jetzt dran (höchstens 5 Zeilen)
 - Live: `main` ce18ffd = Welle 15 G (Cache -24). Arbeitszweig `welle-16` (1a17741, gepusht): Plan Welle 16 in `docs/PLAN.md`, Planprüfung Fable A0 B3 C6 → korrigiert, Nachprüfung A0 B0 C2 „baubar“
