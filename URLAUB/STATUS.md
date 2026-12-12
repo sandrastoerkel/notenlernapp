@@ -1,7 +1,7 @@
 # Notenheld – Status Urlaubs-Lauf
 
 ## Sperre
-frei
+Lauf 2026-12-12 10:20 UTC (18:20 KL), Cloud, Opus – Welle 16 AP 2
 
 ## Jetzt dran (höchstens 5 Zeilen)
 - Live: `main` ce18ffd = Welle 15 G (Cache -24). Arbeitszweig `welle-16` (8e71cba, gepusht): AP 1 gebaut + Fable-geprüft (A0 B1 C5, B1/C1/C5 behoben); `npm test` 1176/7 – rot nur AP-2-Dateien `store.test.js` (5), `noten-paket.test.js` (2), wie vorhergesagt
