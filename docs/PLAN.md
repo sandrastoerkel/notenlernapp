@@ -8740,7 +8740,7 @@ geschlossen, Test „Für Lehrkräfte“).
 
 ### Umgesetzt AP 2 (Umstellung und Sicherung)
 Opus (Bau), 12.12.2026, Zweig `welle-16`, Basis 8e71cba. Commits: ad1a43f (Schritt 0: wackliger Test), c1e95ed (Bau und
-Tests).
+Tests), d4f867c (dieser Eintrag), 666e007 (Gegenprobe-Lücke geschlossen).
 - **Schritt 0 – wackliger Test `test/packs/noten.test.js:326`** („Schritt 3: zweischrittig …“, Regel R-8): Ursache im
   Test, nicht in der App. Der Helfer `alle()` zog mit `Math.random` höchstens 400 Aufgaben, bis jede Note des Vorrats
   einmal da war; „Noten lesen 15“ hat 42 Noten. Nachgestellt: in 34 von 20000 Aufrufen fehlte danach noch eine Note
@@ -8776,7 +8776,8 @@ Tests).
   {tonleitern-1}“, (b) 13 × 3, (c) 9408 Stände mit Jahrgang/Marke/unlockAll/Zweig, auch nach `migrateKlasseOffen` und
   „Jahrgang entfernen“; Zusage 3 (je Feld, Kollision je Feld, `stoff`, fehlende/falsche Felder); Zusage 4 (20 × 5 × 9 ×
   2 Fälle, alte Voreinstellung = `dranFor`); Zusage 5 (Marker, `current` alle 13, Kette aller Fassungen über `load` mit
-  `PACKS`, Reihenfolge in `migrateAll`); Zusage 8 für umgestellte Stände (1386 Links); Zusage 9 (9 × 2 × 14 × 2).
+  `PACKS`, Reihenfolge in `migrateAll`); Zusage 8 für umgestellte Stände (2772 Prüfungen: 14 × 3 Ketten × 3 Jahrgänge ×
+  2 Zweige × 11 gültige Links; n = 11…13 → `null`); Zusage 9 (9 × 2 × 14 × 2 = 504).
   `test/sicherung.test.js`: zwei Tests „Welle 16, Zusage 6“ (Format 1/2/3 × Marker-Listen; 17 alte Stände × Format 1,
   2, 3). `test/scorm.test.js`: zwei Tests C5 (mebis-Stand Format 1 lädt, wird umgestellt, als Format 2 geschrieben;
   Format nach dem eigenen → „neuer“, nichts geschrieben). Gegenprobe von Hand mit dem Code von ce18ffd (`git archive`,
@@ -8815,7 +8816,21 @@ Tests).
 - **Tests (echte Läufe, 12.12.2026):** vorher (8e71cba) 1183 Tests, 1176 pass / 7 fail (nur `store.test.js` 5,
   `noten-paket.test.js` 2). Nach AP 2 (c1e95ed): `npm test` **1204 Tests, 1204 pass, 0 fail**; jede der 49
   Testdateien einzeln mit `timeout 600`: alle grün, zusammen 1204 pass.
-- **Gegenproben:** [OFFEN – Zahlen folgen als eigener Commit]
+- **Gegenproben** (Kopie des Repos im Scratchpad, je Probe eine Stelle des echten Quelltexts ersetzt, danach `git
+  checkout -- src`; gelaufen: die zehn AP-2-Testdateien und `test/klasse.test.js`): **40 Proben, 39 rot, 1 grün → Test
+  ergänzt (666e007), danach rot; Endstand 40/40 rot.** Grün war: `rep` ohne `mergeRep` (der Kollisionsfall im Test
+  ergab mit `mergeRep` zufällig genau den umbenannten Eintrag). Proben: `RENAMED_SCHRITTE` ohne `tonleitern-13`, um
+  eins verschoben, Grenze 2 statt 3; Marker nicht gesetzt / nicht geprüft; `put` ohne `mergeLevel`; andere Pakete
+  verloren; Eintrag ohne `offen`/`last`/`day`; `current` nicht umbenannt; `rep` ohne `mergeRep`; `basics` früherer,
+  `basicsOk` späterer Tag; `geuebt` nicht umbenannt / angelegt, wo es fehlte; `stoff` ohne „Doppelte raus“, ohne
+  Nicht-Zeichenketten, angelegt, nicht umbenannt; Kollision ohne `merge` / ungültiger Eintrag bleibt; `DRAN_SCHRITTE`
+  ohne `Math.max(…, 0)`, mit n − 2, ohne Grenze 13, lässt `tonleitern` unverändert (Zusage 9); vorhandenes `schritte`
+  nicht als Maximum; unbrauchbares `tonleitern` umgerechnet; `vz` vergessen; `klasse.dran` bzw. `klasseOffen` nicht
+  umgestellt; `migrateAll` ohne `migrateSchritte`, vor `migrateTonleitern`, nach `migrateWiederholen`; `fresh()` ohne
+  Marker; `migrateV1` nimmt den Marker heraus; `SICHERUNG_FORMAT` bleibt 1; `MARKER` ohne `MIGRATION_SCHRITTE`;
+  Prüfung „Format ≥ 2 braucht den Marker“ weggelassen, erst ab Format > 2, schon ab Format 1; fehlendes `migrated`
+  zählt als „Marker da“.
+- **Tests nach 666e007:** `npm test` 1204 Tests, 1204 pass, 0 fail; 49 Dateien einzeln grün (zusammen 1204 pass).
 - **Nicht in AP 2:** Skripte (`ueberlauf.mjs`, `pruefung.mjs`, `vergleich.mjs --umbenannt`, `qr-gegenprobe.py`), Regel in
   `test/screens.test.js`, Doku (ARCHITEKTUR u. a. Satz zu B6/Zusage 9), Browser-Läufe – AP 3.
 
