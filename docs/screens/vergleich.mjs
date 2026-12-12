@@ -6,6 +6,13 @@
 // das Ergebnis der Runde.
 //   node docs/screens/vergleich.mjs <Basis-Commit>            Vergleich ohne den Fokus
 //   node docs/screens/vergleich.mjs <Basis-Commit> --fokus    dazu, wo der Fokus liegt (body, Antwortbereich, Knopf)
+//   node docs/screens/vergleich.mjs <Basis-Commit> --umbenannt
+//       Welle 16 (PLAN Welle 16, Abschnitt 8, B3): Stufen, die seit dem Basis-Commit umbenannt sind, werden über
+//       RENAMED_SCHRITTE aus src/store.js des Arbeitsbaums abgebildet (alt tonleitern-1..3 → schritte-1..3, alt
+//       tonleitern-4..13 → tonleitern-1..10). Die neue Seite spielt jede umbenannte Stufe unter ihrer alten ID: der
+//       Schlüssel der Spur (level.id|…) heißt wie alt, der Same nimmt die alte Nummer (no der alten Stufe, aus der Spur
+//       des Basis-Commits), und die Stufen-IDs im Ergebnis der Runde (log[].id) werden zurück auf die alte ID gesetzt.
+//       Sonst wird nichts abgebildet: jeder andere Unterschied (Text, Knöpfe, Hilfen, Zähler) bleibt ein Unterschied.
 // Braucht keinen Browser und keinen Server. Stufen, die es nur auf einer Seite gibt, werden genannt und übersprungen.
 // Ende mit Code 1 bei Unterschieden. Das Ersatz-DOM ersetzt wie ein Browser bei jeder Zuweisung an innerHTML die
 // Kinder; ein Knopf, den es nicht mehr gibt, zählt beim Fokus als „weg“ (im Browser: body).
@@ -20,18 +27,19 @@ const args = process.argv.slice(2);
 
 if (args[0] !== "--spur") {
   const base = args.find((a) => !a.startsWith("--"));
-  if (!base) { console.error("Aufruf: node docs/screens/vergleich.mjs <Basis-Commit> [--fokus]"); process.exit(2); }
-  const fokus = args.includes("--fokus");
+  if (!base) { console.error("Aufruf: node docs/screens/vergleich.mjs <Basis-Commit> [--fokus] [--umbenannt]"); process.exit(2); }
+  const fokus = args.includes("--fokus"), umbenannt = args.includes("--umbenannt");
   const tmp = mkdtempSync(join(tmpdir(), "notenheld-vergleich-")), alt = join(tmp, "alt");
   execFileSync("git", ["worktree", "add", "--detach", alt, base], { cwd: ROOT, stdio: "ignore" });
   let code = 0;
   try {
-    const spur = (dir, out) => {
-      const r = spawnSync(process.execPath, [SELF, "--spur", dir, out, ...(fokus ? ["--fokus"] : [])], { stdio: "inherit" });
+    const spur = (dir, out, extra = []) => {
+      const r = spawnSync(process.execPath, [SELF, "--spur", dir, out, ...(fokus ? ["--fokus"] : []), ...extra], { stdio: "inherit" });
       if (r.status !== 0) throw new Error(`Spur für ${dir} gescheitert`);
       return JSON.parse(readFileSync(out, "utf8"));
     };
-    const a = spur(alt, join(tmp, "alt.json")), b = spur(ROOT, join(tmp, "neu.json"));
+    // die alte Spur schreibt daneben die Nummer jeder Stufe (alt.json.no); mit --umbenannt liest die neue Spur sie
+    const a = spur(alt, join(tmp, "alt.json")), b = spur(ROOT, join(tmp, "neu.json"), umbenannt ? ["--umbenannt", join(tmp, "alt.json.no")] : []);
     const nur = (x, y) => [...new Set(Object.keys(x).filter((k) => !(k in y)).map((k) => k.split("|")[0]))];
     if (nur(a, b).length) console.log("nur im alten Stand:", nur(a, b).join(", "));
     if (nur(b, a).length) console.log("nur im neuen Stand:", nur(b, a).join(", "));
@@ -45,7 +53,7 @@ if (args[0] !== "--spur") {
       const felder = typeof s === "object" && typeof t === "object" ? Object.keys({ ...s, ...t }).filter((f) => JSON.stringify(s[f]) !== JSON.stringify(t[f])) : ["Ergebnis"];
       anders.push(`${k} (Stufe|Eingabe|Folge|Fokus): ab Schritt ${i}, Felder ${felder.join(", ")}`);
     }
-    console.log(`${runden} Runden verglichen (${base} gegen den Arbeitsbaum${fokus ? ", mit Fokus" : ""}): ${anders.length ? anders.length + " mit Unterschieden" : "kein Unterschied"}`);
+    console.log(`${runden} Runden verglichen (${base} gegen den Arbeitsbaum${fokus ? ", mit Fokus" : ""}${umbenannt ? ", umbenannte Stufen über RENAMED_SCHRITTE abgebildet" : ""}): ${anders.length ? anders.length + " mit Unterschieden" : "kein Unterschied"}`);
     anders.slice(0, 30).forEach((x) => console.log("  - " + x));
     // Ausgezählt je Paket (Welle 13, Schritt 8): belegt „außerhalb von … nichts geändert“ auch über die 30 Zeilen hinaus
     if (anders.length) {
@@ -64,6 +72,7 @@ if (args[0] !== "--spur") {
 /* ---------- eine Spur: alle Runden eines Stands (eigener Prozess, weil Zufall, Uhr und Zeitgeber ersetzt werden) ---------- */
 
 const dir = args[1], out = args[2], FOKUS = args.includes("--fokus");
+const UMB = args.indexOf("--umbenannt"), ALT_NO = UMB > 0 ? JSON.parse(readFileSync(args[UMB + 1], "utf8")) : null;
 let seed = 1; const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
 Math.random = rnd;
 let now = 0; globalThis.performance = { now: () => now };
@@ -74,7 +83,19 @@ const flush = () => { let n = 0; while (queue.length && n++ < 200) { queue.sort(
 globalThis.document = { createElement: (t) => ({ t, className: "", textContent: "" }), createTextNode: (x) => ({ t: "#", textContent: x }) };
 const { startRound, stop, handleKey } = await import(dir + "/src/engine.js");
 const { PACKS } = await import(dir + "/src/packs/index.js");
-const { fresh } = await import(dir + "/src/store.js");
+const store = await import(dir + "/src/store.js"), { fresh } = store;
+// --umbenannt: neue ID → alte ID (Umkehrung von RENAMED_SCHRITTE); jede Zeile der Tabelle muss es auf beiden Seiten geben
+const ALT_ID = {};
+if (ALT_NO) {
+  if (!store.RENAMED_SCHRITTE) throw new Error("vergleich.mjs --umbenannt: RENAMED_SCHRITTE fehlt in src/store.js");
+  for (const [a, n] of Object.entries(store.RENAMED_SCHRITTE)) {
+    if (!(a in ALT_NO)) throw new Error(`vergleich.mjs --umbenannt: ${a} gibt es im Basis-Commit nicht`);
+    if (!PACKS.some((p) => p.levels.some((l) => l.id === n))) throw new Error(`vergleich.mjs --umbenannt: ${n} gibt es im Arbeitsbaum nicht`);
+    if (n in ALT_ID) throw new Error(`vergleich.mjs --umbenannt: ${n} kommt zweimal vor`);
+    ALT_ID[n] = a;
+  }
+}
+const altId = (id) => ALT_ID[id] || id;
 const { setMuted } = await import(dir + "/src/audio.js"); setMuted(true);
 function dom() {
   const doc = { body: { isBody: true }, activeElement: null }; doc.activeElement = doc.body;
@@ -107,7 +128,8 @@ const snap = (ui, doc) => ({ staff: ui.staff.innerHTML, fb: ui.feedback.textCont
   fokus: FOKUS ? (doc.activeElement === doc.body ? "body" : doc.activeElement.name || (Object.values(ui).some((e) => e.kids().includes(doc.activeElement)) ? "knopf" : "weg")) : undefined });
 const trace = {};
 for (const p of PACKS) for (const level of p.levels) for (const input of ["letters", "keys"]) for (const lauf of [1, 2]) for (const fokus of [false, true]) {
-  seed = 1000 * lauf + level.no; now = 0; queue.length = 0;
+  const id = altId(level.id), no = id !== level.id ? ALT_NO[id] : level.no;
+  seed = 1000 * lauf + no; now = 0; queue.length = 0;
   const { ui, doc } = dom(); const state = fresh(); state.input = input; let fin = null; const t = [];
   startRound(level, ui, { state, save() {}, onFinish(r) { fin = r; } });
   t.push(snap(ui, doc));
@@ -120,10 +142,12 @@ for (const p of PACKS) for (const level of p.levels) for (const input of ["lette
     (k.kind === "rect" ? ui.piano : ui.answers).onclick({ target: k });
     t.push(snap(ui, doc)); flush(); t.push(snap(ui, doc));
   }
+  if (fin && ALT_NO && Array.isArray(fin.log)) fin = { ...fin, log: fin.log.map((e) => (e && e.id in ALT_ID ? { ...e, id: ALT_ID[e.id] } : e)) };
   t.push(fin ? JSON.stringify(fin) : "NICHT FERTIG");
   stop();
-  trace[`${level.id}|${input}|${lauf}|${fokus}`] = t;
+  trace[`${id}|${input}|${lauf}|${fokus}`] = t;
 }
 writeFileSync(out, JSON.stringify(trace));
+writeFileSync(out + ".no", JSON.stringify(Object.fromEntries(PACKS.flatMap((p) => p.levels.map((l) => [l.id, l.no])))));
 const all = Object.values(trace);
 console.log(`  ${dir}: ${all.length} Runden, ${all.reduce((n, t) => n + t.length, 0)} Zustände, nicht fertig: ${all.filter((t) => t[t.length - 1] === "NICHT FERTIG").length}`);

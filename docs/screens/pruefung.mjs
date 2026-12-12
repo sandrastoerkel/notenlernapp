@@ -4,7 +4,8 @@
 // vorbereitete Spielstände über addInitScript. Nichts davon landet im Repo.
 //
 // Ergebnis: OUT/420-hell/NNN-name.png und OUT/320-dunkel/NNN-name.png (gleiche Nummern in beiden Ordnern) und
-// OUT/index.md mit Name und Inhalt jedes Bildes. OUT ist /tmp/notenheld-pruefung-w14/, wenn nicht anders gesetzt (seit Prüfung M3 der Welle 14).
+// OUT/index.md mit Name und Inhalt jedes Bildes. OUT ist /tmp/notenheld-pruefung-w16/, wenn nicht anders gesetzt (seit Welle 16;
+// von Prüfung M3 der Welle 14 bis Welle 15 G -w14).
 // Welle 12: Die Stufen von „Noten lesen“ (15) kommen aus dem Paket (LESSONS: Abdeckung aus den Listen im Code) –
 // Spielstände, Runden „Wiederholen“, Grundlagen und die Szene „noten-lesen“ (jede Stufe mit Hilfen: Startkarte,
 // Frage mit Hilfen, jeder Schritt richtig und daneben, Vorführung Bild für Bild; jede Stufe ohne Hilfen: Startkarte
@@ -34,6 +35,10 @@
 // mebis: …“, die Leisten (unlesbar, neuer, ohne API, Speichern fehlgeschlagen) und die Karte ohne Text. Der ganze Weg
 // mit ZIP und Moodle-Rahmen steht in mebis.mjs.
 //
+// Welle 16, AP 3: Stufen früherer Bedeutung aus „Tonleitern“ (alt 1–3 → Paket „Ganz- und Halbtonschritte“, alt 4–13 →
+// Tonleitern 1–10) über RENAMED_SCHRITTE; der neue Reiter „Tonschritte“ und die neuen Stufen kommen über PACKS und
+// LEARN_TABS in die vorhandenen Szenen („stufen“, „lernen“); keine neue Szene.
+//
 // Playwright ist KEINE Abhängigkeit der App (siehe spiel.mjs). Aufruf bei laufendem Server:
 //   python3 -m http.server 8080 &
 //   node docs/screens/pruefung.mjs           (oder: BASE=… OUT=… SKALA=2 SEED=7 NUR=lehrkraft node …)
@@ -47,7 +52,7 @@ import { loadPlaywright, launch, BASE, KEY, SEED_STATE, SEED_RANDOM, HOLD_TIMERS
   STOFF_IDS, STOFF_EXPECT, STOFF_CARD, stoffCardDiff, openStoffCard,
   IPHONE_UA, sicherungProbe, SICHERUNG_VIEW, sicherungDiff, sicherungWaehlen, sicherungSpeichern } from "./spiel.mjs";
 import { HEAR_NEED, HEAR_ON_START, HEAR_NONE, STOFF_RESULT } from "../../src/views/practice.js";
-import { fresh, addDays, starsFor, isUnlocked, RENAMED_NOTEN, PAARE_NOTEN, RENAMED_AKKORDE, ENTFALLEN_AKKORDE, MIGRATION_DREIKLANG, ALTE_VOREINSTELLUNG_AKKORDE } from "../../src/store.js";
+import { fresh, addDays, starsFor, isUnlocked, RENAMED_NOTEN, PAARE_NOTEN, RENAMED_AKKORDE, RENAMED_SCHRITTE, ENTFALLEN_AKKORDE, MIGRATION_DREIKLANG, ALTE_VOREINSTELLUNG_AKKORDE } from "../../src/store.js";
 import { inBox, needsOf, due, reviewPlan, ABSTAENDE, setStoff, stoffOf, stoffPlan, stoffSuggest, isDueEntry } from "../../src/repeat.js";
 import { usesNames, hasHelps } from "../../src/engine.js";
 import { dranFor, sections, buildLink, VZ_WERTE, VZ_STANDARD, NEUE_PAKET_ID, ALTE_PAKET_ID } from "../../src/klasse.js";
@@ -61,7 +66,7 @@ import { SICHERN_TEXT_MEBIS } from "../../src/views/sichern.js";
 import { backupText, summary, dlgMebis, DLG_ERSETZT_MEBIS, SICHERUNG_FORMAT } from "../../src/sicherung.js";
 
 const playwright = loadPlaywright();
-const OUT = process.env.OUT || "/tmp/notenheld-pruefung-w14/";
+const OUT = process.env.OUT || "/tmp/notenheld-pruefung-w16/";
 const TZ = "Europe/Berlin";
 const HEUTE = "2026-11-26";
 const UHR = new Date("2026-11-26T10:00:00+01:00");
@@ -110,6 +115,13 @@ const HOER = PACKS.flatMap((p) => p.levels).filter((l) => l.hear);
 const PULS = PACKS.flatMap((p) => p.levels).filter((l) => !l.hear && l.items && l.items.length && Array.from({ length: 20 }, () => l.question(null)).some((q) => q.pulse === true));
 if (!HOER.length) throw new Error("pruefung.mjs: keine Hörstufe in PACKS");
 if (!PULS.length) throw new Error("pruefung.mjs: keine Stufe mit Grundschlag (q.pulse) in PACKS");
+// Welle 16 (PLAN AP 3): Stufen früherer Bedeutung aus „Tonleitern“ über RENAMED_SCHRITTE (alt 1–3 → Tonschritte 1–3,
+// alt 12 → Tonleitern 9), Eigenschaft geprüft: TS_1 erste Stufe (mit Hilfen), TS_2 mit Hilfen, TS_3 im Kasten mit zwei
+// Knöpfen (zweite Runde „Wiederholen“), TL_NEEDY Startkarte mit Empfehlung (mit Hilfen, zwei Schritte, Voraussetzungen)
+const TS_1 = renamed("pruefung.mjs", RENAMED_SCHRITTE, "tonleitern-1", { helps: true, guess: true }, "Fortschritt „Tonleitern 1“");
+const TS_2 = renamed("pruefung.mjs", RENAMED_SCHRITTE, "tonleitern-2", { helps: true }, "Stand „faellig“");
+const TS_3 = renamed("pruefung.mjs", RENAMED_SCHRITTE, "tonleitern-3", { box: true, guess: true, input: "choices" }, "zweite Runde „Wiederholen“, zwei Knöpfe");
+const TL_NEEDY = renamed("pruefung.mjs", RENAMED_SCHRITTE, "tonleitern-12", { helps: true, twoSteps: true, needs: true }, "Startkarte mit Empfehlung");
 const nameOf = (id) => { for (const p of PACKS) { const l = p.levels.find((x) => x.id === id); if (l) return `${p.short || p.title} ${l.no}`; } return id; };
 
 // Notenkarte: einige Antworten je Note, zuletzt meist richtig, ein paar Noten unsicher oder langsam
@@ -129,7 +141,7 @@ function someNotes() {
 // Fälligkeit in n Tagen, höchstens im Abstand des Fachs (1 · 3 · 7 · 14 · 30 Tage, repeat.js) – ein Eintrag, der später
 // fällig wäre, als sein Fach erlaubt, gilt in der App als „Uhr war vorgestellt“ und ist sofort fällig
 const kommt = (fach, n) => d(Math.min(n, ABSTAENDE[fach - 1]));
-// Fortschritt nach etwa zwei Wochen: Noten lesen ganz, Notenwerte bis 5, Intervalle bis 3, Tonleitern 1;
+// Fortschritt nach etwa zwei Wochen: Noten lesen ganz, Notenwerte bis 5, Intervalle bis 3, Tonschritte 1 (früher Tonleitern 1);
 // im Karteikasten die geschafften Stufen ohne Hilfen, nichts fällig (nächste morgen)
 function fort() {
   const s = base();
@@ -140,7 +152,7 @@ function fort() {
     "notenwerte-1": lv(10, 1, d(-10)), "notenwerte-2": lv(9, 1, d(-10)), "notenwerte-3": lv(9, 1, d(-9)),
     "notenwerte-4": lv(8, 2, d(-7)), "notenwerte-5": lv(9, 1, d(-6)),
     "intervall-1": lv(9, 2, d(-4)), "intervall-2": lv(8, 1, d(-3)), "intervall-3": lv(8, 1, d(-2)),
-    "tonleitern-1": lv(8, 1, d(-2)),
+    [TS_1]: lv(8, 1, d(-2)),
   };
   // Kasten: die Stufen von „Noten lesen“ ohne Hilfen, Fach 5 … 2 (erfunden), die vorletzte mit zuletzt: null wie nach
   // der Umstellung; nichts fällig. Die Fälligkeit liegt nie weiter weg als der Abstand des Fachs (kommt): sonst hält
@@ -161,10 +173,10 @@ const NICHTS = fort();
 // mit der vierten (zwei Knöpfe)
 function faellig() {
   const s = fort();
-  Object.assign(s.levels, { "intervall-4": lv(8, 1, d(-3)), "tonleitern-2": lv(9, 1, d(-3)), "tonleitern-3": lv(8, 1, d(-2)) });
+  Object.assign(s.levels, { "intervall-4": lv(8, 1, d(-3)), [TS_2]: lv(9, 1, d(-3)), [TS_3]: lv(8, 1, d(-2)) });
   Object.assign(s.rep, {
     [NOTEN_NAMES]: { fach: 2, faellig: d(-2), zuletzt: d(-5) }, "notenwerte-5": { fach: 1, faellig: d(-1), zuletzt: d(-2) },
-    "intervall-4": { fach: 2, faellig: d(0), zuletzt: d(-3) }, "tonleitern-3": { fach: 1, faellig: d(0), zuletzt: d(-2) },
+    "intervall-4": { fach: 2, faellig: d(0), zuletzt: d(-3) }, [TS_3]: { fach: 1, faellig: d(0), zuletzt: d(-2) },
   });
   return s;
 }
@@ -181,12 +193,12 @@ function weit() {
 }
 // Startkarten mit „Dafür brauchst du“: alle Stufen offen (Demo), Grundlagen nie gespielt → Empfehlung „noch nicht geübt“
 const OFFEN = { ...base(), unlockAll: true };
-const NEEDY = ["intervall-3", "tonleitern-12", DK_CARD, "notenwerte-6"];
+const NEEDY = ["intervall-3", TL_NEEDY, DK_CARD, "notenwerte-6"];
 // Was in den Ständen wirklich fällig ist, mit den Funktionen der App gerechnet (Regel in CLAUDE.md: das Skript prüft die
 // Eigenschaft, wegen der es einen Stand braucht, und bricht ab, wenn sie nicht stimmt): „nichts fällig“ ist leer; die
 // Runden „Wiederholen“ nehmen genau die Stufen, die die Beschreibungen der Bilder nennen.
 const PLAN_ERWARTET = {
-  faellig: [NOTEN_NAMES, "notenwerte-5", "intervall-4"],   // Runde 1; danach bleibt tonleitern-3 für „Noch eine Wiederholung“
+  faellig: [NOTEN_NAMES, "notenwerte-5", "intervall-4"],   // Runde 1; danach bleibt TS_3 für „Noch eine Wiederholung“
   weit: [NOTEN_LETTERS, "intervall-9", DK_BOX],            // Runden 3 und 4
 };
 {
@@ -197,7 +209,7 @@ const PLAN_ERWARTET = {
     if (ids(mk()).join() !== PLAN_ERWARTET[name].join()) throw new Error(`pruefung.mjs: Stand „${name}“ – die Runde „Wiederholen“ nimmt ${ids(mk()).join(", ")} statt ${PLAN_ERWARTET[name].join(", ")} (fällig: ${due(mk(), PACKS, HEUTE).join(", ")})`);
   }
   const rest = due(faellig(), PACKS, HEUTE).filter((id) => !PLAN_ERWARTET.faellig.includes(id));
-  if (rest.join() !== "tonleitern-3") throw new Error(`pruefung.mjs: Stand „faellig“ – für die zweite Runde bleibt ${rest.join(", ") || "nichts"} statt tonleitern-3`);
+  if (rest.join() !== TS_3) throw new Error(`pruefung.mjs: Stand „faellig“ – für die zweite Runde bleibt ${rest.join(", ") || "nichts"} statt ${TS_3}`);
 }
 // „Wiederholen nach Stoff“ (Welle 15 C, AP 6): Stand „faellig“ mit Jahrgang 7; gewählt sind eine fällige Stufe, eine
 // offene nie gespielte und eine gespielte, nicht fällige (aus STOFF_IDS mit den Funktionen der App gesucht). Die Runde
@@ -473,12 +485,12 @@ const SCENES = [
     if (await need(pg, "#pResult .review-line", "Urteilszeilen")) {
       await shot(pg, "wiederholen-ergebnis-sitzt-wacklig", `Ergebniskarte „Wiederholung beendet“ (je Stufe „… von …“): ${nameOf(NOTEN_NAMES)} „sitzt“, Notenwerte 5 „noch wacklig“ mit „Stufe 4 mit Hilfen üben“, Intervalle 4 „fast“ ohne Knopf, „Noch eine Wiederholung“`);
     }
-    // Runde 2 über „Noch eine Wiederholung“: nur Tonleitern 3 (zwei Knöpfe), alles richtig
+    // Runde 2 über „Noch eine Wiederholung“: nur TS_3 (Tonschritte 3, früher Tonleitern 3; zwei Knöpfe), alles richtig
     if (await need(pg, "#rMore", "„Noch eine Wiederholung“")) {
       await pg.click("#rMore"); await pg.waitForTimeout(300);
-      await shot(pg, "wiederholen-2-aufgabe-tonleitern-3", "Zweite Runde „Wiederholen“ (eine Stufe, 10 Aufgaben): Tonleitern 3, zwei Antwortknöpfe");
+      await shot(pg, `wiederholen-2-aufgabe-${TS_3}`, `Zweite Runde „Wiederholen“ (eine Stufe, 10 Aufgaben): ${nameOf(TS_3)}, zwei Antwortknöpfe`);
       for (let k = 0; k < 12 && !(await vis(pg, "#pResult")); k++) { await answerQuestion(pg, true, null, errors); await goOn(pg); }
-      await shot(pg, "wiederholen-2-ergebnis-sitzt", "Ergebniskarte der zweiten Runde: Tonleitern 3 „sitzt · wieder in 3 Tagen“, nur „Übersicht“");
+      await shot(pg, "wiederholen-2-ergebnis-sitzt", `Ergebniskarte der zweiten Runde: ${nameOf(TS_3)} „sitzt · wieder in 3 Tagen“, nur „Übersicht“`);
       await home(pg);
       await shot(pg, "start-nach-wiederholung", "Startseite nach beiden Runden: nichts mehr fällig, „Nächste Wiederholung: morgen“");
     }
@@ -1004,7 +1016,7 @@ try {
 } catch { /* ohne git */ }
 const rows = [...names.entries()].map(([file, { no, desc }]) => `| ${String(no).padStart(3, "0")} | ${file} | ${desc} |`);
 writeFileSync(join(OUT, "index.md"), [
-  "# Notenheld – Bildschirmfotos für die Prüfung (Welle 14)",
+  "# Notenheld – Bildschirmfotos für die Prüfung (Welle 16)",
   "",
   `Stand: Commit ${commit}, erzeugt mit docs/screens/pruefung.mjs am ${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC.`,
   `Uhr der App: ${HEUTE}, 10:00 Uhr (${TZ}), fest. Zufall fest (SEED ${SEED}): beide Ordner zeigen dieselben Aufgaben.`,

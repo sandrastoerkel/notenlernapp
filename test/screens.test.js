@@ -1,12 +1,12 @@
 // Bausteine der Browser-Skripte (docs/screens/spiel.mjs) ohne Browser, und die Regel aus CLAUDE.md für die Skripte:
 // Stufen des Pakets „Dreiklänge“ kommen aus den Listen im Code (PACKS, RENAMED_AKKORDE), nie als hingeschriebene ID
-// (Welle 13, Schritt 7).
+// (Welle 13, Schritt 7); seit Welle 16 ebenso „Tonleitern“ und „Ganz- und Halbtonschritte“ (RENAMED_SCHRITTE).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { want, renamed, LEVELS, PACK_OF, packById, VZ_PROBE } from "../docs/screens/spiel.mjs";
 import { PACKS } from "../src/packs/index.js";
-import { RENAMED_AKKORDE, RENAMED_NOTEN } from "../src/store.js";
+import { RENAMED_AKKORDE, RENAMED_NOTEN, RENAMED_SCHRITTE } from "../src/store.js";
 import { VZ_WERTE, VZ_STANDARD } from "../src/klasse.js";
 import { inBox, needsOf } from "../src/repeat.js";
 import { usesNames, hasHelps } from "../src/engine.js";
@@ -104,9 +104,48 @@ test("Skripte: keine hingeschriebene ID von „Dreiklänge“; alte IDs von „a
   assert.match(u, /const DK = packById\(NEUE_PAKET_ID\);/);
   assert.match(u, /const START_CARDS = \[[^\]]*DK_CARD,\s*\.\.\.DK\.levels\.filter\(hasHelps\)\.map\(\(l\) => l\.id\)\];/);
   assert.match(u, /const FIRST_SCREEN = \[[^\]]*\.\.\.DK\.levels\.map\(\(l\) => l\.id\)\];/);
-  // pruefung.mjs schreibt nach /tmp/notenheld-pruefung-w14/ (seit Prüfung M3 der Welle 14; vorher -w13)
-  assert.match(src("pruefung.mjs"), /process\.env\.OUT \|\| "\/tmp\/notenheld-pruefung-w14\/"/);
-  assert.match(src("pruefung.mjs"), /Bildschirmfotos für die Prüfung \(Welle 14\)/);
+  // pruefung.mjs schreibt nach /tmp/notenheld-pruefung-w16/ (geändert (Welle 16, PLAN AP 3): seit Prüfung M3 der
+  // Welle 14 bis Welle 15 G -w14, davor -w13)
+  assert.match(src("pruefung.mjs"), /process\.env\.OUT \|\| "\/tmp\/notenheld-pruefung-w16\/"/);
+  assert.match(src("pruefung.mjs"), /Bildschirmfotos für die Prüfung \(Welle 16\)/);
+});
+
+// Welle 16, AP 3 (PLAN „Dateizuordnung“, AP 3; Regel in CLAUDE.md): Stufen von „Tonleitern“ und „Ganz- und
+// Halbtonschritte“ kommen in den Skripten aus PACKS oder – Stufen früherer Bedeutung – über
+// renamed(…, RENAMED_SCHRITTE, …), nie als hingeschriebene ID. Geprüft in jedem Skript in docs/screens (auch künftigen).
+const ALL_SCRIPTS = readdirSync(new URL("../docs/screens/", import.meta.url)).filter((f) => f.endsWith(".mjs")).sort();
+test("Skripte: keine hingeschriebene ID von „Tonleitern“ oder „Ganz- und Halbtonschritte“; alte Tonleitern-IDs nur über renamed(…, RENAMED_SCHRITTE, …)", () => {
+  assert.ok(ALL_SCRIPTS.includes("ueberlauf.mjs") && ALL_SCRIPTS.includes("pruefung.mjs") && ALL_SCRIPTS.includes("vergleich.mjs"), ALL_SCRIPTS.join());
+  for (const f of ALL_SCRIPTS) {
+    const c = code(src(f));
+    // neue IDs (schritte-n) nie von Hand, auch nicht zusammengesetzt
+    assert.doesNotMatch(c, /["'`]schritte-/, `${f}: ID von „Ganz- und Halbtonschritte“ von Hand`);
+    // tonleitern-n nur als alte ID unmittelbar in renamed(…, RENAMED_SCHRITTE, …)
+    for (const m of c.matchAll(/["'`]tonleitern-\d+["'`]/g)) {
+      const before = c.slice(Math.max(0, m.index - 80), m.index);
+      assert.match(before, /renamed\([^()]*RENAMED_SCHRITTE,\s*$/, `${f}: ${m[0]} nicht über renamed(…, RENAMED_SCHRITTE, …)`);
+    }
+    // nicht zusammengesetzt ("tonleitern-" + n, `tonleitern-${n}`) und nicht über eine Tabelle gelesen (RENAMED_SCHRITTE[…])
+    assert.doesNotMatch(c, /["'`]tonleitern-(["'`]|\$\{)/, `${f}: ID von „Tonleitern“ zusammengesetzt`);
+    assert.doesNotMatch(c, /RENAMED_SCHRITTE\s*\[/, `${f}: RENAMED_SCHRITTE[…] ohne Prüfung der Eigenschaft (renamed)`);
+  }
+  // die Stellen der Skripte (PLAN Welle 16, AP 3): ueberlauf.mjs Startkarten (früher tonleitern-10 mit Zusatz zum
+  // Aufklappen, früher tonleitern-12 mit Empfehlung), pruefung.mjs Probe-Stände und Startkarten
+  const u = code(src("ueberlauf.mjs")), p = code(src("pruefung.mjs"));
+  assert.match(u, /const START_CARDS = \["intervall-3", TL_MORE, TL_NEEDY,/);
+  assert.match(u, /const FIRST_SCREEN_320 = \["intervall-3", TL_NEEDY, "noten-12"\];/);
+  assert.match(u, /const NEEDY = \["intervall-3", TL_NEEDY, DK_CARD, "notenwerte-6"\];/);
+  assert.match(u, /if \(!LEVEL\[TL_MORE\]\.hintMore\) throw/);
+  assert.match(p, /const NEEDY = \["intervall-3", TL_NEEDY, DK_CARD, "notenwerte-6"\];/);
+  assert.match(p, /if \(rest\.join\(\) !== TS_3\) throw/);
+  // die Eigenschaften, die die Skripte verlangen, haben die Stufen wirklich (sonst bräche das Skript ab)
+  assert.equal(renamed("probe", RENAMED_SCHRITTE, "tonleitern-10", { helps: true, twoSteps: true }), "tonleitern-7");
+  assert.ok(LEVELS["tonleitern-7"].hintMore);
+  assert.equal(renamed("probe", RENAMED_SCHRITTE, "tonleitern-12", { helps: true, twoSteps: true, needs: true }), "tonleitern-9");
+  assert.equal(renamed("probe", RENAMED_SCHRITTE, "tonleitern-1", { helps: true, guess: true }), "schritte-1");
+  assert.equal(renamed("probe", RENAMED_SCHRITTE, "tonleitern-3", { box: true, guess: true, input: "choices" }), "schritte-3");
+  assert.throws(() => renamed("probe", RENAMED_SCHRITTE, "tonleitern-3", { helps: true }), /früher tonleitern-3.*helps ist false statt true/);
+  assert.throws(() => renamed("probe", RENAMED_SCHRITTE, "tonleitern-14"), /tonleitern-14 steht nicht in der Umbenennungstabelle/);
 });
 
 /* ---------- Welle 14, AP 6: Hörprobe (spiel.mjs) ohne Browser ---------- */

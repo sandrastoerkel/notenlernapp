@@ -37,6 +37,11 @@ from playwright.sync_api import sync_playwright
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 BASIS = "https://sandrastoerkel.github.io/notenlernapp/"
 
+# Welle 16 (C7): Die Links unten nennen „tonleitern:5“ und das alte Paket „akkorde“ – sie bleiben hier mit Absicht so:
+# Es sind nur Texte für das Rücklesen des QR-Codes (die Bedeutung der Nummer ist hier gleichgültig; seit Welle 16
+# meint tonleitern:5 die neue Tonleitern 5, früher 8). Wie die App solche Links liest, prüfen test/klasse.test.js und
+# test/schritte-umstellung.test.js. Der längste Link der App seit Welle 16 (159 Zeichen, Version 9, gemessen in
+# test/packs/hoeren.test.js) liegt zwischen den Längen der Probe-Links unten (152 und 180 Bytes).
 LINKS = [
     BASIS + "#klasse=6",
     BASIS + "#klasse=keine",

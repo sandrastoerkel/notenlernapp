@@ -33,7 +33,7 @@
 // In jedem Zustand zählt außerdem ein zweiter sichtbarer Knopf „Nächste Aufgabe“ als Treffer (W2, Welle 11).
 // Dazu je Breite die Reihenfolge der Teile auf allen Startkarten und die Lage der Knöpfe auf acht Startkarten bei einem
 // 640 px hohen Fenster (startCards, J-B1; Welle 12: aus PACKS, dazu Noten lesen 4, 12, 13) und auf
-// Startkarten mit Zusatz zum Aufklappen (Tonleitern 10) auch der aufgeklappte Zusatz.
+// Startkarten mit Zusatz zum Aufklappen (Tonleitern 10, seit Welle 16 Tonleitern 7) auch der aufgeklappte Zusatz.
 //
 // Welle 14, AP 6: Hörprobe (spiel.mjs: Ersatz-AudioContext, vor jeder Antwort das Ende der Hörsperre abwarten und prüfen,
 // dass genau hearEvents(q) geplant wurde, nach der letzten Antwort hearEvents(q, s, { play: true }) – in den Hörstufen
@@ -74,7 +74,7 @@ import { alleStatKeys } from "../../src/packs/hoeren-kern.js";
 import { PACKS } from "../../src/packs/index.js";
 import { inBox, needsOf } from "../../src/repeat.js";
 import { usesNames, hasHelps } from "../../src/engine.js";
-import { RENAMED_NOTEN, RENAMED_AKKORDE, fresh, setKlasse, isUnlocked, addDays, today } from "../../src/store.js";
+import { RENAMED_NOTEN, RENAMED_AKKORDE, RENAMED_SCHRITTE, fresh, setKlasse, isUnlocked, addDays, today } from "../../src/store.js";
 import { setStoff } from "../../src/repeat.js";
 import { VZ_WERTE, VZ_STANDARD, NEUE_PAKET_ID, dranFor, buildLink } from "../../src/klasse.js";
 import { STUFEN_MIT_VZ } from "../../src/packs/dreiklang-kern.js";
@@ -434,8 +434,8 @@ async function selftest(browser) {
 // - erster Bildschirm: Auf den Karten, deren Startknopf schon auf main 2f3dfe8 bei 320 px im ersten Bildschirm lag
 //   (FIRST_SCREEN), liegt der erste Knopf ganz darin, ohne Empfehlung auch „Runde starten“;
 // - seit Sandras Entscheidung (26.11.2026, „Offen für Sandra“ 20, Hinweise leicht gekürzt): Bei 320 px beginnt der
-//   erste Knopf auch auf Intervalle 3 und Tonleitern 12 mit Empfehlung im ersten Bildschirm (FIRST_SCREEN_320,
-//   oberer Rand unter der Grenze). Tonleitern 10 (Reihenfolge der Vorzeichen zum Aufklappen) erreicht das ohne
+//   erste Knopf auch auf Intervalle 3 und Tonleitern 12 (seit Welle 16: 9) mit Empfehlung im ersten Bildschirm (FIRST_SCREEN_320,
+//   oberer Rand unter der Grenze). Tonleitern 10 (seit Welle 16: 7; Reihenfolge der Vorzeichen zum Aufklappen) erreicht das ohne
 //   Verlust an Inhalt nicht; seine Lage steht nur in der Ausgabe.
 // Die Lage des ersten Knopfs und von „Runde starten“ steht in der Ausgabe (zum Vergleich mit dem Bericht).
 // Welle 12 (PLAN Schritt 6): noten-12 statt noten-7 (gleicher Inhalt), dazu noten-4 und noten-13 (neu, mit Hilfen).
@@ -446,7 +446,13 @@ async function selftest(browser) {
 // Bildschirm alle Startkarten von „Dreiklänge“ (PLAN Schritt 7; Stand Schritt 2: alle 16 erfüllen es)
 const DK = packById(NEUE_PAKET_ID);
 const DK_CARD = renamed("ueberlauf.mjs", RENAMED_AKKORDE, "akkorde-1", { box: true, guess: true, needs: true }, "Startkarte mit Empfehlung");
-const START_CARDS = ["intervall-3", "tonleitern-10", "tonleitern-12", "noten-4", "noten-12", "noten-13", "notenwerte-6", DK_CARD,
+// Welle 16 (PLAN AP 3): die Tonleitern-Stufen früherer Bedeutung über RENAMED_SCHRITTE (alt 10 → neu 7, alt 12 → neu 9).
+// TL_MORE: Startkarte mit Zusatz zum Aufklappen (hintMore, geprüft), mit Hilfen, zwei Schritte; TL_NEEDY: mit Hilfen,
+// zwei Schritten und Voraussetzungen (also mit Empfehlung)
+const TL_MORE = renamed("ueberlauf.mjs", RENAMED_SCHRITTE, "tonleitern-10", { helps: true, twoSteps: true }, "Startkarte mit Zusatz zum Aufklappen");
+if (!LEVEL[TL_MORE].hintMore) throw new Error(`ueberlauf.mjs: ${TL_MORE} (früher tonleitern-10) hat keinen Zusatz zum Aufklappen (hintMore)`);
+const TL_NEEDY = renamed("ueberlauf.mjs", RENAMED_SCHRITTE, "tonleitern-12", { helps: true, twoSteps: true, needs: true }, "Startkarte mit Empfehlung");
+const START_CARDS = ["intervall-3", TL_MORE, TL_NEEDY, "noten-4", "noten-12", "noten-13", "notenwerte-6", DK_CARD,
   ...DK.levels.filter(hasHelps).map((l) => l.id)];
 const ALL_CARDS = Object.keys(LEVEL).filter((id) => !NUR || NUR.test(id));
 [...START_CARDS].forEach((id) => { if (!LEVEL[id]) throw new Error(`ueberlauf.mjs: Startkarte ${id} gibt es nicht`); });
@@ -456,7 +462,7 @@ const VZ_LEVELS = DK.levels.filter((l) => STUFEN_MIT_VZ.includes(l.no));
 for (const l of VZ_LEVELS) if (typeof l.subtitle !== "function") throw new Error(`ueberlauf.mjs: ${l.id} hängt von vz ab, Untertitel ist aber keine Funktion`);
 if (!VZ_LEVELS.length) throw new Error("ueberlauf.mjs: keine Stufe mit Tonarten-Auswahl");
 // Welle 12, Schritt 7: dazu Noten lesen 12 (Hinweis leicht gekürzt wie bei Intervalle 3 und Tonleitern 12)
-const FIRST_SCREEN_320 = ["intervall-3", "tonleitern-12", "noten-12"];
+const FIRST_SCREEN_320 = ["intervall-3", TL_NEEDY, "noten-12"];
 // läuft in der Seite: Teile der Startkarte in ihrer Reihenfolge, Lage im Dokument und Grenze des ersten Bildschirms
 const INTRO = () => {
   const parts = [...document.querySelectorAll("#pIntro > *")].filter((e) => !e.hidden && e.getBoundingClientRect().height > 0)
@@ -573,7 +579,7 @@ async function run(browser, width, scheme) {
   for (const lid of levels.filter((id) => !NUR || NUR.test(id))) {
     await pg.click('.tab[data-view="home"]'); await pg.waitForTimeout(120);
     await openLevel(pg, lid, "ueberlauf.mjs"); await chk(`${lid} Startkarte`);
-    // Zusatz zum Aufklappen unter dem Hinweis (Tonleitern 10, Sandra 26.11.2026): zu Beginn zu, aufgeklappt ohne
+    // Zusatz zum Aufklappen unter dem Hinweis (Tonleitern 10, seit Welle 16: 7; Sandra 26.11.2026): zu Beginn zu, aufgeklappt ohne
     // Überlauf, Tippfläche mindestens 44 px hoch
     if (await pg.$("#pHint details")) {
       if (await pg.evaluate("document.querySelector('#pHint details').open")) errs.push(`${lid} Startkarte: Zusatz nicht zugeklappt`);
@@ -669,7 +675,7 @@ async function run(browser, width, scheme) {
   if (!(await visible("#pResult .gap-line"))) errs.push("Intervalle 4 ganz daneben: kein Fehlermuster auf der Ergebniskarte");
   await chk("Intervalle 4 Ergebnis mit Fehlermuster");
   // Startkarten mit „Dafür brauchst du“ ohne Empfehlung (Welle 11, Schritt 13): Grundlagen geschafft, nicht fällig
-  const NEEDY = ["intervall-3", "tonleitern-12", DK_CARD, "notenwerte-6"];
+  const NEEDY = ["intervall-3", TL_NEEDY, DK_CARD, "notenwerte-6"];
   await pg.evaluate(SETBASICS, NEEDY); await pg.reload(); await pg.waitForTimeout(600);
   for (const lid of NEEDY) {
     await pg.click('.tab[data-view="home"]'); await pg.waitForTimeout(120);

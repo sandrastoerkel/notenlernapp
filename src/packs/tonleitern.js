@@ -5,7 +5,9 @@
 // Welle 16 (PLAN „Welle 16“): Die früheren Stufen 1–3 „Ganz- und Halbtonschritte“ sind das eigene Paket `schritte`
 // (src/packs/schritte.js); dessen Aufgaben, Hilfen und Tafel „Bauplan Dur“ stehen weiter hier und werden
 // exportiert. Die Stufennummern in den Kommentaren dieser Datei zählen noch wie bis Welle 15 (13 Stufen):
-// „Stufe 1–3“ = schritte-1 … -3, „Stufe n“ (n ≥ 4) = tonleitern-(n − 3).
+// „Stufe 1–3“ = schritte-1 … -3, „Stufe n“ (n ≥ 4) = tonleitern-(n − 3) (Tabelle RENAMED_SCHRITTE in src/store.js);
+// die Abschnittsköpfe nennen die neue ID dazu (Welle 16, AP 3). „Stufe k“ in Texten der App meint die Stufe der
+// Tonleiter (1 bis 8), nie eine Stufe der App.
 // Die zwei Denkschritte: 1 (violett) = Bauplan Ganz – Ganz – Halb – Ganz – Ganz – Ganz – Halb,
 // 2 (grün) = Klaviatur: Halbtöne zählen → Vorzeichen. Bei den Tonarten: 1 = das entscheidende Vorzeichen,
 // 2 = Halbton höher bzw. ablesen; bei Moll: 1 = Terz abwärts (Stammton), 2 = drei Halbtöne abwärts.
@@ -198,7 +200,7 @@ export const PLAN_TEXT = PLAN.map((h) => PLAN_WORD[h]).join(" – ");
 // Schritt von Stufe i + 1 zu Stufe i + 2 als Text: „6.→7. Stufe“
 export const stepLabel = (i) => `${i + 1}.→${i + 2}. Stufe`;
 
-/* ---------- Stufe 1 bis 3: Ganz- oder Halbtonschritt ---------- */
+/* ---------- Stufe 1 bis 3: Ganz- oder Halbtonschritt (seit Welle 16: schritte-1 … -3, src/packs/schritte.js) ---------- */
 
 export const STEP_WHOLE = "Ganztonschritt", STEP_HALF = "Halbtonschritt";
 export const HALF_P = 0.4;
@@ -265,7 +267,7 @@ export function stepQuestion(it) {
   };
 }
 
-/* ---------- Stufe 4 und 5: Welcher Ton fehlt? ---------- */
+/* ---------- Stufe 4 und 5: Welcher Ton fehlt? (seit Welle 16: tonleitern-1, -2) ---------- */
 
 // Die Lücke liegt auf der 2. bis 7. Stufe; der Schritt von der Note davor zur Lücke ist nur bei der
 // 4. Stufe ein Halbtonschritt (half)
@@ -349,7 +351,7 @@ export function checkGap(q, value) {
   return !!value && value.letter === q.answer.letter && value.acc === q.answer.acc;
 }
 
-/* ---------- Stufe 6 und 7: Welcher Ton passt nicht? ---------- */
+/* ---------- Stufe 6 und 7: Welcher Ton passt nicht? (seit Welle 16: tonleitern-3, -4) ---------- */
 
 // Vorzeichen, die vorkommen dürfen: keine Eis, His, Ces, Fes, keine Doppelvorzeichen
 const RARE = new Set(["E1", "H1", "C-1", "F-1"]);
@@ -406,7 +408,7 @@ export function oddQuestion(it) {
   };
 }
 
-/* ---------- Stufe 8 und 9: Tonleiter und Vorzeichen ---------- */
+/* ---------- Stufe 8 und 9: Tonleiter und Vorzeichen (seit Welle 16: tonleitern-5, -6) ---------- */
 
 const sigPool = (clefs) => clefs.flatMap((clef) => KEYS_4.map((k) => {
   const notes = scaleNotes(TONICS[clef][k]);
@@ -448,7 +450,8 @@ function sigQuestion(it) {
   };
 }
 
-/* ---------- Stufe 10 bis 13: Tonarten (bis 20.11.2026 Intervalle 5 und 6, dann Tonleitern 7 und 8) ---------- */
+/* ---------- Stufe 10 bis 13: Tonarten (bis 20.11.2026 Intervalle 5 und 6, dann Tonleitern 7 und 8; seit Welle 16:
+   tonleitern-7 … -10) ---------- */
 
 // 15 Tonarten bis 7 Vorzeichen. Die Spielstände der alten Stufen übernimmt src/store.js
 // (migrateIntervalle, dann migrateTonleitern) als tonleitern-11 und -13.
@@ -587,7 +590,7 @@ function majorQuestion(it) {
   };
 }
 
-/* ---------- Parallele Molltonart (Stufe 12 und 13) ---------- */
+/* ---------- Parallele Molltonart (Stufe 12 und 13; seit Welle 16: tonleitern-9, -10) ---------- */
 
 // Dur-Grundton in der zweigestrichenen Oktave (Klaviatur der Hilfen: drei Halbtöne darunter haben Platz)
 export const majorTonicOf = (fifths) => { const t = majorKeyFromKeySig(fifths); return N(t.letter, 5, t.acc); };
