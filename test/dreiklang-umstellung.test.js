@@ -7,7 +7,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   fresh, migrateV1, isUnlocked, migrateIntervalle, migrateTonleitern, migrateNotenwerte, migrateNoten, migrateWiederholen,
-  migrateKlasseOffen, migrateDreiklang, MIGRATION_DREIKLANG, RENAMED_AKKORDE, ENTFALLEN_AKKORDE, DRAN_AKKORDE,
+  migrateKlasseOffen, migrateDreiklang, migrateSchritte, MIGRATION_DREIKLANG, MIGRATION_SCHRITTE, RENAMED_AKKORDE, ENTFALLEN_AKKORDE, DRAN_AKKORDE,
   ALTE_VOREINSTELLUNG_AKKORDE, NEUE_VOREINSTELLUNG_DREIKLANG, MIGRATION_INTERVALLE, MIGRATION_TONLEITERN,
   MIGRATION_NOTENWERTE, MIGRATION_NOTEN, MIGRATION_WIEDERHOLEN, RENAMED_NOTEN, addDays, setKlasse, clearKlasse,
   klasseOffenBis,
@@ -406,19 +406,21 @@ test("Zusage 5, Gegenprobe: current auf der entfallenen Stufe stehengelassen fä
 
 // Reihenfolge von migrateAll ab Schritt 2 (Abschnitt 10): drei Umbenennungen, migrateNoten, migrateDreiklang,
 // migrateWiederholen, migrateKlasseOffen. Hier von Hand nachgebaut (aus Schritt 1); der Test „migrateAll = Kette“ unten
-// hält fest, dass migrateAll seit Schritt 2 genau so läuft.
+// hält fest, dass migrateAll seit Schritt 2 genau so läuft. geändert (Welle 16): migrateSchritte nach migrateDreiklang
+// (PLAN Welle 16, Abschnitt 3) – ohne sie wiche die Kette bei Ständen ohne den Marker "schritte-neu" von migrateAll ab.
 function kette(s, ids = NEW_BOX) {
   const r = [migrateIntervalle(s), migrateTonleitern(s), migrateNotenwerte(s), migrateNoten(s), migrateDreiklang(s),
-    migrateWiederholen(s, ids, HEUTE, 0), migrateKlasseOffen(s)];
+    migrateSchritte(s), migrateWiederholen(s, ids, HEUTE, 0), migrateKlasseOffen(s)];
   return r.some(Boolean);
 }
 
 test("Zusage 5: v1-Stand – migrateV1 lässt den Marker stehen (v1 kannte nur „Noten lesen“)", () => {
   // ab Schritt 2 trägt fresh() den Marker; nachgestellt über das Feld migrated im v1-Stand (Object.assign legt es über
   // das aus fresh()): migrateV1 nimmt "noten-neu" und "wiederholen" heraus, "dreiklang-neu" bleibt
-  const alle = [MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_NOTEN, MIGRATION_WIEDERHOLEN, MIGRATION_DREIKLANG];
+  // geändert (Welle 16): dazu "schritte-neu", das migrateV1 ebenso stehen lässt
+  const alle = [MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_NOTEN, MIGRATION_WIEDERHOLEN, MIGRATION_DREIKLANG, MIGRATION_SCHRITTE];
   const s = migrateV1({ levels: { 3: { stars: 2, best: 8, played: 1 } }, current: 3, xp: 50, migrated: alle });
-  assert.deepEqual(s.migrated, [MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_DREIKLANG]);
+  assert.deepEqual(s.migrated, [MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_DREIKLANG, MIGRATION_SCHRITTE]);
   kette(s);
   assert.ok(!Object.keys(s.levels).some((id) => isAlt(id) || isNeu(id)), "keine Dreiklang-Einträge aus einem v1-Stand");
   assert.deepEqual(s.levels, { [RENAMED_NOTEN["noten-3"]]: { stars: 2, best: 8, played: 1 } });
@@ -437,9 +439,10 @@ test("Zusage 5: Stände vor Welle 7, 11, 12, 13 und frischer Stand – Kette in 
   };
   delete alt.rep;
   const s = clone(alt);
-  assert.equal(kette(s, [...NEW_BOX, "tonleitern-13", "noten-5"]), true);
+  // geändert (Welle 16): intervalle-6 → tonleitern-8 (W7) → tonleitern-13 (W8) → tonleitern-10 (W16, migrateSchritte)
+  assert.equal(kette(s, [...NEW_BOX, "tonleitern-10", "noten-5"]), true);
   assert.deepEqual(s.levels, {
-    "tonleitern-13": { stars: 2, best: 8, played: 2 }, "noten-5": { stars: 2, best: 8, played: 4 },
+    "tonleitern-10": { stars: 2, best: 8, played: 2 }, "noten-5": { stars: 2, best: 8, played: 4 },
     // alt 1, 2 wandern; alt 3 war offen (2 geschafft), nie gespielt → Merker auf 8; alt 5 entfällt
     "dreiklang-2": { stars: 3, best: 9, played: 1 }, "dreiklang-4": { stars: 2, best: 8, played: 1 },
     "dreiklang-8": { stars: 0, best: 0, played: 0, offen: true },
@@ -448,9 +451,10 @@ test("Zusage 5: Stände vor Welle 7, 11, 12, 13 und frischer Stand – Kette in 
   });
   assert.equal(s.current, "dreiklang-6");
   // Kasten: nur geschaffte Stufen ohne Hilfen unter den neuen IDs (die Umstellung "wiederholen" läuft danach)
-  assert.deepEqual(Object.keys(s.rep).sort(), ["dreiklang-2", "dreiklang-4", "noten-5", "tonleitern-13"]);
+  assert.deepEqual(Object.keys(s.rep).sort(), ["dreiklang-2", "dreiklang-4", "noten-5", "tonleitern-10"]);
   assert.ok(s.migrated.indexOf(MIGRATION_NOTEN) < s.migrated.indexOf(MIGRATION_DREIKLANG));
-  assert.ok(s.migrated.indexOf(MIGRATION_DREIKLANG) < s.migrated.indexOf(MIGRATION_WIEDERHOLEN));
+  assert.ok(s.migrated.indexOf(MIGRATION_DREIKLANG) < s.migrated.indexOf(MIGRATION_SCHRITTE));
+  assert.ok(s.migrated.indexOf(MIGRATION_SCHRITTE) < s.migrated.indexOf(MIGRATION_WIEDERHOLEN));
   const nach = JSON.stringify(s);
   assert.equal(kette(s), false);
   assert.equal(JSON.stringify(s), nach);

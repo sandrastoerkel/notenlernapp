@@ -136,7 +136,8 @@ const GENAU = {
   basicsOk: [{ "noten-1": HTML }, { "noten-1": 1 }, { [HTML]: "2026-12-01" }],
   geuebt: [{ "noten-1": HTML }, { "noten-1": true }, { [HTML]: "2026-12-01" }, mitProto({}, "2026-12-01")],
   stoff: [[HTML], ["noten-1", 5], ["noten-1", null], [["noten-1"]], "noten-1"],
-  migrated: [["fremd"], [HTML], [1], "wiederholen"],
+  // Welle 16: ein bekannter Marker zusammen mit einem fremden macht den Stand ebenso ungültig
+  migrated: [["fremd"], [HTML], [1], "wiederholen", ["schritte-neu", "fremd"]],
   current: [HTML, "Noten-1", "noten", 1, "noten-1 "],
   input: [HTML, "piano", "Keys"],
   lastDay: [HTML, "9.12.2026", 20261209],

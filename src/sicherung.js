@@ -1,19 +1,26 @@
 // Sicherungsdatei (Welle 15 D, F10 a): Fortschritt als Datei speichern und wieder laden, Hinweis „Zum Home-Bildschirm“
 // auf iPhone/iPad, einmal je Sitzung dauerhaften Speicher anfragen. Rein bis auf saveFile und askPersist, die navigator
 // und document übergeben bekommen; nur store.load/store.save greifen auf localStorage zu (bleibt so). Die Datei verlässt
-// das Gerät nur, wenn die Schülerin sie selbst speichert oder teilt. Kein neues Spielstand-Feld, kein neuer Marker.
+// das Gerät nur, wenn die Schülerin sie selbst speichert oder teilt. Kein neues Spielstand-Feld (Welle 16: neuer Marker „schritte-neu“, Format 2).
 import {
   today, fromSaved, fresh, MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_NOTEN,
-  MIGRATION_DREIKLANG, MIGRATION_WIEDERHOLEN, ZAEHLER_MAX, SEK_MAX,
+  MIGRATION_DREIKLANG, MIGRATION_SCHRITTE, MIGRATION_WIEDERHOLEN, ZAEHLER_MAX, SEK_MAX,
 } from "./store.js";
 import { FENSTER, ZEIT_DECKEL } from "./adapt.js";
 import { VZ_MIN, VZ_MAX } from "./klasse.js";
 import { SPRUCH_MAX } from "./sprueche.js";
 
 // Dateiform { app, art, format, gespeichert, tag, stand } (PLAN, Welle 15 D, „Genaue Formen“)
+// Format 2 seit Welle 16 (neuer Marker "schritte-neu", neue Bedeutung der Tonleitern-IDs): Eine App vor Welle 16 meldet
+// bei einer Datei mit Format 2 „neuere Version“ (statt „keine Sicherung“ wegen des unbekannten Markers oder, ohne
+// Marker, einer falschen Umstellung der Tonleitern-IDs). Dateien mit Format 1 lädt diese App weiter.
 export const SICHERUNG_APP = "notenheld";
 export const SICHERUNG_ART = "sicherung";
-export const SICHERUNG_FORMAT = 1;
+export const SICHERUNG_FORMAT = 2;
+// Ab welchem Format ein Marker im Stand stehen muss (Welle 16, C4): Eine App mit Format 2 schreibt nur umgestellte
+// Stände (fresh() trägt den Marker). Fehlt er in einer Datei mit Format ≥ 2, ist sie keine Sicherung dieser App
+// (sonst würde fromSaved schon neu nummerierte IDs ein zweites Mal verschieben).
+export const MARKER_AB_FORMAT = Object.freeze({ 2: MIGRATION_SCHRITTE });
 // Obergrenze für den Text der Datei (Zeichen; ein Zeichen ist in UTF-8 mindestens ein Byte, die Grenze hält also auch
 // für Bytes). Ein echter Stand hat wenige Kilobyte; die Ansicht kann file.size schon vor dem Lesen gegen sie prüfen.
 export const MAX_BYTES = 2_000_000;
@@ -95,9 +102,9 @@ export const STAND_FELDER = Object.freeze([...Object.keys(fresh()), "stoff", "ge
 export const RUNDE_MAX = 10;
 // Fächer des Karteikastens (repeat.FAECHER; ein Test prüft die Gleichheit)
 export const FAECHER_MAX = 5;
-// Bekannte Marker der Umstellungen (fresh().migrated; ein Test prüft die Gleichheit)
+// Bekannte Marker der Umstellungen (fresh().migrated; ein Test prüft die Gleichheit; seit Welle 16 sieben)
 const MARKER = new Set([MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_NOTEN,
-  MIGRATION_DREIKLANG, MIGRATION_WIEDERHOLEN]);
+  MIGRATION_DREIKLANG, MIGRATION_SCHRITTE, MIGRATION_WIEDERHOLEN]);
 // Schlüssel, die nie vorkommen dürfen (Prototyp)
 const VERBOTEN = new Set(["__proto__", "constructor", "prototype"]);
 // Stufen-IDs („noten-3“, „dreiklang-16“, alt „intervalle-5“) und Paket-IDs („noten“, alt „akkorde“)
@@ -180,8 +187,8 @@ export const standOk = (stand) => isPlain(stand) && own(stand, "levels")
 // entsteht neu aus JSON.parse und läuft durch denselben Weg wie store.load (fromSaved: fehlende Felder aus fresh(),
 // Marker nur aus der Datei, alle Umstellungen mit boxIds und dem örtlichen Tag von now). Geprüft wird zuerst die Form
 // des Rahmens, dann das Format (größer als SICHERUNG_FORMAT → „neuer“, vor dem Stand: ein neueres Format darf einen
-// anders gebauten Stand tragen), dann der Stand (standOk, streng), und nach den Umstellungen noch einmal der fertige
-// Stand. tag muss ein Tag "JJJJ-MM-TT" sein (der Dialog nennt ihn); jede Datei von backupText hat einen.
+// anders gebauten Stand tragen), dann der Stand (standOk, streng), dann die Marker, die ab dem Format der Datei
+// dastehen müssen (MARKER_AB_FORMAT, Welle 16), und nach den Umstellungen noch einmal der fertige Stand. tag muss ein Tag "JJJJ-MM-TT" sein (der Dialog nennt ihn); jede Datei von backupText hat einen.
 export function readBackup(text, boxIds, now = new Date()) {
   const keine = { ok: false, grund: "keine" };
   if (typeof text !== "string" || text.length > MAX_BYTES) return keine;
@@ -192,6 +199,8 @@ export function readBackup(text, boxIds, now = new Date()) {
   if (d.format > SICHERUNG_FORMAT) return { ok: false, grund: "neuer" };
   if (typeof d.tag !== "string" || !TAG.test(d.tag)) return keine;
   if (!standOk(d.stand)) return keine;
+  const marker = Array.isArray(d.stand.migrated) ? d.stand.migrated : [];
+  for (const [ab, m] of Object.entries(MARKER_AB_FORMAT)) if (d.format >= Number(ab) && !marker.includes(m)) return keine;
   try {
     const s = fromSaved(d.stand, boxIds, now).s;
     return standOk(s) ? { ok: true, stand: s, tag: d.tag } : keine;

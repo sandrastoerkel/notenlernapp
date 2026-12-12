@@ -6,13 +6,13 @@ import { readFileSync, readdirSync } from "node:fs";
 import {
   SICHERUNG_FORMAT, MAX_BYTES, backupOf, backupText, backupName, readBackup, mergeImport, summary,
   isAppleMobile, isStandalone, homeTip, saveFile, askPersist, isMobile, isIosSafari, standOk, STAND_FELDER, RUNDE_MAX, FAECHER_MAX, msgFor, datumText, dlgDatei, dlgGeraet,
-  FELD_OK,
+  FELD_OK, MARKER_AB_FORMAT,
   SICHERN_TITEL, SICHERN_TEXT, BTN_SPEICHERN, BTN_LADEN, MSG_ERSTELLT, MSG_GELADEN, MSG_KEINE, MSG_NEUER,
   DLG_TITEL, DLG_ERSETZT, DLG_LADEN, DLG_NICHT, HOME_TIPP,
 } from "../src/sicherung.js";
 import {
   fresh, load, KEY_V2, MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_WIEDERHOLEN,
-  recordRound, reset,
+  MIGRATION_NOTEN, MIGRATION_DREIKLANG, MIGRATION_SCHRITTE, KEY_V1, fromSaved, recordRound, reset,
   recordAnswer, recordBlitz, recordMixedRound, touchStreak, zaehleAntwort, ZAEHLER_MAX, SEK_MAX,
 } from "../src/store.js";
 import { countAnswer } from "../src/engine.js";
@@ -68,8 +68,9 @@ test("backupOf: Form der Datei, Tag örtlich, stand ist eine Kopie", () => {
   assert.deepEqual(Object.keys(b), ["app", "art", "format", "gespeichert", "tag", "stand"]);
   assert.equal(b.app, "notenheld");
   assert.equal(b.art, "sicherung");
-  assert.equal(b.format, 1);
-  assert.equal(SICHERUNG_FORMAT, 1);
+  // geändert (Welle 16): Format 2 (neuer Marker "schritte-neu", neue Bedeutung der Tonleitern-IDs; PLAN Welle 16, Abschnitt 3)
+  assert.equal(b.format, 2);
+  assert.equal(SICHERUNG_FORMAT, 2);
   assert.equal(MAX_BYTES, 2_000_000);
   assert.equal(b.gespeichert, "2026-12-08T20:00:00.000Z");
   assert.equal(b.tag, "2026-12-09");
@@ -159,15 +160,17 @@ test("readBackup: Müll, fremde Dateien, falsches Format, zu groß, Stand ohne l
     als(rahmen({ stand: { ...fresh(), levels: [] } })), als(rahmen({ stand: { ...fresh(), levels: "x" } })),
     als(rahmen({ stand: { ...fresh(), levels: 5 } })),
     als(rahmen({ tag: undefined })), als(rahmen({ tag: "9.12.2026" })), als(rahmen({ tag: 20261209 })),
-    // fremde App mit neuerem Format ist trotzdem keine Sicherung
-    als(rahmen({ app: "andere", format: 2 })), als(rahmen({ art: "x", format: 2 })),
+    // fremde App mit neuerem Format ist trotzdem keine Sicherung (geändert (Welle 16): „neuer“ = SICHERUNG_FORMAT + 1,
+    // vorher 2 – Format 2 ist jetzt das eigene)
+    als(rahmen({ app: "andere", format: SICHERUNG_FORMAT + 1 })), als(rahmen({ art: "x", format: SICHERUNG_FORMAT + 1 })),
     // zu groß: gültige Datei, mit Leerzeichen über die Grenze aufgefüllt
     als(rahmen()) + " ".repeat(MAX_BYTES),
   ];
   for (const t of keine) assert.deepEqual(readBackup(t, BOX, now), { ok: false, grund: "keine" }, t.slice(0, 80));
   for (const t of [null, undefined, 5, {}, rahmen()]) assert.deepEqual(readBackup(t, BOX, now), { ok: false, grund: "keine" });
   // neueres Format: „neuer“, auch wenn der Stand anders aussieht (ein neueres Format darf ihn anders bauen)
-  for (const f of [2, 3, 100]) {
+  // geändert (Welle 16): vorher [2, 3, 100]; 2 ist jetzt das eigene Format (gültig, Tests „Welle 16, Zusage 6“ unten)
+  for (const f of [SICHERUNG_FORMAT + 1, SICHERUNG_FORMAT + 2, 100]) {
     assert.deepEqual(readBackup(als(rahmen({ format: f })), BOX, now), { ok: false, grund: "neuer" });
     assert.deepEqual(readBackup(als(rahmen({ format: f, stand: [] })), BOX, now), { ok: false, grund: "neuer" });
     assert.deepEqual(readBackup(als(rahmen({ format: f, tag: undefined })), BOX, now), { ok: false, grund: "neuer" });
@@ -305,7 +308,8 @@ test("Zusage: eine fehlerhafte oder fremde Datei ändert nichts – readBackup i
   const now = new KLDate("2026-12-09T08:00:00Z");
   const geraet = probe();
   const vorher = snap(geraet);
-  const texte = ["", "kein json", als(rahmen({ app: "x" })), als(rahmen({ format: 2 })), als(rahmen({ stand: [] })),
+  // geändert (Welle 16): die „neuere“ Datei hat SICHERUNG_FORMAT + 1 (vorher 2)
+  const texte = ["", "kein json", als(rahmen({ app: "x" })), als(rahmen({ format: SICHERUNG_FORMAT + 1 })), als(rahmen({ stand: [] })),
     als(rahmen()) + " ".repeat(MAX_BYTES), backupText(geraet, now), backupText(fresh(), now)];
   for (const t of texte) {
     const kopie = String(t);
@@ -882,4 +886,71 @@ test("mebis (Welle 15 F): Dialogzeilen wie im Plan freigegeben, Zahl und Wort mi
   }
   // die Texte der Web-Version bleiben
   assert.equal(DLG_ERSETZT, "Dein Fortschritt auf diesem Gerät wird durch die Sicherung ersetzt.");
+});
+
+/* ---------- Welle 16, Zusage 6: Format 2 und Marker "schritte-neu" (PLAN Welle 16, Abschnitte 3 und 4) ---------- */
+
+const SIEBEN = [MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_NOTEN, MIGRATION_DREIKLANG,
+  MIGRATION_SCHRITTE, MIGRATION_WIEDERHOLEN];
+
+test("Welle 16, Zusage 6: sieben Marker, Format 2, ab Format 2 muss \"schritte-neu\" im Stand stehen", () => {
+  assert.equal(MIGRATION_SCHRITTE, "schritte-neu");
+  assert.deepEqual(fresh().migrated, SIEBEN);
+  assert.equal(SICHERUNG_FORMAT, 2);
+  assert.deepEqual({ ...MARKER_AB_FORMAT }, { 2: MIGRATION_SCHRITTE });
+  // jeder der sieben Marker ist erlaubt, ein unbekannter nicht (FELD_OK.migrated)
+  for (const m of SIEBEN) assert.equal(FELD_OK.migrated([m]), true, m);
+  assert.equal(FELD_OK.migrated(["schritte-alt"]), false);
+  const now = new KLDate("2026-12-12T08:00:00Z");
+  // Rahmen mit Format 1, 2, 3 × Marker-Listen: mit allen sieben, ohne "schritte-neu", ohne Feld migrated, mit fremdem
+  const listen = { alle: SIEBEN, ohneSchritte: SIEBEN.filter((m) => m !== MIGRATION_SCHRITTE), fehlt: undefined,
+    fremd: [...SIEBEN, "fremd"], nurSchritte: [MIGRATION_SCHRITTE] };
+  for (const format of [1, 2, 3]) for (const [name, migrated] of Object.entries(listen)) {
+    const stand = { levels: { "tonleitern-4": { stars: 2, best: 8, played: 1 } } };
+    if (migrated) stand.migrated = migrated;
+    const r = readBackup(als(rahmen({ format, stand })), BOX, now);
+    const tag = `Format ${format}, ${name}`;
+    if (format === 3) { assert.deepEqual(r, { ok: false, grund: "neuer" }, tag); continue; }
+    if (name === "fremd" || (format === 2 && (name === "ohneSchritte" || name === "fehlt"))) {
+      assert.deepEqual(r, { ok: false, grund: "keine" }, tag);
+      continue;
+    }
+    assert.equal(r.ok, true, tag);
+    // gelesen wie load (fromSaved); mit allen Markern bleibt tonleitern-4 (neue Zählung) stehen, ohne "schritte-neu"
+    // (nur Format 1) wird alt 4 zu tonleitern-1
+    assert.deepEqual(r.stand, fromSaved(snap(stand), BOX, now).s, tag);
+    if (name === "alle") assert.deepEqual(Object.keys(r.stand.levels), ["tonleitern-4"], tag);
+    if (name === "ohneSchritte") assert.deepEqual(Object.keys(r.stand.levels), ["tonleitern-1"], tag);
+    assert.ok(r.stand.migrated.includes(MIGRATION_SCHRITTE), tag);
+  }
+});
+
+test("Welle 16, Zusage 6: 17 alte Stände (test/sicherung-alt.json) × Format 1, 2, 3 – alte Datei lädt wie load, eigene Sicherung gleich", () => {
+  const { faelle } = JSON.parse(readFileSync(new URL("./sicherung-alt.json", import.meta.url), "utf8"));
+  assert.equal(faelle.length, 17);
+  let alteDateien = 0;
+  for (const { name, jetzt, speicher } of faelle) {
+    const now = new KLDate(jetzt);
+    const geladen = load(memStorage(speicher), now, BOX);
+    assert.ok(geladen.migrated.includes(MIGRATION_SCHRITTE), name);
+    // eigene Sicherung (Format 2) → derselbe Stand; dieselbe Datei mit Format 1 (Marker steht schon) ebenso; Format 3 → neuer
+    const eigen = JSON.parse(backupText(geladen, now));
+    assert.equal(eigen.format, 2, name);
+    assert.deepEqual(readBackup(JSON.stringify(eigen), BOX, now).stand, snap(geladen), name);
+    assert.deepEqual(readBackup(JSON.stringify({ ...eigen, format: 1 }), BOX, now).stand, snap(geladen), name);
+    assert.deepEqual(readBackup(JSON.stringify({ ...eigen, format: 3 }), BOX, now), { ok: false, grund: "neuer" }, name);
+    // der alte, noch nicht umgestellte Stand als Datei einer älteren App (Format 1): lädt genau wie load; mit Format 2
+    // (ohne Marker) keine Sicherung
+    const roh = speicher[KEY_V2];
+    if (!roh) { assert.ok(speicher[KEY_V1], name); continue; }
+    const alt = { ...eigen, format: 1, stand: JSON.parse(roh) };
+    assert.ok(!(JSON.parse(roh).migrated || []).includes(MIGRATION_SCHRITTE), `${name}: Stand von vor Welle 16`);
+    const r = readBackup(JSON.stringify(alt), BOX, now);
+    assert.equal(r.ok, true, name);
+    assert.deepEqual(r.stand, snap(geladen), name);
+    assert.deepEqual(r.stand, fromSaved(JSON.parse(roh), BOX, now).s, name);
+    assert.deepEqual(readBackup(JSON.stringify({ ...alt, format: 2 }), BOX, now), { ok: false, grund: "keine" }, name);
+    alteDateien++;
+  }
+  assert.equal(alteDateien, 15, "15 v2-Stände, 2 v1-Stände");
 });

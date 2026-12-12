@@ -254,6 +254,8 @@ test("Zusage 4: Jahrgang – dran.noten und Marke 0 … 8 nach DRAN_NOTEN, die a
 
 // Reihenfolge von migrateAll (Abschnitt 10): drei Umbenennungen, migrateNoten, migrateWiederholen,
 // migrateKlasseOffen. Hier von Hand nachgebaut; dass migrateAll dieselbe Folge hat, prüft test/noten-paket.test.js.
+// Teilfolge: migrateDreiklang (Welle 13) und migrateSchritte (Welle 16) fehlen hier mit Absicht – die Folge mit allen
+// Umstellungen prüfen test/dreiklang-umstellung.test.js (kette) und test/schritte-umstellung.test.js.
 function kette(s, ids = NEW_BOX) {
   const r = [migrateIntervalle(s), migrateTonleitern(s), migrateNotenwerte(s), migrateNoten(s), migrateWiederholen(s, ids, HEUTE, 0), migrateKlasseOffen(s)];
   return r.some(Boolean);

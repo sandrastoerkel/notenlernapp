@@ -416,7 +416,7 @@ import {
   dlgGeraet as bGeraet, MAX_BYTES as B_MAX, MSG_ERSTELLT as B_ERSTELLT, MSG_GELADEN as B_GELADEN, MSG_KEINE as B_KEINE,
   MSG_NEUER as B_NEUER, SICHERN_TITEL as B_TITEL, SICHERN_TEXT as B_TEXT, BTN_SPEICHERN as B_BTN_S, BTN_LADEN as B_BTN_L,
   DLG_TITEL as B_DTITEL, DLG_ERSETZT as B_ERSETZT, DLG_LADEN as B_DLADEN, DLG_NICHT as B_DNICHT, HOME_TIPP as B_TIPP,
-  askPersist as B_ASK,
+  askPersist as B_ASK, SICHERUNG_FORMAT as B_FORMAT,
 } from "../../src/sicherung.js";
 import { setKlasse as bSetKlasse } from "../../src/store.js";
 
@@ -568,7 +568,8 @@ test("backupPick: zu groß (vor dem Lesen), nicht lesbar, keine Sicherung, neuer
   assert.deepEqual(await backupPick({ size: 10, text: async () => { throw new Error("x"); } }, dev, PACKS, B_NOW), { msg: B_KEINE });
   assert.deepEqual(await backupPick({ text: async () => "{}" }, dev, PACKS, B_NOW), { msg: B_KEINE }, "ohne size");
   assert.deepEqual(await backupPick(bFile("kein json"), dev, PACKS, B_NOW), { msg: B_KEINE });
-  const neuer = JSON.parse(bText(dev, B_NOW)); neuer.format = 2;
+  // geändert (Welle 16): „neuer“ ist das Format nach dem eigenen (SICHERUNG_FORMAT ist jetzt 2, eine Datei mit 2 gültig)
+  const neuer = JSON.parse(bText(dev, B_NOW)); neuer.format = B_FORMAT + 1;
   assert.deepEqual(await backupPick(bFile(JSON.stringify(neuer)), dev, PACKS, B_NOW), { msg: B_NEUER });
   // genau MAX_BYTES ist erlaubt (size), dann entscheidet readBackup
   const quelle = bProbe({ stars: 3, answered: 40 });
@@ -641,7 +642,7 @@ test("Laden in der Ansicht: falsche Datei → Meldung; „Nicht laden“/Escape 
 test("Zusage „ersetzt erst nach Laden“: über alle Wege (Datei × Antwort) ändert nur „Laden“ mit gültiger Datei den Stand", async () => {
   const quelle = bProbe({ stars: 3, answered: 40, jg: 5 });
   const gut = bText(quelle, B_NOW);
-  const neuer = JSON.parse(gut); neuer.format = 2;
+  const neuer = JSON.parse(gut); neuer.format = B_FORMAT + 1; // geändert (Welle 16): vorher 2, jetzt das eigene Format
   const ohneTag = JSON.parse(gut); delete ohneTag.tag;
   const dateien = {
     keine: null, gross: bFile(gut, B_MAX + 1), kaputt: { size: 5, text: async () => { throw new Error("x"); } }, muell: bFile("]["),

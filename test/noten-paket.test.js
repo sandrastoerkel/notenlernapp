@@ -13,7 +13,7 @@ import * as notenMod from "../src/packs/noten.js";
 import { N, gName, helm, staffPos, dia, fromDia } from "../src/music.js";
 import {
   fresh, load, isUnlocked, migrateAll, setKlasse, KEY_V2, KEY_V1, RENAMED_NOTEN, DRAN_NOTEN, BOX_NOTEN,
-  MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_NOTEN, MIGRATION_WIEDERHOLEN, MIGRATION_DREIKLANG, addDays,
+  MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_NOTEN, MIGRATION_WIEDERHOLEN, MIGRATION_DREIKLANG, MIGRATION_SCHRITTE, RENAMED_SCHRITTE, addDays,
 } from "../src/store.js";
 import { boxIds, inBox, needsOf } from "../src/repeat.js";
 import { dranFor } from "../src/klasse.js";
@@ -135,12 +135,15 @@ test("Kanten auf „Noten lesen“ aus den anderen Paketen: die ganze Tabelle (A
   assert.deepEqual(edges, {
     "intervall-1": ["noten-5"], "intervall-2": ["noten-5", "noten-10"], "intervall-3": ["noten-12"],
     "intervall-4": ["noten-12", "noten-14"], "intervall-8": ["noten-12"], "intervall-9": ["noten-12"],
-    "tonleitern-1": ["noten-5", "noten-10"], "tonleitern-2": ["noten-12"], "tonleitern-3": ["noten-12", "noten-14"],
-    "tonleitern-4": ["noten-12"], "tonleitern-5": ["noten-12", "noten-14"],
+    // geändert (Welle 16): alte Tonleitern 1–3 sind schritte-1 … -3, alt 4 und 5 jetzt tonleitern-1 und -2 (dieselben
+    // Kanten unter den neuen IDs, PLAN Welle 16, Abschnitt 3)
+    "schritte-1": ["noten-5", "noten-10"], "schritte-2": ["noten-12"], "schritte-3": ["noten-12", "noten-14"],
+    "tonleitern-1": ["noten-12"], "tonleitern-2": ["noten-12", "noten-14"],
     // Welle 13 (PLAN Welle 13, Abschnitt 7)
     "dreiklang-1": ["noten-15"], "dreiklang-2": ["noten-15"], "dreiklang-7": ["noten-15"], "dreiklang-8": ["noten-15"], "dreiklang-13": ["noten-15"],
   });
-  assert.deepEqual(lv("tonleitern-4").stepNeeds, [["tonleitern-3"], ["noten-12"]]);
+  // geändert (Welle 16): alt tonleitern-4 mit Grundlage alt tonleitern-3 = tonleitern-1 mit schritte-3
+  assert.deepEqual(lv("tonleitern-1").stepNeeds, [["schritte-3"], ["noten-12"]]);
   // jedes Ziel ohne Hilfen
   for (const ids of Object.values(edges)) for (const id of ids) assert.ok(inBox(lv(id)), id);
 });
@@ -191,12 +194,13 @@ const OLD_PACK = { id: "noten", levels: Array.from({ length: 8 }, (_, i) => ({ i
 const VOR_W12 = [MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_WIEDERHOLEN];
 const HEUTE = "2026-11-26", NOW = new Date("2026-11-26T12:00:00");
 
-test("fresh() und migrateAll: Marker eingeschaltet, Reihenfolge Umbenennungen → noten-neu → dreiklang-neu → wiederholen", () => {
-  assert.deepEqual(fresh().migrated, [MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_NOTEN, MIGRATION_DREIKLANG, MIGRATION_WIEDERHOLEN]);
+// geändert (Welle 16): dazu "schritte-neu" nach "dreiklang-neu", vor "wiederholen" (PLAN Welle 16, Abschnitt 3)
+test("fresh() und migrateAll: Marker eingeschaltet, Reihenfolge Umbenennungen → noten-neu → dreiklang-neu → schritte-neu → wiederholen", () => {
+  assert.deepEqual(fresh().migrated, [MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_NOTEN, MIGRATION_DREIKLANG, MIGRATION_SCHRITTE, MIGRATION_WIEDERHOLEN]);
   assert.equal(migrateAll(fresh(), BOX, HEUTE, 0), false);
   const s = { ...fresh(), migrated: [], rep: undefined, levels: { "noten-3": { stars: 2, best: 8, played: 1 } } };
   assert.equal(migrateAll(s, BOX, HEUTE, 0), true);
-  assert.deepEqual(s.migrated, [MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_NOTEN, MIGRATION_DREIKLANG, MIGRATION_WIEDERHOLEN]);
+  assert.deepEqual(s.migrated, [MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_NOTEN, MIGRATION_DREIKLANG, MIGRATION_SCHRITTE, MIGRATION_WIEDERHOLEN]);
   // migrateWiederholen lief nach migrateNoten: der Eintrag steht unter der neuen ID
   // (seit Welle 13 läuft auch migrateDreiklang: alt 1 von „Dreiklänge“ war immer offen → Merker auf dreiklang-2)
   assert.deepEqual(Object.keys(s.levels), ["noten-5", "dreiklang-2"]);
@@ -275,7 +279,10 @@ test("Echtes Paket: Karteikasten für alle 2⁸ Teilmengen – nur Stufen ohne H
     for (let i = 1; i <= 8; i++) if (m & (1 << (i - 1))) rep[`noten-${i}`] = eintrag(i);
     const s = { ...fresh(), migrated: VOR_W12, rep: structuredClone(rep) };
     migrateAll(s, BOX, HEUTE, 0);
-    const want = { ...fremd };
+    // geändert (Welle 16): Stände vor Welle 12 haben auch den Marker "schritte-neu" nicht – der fremde Eintrag
+    // tonleitern-5 (alte Zählung) steht danach unter tonleitern-2, sonst unverändert
+    const want = Object.fromEntries(Object.entries(fremd).map(([id, e]) => [RENAMED_SCHRITTE[id] || id, e]));
+    assert.ok("tonleitern-2" in want && !("tonleitern-5" in want));
     for (const [alt, neu] of Object.entries(BOX_NOTEN)) if (rep[alt]) want[neu] = rep[alt];
     for (const [a, b, neu] of [["noten-1", "noten-2", "noten-3"], ["noten-4", "noten-5", "noten-8"]]) {
       if (!rep[a] || !rep[b]) continue;

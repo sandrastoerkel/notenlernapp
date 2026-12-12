@@ -33,7 +33,7 @@ const bis = (n) => Math.min(n, ZAEHLER_MAX);
 export const fresh = () => ({
   xp: 0, dayStreak: 0, lastDay: null, levels: {}, notes: {}, answered: 0, correct: 0,
   bestCombo: 0, blitzRecord: 0, unlockAll: false, muted: false, input: "letters", current: "noten-1",
-  migrated: [MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_NOTEN, MIGRATION_DREIKLANG, MIGRATION_WIEDERHOLEN],
+  migrated: [MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_NOTEN, MIGRATION_DREIKLANG, MIGRATION_SCHRITTE, MIGRATION_WIEDERHOLEN],
   // Gewählte Merksprüche (Welle 10, Schritt 4): je Kennung { wahl: n } oder { eigen: "…" }, siehe sprueche.js.
   // Ältere Stände ohne das Feld bekommen beim Laden {} aus fresh() und werden deshalb nicht neu gespeichert.
   sprueche: {},
@@ -72,6 +72,7 @@ export function migrateV1(v1) {
   // v1 kannte nur „Noten lesen“: die Umstellungen der anderen Pakete braucht es nicht, wohl aber "wiederholen"
   // (geschaffte Stufen kommen in den Karteikasten)
   // "noten-neu" ebenso: v1 hat die alten Nummern noten-1 … -8 (fresh() trägt den Marker seit Welle 12, Schritt 2)
+  // "dreiklang-neu" und "schritte-neu" (Welle 16) bleiben stehen: v1 hatte weder Akkorde noch Tonleitern
   s.migrated = s.migrated.filter((m) => m !== MIGRATION_WIEDERHOLEN && m !== MIGRATION_NOTEN);
   return s;
 }
@@ -337,6 +338,87 @@ export function migrateDreiklang(s) {
   return true;
 }
 
+// "schritte-neu" (Welle 16 „Ganz- und Halbtonschritte vor Intervalle 3“, PLAN Welle 16, Abschnitt 3): Die Stufen 1–3
+// von „Tonleitern“ (Ganz- und Halbtonschritte) sind jetzt das eigene Paket „Ganz- und Halbtonschritte“ (schritte-1 … -3),
+// die übrigen Tonleitern-Stufen rücken um drei nach vorn: tonleitern-1 … -3 → schritte-1 … -3, tonleitern-4 … -13 →
+// tonleitern-1 … -10. Inhalt jeder Stufe gleich, statKeys (s.notes) unverändert. Läuft nach migrateTonleitern (die
+// erzeugt erst die Welle-8-Nummern 1–13) und nach migrateDreiklang, vor migrateWiederholen (die legt Einträge mit den
+// neuen IDs an). fresh() trägt den Marker; migrateV1 lässt ihn stehen.
+export const MIGRATION_SCHRITTE = "schritte-neu";
+export const RENAMED_SCHRITTE = Object.freeze(Object.fromEntries(Array.from({ length: 13 }, (_, i) => i + 1)
+  .map((n) => [`tonleitern-${n}`, n <= 3 ? `schritte-${n}` : `tonleitern-${n - 3}`])));
+const SCHRITTE_ALT = 13;
+// „dran bis Stufe n“ (klasse.dran.tonleitern, klasseOffen.tonleitern) alt → neu; ein Wert über 13 (gab es nicht) wie 13.
+// Die alte Voreinstellung landet genau auf der neuen (Jahrgang 5: 9 → schritte 3, tonleitern 6; ab 6: 13 → 3 und 10).
+export const DRAN_SCHRITTE = (n) => {
+  const m = Math.min(n, SCHRITTE_ALT);
+  return { schritte: Math.min(m, 3), tonleitern: Math.max(m - 3, 0) };
+};
+const ganzeZahl = (n) => Number.isInteger(n) && n >= 0;
+const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+
+// Einträge je Stufen-ID nach RENAMED_SCHRITTE umbenennen (rep, basics, basicsOk, geuebt) – in ein neues Objekt, erst
+// die übrigen, dann die umbenannten. Ist die neue ID schon belegt (nur bei beschädigten Ständen), führt merge beide
+// zusammen, wenn ok beide annimmt; sonst gewinnt der Eintrag, den ok annimmt, und ohne den der umbenannte.
+function renameSchritte(map, merge, ok) {
+  if (!isMap(map)) return map;
+  const out = {};
+  for (const [id, e] of Object.entries(map)) if (!RENAMED_SCHRITTE[id]) out[id] = e;
+  for (const [id, e] of Object.entries(map)) {
+    const to = RENAMED_SCHRITTE[id];
+    if (!to) continue;
+    if (!own(out, to)) out[to] = e;
+    else if (ok(out[to]) && ok(e)) out[to] = merge(out[to], e);
+    else if (!ok(out[to])) out[to] = e;
+  }
+  return out;
+}
+
+// Gibt true zurück, wenn sie gelaufen ist. Alles in einem Durchgang in neue Objekte (sonst verkettet 4→1 mit 1→schritte-1).
+// „Was offen war, bleibt offen“ ohne eigenen Merker: Die Stufen hängen in derselben Reihe aneinander wie vorher (alt
+// k ≥ 5 wird von alt k − 1 geöffnet, neu k − 3 von neu k − 4), tonleitern-1 (alt 4) und schritte-1 (alt 1) sind die
+// ersten ihres Pakets und immer offen; Merker offen, played und best wandern mit dem Eintrag; die Jahrgangs-Marke
+// rechnet DRAN_SCHRITTE um. levels: der ganze Eintrag wandert; eine schon belegte neue ID verliert nichts (put wie in
+// migrateNoten). rep: mergeRep; basicsOk: früherer Tag; basics und geuebt: späterer Tag. stoff: Liste umbenennen,
+// Reihenfolge bleibt, Doppelte raus, Nicht-Zeichenketten bleiben stehen. Felder, die fehlen oder keine passende Form
+// haben, bleiben, wie sie sind (es wird nichts angelegt).
+export function migrateSchritte(s) {
+  const done = Array.isArray(s.migrated) ? s.migrated : [];
+  if (done.includes(MIGRATION_SCHRITTE)) return false;
+  const old = isMap(s.levels) ? s.levels : {};
+  const levels = {};
+  const put = (to, st) => { levels[to] = levels[to] ? { ...levels[to], ...st, ...mergeLevel(levels[to], st) } : st; };
+  for (const [id, st] of Object.entries(old)) if (!RENAMED_SCHRITTE[id]) put(id, st);
+  for (const [id, st] of Object.entries(old)) if (RENAMED_SCHRITTE[id]) put(RENAMED_SCHRITTE[id], st);
+  s.levels = levels;
+  if (RENAMED_SCHRITTE[s.current]) s.current = RENAMED_SCHRITTE[s.current];
+  if (isMap(s.rep)) s.rep = renameSchritte(s.rep, mergeRep, isMap);
+  if (isMap(s.basics)) s.basics = renameSchritte(s.basics, maxDay, isDay);
+  if (isMap(s.basicsOk)) s.basicsOk = renameSchritte(s.basicsOk, minDay, isDay);
+  if (isMap(s.geuebt)) s.geuebt = renameSchritte(s.geuebt, maxDay, isDay);
+  if (Array.isArray(s.stoff)) {
+    const out = [];
+    for (const x of s.stoff) {
+      const to = typeof x === "string" && RENAMED_SCHRITTE[x] ? RENAMED_SCHRITTE[x] : x;
+      if (typeof to !== "string" || !out.includes(to)) out.push(to);
+    }
+    s.stoff = out;
+  }
+  // Jahrgang: tonleitern (ganze Zahl ≥ 0) → schritte und tonleitern nach DRAN_SCHRITTE; ein vorhandenes schritte (ganze
+  // Zahl ≥ 0, nur bei beschädigten Ständen) zählt als Maximum. Fehlt tonleitern oder ist es unbrauchbar, bleibt alles,
+  // wie es ist (schritte wird nicht angelegt; klasse.dranBis liest es dann als 0, wie vorher tonleitern).
+  const umziehen = (m) => {
+    if (!own(m, "tonleitern") || !ganzeZahl(m.tonleitern)) return m;
+    const neu = DRAN_SCHRITTE(m.tonleitern);
+    const schritte = ganzeZahl(m.schritte) ? Math.max(m.schritte, neu.schritte) : neu.schritte;
+    return { ...m, schritte, tonleitern: neu.tonleitern };
+  };
+  if (isMap(s.klasse) && isMap(s.klasse.dran)) s.klasse = { ...s.klasse, dran: umziehen(s.klasse.dran) };
+  if (isMap(s.klasseOffen)) s.klasseOffen = umziehen(s.klasseOffen);
+  s.migrated = [...done, MIGRATION_SCHRITTE];
+  return true;
+}
+
 // "wiederholen" (25.11.2026, Welle 11): Jede schon geschaffte Stufe ohne Hilfen (beste Runde >= 8) kommt in Fach 1
 // des Karteikastens (repeat.js). Die Fälligkeiten werden verteilt, damit nach dem Update nicht alles auf einmal
 // fällig ist: in der Reihenfolge von boxIds (Pakete in der Reihenfolge PACKS, Grundlagen zuerst) je Tag
@@ -377,16 +459,18 @@ export function migrateKlasseOffen(s) {
 
 // Alle Umstellungen in der festen Reihenfolge; jede läuft (nicht mit || verketten, sonst liefe die zweite
 // beim ersten Laden nicht). true, wenn eine etwas geändert hat. migrateNotenwerte fasst nur notenwerte-* an
-// und steht nur der Ordnung halber als dritte; migrateNoten (Welle 12) und migrateDreiklang (Welle 13) folgen nach den
-// drei Umbenennungen und vor migrateWiederholen (die legt Einträge mit den neuen IDs an); migrateWiederholen kommt nach den Umbenennungen (braucht die neuen
+// und steht nur der Ordnung halber als dritte; migrateNoten (Welle 12), migrateDreiklang (Welle 13) und migrateSchritte
+// (Welle 16, nach migrateTonleitern: sie braucht deren Nummern 1–13) folgen nach den drei Umbenennungen und vor
+// migrateWiederholen (die legt Einträge mit den neuen IDs an); migrateWiederholen kommt nach den Umbenennungen (braucht die neuen
 // Stufen-IDs); migrateKlasseOffen hebt zuletzt die Marke zum Jahrgang (läuft bei jedem Laden, ändert selten etwas).
 export function migrateAll(s, boxIds, heute = today(), offsetMin = new Date().getTimezoneOffset()) {
   const a = migrateIntervalle(s), b = migrateTonleitern(s), c = migrateNotenwerte(s);
   const n = migrateNoten(s);
   const k = migrateDreiklang(s);
+  const t = migrateSchritte(s);
   const d = migrateWiederholen(s, boxIds, heute, offsetMin);
   const e = migrateKlasseOffen(s);
-  return a || b || c || n || k || d || e;
+  return a || b || c || n || k || t || d || e;
 }
 
 // Eigener Speicher statt localStorage (Welle 15 F, mebis-Modus: Adapter aus scorm.js, der in cmi.suspend_data
@@ -413,7 +497,7 @@ export function fromSaved(parsed, boxIds, now = new Date()) {
 
 // Zustand laden: zuerst v2, sonst v1 übernehmen und als v2 speichern (v1 bleibt unverändert).
 // Danach die einmaligen Umstellungen (fromSaved → migrateAll: migrateIntervalle, migrateTonleitern, migrateNotenwerte,
-// migrateNoten, migrateDreiklang, migrateWiederholen mit boxIds und dem örtlichen Tag von now); geändert wird nur einmal gespeichert.
+// migrateNoten, migrateDreiklang, migrateSchritte, migrateWiederholen mit boxIds und dem örtlichen Tag von now); geändert wird nur einmal gespeichert.
 export function load(storage = defaultStorage(), now = new Date(), boxIds = null) {
   try {
     if (!storage) return fresh();

@@ -10,7 +10,7 @@ import {
   SUCHTIEFE,
 } from "../src/scorm.js";
 import { backupText, backupOf, readBackup, MAX_BYTES, SICHERUNG_FORMAT } from "../src/sicherung.js";
-import { fresh, load, save, KEY_V1, KEY_V2 } from "../src/store.js";
+import { fresh, load, save, KEY_V1, KEY_V2, MIGRATION_SCHRITTE } from "../src/store.js";
 import { boxIds } from "../src/repeat.js";
 import { PACKS } from "../src/packs/index.js";
 import { gespielt } from "./sicherung-faelle.js";
@@ -123,7 +123,10 @@ test("Konstanten: Status, Grenze, Zeitlimit, Entprellung", () => {
   assert.equal(ENTPRELLUNG_MS, 10000);
   assert.equal(Z1, "z1:");
   assert.equal(SUCHTIEFE, 10);
-  assert.equal(SICHERUNG_FORMAT, 1, "ein Format: SICHERUNG_FORMAT bleibt 1");
+  // geändert (Welle 16, C5): vorher „ein Format: SICHERUNG_FORMAT bleibt 1“. cmi.suspend_data nutzt das Format der
+  // Sicherung (seit Welle 16: 2); alte mebis-Stände (Format 1) und neuere (Format 3) prüfen die Tests „Welle 16“ unten
+  assert.equal(SICHERUNG_FORMAT, 2, "suspend_data nutzt SICHERUNG_FORMAT (seit Welle 16: 2)");
+  assert.equal(JSON.parse(backupText(fresh(), JETZT)).format, SICHERUNG_FORMAT);
 });
 
 test("findApi: eigenes Fenster, Elternkette bis 10 Stufen, danach opener; fremde Rahmen zählen als keine", () => {
@@ -321,8 +324,9 @@ test("load schreibt nichts zurück: 17 echte alte Stände (alle Fassungen) über
     const roh = f.speicher[KEY_V2];
     if (!roh) continue;
     const now = new Date(f.jetzt);
-    // Sicherung mit dem alten, noch nicht umgestellten Stand (wie eine alte Datei)
-    const wert = JSON.stringify({ ...backupOf({}, now), stand: JSON.parse(roh) });
+    // Sicherung mit dem alten, noch nicht umgestellten Stand (wie eine alte Datei). geändert (Welle 16): mit Format 1 –
+    // so schrieb ihn das Paket vor Welle 16; mit Format 2 (backupOf) wäre ein Stand ohne "schritte-neu" keine Sicherung
+    const wert = JSON.stringify({ ...backupOf({}, now), format: 1, stand: JSON.parse(roh) });
     const m = moodle({ suspend: wert });
     const sitzung = await start({ win: fenster(m.api), boxIds: BOX, jetzt: () => now, uhr: handUhr() });
     assert.equal(sitzung.status, "ok", f.name);
@@ -758,4 +762,46 @@ test("keine Bewertung: über alle Abläufe sieht die Ersatz-API nur cmi.suspend_
   const src = readFileSync(new URL("../src/scorm.js", import.meta.url), "utf8");
   const genannt = new Set(src.match(/cmi\.[a-z_.]+/g));
   for (const el of genannt) assert.ok(ELEMENTE.has(el), el);
+});
+
+/* ---------- Welle 16 (C5): Format 1 aus dem alten Paket lädt; Format 2 im alten Paket = „neuer“ ---------- */
+
+test("Welle 16, C5: mebis-Stand mit Format 1 (altes Paket, alte Tonleitern-IDs) lädt, wird umgestellt und als Format 2 geschrieben", async () => {
+  const alt = { ...fresh(), migrated: fresh().migrated.filter((m) => m !== MIGRATION_SCHRITTE),
+    levels: { "tonleitern-3": { stars: 2, best: 8, played: 1 }, "tonleitern-13": { stars: 1, best: 6, played: 2 } }, current: "tonleitern-13" };
+  const wert = JSON.stringify({ ...backupOf({}, JETZT), format: 1, stand: alt });
+  const m = moodle({ suspend: wert, completion: "incomplete" });
+  const sitzung = await starte(m);
+  assert.equal(sitzung.status, "ok");
+  assert.deepEqual(Object.keys(sitzung.stand.levels), ["schritte-3", "tonleitern-10"]);
+  assert.equal(sitzung.stand.current, "tonleitern-10");
+  assert.ok(sitzung.stand.migrated.includes(MIGRATION_SCHRITTE));
+  // geladen wie load; geschrieben wird erst nach einem setItem, dann im eigenen Format 2
+  assert.deepEqual(load(sitzung.storage, JETZT, BOX), sitzung.stand);
+  assert.equal(m.schreibe().length, 0);
+  sitzung.storage.setItem(KEY_V2, JSON.stringify(sitzung.stand));
+  await sitzung.speichereJetzt();
+  assert.equal(m.schreibe().length, 1);
+  const roh = m.persistiert["cmi.suspend_data"];
+  const neu = JSON.parse(roh.startsWith(Z1) ? await entpacke(roh) : roh);
+  assert.equal(neu.format, 2);
+  assert.deepEqual(neu.stand, sitzung.stand);
+  sitzung.beenden();
+});
+
+test("Welle 16, C5: ein Stand im Format nach dem eigenen (so sieht das Paket vor Welle 16 Format 2) → neuer, nichts geschrieben", async () => {
+  // Das Paket vor Welle 16 hat SICHERUNG_FORMAT 1 und liest Format 2 als „neuer“ (readBackup: format > SICHERUNG_FORMAT).
+  // Hier dieselbe Lage eine Stufe weiter: ein echter Stand dieser Version mit SICHERUNG_FORMAT + 1.
+  const echt = JSON.parse(backupText(gespielt(), JETZT));
+  assert.equal(echt.format, 2);
+  assert.ok(echt.format > 1, "Format 2 ist für ein Paket mit Format 1 neuer");
+  const wert = JSON.stringify({ ...echt, format: SICHERUNG_FORMAT + 1 });
+  const m = moodle({ suspend: wert });
+  const sitzung = await starte(m);
+  assert.equal(sitzung.status, "neuer");
+  sitzung.storage.setItem(KEY_V2, JSON.stringify(fresh()));
+  await sitzung.speichereJetzt();
+  sitzung.beenden();
+  assert.equal(m.schreibe().length, 0);
+  assert.equal(m.persistiert["cmi.suspend_data"], wert);
 });

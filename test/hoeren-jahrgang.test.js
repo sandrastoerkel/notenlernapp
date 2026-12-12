@@ -9,7 +9,7 @@ import {
 import {
   fresh, load, save, KEY_V1, KEY_V2, isUnlocked, setKlasse, clearKlasse, klasseDran, klasseOffenBis, migrateKlasseOffen,
   MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_NOTEN, MIGRATION_DREIKLANG,
-  MIGRATION_WIEDERHOLEN, recordRound,
+  MIGRATION_WIEDERHOLEN, MIGRATION_SCHRITTE, recordRound,
 } from "../src/store.js";
 import {
   reviewPlan, due, applyReview, withGuess, boxIds, inBox, needsOf, basicsPlan, basicsOffer, stepNeedsOf, hearOnlyWaiting,
@@ -168,9 +168,10 @@ test("Zusage 2: gespeicherter alter Stand mit Jahrgang – nach dem Laden offen,
 
 /* ---------- Zusage 1: alter Stand bleibt gleich ---------- */
 
-const MARKER = [MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_NOTEN, MIGRATION_DREIKLANG, MIGRATION_WIEDERHOLEN];
-// Stände aller Zeiten: v1, vor Welle 7 (keine Marker), vor 11 (ohne „wiederholen“), vor 12, vor 13, aktuell (frisch,
-// mit Jahrgang jedes Jahrgangs und Zweigs, mit Kasten)
+// geändert (Welle 16): sieben Marker (dazu "schritte-neu"); „vor W13“ ohne beide neueren Marker, dazu „vor W16“
+const MARKER = [MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_NOTEN, MIGRATION_DREIKLANG, MIGRATION_SCHRITTE, MIGRATION_WIEDERHOLEN];
+// Stände aller Zeiten: v1, vor Welle 7 (keine Marker), vor 11 (ohne „wiederholen“), vor 12, vor 13, vor 16, aktuell
+// (frisch, mit Jahrgang jedes Jahrgangs und Zweigs, mit Kasten)
 function alteStaende() {
   const out = [];
   out.push({ name: "v1", storage: { [KEY_V1]: JSON.stringify({ xp: 50, levels: { 1: { stars: 2, best: 8, played: 1 } }, current: 2 }) } });
@@ -178,7 +179,8 @@ function alteStaende() {
     { name: "vor W7", migrated: [] },
     { name: "vor W11", migrated: [MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE] },
     { name: "vor W12", migrated: [MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_WIEDERHOLEN] },
-    { name: "vor W13", migrated: MARKER.filter((m) => m !== MIGRATION_DREIKLANG) },
+    { name: "vor W13", migrated: MARKER.filter((m) => m !== MIGRATION_DREIKLANG && m !== MIGRATION_SCHRITTE) },
+    { name: "vor W16", migrated: MARKER.filter((m) => m !== MIGRATION_SCHRITTE) },
   ];
   for (const st of stufen) {
     out.push({ name: st.name, storage: { [KEY_V2]: JSON.stringify({ ...fresh(), migrated: st.migrated, levels: { "noten-1": { stars: 2, best: 9, played: 1 } } }) } });

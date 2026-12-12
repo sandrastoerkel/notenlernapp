@@ -1,7 +1,9 @@
 // mebis-Lernpaket (Welle 15 F, AP 1): Verbindung zu mebis über die SCORM-2004-Schnittstelle (API_1484_11) und ein
 // Speicher-Adapter für store.useStorage. Im mebis-Modus liegt der Spielstand nicht in localStorage, sondern in
 // cmi.suspend_data, im Sicherungsformat aus Welle 15 D (ein Format, eine Prüfung: gelesen über
-// sicherung.readBackup, geschrieben über sicherung.backupText; SICHERUNG_FORMAT bleibt, kein neues Spielstand-Feld).
+// sicherung.readBackup, geschrieben über sicherung.backupText; das Format ist sicherung.SICHERUNG_FORMAT – seit Welle 16
+// Format 2: ein mebis-Stand mit Format 1 lädt weiter, ein Stand mit Format 2 in einem älteren Paket ergibt „neuer“ und
+// wird nicht überschrieben; kein neues Spielstand-Feld).
 // Genutzt werden nur cmi.suspend_data, cmi.exit und cmi.completion_status – keine Bewertung, keine Punkte, keine Zeit
 // an mebis (PLAN Welle 15 F, F12). Nie überschreiben, was sich nicht lesen lässt: geschrieben wird nur bei Status
 // „ok“ oder „leer“. Verdrahtet wird das Modul erst in AP 3 (app.js); ohne mebis-Modus lädt es niemand.

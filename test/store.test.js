@@ -5,12 +5,13 @@ import {
   starsFor, recordRound, recordAnswer, recordBlitz, reset, accuracy, unlockedBy, unlocks,
   migrateIntervalle, MIGRATION_INTERVALLE, migrateTonleitern, MIGRATION_TONLEITERN, RENAMED_TONLEITERN, migrateAll,
   migrateNotenwerte, MIGRATION_NOTENWERTE, RENAMED_NOTENWERTE,
-  MIGRATION_WIEDERHOLEN, MIGRATION_NOTEN, MIGRATION_DREIKLANG, UMSTELLUNG_JE_TAG, migrateWiederholen, localDay, addDays, dayDiff,
+  MIGRATION_WIEDERHOLEN, MIGRATION_NOTEN, MIGRATION_DREIKLANG, MIGRATION_SCHRITTE, RENAMED_SCHRITTE, UMSTELLUNG_JE_TAG, migrateWiederholen, localDay, addDays, dayDiff,
   recordMixedRound, MIXED_KINDS,
 } from "../src/store.js";
 import noten from "../src/packs/noten.js";
 import intervalle from "../src/packs/intervalle.js";
 import tonleitern from "../src/packs/tonleitern.js";
+import schritte from "../src/packs/schritte.js";
 import notenwerte from "../src/packs/notenwerte.js";
 import dreiklang from "../src/packs/dreiklang.js";
 import hoeren from "../src/packs/hoeren.js";
@@ -27,6 +28,13 @@ function memStorage(init = {}) {
 // Welle 13: Ein Stand von vor Welle 13 bekommt bei der Umstellung „dreiklang-neu“ immer den Merker offen auf
 // dreiklang-2 (alt 1 „Dur oder Moll“ war immer offen; PLAN Welle 13, Abschnitt 10)
 const DK_MERKER = { "dreiklang-2": { stars: 0, best: 0, played: 0, offen: true } };
+// Welle 16 (migrateSchritte): Tests der älteren Umstellungen nennen die Tonleitern-IDs in der Zählung von Welle 8
+// (1–13); nach load bzw. migrateAll stehen sie unter der neuen ID. W16(id) bildet ab (tonleitern-1 … -3 → schritte-1 … -3,
+// tonleitern-4 … -13 → tonleitern-1 … -10), alle anderen IDs bleiben. Erwartungen mit W16(…) sind „geändert (Welle 16)“.
+const W16 = (id) => RENAMED_SCHRITTE[id] || id;
+const W16_LEVELS = (lv) => Object.fromEntries(Object.entries(lv).map(([id, e]) => [W16(id), e]));
+// Paket zu einer Tonleitern-/Schritte-ID nach Welle 16
+const TL_PACK = (id) => (id.startsWith("schritte-") ? schritte : tonleitern);
 
 test("Freischaltung", () => {
   const s = fresh();
@@ -120,21 +128,23 @@ const OLD_V2 = () => ({
 test("Umstellung: alter Spielstand mit intervalle-1 … -12, über load danach auch die Tonleitern", () => {
   const storage = memStorage({ [KEY_V2]: JSON.stringify(OLD_V2()) });
   const s = load(storage);
-  // erst migrateIntervalle (intervalle-5/-6 → tonleitern-7/-8), dann migrateTonleitern (7 → 11, 8 → 13, 6 → 9)
-  assert.deepEqual(s.levels["tonleitern-11"], { stars: 3, best: 9, played: 2 });
-  assert.deepEqual(s.levels["tonleitern-13"], { stars: 1, best: 6, played: 1 });
-  assert.deepEqual(s.levels["tonleitern-9"], { stars: 1, best: 6, played: 2 });
-  assert.deepEqual(Object.keys(s.levels).sort(), ["dreiklang-2", "noten-1", "tonleitern-11", "tonleitern-13", "tonleitern-9"]);
+  // erst migrateIntervalle (intervalle-5/-6 → tonleitern-7/-8), dann migrateTonleitern (7 → 11, 8 → 13, 6 → 9);
+  // geändert (Welle 16): danach migrateSchritte (11 → 8, 13 → 10, 9 → 6), W16(…)
+  assert.deepEqual(s.levels[W16("tonleitern-11")], { stars: 3, best: 9, played: 2 });
+  assert.deepEqual(s.levels[W16("tonleitern-13")], { stars: 1, best: 6, played: 1 });
+  assert.deepEqual(s.levels[W16("tonleitern-9")], { stars: 1, best: 6, played: 2 });
+  assert.deepEqual(Object.keys(s.levels).sort(), ["dreiklang-2", "noten-1", "tonleitern-10", "tonleitern-6", "tonleitern-8"]);
   assert.deepEqual(s.levels["noten-1"], { stars: 3, best: 10, played: 4 });
-  assert.equal(s.current, "tonleitern-11");
+  assert.equal(s.current, W16("tonleitern-11"));
   assert.deepEqual(s.notes, OLD_V2().notes);
   assert.equal(s.xp, 1200);
-  assert.deepEqual(s.migrated, [MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_NOTEN, MIGRATION_DREIKLANG]);
+  assert.deepEqual(s.migrated, [MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_NOTEN, MIGRATION_DREIKLANG, MIGRATION_SCHRITTE]);
   assert.deepEqual(JSON.parse(storage.data[KEY_V2]), s);
   // gespielte Stufen bleiben offen, obwohl die Stufen davor nicht geschafft sind; 10 ist zu (9 hat best 6),
-  // 12 offen (11 hat best 9)
-  assert.ok(isUnlocked(s, tonleitern, "tonleitern-11") && isUnlocked(s, tonleitern, "tonleitern-13") && isUnlocked(s, tonleitern, "tonleitern-9"));
-  assert.ok(!isUnlocked(s, tonleitern, "tonleitern-10") && isUnlocked(s, tonleitern, "tonleitern-12"));
+  // 12 offen (11 hat best 9) – in der Zählung von Welle 8
+  const offen = (id) => isUnlocked(s, tonleitern, W16(id));
+  assert.ok(offen("tonleitern-11") && offen("tonleitern-13") && offen("tonleitern-9"));
+  assert.ok(!offen("tonleitern-10") && offen("tonleitern-12"));
   assert.ok(isUnlocked(s, intervalle, "intervall-1") && !isUnlocked(s, intervalle, "intervall-2"));
 });
 
@@ -152,13 +162,14 @@ test("Umstellung: läuft nur einmal (Marker), bereits umgestellte Stände bleibe
   const saved = storage.data[KEY_V2];
   // später gespielt: neue Intervall-Stufen und tonleitern-7
   first.levels["intervall-1"] = { stars: 2, best: 8, played: 1 };
-  first.levels["tonleitern-11"].played = 5;
+  first.levels[W16("tonleitern-11")].played = 5;
   save(first, storage);
   const again = load(storage);
   assert.deepEqual(again, first);
   assert.equal(migrateIntervalle(again), false);
   assert.equal(migrateTonleitern(again), false);
-  assert.deepEqual(again.migrated, [MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_NOTEN, MIGRATION_DREIKLANG]);
+  // geändert (Welle 16): dazu "schritte-neu"
+  assert.deepEqual(again.migrated, [MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_NOTEN, MIGRATION_DREIKLANG, MIGRATION_SCHRITTE]);
   assert.notEqual(storage.data[KEY_V2], saved);
   // auch ein Eintrag mit altem Namen bleibt nach der Umstellung, wie er ist
   const t = Object.assign(fresh(), { levels: { "intervalle-3": { stars: 1, best: 5, played: 1 } } });
@@ -172,7 +183,8 @@ test("Umstellung: frischer Stand, v1-Stand und schon vorhandenes tonleitern-7", 
   assert.deepEqual(s, fresh());
   assert.equal(empty.data[KEY_V2], undefined);
   // ein frischer Stand trägt den Marker schon; ein Stand ohne Marker und ohne Intervalle bekommt ihn
-  assert.deepEqual(fresh().migrated, [MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_NOTEN, MIGRATION_DREIKLANG, MIGRATION_WIEDERHOLEN]);
+  // geändert (Welle 16): sieben Marker, "schritte-neu" vor "wiederholen"
+  assert.deepEqual(fresh().migrated, [MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_NOTEN, MIGRATION_DREIKLANG, MIGRATION_SCHRITTE, MIGRATION_WIEDERHOLEN]);
   assert.equal(migrateIntervalle(fresh()), false);
   const s2 = { ...fresh(), migrated: undefined };
   assert.equal(migrateIntervalle(s2), true);
@@ -184,7 +196,8 @@ test("Umstellung: frischer Stand, v1-Stand und schon vorhandenes tonleitern-7", 
   const s3 = load(v1);
   assert.deepEqual(s3.levels, { "noten-1": { stars: 2, best: 8, played: 1 } });
   assert.equal(s3.current, "noten-2");
-  assert.deepEqual(s3.migrated, [MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_DREIKLANG, MIGRATION_NOTEN]);
+  // geändert (Welle 16): migrateV1 lässt "schritte-neu" stehen (v1 kannte keine Tonleitern)
+  assert.deepEqual(s3.migrated, [MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_DREIKLANG, MIGRATION_SCHRITTE, MIGRATION_NOTEN]);
   // gab es tonleitern-7 schon (z. B. mit Demo-Freischaltung gespielt), werden beide zusammengeführt
   const s4 = Object.assign(fresh(), { migrated: [], levels: { "tonleitern-7": { stars: 1, best: 6, played: 1 }, "intervalle-5": { stars: 2, best: 8, played: 3 } } });
   migrateIntervalle(s4);
@@ -232,15 +245,18 @@ test("Umstellung Tonleitern: über load nach migrateIntervalle, auch bei v1 und 
   // Stand, in dem Intervalle schon umgestellt waren (live seit 20.11.2026): nur die Tonleitern rücken nach
   const st = memStorage({ [KEY_V2]: JSON.stringify(OLD_TL()) });
   const s = load(st);
-  assert.equal(s.levels["tonleitern-13"].best, 8);
-  assert.equal(s.levels["tonleitern-8"], undefined);
-  assert.equal(s.current, "tonleitern-4");
-  assert.deepEqual(JSON.parse(st.data[KEY_V2]).migrated, [MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_NOTEN, MIGRATION_DREIKLANG]);
+  // geändert (Welle 16): IDs über W16; vorher stand hier zusätzlich „tonleitern-8 fehlt“ – nach Welle 16 ist
+  // tonleitern-8 die alte 11 (aus alt 7) und belegt; stattdessen die ganze Liste der Tonleitern-/Schritte-IDs
+  assert.equal(s.levels[W16("tonleitern-13")].best, 8);
+  assert.deepEqual(Object.keys(s.levels).filter((id) => /^(tonleitern|schritte)-/.test(id)).sort(),
+    [1, 2, 4, 5, 7, 9, 11, 13].map((n) => W16(`tonleitern-${n}`)).sort());
+  assert.equal(s.current, W16("tonleitern-4"));
+  assert.deepEqual(JSON.parse(st.data[KEY_V2]).migrated, [MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_NOTEN, MIGRATION_DREIKLANG, MIGRATION_SCHRITTE]);
   // ganz alter Stand ohne Marker: alte Intervalle und alte Tonleitern gemischt, beide Umstellungen nacheinander
   const mixed = { current: "intervalle-6", levels: { "tonleitern-6": { stars: 2, best: 8, played: 2 }, "intervalle-5": { stars: 1, best: 6, played: 1 }, "intervalle-6": { stars: 3, best: 10, played: 2 }, "intervalle-9": { stars: 1, best: 5, played: 1 } } };
   const s2 = load(memStorage({ [KEY_V2]: JSON.stringify(mixed) }));
-  assert.deepEqual(s2.levels, { "tonleitern-9": { stars: 2, best: 8, played: 2 }, "tonleitern-11": { stars: 1, best: 6, played: 1 }, "tonleitern-13": { stars: 3, best: 10, played: 2 }, ...DK_MERKER });
-  assert.equal(s2.current, "tonleitern-13");
+  assert.deepEqual(s2.levels, W16_LEVELS({ "tonleitern-9": { stars: 2, best: 8, played: 2 }, "tonleitern-11": { stars: 1, best: 6, played: 1 }, "tonleitern-13": { stars: 3, best: 10, played: 2 }, ...DK_MERKER }));
+  assert.equal(s2.current, W16("tonleitern-13"));
   // umgekehrte Reihenfolge wäre falsch: dann landete intervalle-5 auf tonleitern-7 („Welcher Ton passt nicht?“)
   const wrong = { ...mixed, levels: { ...mixed.levels }, migrated: [] };
   migrateTonleitern(wrong); migrateIntervalle(wrong);
@@ -258,39 +274,51 @@ test("Umstellung Tonleitern: über load nach migrateIntervalle, auch bei v1 und 
   const s3 = load(v1);
   // v1 hat die alten Nummern von „Noten lesen“: alt 3 ist seit Welle 12 noten-5
   assert.deepEqual(s3.levels, { "noten-5": { stars: 2, best: 8, played: 1 } });
-  assert.deepEqual(s3.migrated, [MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_DREIKLANG, MIGRATION_NOTEN]);
+  assert.deepEqual(s3.migrated, [MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_DREIKLANG, MIGRATION_SCHRITTE, MIGRATION_NOTEN]);
 });
 
 test("Umstellung Tonleitern: Freischaltung danach (bewusst hingenommene Folgen)", () => {
   // (a) alte Stufe 3 war offen (alte 2 mit 8 geschafft), aber nie gespielt: jetzt Stufe 4, erst offen, wenn die
   // neue Stufe 3 mit 8 geschafft ist; die neue Stufe 3 ist sofort offen
+  // geändert (Welle 16): Zählung von Welle 8 über W16 (1–3 → schritte-1 … -3, 4 → tonleitern-1). Die alte Stufe 4 ist
+  // seit Welle 16 die erste Stufe von „Tonleitern“ und deshalb immer offen (vorher „4 zu, bis 3 geschafft“) – sie
+  // öffnet mehr, schließt nichts (PLAN Welle 16, Zusage 2: offen_neu ⊇ umbenannt(offen_alt) ∪ {tonleitern-1})
   const a = { ...fresh(), migrated: [MIGRATION_INTERVALLE], levels: { "tonleitern-1": { stars: 3, best: 10, played: 1 }, "tonleitern-2": { stars: 2, best: 8, played: 1 } } };
   migrateAll(a);
-  assert.ok(isUnlocked(a, tonleitern, "tonleitern-2") && isUnlocked(a, tonleitern, "tonleitern-3"));
-  assert.ok(!isUnlocked(a, tonleitern, "tonleitern-4"));
-  a.levels["tonleitern-3"] = { stars: 2, best: 8, played: 1 };
-  assert.ok(isUnlocked(a, tonleitern, "tonleitern-4") && !isUnlocked(a, tonleitern, "tonleitern-5"));
+  const offenA = (id) => isUnlocked(a, TL_PACK(W16(id)), W16(id));
+  assert.ok(offenA("tonleitern-2") && offenA("tonleitern-3"));
+  assert.ok(offenA("tonleitern-4"), "alt 4 = tonleitern-1, erste Stufe des Pakets");
+  assert.ok(!offenA("tonleitern-5"));
+  a.levels[W16("tonleitern-3")] = { stars: 2, best: 8, played: 1 };
+  assert.ok(offenA("tonleitern-4") && !offenA("tonleitern-5"));
+  a.levels[W16("tonleitern-4")] = { stars: 2, best: 8, played: 1 };
+  assert.ok(offenA("tonleitern-5") && !offenA("tonleitern-6"));
   // (b) Tonarten früher im Paket „Intervalle“ gespielt, alte 6 nicht geschafft: 11 offen, 10 zu; 12 offen,
   // sobald 11 best ≥ 8 hat
   const b = { ...fresh(), migrated: [], current: "intervalle-5", levels: { "intervalle-5": { stars: 1, best: 6, played: 2 } } };
   migrateAll(b);
-  assert.deepEqual(b.levels, { "tonleitern-11": { stars: 1, best: 6, played: 2 }, ...DK_MERKER });
-  assert.equal(b.current, "tonleitern-11");
-  assert.ok(isUnlocked(b, tonleitern, "tonleitern-11") && !isUnlocked(b, tonleitern, "tonleitern-10") && !isUnlocked(b, tonleitern, "tonleitern-12"));
-  b.levels["tonleitern-11"].best = 8;
-  assert.ok(isUnlocked(b, tonleitern, "tonleitern-12") && !isUnlocked(b, tonleitern, "tonleitern-10"));
-  // nichts Gespieltes wird gesperrt; „Alle Stufen freischalten“ bleibt
+  // geändert (Welle 16): IDs über W16 (11 → 8, 10 → 7, 12 → 9)
+  const offenB = (id) => isUnlocked(b, tonleitern, W16(id));
+  assert.deepEqual(b.levels, W16_LEVELS({ "tonleitern-11": { stars: 1, best: 6, played: 2 }, ...DK_MERKER }));
+  assert.equal(b.current, W16("tonleitern-11"));
+  assert.ok(offenB("tonleitern-11") && !offenB("tonleitern-10") && !offenB("tonleitern-12"));
+  b.levels[W16("tonleitern-11")].best = 8;
+  assert.ok(offenB("tonleitern-12") && !offenB("tonleitern-10"));
+  // nichts Gespieltes wird gesperrt; „Alle Stufen freischalten“ bleibt (geändert (Welle 16): auch in „Tonschritte“)
   const d = OLD_TL(); migrateAll(d);
-  for (const id of Object.keys(d.levels).filter((k) => k.startsWith("tonleitern-"))) assert.ok(isUnlocked(d, tonleitern, id), id);
+  const tl = Object.keys(d.levels).filter((k) => /^(tonleitern|schritte)-/.test(k));
+  assert.equal(tl.length, 8);
+  for (const id of tl) assert.ok(isUnlocked(d, TL_PACK(id), id), id);
   d.unlockAll = true;
-  assert.ok(tonleitern.levels.every((l) => isUnlocked(d, tonleitern, l.id)));
+  for (const p of [schritte, tonleitern]) assert.ok(p.levels.every((l) => isUnlocked(d, p, l.id)));
 });
 
 /* ---------- Umstellung „Notenwerte gehirngerecht“ (Welle 9, 20.11.2026) ---------- */
 
 const ALL3 = [MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE];
-// nach migrateAll bzw. load seit Welle 12 dazu "noten-neu" (migrateNoten nach den drei Umbenennungen)
-const ALL4 = [...ALL3, MIGRATION_NOTEN, MIGRATION_DREIKLANG];
+// nach migrateAll bzw. load seit Welle 12 dazu "noten-neu" (migrateNoten nach den drei Umbenennungen);
+// geändert (Welle 16): dazu "schritte-neu"
+const ALL4 = [...ALL3, MIGRATION_NOTEN, MIGRATION_DREIKLANG, MIGRATION_SCHRITTE];
 // Stand vor Welle 9: Intervalle und Tonleitern schon umgestellt, Notenwerte noch mit sechs Stufen
 const OLD_NW = () => ({
   xp: 300, current: "notenwerte-5", migrated: [MIGRATION_INTERVALLE, MIGRATION_TONLEITERN],
@@ -345,17 +373,18 @@ test("Umstellung Notenwerte: über load, auch zusammen mit alten Intervall- und 
     "notenwerte-3": { stars: 2, best: 8, played: 2 }, "notenwerte-5": { stars: 3, best: 9, played: 3 }, "notenwerte-6": { stars: 1, best: 5, played: 1 },
   } };
   const s2 = load(memStorage({ [KEY_V2]: JSON.stringify(mixed) }));
-  assert.deepEqual(s2.levels, {
+  // geändert (Welle 16): Tonleitern-IDs über W16 (11 → 8, 4 → 1)
+  assert.deepEqual(s2.levels, W16_LEVELS({
     "tonleitern-11": { stars: 1, best: 6, played: 1 }, "tonleitern-4": { stars: 2, best: 8, played: 2 },
     "notenwerte-5": { stars: 2, best: 8, played: 2 }, "notenwerte-9": { stars: 3, best: 9, played: 3 }, "notenwerte-10": { stars: 1, best: 5, played: 1 },
     ...DK_MERKER,
-  });
+  }));
   assert.equal(s2.current, "notenwerte-7");
   assert.deepEqual(s2.migrated, ALL4);
   // wo migrateNotenwerte läuft, ist gleich (die anderen beiden fassen notenwerte-* nicht an)
   const other = { ...mixed, levels: { ...mixed.levels }, migrated: [] };
   migrateNotenwerte(other); migrateIntervalle(other); migrateTonleitern(other);
-  assert.deepEqual({ ...other.levels, ...DK_MERKER }, s2.levels);
+  assert.deepEqual(W16_LEVELS({ ...other.levels, ...DK_MERKER }), s2.levels);
   // migrateAll: jede Umstellung läuft, auch wenn nur die dritte etwas ändert
   const onlyNw = { ...OLD_NW(), levels: { ...OLD_NW().levels } };
   assert.equal(migrateAll(onlyNw), true);
@@ -369,7 +398,7 @@ test("Umstellung Notenwerte: über load, auch zusammen mit alten Intervall- und 
   const v1 = load(memStorage({ [KEY_V1]: JSON.stringify({ xp: 10, levels: { 2: { stars: 1, best: 6, played: 1 } }, current: 2 }) }));
   assert.deepEqual(v1.levels, { "noten-2": { stars: 1, best: 6, played: 1 } });
   // migrateV1 lässt "dreiklang-neu" aus fresh() stehen (v1 kannte nur „Noten lesen“), "noten-neu" kommt danach
-  assert.deepEqual(v1.migrated, [...ALL3, MIGRATION_DREIKLANG, MIGRATION_NOTEN]);
+  assert.deepEqual(v1.migrated, [...ALL3, MIGRATION_DREIKLANG, MIGRATION_SCHRITTE, MIGRATION_NOTEN]);
 });
 
 test("Umstellung Notenwerte: Freischaltung danach (bewusst hingenommen: 4 zu, 5 offen)", () => {
@@ -553,29 +582,35 @@ test("reset behält nur Ton und Eingabeart", () => {
 
 /* ---------- Paketreihenfolge (Welle 11, Schritt 3): Intervalle vor Tonleitern ---------- */
 
-// Reihenfolge bis Welle 10 (Tonleitern vor Intervallen), zum Vergleich
-const OLD_ORDER = [noten, notenwerte, tonleitern, intervalle, dreiklang, hoeren]; // „Hören“ seit Welle 14 als letztes Paket
+// Reihenfolge bis Welle 10 (Tonleitern vor Intervallen), zum Vergleich. „Hören“ seit Welle 14 als letztes Paket;
+// geändert (Welle 16): „Ganz- und Halbtonschritte“ (früher Tonleitern 1–3) steht vor „Tonleitern“
+const OLD_ORDER = [noten, notenwerte, schritte, tonleitern, intervalle, dreiklang, hoeren];
 
 test("Paketreihenfolge: Intervalle vor Tonleitern, dieselben Pakete und Stufen-IDs wie vorher", () => {
-  assert.deepEqual(PACKS.map((p) => p.id), ["noten", "notenwerte", "intervalle", "tonleitern", "dreiklang", "hoeren"]);
+  // geändert (Welle 16): sieben Pakete, "schritte" vor "intervalle" (PLAN Welle 16, Abschnitt 3)
+  assert.deepEqual(PACKS.map((p) => p.id), ["noten", "notenwerte", "schritte", "intervalle", "tonleitern", "dreiklang", "hoeren"]);
   // nur die Reihenfolge der Pakete ändert sich: jede Stufen-ID (Schlüssel im Spielstand) bleibt, auch innerhalb der Pakete
   const ids = (packs) => Object.fromEntries(packs.map((p) => [p.id, p.levels.map((l) => l.id)]));
   assert.deepEqual(ids(PACKS), ids(OLD_ORDER));
   assert.deepEqual(ids(PACKS).intervalle, Array.from({ length: 10 }, (_, i) => `intervall-${i + 1}`));
-  assert.deepEqual(ids(PACKS).tonleitern, Array.from({ length: 13 }, (_, i) => `tonleitern-${i + 1}`));
+  // geändert (Welle 16): Tonleitern 10 Stufen (vorher 13), dazu Tonschritte 1–3
+  assert.deepEqual(ids(PACKS).tonleitern, Array.from({ length: 10 }, (_, i) => `tonleitern-${i + 1}`));
+  assert.deepEqual(ids(PACKS).schritte, ["schritte-1", "schritte-2", "schritte-3"]);
 });
 
 test("Paketreihenfolge: gespeicherte Spielstände bleiben unverändert (Fortschritt, Freischaltung, Umstellungen)", () => {
   // Stand nach allen Umstellungen, mit Fortschritt in jedem Paket und current in den Intervallen
+  // geändert (Welle 16): mit dem Marker "schritte-neu" und den IDs nach Welle 16 (W16: alt tonleitern-1 → schritte-1,
+  // alt tonleitern-11 → tonleitern-8) – ohne den Marker liefe migrateSchritte, der Stand wäre nicht mehr „nach allen“
   const saved = {
     ...fresh(), xp: 1234, streak: 3, lastDay: "2026-11-24", answered: 300, correct: 250,
-    current: "intervall-4", migrated: [MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_NOTEN, MIGRATION_DREIKLANG],
+    current: "intervall-4", migrated: [MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_NOTEN, MIGRATION_DREIKLANG, MIGRATION_SCHRITTE],
     levels: {
       "noten-1": { stars: 3, best: 10, played: 4 }, "noten-2": { stars: 2, best: 8, played: 2 },
       "notenwerte-1": { stars: 2, best: 8, played: 1 },
       "intervall-1": { stars: 3, best: 9, played: 3 }, "intervall-2": { stars: 2, best: 8, played: 1 },
       "intervall-3": { stars: 1, best: 6, played: 2 },
-      "tonleitern-1": { stars: 2, best: 8, played: 1 }, "tonleitern-11": { stars: 1, best: 6, played: 2 },
+      [W16("tonleitern-1")]: { stars: 2, best: 8, played: 1 }, [W16("tonleitern-11")]: { stars: 1, best: 6, played: 2 },
       "dreiklang-2": { stars: 1, best: 5, played: 1 },
     },
     notes: { "treble:c'": { ok: 5, bad: 1 } },
@@ -593,13 +628,14 @@ test("Paketreihenfolge: gespeicherte Spielstände bleiben unverändert (Fortschr
     .sort((a, b) => (a[0] < b[0] ? -1 : 1));
   assert.deepEqual(view(PACKS), view(OLD_ORDER));
   assert.ok(isUnlocked(s, intervalle, "intervall-3") && !isUnlocked(s, intervalle, "intervall-5"));
-  assert.ok(isUnlocked(s, tonleitern, "tonleitern-2") && isUnlocked(s, tonleitern, "tonleitern-11") && !isUnlocked(s, tonleitern, "tonleitern-3"));
+  const offen = (id) => isUnlocked(s, TL_PACK(W16(id)), W16(id));
+  assert.ok(offen("tonleitern-2") && offen("tonleitern-11") && !offen("tonleitern-3"));
   // ein alter Stand (v1, dann alle Umstellungen) ergibt dasselbe wie vor der Umstellung der Reihenfolge
   const old = load(memStorage({ [KEY_V2]: JSON.stringify({ ...fresh(), migrated: [], current: "intervalle-6",
     levels: { "intervalle-5": { stars: 2, best: 8, played: 3 }, "intervalle-6": { stars: 1, best: 6, played: 1 }, "notenwerte-3": { stars: 1, best: 6, played: 1 } } }) }));
-  assert.deepEqual(old.levels, { "tonleitern-11": { stars: 2, best: 8, played: 3 }, "tonleitern-13": { stars: 1, best: 6, played: 1 }, "notenwerte-5": { stars: 1, best: 6, played: 1 }, ...DK_MERKER });
-  assert.equal(old.current, "tonleitern-13");
-  assert.deepEqual(old.migrated.slice().sort(), [MIGRATION_INTERVALLE, MIGRATION_NOTENWERTE, MIGRATION_TONLEITERN, MIGRATION_NOTEN, MIGRATION_DREIKLANG].sort());
+  assert.deepEqual(old.levels, W16_LEVELS({ "tonleitern-11": { stars: 2, best: 8, played: 3 }, "tonleitern-13": { stars: 1, best: 6, played: 1 }, "notenwerte-5": { stars: 1, best: 6, played: 1 }, ...DK_MERKER }));
+  assert.equal(old.current, W16("tonleitern-13"));
+  assert.deepEqual(old.migrated.slice().sort(), [MIGRATION_INTERVALLE, MIGRATION_NOTENWERTE, MIGRATION_TONLEITERN, MIGRATION_NOTEN, MIGRATION_DREIKLANG, MIGRATION_SCHRITTE].sort());
 });
 
 /* ---------- Welle 11, Schritt 4: örtliches Datum, Felder rep und klasse, Umstellung "wiederholen" ---------- */
@@ -728,10 +764,11 @@ test("touchStreak: die Serie reißt beim Wechsel von UTC auf Ortszeit nicht ab",
   assert.equal(r.dayStreak, 3);
 });
 
-test("fresh: Felder rep und klasse, alle fünf Marker; ein alter Stand ohne die Felder lädt", () => {
+// geändert (Welle 16): Titel „alle fünf Marker“ → „alle sieben Marker“ (es waren schon sechs), dazu "schritte-neu"
+test("fresh: Felder rep und klasse, alle sieben Marker; ein alter Stand ohne die Felder lädt", () => {
   assert.deepEqual(fresh().rep, {});
   assert.equal(fresh().klasse, null);
-  assert.deepEqual(fresh().migrated, [MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_NOTEN, MIGRATION_DREIKLANG, MIGRATION_WIEDERHOLEN]);
+  assert.deepEqual(fresh().migrated, [MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_NOTEN, MIGRATION_DREIKLANG, MIGRATION_SCHRITTE, MIGRATION_WIEDERHOLEN]);
   // Stand von Welle 10 (drei Marker, ohne rep/klasse), ohne Liste: lädt; "wiederholen" läuft nicht, nur "noten-neu"
   // (Welle 12, braucht keine Liste; noten-1 bleibt noten-1) – dafür wird einmal gespeichert
   const old = { xp: 70, dayStreak: 2, lastDay: "2026-11-24", levels: { "noten-1": { stars: 3, best: 10, played: 1 } }, notes: {},
@@ -742,7 +779,7 @@ test("fresh: Felder rep und klasse, alle fünf Marker; ein alter Stand ohne die 
   assert.equal(s.klasse, null);
   assert.equal(s.xp, 70);
   const saved = JSON.parse(st.data[KEY_V2]);
-  assert.deepEqual(saved.migrated, [...old.migrated, MIGRATION_NOTEN, MIGRATION_DREIKLANG], "ohne Liste nur noten-neu und dreiklang-neu");
+  assert.deepEqual(saved.migrated, [...old.migrated, MIGRATION_NOTEN, MIGRATION_DREIKLANG, MIGRATION_SCHRITTE], "ohne Liste nur noten-neu, dreiklang-neu und schritte-neu");
   assert.deepEqual(saved.levels, { ...old.levels, ...DK_MERKER });
   assert.ok(!s.migrated.includes(MIGRATION_WIEDERHOLEN));
 });
@@ -765,8 +802,10 @@ test("migrateWiederholen: geschaffte Stufen ohne Hilfen in Fach 1, je Tag drei, 
       "noten-8": { stars: 2, best: 7, played: 3 }, // nicht geschafft
       "notenwerte-5": { stars: 3, best: 9, played: 1 },
       "notenwerte-4": { stars: 3, best: 10, played: 1 }, // mit Hilfen
-      "tonleitern-5": { stars: 2, best: 8, played: 1 },
-      "tonleitern-11": { stars: 0, best: 4, played: 1 }, // nicht geschafft
+      // geändert (Welle 16): migrateWiederholen liest IDs der aktuellen Zählung – alt (Welle 8) tonleitern-5 und -11 heißen
+      // jetzt tonleitern-2 und -8 (beide ohne Hilfen; tonleitern-5 neu hat Hilfen)
+      [W16("tonleitern-5")]: { stars: 2, best: 8, played: 1 },
+      [W16("tonleitern-11")]: { stars: 0, best: 4, played: 1 }, // nicht geschafft
     },
   };
   assert.equal(migrateWiederholen(s, BOX, "2026-11-25"), true);
@@ -775,7 +814,7 @@ test("migrateWiederholen: geschaffte Stufen ohne Hilfen in Fach 1, je Tag drei, 
     "noten-5": { fach: 1, faellig: "2026-11-25", zuletzt: null },
     "notenwerte-5": { fach: 1, faellig: "2026-11-25", zuletzt: null },
     "intervall-2": { fach: 1, faellig: "2026-11-26", zuletzt: null },
-    "tonleitern-5": { fach: 1, faellig: "2026-11-26", zuletzt: null },
+    [W16("tonleitern-5")]: { fach: 1, faellig: "2026-11-26", zuletzt: null },
     "dreiklang-8": { fach: 1, faellig: "2026-11-26", zuletzt: null },
   });
   assert.deepEqual(s.migrated, [MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_WIEDERHOLEN]);
@@ -982,8 +1021,10 @@ test("fromSaved: gleicher Weg wie load (Felder aus fresh(), Marker nur aus dem S
   class KL extends Date { getTimezoneOffset() { return -480; } }
   const now = new KL("2026-12-08T18:30:00Z");
   // Stand von vor Welle 11 (ohne "wiederholen"), letzte Runde „vorgestern“ in UTC-Zählung: wird gestern (nur östlich)
+  // geändert (Welle 16): mit "schritte-neu" – sonst liefe auch migrateSchritte und der Stand wäre ohne Liste nicht
+  // „unverändert“ (Abschnitt „ohne Liste“ unten); es fehlt weiter nur "wiederholen"
   const alt = { xp: 70, lastDay: "2026-12-07", dayStreak: 4, levels: { "noten-5": { stars: 3, best: 10, played: 1 } },
-    migrated: [MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_NOTEN, MIGRATION_DREIKLANG] };
+    migrated: [MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_NOTEN, MIGRATION_DREIKLANG, MIGRATION_SCHRITTE] };
   const { s, changed } = fromSaved(JSON.parse(JSON.stringify(alt)), BOX, now);
   assert.equal(changed, true);
   assert.equal(s.lastDay, "2026-12-08");
@@ -1007,7 +1048,8 @@ test("fromSaved: gleicher Weg wie load (Felder aus fresh(), Marker nur aus dem S
   for (const migrated of [undefined, "x", { 0: MIGRATION_WIEDERHOLEN }, null]) {
     const r = fromSaved({ levels: {}, ...(migrated === undefined ? {} : { migrated }) }, BOX, now);
     assert.equal(r.changed, true);
-    assert.deepEqual(r.s.migrated, [MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_NOTEN, MIGRATION_DREIKLANG, MIGRATION_WIEDERHOLEN]);
+    // geändert (Welle 16): dazu "schritte-neu" vor "wiederholen"
+    assert.deepEqual(r.s.migrated, [MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_NOTEN, MIGRATION_DREIKLANG, MIGRATION_SCHRITTE, MIGRATION_WIEDERHOLEN]);
   }
   // ohne Liste der Kasten-Stufen: keine Umstellung „wiederholen“ (wie load ohne Liste)
   const ohne = fromSaved(JSON.parse(JSON.stringify(alt)), null, now);
