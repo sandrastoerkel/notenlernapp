@@ -43,17 +43,22 @@ src/
   chord.js              Notensatz eines Akkords als Säule ganzer Noten (auch Vierklänge), Akkordsymbol über der Zeile
                         (rein, seit Welle 13; vorher Teil von packs/akkorde.js)
   packs/index.js        Registry aller Themenpakete (PACKS; ihre Reihenfolge gilt für Startseite, Lernen, Statistik:
-                        Noten lesen, Notenwerte, Intervalle, Tonleitern, Dreiklänge, Hören; Intervalle vor Tonleitern
-                        seit Welle 11, Hören als sechstes Paket seit Welle 14)
+                        Noten lesen, Notenwerte, Ganz- und Halbtonschritte, Intervalle, Tonleitern, Dreiklänge, Hören;
+                        Intervalle vor Tonleitern seit Welle 11, Hören als sechstes Paket seit Welle 14, Ganz- und
+                        Halbtonschritte als drittes von sieben Paketen seit Welle 16)
   packs/noten.js        Paket „Noten lesen“ (seit Welle 12: 15 Stufen, erst mit Hilfen, dann ohne; Vorzeichen in beiden
                         Schlüsseln; Aufgaben, Rückmeldungen, Hinweise)
   packs/noten-lage.js   Rechenkern „Noten lesen“: Lage, Bezugston, Stammton, Namen und Lage als Text (rein, seit Welle 12)
   packs/noten-hilfen.js Hilfen „Noten lesen“: Merkleiste, Namensleiste, Vorzeichen-Regel (rein, seit Welle 12)
   packs/noten-demo.js   Vorführungen und Lerntafeln „Noten lesen“ (Bilder rein; seit Welle 12)
   packs/notenwerte.js   Paket „Notenwerte und Pausen“
+  packs/schritte.js     Paket „Ganz- und Halbtonschritte“ (seit Welle 16, Kurzname „Tonschritte“: 3 Stufen = bis
+                        Welle 15 Tonleitern 1–3, wörtlich gleich; dünn: Aufgaben, Hilfen, Vorführung und Tafel
+                        „Bauplan Dur“ aus packs/tonleitern.js)
   packs/intervalle.js   Paket „Intervalle“ (10 Stufen, neu seit Welle 7: erst mit Hilfen, dann ohne)
-  packs/tonleitern.js   Paket „Tonleitern“ (seit Welle 8: 13 Stufen, erst mit Hilfen, dann ohne; Dur bis 4 Vorzeichen,
-                        Tonart aus den Vorzeichen und parallele Molltonart bis 7; drei Vorführungen)
+  packs/tonleitern.js   Paket „Tonleitern“ (seit Welle 16: 10 Stufen = bis Welle 15 Stufen 4–13; seit Welle 8 erst mit
+                        Hilfen, dann ohne; Dur bis 4 Vorzeichen, Tonart aus den Vorzeichen und parallele Molltonart bis
+                        7; drei Vorführungen; exportiert die Teile für packs/schritte.js)
   packs/dreiklang.js    Paket „Dreiklänge“ (seit Welle 13: 16 Stufen bis zum Dominantseptakkord, erst mit Hilfen, dann
                         ohne; ersetzt „Dreiklänge und Quintenzirkel“, packs/akkorde.js entfällt)
   packs/dreiklang-kern.js   Rechenkern „Dreiklänge“: Vorräte je Tonarten-Auswahl, Terzen, Schichtung, Stellung,
@@ -374,7 +379,7 @@ Eine Stufe:
   title: "Linien im Violinschlüssel",
   subtitle: "Violinschlüssel · 5 Noten", // optional, kleine Zeile unter dem Titel auf der Startseite; seit Welle 13 auch (ctx) => Text (ctx: { state, notes }), z. B. mit der Tonarten-Auswahl der Lehrkraft
   hint: "Text auf der Startkarte der Stufe", // seit Welle 10 auch (ctx) => Text (ctx: { state }), z. B. mit Merkspruch
-  hintMore: { summary: "…", text: "…" }, // optional (Sandra, 26.11.2026): Zusatz zum Aufklappen unter dem Hinweis (<details>, zu Beginn zu); text auch (ctx) => Text; nur Tonleitern 10
+  hintMore: { summary: "…", text: "…" }, // optional (Sandra, 26.11.2026): Zusatz zum Aufklappen unter dem Hinweis (<details>, zu Beginn zu); text auch (ctx) => Text; nur Tonleitern 7 (bis Welle 15: 10)
   example: "<svg …>",          // optional, festes SVG für die Startkarte (vor der Runde)
   input: "letters",            // "letters" | "choices" | "keys"
   acc: false,                  // optional, true zeigt bei "letters" das Namensraster (21 Namen) statt C–H
@@ -436,11 +441,12 @@ einer Reihe, ab 7 in zwei Reihen). Buchstaben und Klaviatur bleiben bei 7
 Spalten. In der Regel 4 bis 6 Knöpfe; Ausnahmen im Paket „Dreiklänge“ (seit Welle 13): Stufe 1 und 2 haben
 zwei (Terzen „groß – klein“/„klein – groß“ bzw. Dur, Moll), die Stellungen stehen untereinander (`cols: 1`; drei
 beim Dreiklang, vier beim Dominantseptakkord), Schritt 1 der Stufe 9 und Stufe 10 zeigen alle sieben Stufen I bis
-VII, Schritt 2 der Stufe 9 drei (Dur, Moll, vermindert). Im Paket „Tonleitern“ haben Stufe 1 bis 3
-(`tonleitern-1` … `-3`) nur zwei Knöpfe („Ganztonschritt“, „Halbtonschritt“); Halbtöne
-werden dort mit Wahrscheinlichkeit 0,4 gezogen. Seit Welle 8 zweischrittig: Stufe 4 (Ganz/Halb, dann
-2 oder 3 Namen), Stufe 10 (das entscheidende Vorzeichen, 2 bis 7 Knöpfe; bei C-, G- und F-Dur gäbe es nur
-einen Knopf, dort entfällt der Schritt seit Welle 10; dann vier Dur-Tonarten in fester Reihenfolge nach dem Quintenzirkel) und Stufe 12 (drei
+VII, Schritt 2 der Stufe 9 drei (Dur, Moll, vermindert). Im Paket „Ganz- und Halbtonschritte“ (seit Welle 16; bis
+dahin Tonleitern 1–3) haben Stufe 1 bis 3 (`schritte-1` … `-3`) nur zwei Knöpfe („Ganztonschritt“, „Halbtonschritt“);
+Halbtöne werden dort mit Wahrscheinlichkeit 0,4 gezogen. Im Paket „Tonleitern“ seit Welle 8 zweischrittig (Nummern
+seit Welle 16, in Klammern bis Welle 15): Stufe 1 (4; Ganz/Halb, dann
+2 oder 3 Namen), Stufe 7 (10; das entscheidende Vorzeichen, 2 bis 7 Knöpfe; bei C-, G- und F-Dur gäbe es nur
+einen Knopf, dort entfällt der Schritt seit Welle 10; dann vier Dur-Tonarten in fester Reihenfolge nach dem Quintenzirkel) und Stufe 9 (12; drei
 aufeinanderfolgende Stammtöne, dann 2 oder 3 Molltonarten desselben Stammtons). Raten reicht in etwa 5,5 % der Runden für 8 von 10.
 Im Paket „Intervalle“ (seit Welle 7) hat die Grobbestimmung (so heißt die Zahl seit Welle 10) acht Knöpfe (Prime … Oktave, `cols: 4`)
 und der zweite Schritt die zur Zahl passenden Intervalle (2 oder 3 Knöpfe; gäbe es nur einen, z. B. „reine Oktave“,
@@ -546,7 +552,7 @@ und steht nur dort, wo die Voreinstellung etwas anderes ergäbe. Jedes Ziel gibt
 Hilfen und liegt weiter vorn im selben Paket oder in einem früheren Paket (Reihenfolge `PACKS`); der Graph hat
 damit keinen Kreis. `stepNeeds[i]` nennt die Grundlage des Denkschritts `i` (`[]` = keine), eine Aufgabe darf
 sie mit `q.steps[i].needs` überschreiben (genutzt wird das derzeit nicht). `skill` tragen genau die Stufen, die
-Ziel einer Kante sind; `guess` genau die Stufen mit nur zwei Knöpfen (Tonleitern 1–3, Dreiklänge 2, Hören 1, 2 und 10; Dreiklänge 1 ist zweischrittig mit
+Ziel einer Kante sind; `guess` genau die Stufen mit nur zwei Knöpfen (Tonschritte 1–3 – bis Welle 15 Tonleitern 1–3 –, Dreiklänge 2, Hören 1, 2 und 10; Dreiklänge 1 ist zweischrittig mit
 Hilfen und kommt nicht in den Kasten). Gelesen
 wird alles nur über `src/repeat.js` (`needsOf`, `stepNeedsOf`, `skillOf`, `needsText`). Nichts davon sperrt
 eine Stufe: Voraussetzungen ordnen und bieten an.
@@ -629,13 +635,13 @@ Noten lesen → Dreiklänge).
   380 px (Klasse `keys-wide`) steht „S“ (`START_SHORT`; seit der Abschlussprüfung Welle 10 keine Ziffer, eine
   „0“ lud zum Mitzählen ein). Fester Satz dazu `COUNT_RULE` in `demo.js` („Stufen: Beide Noten zählen mit.
   Halbtöne: Die Starttaste („Start“, kurz „S“) zählt nicht, du zählst die Schritte.“): Hilfen der Intervalle ab Stufe 3 und
-  Tonleitern 12, Vorführungen beim Wechsel zu Schritt 2. Die Starttaste ist in allen Vorführungen beschriftet,
+  Tonleitern 9 (bis Welle 15: 12), Vorführungen beim Wechsel zu Schritt 2. Die Starttaste ist in allen Vorführungen beschriftet,
   die Halbtöne zählen: Intervall, Ganz-/Halbtonschritt (`stepDemo`), Dur-Tonleiter (`scaleDemo`, je Schritt die
   untere Note), Tonart aus Kreuzen (`keyDemo`, letztes Kreuz), parallele Molltonart (`minorDemo`, Dur-Grundton).
 - **Bis 380 px** stehen die drei Knöpfe der Vorführung und der Bildzähler in einer Zeile (seit Welle 8: kleinere
   Abstände und Schrift, `flex-wrap: nowrap`; vorher rutschte der Zähler darunter).
 
-**Tonleitern (Welle 8).** Denkschritte: 1 = Bauplan (Leiste 1 1 ½ 1 1 1 ½, seit Welle 10; in Sätzen „Ganz – Ganz – Halb – Ganz – Ganz –
+**Tonleitern (Welle 8).** (Stufennummern dieses Absatzes in der Zählung bis Welle 15 mit 13 Stufen; seit Welle 16 ist Stufe n die Stufe Tonleitern n − 3, Stufen 1–3 sind Tonschritte 1–3, Tabelle `RENAMED_SCHRITTE`.) Denkschritte: 1 = Bauplan (Leiste 1 1 ½ 1 1 1 ½, seit Welle 10; in Sätzen „Ganz – Ganz – Halb – Ganz – Ganz –
 Ganz – Halb“ = `PLAN_TEXT`), 2 = Klaviatur (Halbtöne → Vorzeichen); bei
 den Tonarten 1 = entscheidendes Vorzeichen (letztes ♯, vorletztes ♭), 2 = Halbton höher bzw. ablesen; bei Moll
 1 = Terz abwärts (drei Notenstufen, Dur-Grundton = 1), 2 = drei Halbtöne abwärts. Hilfen (`level.helps`, nur die
@@ -844,7 +850,7 @@ Reihe selbst.
 - Gewählt wird in „Lernen“: Tafel „Merkhilfen“ je Schlüssel und Tafel „Quintenzirkel“ der Tonleitern (Kreuze,
   ♯-Tonarten, ♭-Tonarten). Angezeigt in den Hinweisen Noten lesen 1, 2, 6, 7 (seit Welle 12; vorher 1, 2, 4, 5), in
   deren Hilfen (Merkleiste) und Vorführung (`q.spruch`), in den Hilfen 4 und 9 (Namensleiste), der Rückmeldung „Noten lesen“, Hinweis
-  und Hilfen Tonleitern 8, 10, 11 (Startkarte 10 mit der ganzen Reihe Fis … His / B … Fes, aus `music.js`
+  und Hilfen Tonleitern 5, 7, 8 (bis Welle 15: 8, 10, 11; Startkarte 7 mit der ganzen Reihe Fis … His / B … Fes, aus `music.js`
   abgeleitet, seit 26.11.2026 zum Aufklappen „Reihenfolge der Vorzeichen“ über `level.hintMore`) und der Ring-Tafel „Quintenzirkel“ der Dreiklänge (mit Leserichtung). Dafür dürfen `level.hint`
   und `level.helpText` Funktionen `(ctx) => Text` sein (`engine.textOf`), und `card.render(ctx)` bekommt
   `{ state }`.
@@ -900,9 +906,9 @@ Stufen-ID.
   sein kann (`okWaits(level)`, seit der Abschlussprüfung je Stufe statt je Text: Stichprobe von `OK_SAMPLE` =
   1500 Aufgaben mit `okTextsMax`, je Stufe gemerkt und beim Start der Runde gerechnet; `level.autoNext`
   true/false setzt es fest; ohne `level.question` gilt der Text). Es laufen weiter: Noten lesen 3, 5, 8, 10, 12, 14, 15 (seit Welle 12; die übrigen haben Hilfen), Notenwerte
-  3, 5, 7, 9, 10 (seit der Korrektur iPhone, 10.12.2026, wartet nur die einzelne Aufgabe mit `q.waitOk`, Achtel/Sechzehntel mit Brückensatz; `okTextsMax` lässt sie aus), Tonleitern 3, Intervalle 2, Dreiklänge 2, 4, 6 (seit Welle 13; die Stufen 10, 12, 14 und 16 sind
+  3, 5, 7, 9, 10 (seit der Korrektur iPhone, 10.12.2026, wartet nur die einzelne Aufgabe mit `q.waitOk`, Achtel/Sechzehntel mit Brückensatz; `okTextsMax` lässt sie aus), Tonschritte 3 (bis Welle 15 Tonleitern 3), Intervalle 2, Dreiklänge 2, 4, 6 (seit Welle 13; die Stufen 10, 12, 14 und 16 sind
   mit `autoNext: false` festgelegt, weil die Länge ihrer Texte von der Tonarten-Auswahl abhinge); alle übrigen Stufen
-  ohne Hilfen warten auch nach „richtig“ (u. a. Tonleitern 11, Dreiklänge 8). Notenwerte 3 und 10 sind mit `autoNext: true` festgelegt
+  ohne Hilfen warten auch nach „richtig“ (u. a. Tonleitern 8 – bis Welle 15: 11 –, Dreiklänge 8). Notenwerte 3 und 10 sind mit `autoNext: true` festgelegt
   (Nachprüfung; damals hatte „Richtig! Sechzehntelpause (¼ Schlag im 4/4-Takt)“ 48 Zeichen, seit Welle 11 sind es mit
   „(dauert ¼ Schlag)“ 43 – die Festlegung bleibt). Gewartet wird
   ohne Zeitgeber (`isWaiting()`), bis du „Nächste Aufgabe“ tippst
@@ -932,10 +938,10 @@ Stufen-ID.
   die Knöpfe beim Schrittwechsel oder zur nächsten Aufgabe neu entstehen (`showChoices` meldet den Neuaufbau,
   `keepFocus`).
 - Ein-Schritt-Aufgaben (seit Welle 10, B10): `q.steps` darf nur einen Eintrag haben (Intervalle 3–7, wenn es zur
-  Zahl nur ein Intervall gibt: Rückmeldung „c'–f': 4 Stufen → Quarte · hier rein: 5 Halbtöne“; Tonleitern 10 bei
+  Zahl nur ein Intervall gibt: Rückmeldung „c'–f': 4 Stufen → Quarte · hier rein: 5 Halbtöne“; Tonleitern 7 (bis Welle 15: 10) bei
   C-, G- und F-Dur nur der Schritt „Tonart“ mit eigener Frage `majorSinglePrompt`). Kein Knopfsatz hat weniger als
   zwei Knöpfe (Test über alle Pakete). `level.twoSteps` markiert die zweischrittigen Stufen (Notenwerte 1, 4, 6,
-  8; Tonleitern 4, 10, 12; Intervalle 3–7; seit Welle 12 Noten lesen 1, 2, 4, 6, 7, 9, 11, 13); `startHint(level, ctx)` in `practice.js` hängt „Beide Schritte
+  8; Tonleitern 1, 7, 9 – bis Welle 15: 4, 10, 12; Intervalle 3–7; seit Welle 12 Noten lesen 1, 2, 4, 6, 7, 9, 11, 13); `startHint(level, ctx)` in `practice.js` hängt „Beide Schritte
   müssen stimmen.“ an (`TWO_STEPS_NOTE`, bei mehrzeiligen Hinweisen in eine eigene Zeile).
 - Denkschritt mit Noteneingabe (seit Welle 12, Schritt 0): Ein Schritt mit `set.note = "letters"` (C … H, Klaviatur,
   Buchstaben-Tasten) oder `"names"` (Namensraster mit 21 Namen, Klaviatur, getippter Name mit Enter) statt
@@ -1256,7 +1262,7 @@ Startseite (`src/views/home.js`, seit Welle 11, Schritt 8 und 12; reine Teile ge
   Buchstaben/Klaviatur ist dort verborgen.
 - Startkarte (Reihenfolge seit der Korrektur J-B1, damit der Start weit oben steht): Hinweis `#pHint` (ein `div`;
   mit `level.hintMore` darin ein natives `<details class="hint-more">` aus `startMore(level, ctx)`, zu Beginn zu,
-  Tippfläche mindestens 44 px, Text per `textContent` – Tonleitern 10 „Reihenfolge der Vorzeichen“) →
+  Tippfläche mindestens 44 px, Text per `textContent` – Tonleitern 7, bis Welle 15: 10, „Reihenfolge der Vorzeichen“) →
   (mit Empfehlung: Grund `#pBasicsWhy` → `#pBasics` als Hauptknopf) → `#pStart` „Runde starten“ → (ohne
   Empfehlung: `#pBasics` ruhig) → `#pNeeds` „Dafür brauchst du: …“ → Tastatur-Hinweis `#pKeys`. `#pBasics`
   „Grundlagen wiederholen · 6 Aufgaben“ (`BASICS_LABEL`). `needsHtml`: eine fortlaufende Zeile mit Kommas, je
@@ -1311,7 +1317,9 @@ Startseite (`src/views/home.js`, seit Welle 11, Schritt 8 und 12; reine Teile ge
 - `open(arg)` (für die Konsole und `docs/screens/ueberlauf.mjs`) = `ctx.show("practice", arg)`.
 
 Lernen (`src/views/learn.js`, seit Welle 11, Schritt 2, W3; reine Teile getestet in `test/views/learn.test.js`):
-- Reiter je Inhalt `LEARN_TABS`: Tonhöhen (`noten`) · Notenwerte · Takt · Intervalle · Tonleitern · Dreiklänge
+- Reiter je Inhalt `LEARN_TABS`: Tonhöhen (`noten`) · Notenwerte · Takt · Tonschritte (`schritte`, seit Welle 16: die
+  beiden Tafeln „Bauplan Dur“ je Schlüssel, deshalb mit Schlüsselwahl; „Tonleitern“ hat seitdem keine) · Intervalle ·
+  Tonleitern · Dreiklänge
   (`dreiklang`, seit Welle 13; vorher `akkorde`) · Hören (`hoeren`, seit Welle 14: sieben Tafeln ohne Schlüssel,
   Abspielknöpfe mit `data-play`, drei davon Vorführungen), Reihenfolge wie `PACKS`, „Takt“ hinter „Notenwerte“ (Test). Ein Reiter mit der `id` eines Pakets
   zeigt dessen Tafeln ohne eigenes `tab`; „Tonhöhen“ zeigt zusätzlich die Notenzeile zum Antippen und „Alle
@@ -1404,14 +1412,17 @@ ruft; die Statistik zeigt den Stand beim nächsten Öffnen) und meldet „Sicher
 
 ## Sicherungsdatei (`src/sicherung.js`, seit Welle 15 D)
 
-Datei `{ app: "notenheld", art: "sicherung", format: 1, gespeichert: ISO-Zeit, tag: "JJJJ-MM-TT", stand }`
+Datei `{ app: "notenheld", art: "sicherung", format: 2, gespeichert: ISO-Zeit, tag: "JJJJ-MM-TT", stand }`
 (`backupOf`, `backupText`; Name `backupName(now)` = `notenheld-sicherung-JJJJ-MM-TT.json`). `readBackup(text, boxIds,
 now)` → `{ ok: true, stand, tag }` oder `{ ok: false, grund: "keine" | "neuer" }`; der Stand wird vorher und nach
 `store.fromSaved` (derselbe Weg wie `load`) streng geprüft (`standOk`, Korrektur A1/B1/C1): nur Felder aus
 `STAND_FELDER` (`fresh()` plus `stoff`, `geuebt`), jedes in der Form, die die App schreibt (Zahlen ganz und ≥ 0, Sterne
 0–3, `best`/`last` 0–`RUNDE_MAX`, Tage „JJJJ-MM-TT“, Stufen-IDs `/^[a-z]+-\d+$/`, Jahrgang wie `setKlasse`, keine
 Schlüssel `__proto__`/`constructor`/`prototype`); sonst „keine“. Ein neues Feld im Stand verlangt einen Eintrag dort
-und `SICHERUNG_FORMAT` + 1. Obergrenzen (Folgekorrektur C-N1): Zähler (`xp`, `dayStreak`, `answered`, `correct`,
+und `SICHERUNG_FORMAT` + 1. Format 2 seit Welle 16 (neuer Marker `"schritte-neu"`, neue Bedeutung der
+Tonleitern-IDs, kein neues Feld): Eine App vor Welle 16 meldet bei einer Datei mit Format 2 „neuer“; Dateien mit
+Format 1 laden weiter und werden über `fromSaved` umgestellt; eine Datei mit Format ≥ 2 ohne den Marker
+(`MARKER_AB_FORMAT`) gilt als „keine“. Obergrenzen (Folgekorrektur C-N1): Zähler (`xp`, `dayStreak`, `answered`, `correct`,
 `bestCombo`, `blitzRecord`, `levels[].played`, `notes[].ok`/`bad`) ≤ `store.ZAEHLER_MAX` = 10^9, `notes[].sec` ≤
 `store.SEK_MAX` = `ZEIT_DECKEL · ZAEHLER_MAX`, jede Zeit in `hsec` ≤ `ZEIT_DECKEL`, `correct ≤ answered` (fehlend = 0),
 je Aufgabe `timed ≤ ok`; nicht `sec ≤ ZEIT_DECKEL · timed` (2a1edc9 schrieb `sec` ungedeckelt). Die Schreibwege in
@@ -1471,7 +1482,9 @@ dann den Stand im Kurs. Keine ZIP im Repo: das Paket entsteht im Gerät aus der 
   attempted` → `incomplete`, dann `Commit`. Genutzt werden nur `cmi.suspend_data`, `cmi.exit`,
   `cmi.completion_status` (keine Bewertung, keine Zeit).
 - **Format**: `cmi.suspend_data` ist das Sicherungsformat aus Welle 15 D (`backupText`, gelesen über `readBackup` mit
-  `boxIds`): ein Format, eine Prüfung, kein neues Spielstand-Feld, `SICHERUNG_FORMAT` bleibt 1. Bis `SUSPEND_MAX` =
+  `boxIds`): ein Format, eine Prüfung, kein neues Spielstand-Feld, `SICHERUNG_FORMAT` wie die Sicherungsdatei (bis
+  Welle 15: 1, seit Welle 16: 2; ein mebis-Stand mit Format 1 lädt und wird umgestellt, ein Stand mit Format 2 im
+  alten Paket gilt dort als „neuer“, nichts wird geschrieben). Bis `SUSPEND_MAX` =
   64.000 Zeichen (Moodle `CMIString64000`) roh, darüber `"z1:" + Base64(deflate-raw)` über `CompressionStream`
   (`packe`/`entpacke`, beim Entpacken bei `MAX_BYTES` gedeckelt); auch gepackt zu groß oder ohne Strom → Status
   `fehler` + Meldung, nichts geschrieben.
@@ -1653,8 +1666,10 @@ Leitsatz: Der Jahrgang ordnet und öffnet, er sperrt nie etwas.
 - Tabelle „dran bis Stufe n“ je Paket (`DRAN`, `DRAN_MUG` für das Musische Gymnasium; `JAHRGAENGE` 5 bis 13,
   `ZWEIGE = ["mug"]`), Voreinstellung angelehnt an den LehrplanPLUS Gymnasium Bayern, Musik (Zitate und
   Begründung in `docs/PLAN.md`, Welle 11, Abschnitt 4, als Kommentar im Modul; was dort nicht wörtlich steht:
-  Abschnitt 8, Punkt 4). Jahrgang 5: Noten lesen 15 (seit Welle 12; vorher 8), Notenwerte 10, Intervalle 2,
-  Tonleitern 9, Dreiklänge 0; Jahrgang 6: Intervalle 4, Tonleitern 13, Dreiklänge 8; ab Jahrgang 7: Dreiklänge 14
+  Abschnitt 8, Punkt 4). Jahrgang 5: Noten lesen 15 (seit Welle 12; vorher 8), Notenwerte 10, Ganz- und
+  Halbtonschritte 3 (seit Welle 16), Intervalle 2, Tonleitern 6 (seit Welle 16; bis Welle 15: 9, darin die drei
+  Stufen Ganz- und Halbtonschritte), Dreiklänge 0; Jahrgang 6: Intervalle 4, Tonleitern 10 (bis Welle 15: 13),
+  Dreiklänge 8; ab Jahrgang 7: Dreiklänge 14
   (bis zum Dominantseptakkord in Grundstellung; seit Welle 13, vorher 4 bzw. 6 Stufen des alten Pakets);
   Musisches Gymnasium ab Jahrgang 6 Intervalle 10, ab Jahrgang 7 Dreiklänge 16 (mit den Umkehrungen des
   Dominantseptakkords). Seit Welle 14 „Hören“: Jahrgang 5 bis Stufe 4 (Ganz- und Halbtonschritt, Rhythmus), ab
@@ -1666,8 +1681,14 @@ Leitsatz: Der Jahrgang ordnet und öffnet, er sperrt nie etwas.
   von `dranOf`, `sameKlasse`, `eigen` und `store.klasseDran`; beim Laden wird nichts umgestellt und nichts
   gespeichert. Ein schon bestätigter Link von vor Welle 14 fragt nicht noch einmal (`sameKlasse` über `dranBis`),
   ein alter Link ohne `hoeren` ergibt die Voreinstellung; `buildLink` nennt `hoeren` nur bei Abweichung. Die
-  Hochwassermarke `klasseOffen.hoeren` hebt `setKlasse`/`clearKlasse` über `dranBis`. Längster Link mit sechs
-  Paketen: 148 Zeichen, QR-Code Version 8.
+  Hochwassermarke `klasseOffen.hoeren` hebt `setKlasse`/`clearKlasse` über `dranBis`. Längster Link mit sieben
+  Paketen (seit Welle 16): 159 Zeichen, QR-Code Version 9 (gemessen in `test/packs/hoeren.test.js`; bis Welle 15 mit
+  sechs Paketen 148 Zeichen, Version 8). `schritte` steht nicht in `NEU_SEIT_W14`: ein fehlender Schlüssel ergibt 0
+  (die Umstellung trägt ihn aus `tonleitern` ein, siehe „Ganz- und Halbtonschritte vor Intervalle 3“).
+- Alte Links mit `dran=tonleitern:n` (seit Welle 16): `n` wird mit den neuen Nummern gelesen (kein Umrechnen in
+  `parseLink`); `n` = 11 … 13 ist ungültig (vorhandener Hinweis); `schritte` kommt aus der Voreinstellung des
+  Jahrgangs. Ein Link öffnet damit mehr oder gleich viel, nie weniger (`setKlasse` hebt die Marke nur; Zusage 8,
+  `test/klasse.test.js`, `test/schritte-umstellung.test.js`).
 - Formen des Links (nur diese Angaben, keine Namen, keine Ergebnisse): `#klasse=6`, `#klasse=6&zweig=mug`,
   `#klasse=6&dran=intervalle:6,dreiklang:2` (nur die Pakete, die von der Voreinstellung abweichen; `n` von 0 bis
   zur Zahl der Stufen), seit Welle 13 jede dieser Formen auch mit `&vz=n` (Tonarten-Auswahl, siehe unten),
@@ -1813,7 +1834,7 @@ Umstellung nicht ab (westlich von Greenwich gilt ein `lastDay` in der Zukunft al
 `migrateWiederholen` eine Runde von gestern früh, die als „vorgestern“ im Stand steht, einmalig aus).
 
 Umstellung „wiederholen“ (Welle 11, `migrateWiederholen(s, boxIds, heute, offsetMin)`, Marker `"wiederholen"`,
-ein frischer Stand trägt alle sechs Marker; ein übernommener v1-Stand durchläuft sie): Jede schon geschaffte Stufe ohne Hilfen
+ein frischer Stand trägt alle Marker – seit Welle 16 sieben; ein übernommener v1-Stand durchläuft sie): Jede schon geschaffte Stufe ohne Hilfen
 (beste Runde ≥ 8) kommt in Fach 1; die Fälligkeiten werden verteilt, in der Reihenfolge von `boxIds` (Pakete wie
 `PACKS`, Grundlagen zuerst) je Tag `UMSTELLUNG_JE_TAG` = 3 Stufen (so viele, wie eine Wiederholungsrunde fasst;
 ein Test prüft die Gleichheit mit `repeat.MAX_STUFEN`), beginnend heute, `zuletzt: null`. Vorhandene Einträge
@@ -1824,7 +1845,7 @@ ohne Liste läuft die Umstellung nicht. `migrateAll` ruft sie nach `migrateNoten
 Umstellung „Noten lesen gehirngerecht“ (Welle 12, `migrateNoten(s)`, Marker `"noten-neu"` = `MIGRATION_NOTEN`; ein
 frischer Stand trägt ihn, `migrateV1` nimmt ihn heraus, weil v1 die alten Nummern hat). Reihenfolge in
 `migrateAll`: `migrateIntervalle`, `migrateTonleitern`, `migrateNotenwerte`, `migrateNoten`, `migrateDreiklang` (seit
-Welle 13), `migrateWiederholen` (legt Einträge mit den neuen IDs an), `migrateKlasseOffen`. Alles in einem Durchgang in neue Objekte (sonst
+Welle 13), `migrateSchritte` (seit Welle 16), `migrateWiederholen` (legt Einträge mit den neuen IDs an), `migrateKlasseOffen`. Alles in einem Durchgang in neue Objekte (sonst
 verkettet 3 → 5 mit 5 → 7). Regel W-C6: Umbenennungen nehmen `rep`, `basics`, `basicsOk`, `klasse.dran` und
 `klasseOffen` mit.
 - `levels`, `current`, `basics`: `RENAMED_NOTEN` 1→1, 2→2, 3→5, 4→6, 5→7, 6→10, 7→12, 8→15 (jede alte Stufe auf
@@ -1873,6 +1894,30 @@ einem Durchgang in neue Objekte.
   Karteikasten bleibt bis auf den Eintrag zu dieser Stufe; der Dominantseptakkord bleibt ab Jahrgang 7 offen und
   wiederholbar; die Tonarten-Auswahl schließt nichts.
 
+Umstellung „Ganz- und Halbtonschritte vor Intervalle 3“ (Welle 16, `migrateSchritte(s)`, Marker `"schritte-neu"` =
+`MIGRATION_SCHRITTE`; ein frischer Stand trägt ihn, `migrateV1` lässt ihn stehen, weil v1 keine Tonleitern kannte;
+PLAN Welle 16, Abschnitte 3 und 4, `test/schritte-umstellung.test.js`). Reine Umbenennung in einem Durchgang in neue
+Objekte, nach `migrateDreiklang`, vor `migrateWiederholen`:
+- `RENAMED_SCHRITTE` (13 Einträge, eingefroren): `tonleitern-1..3` → `schritte-1..3`, `tonleitern-4..13` →
+  `tonleitern-1..10`. `levels` (der ganze Eintrag mit Sternen, bester Runde, Runden, `last`/`day`, Merker `offen`;
+  bei einer schon belegten neuen ID wie `migrateNoten` zusammengeführt), `current`, `rep` (`mergeRep`), `basicsOk`
+  (früherer Tag), `basics` und `geuebt` (späterer Tag), `stoff` (Reihenfolge bleibt, Doppelte raus,
+  Nicht-Zeichenketten bleiben); fehlende oder falsch geformte Felder bleiben, wie sie sind. `notes`, `xp`, Serie,
+  `sprueche`, `vz` und alle anderen Pakete bleiben. Gelesen werden die Schlüssel nur als eigene Schlüssel
+  (`__proto__`, `constructor` usw. sind keine alten IDs).
+- `klasse.dran.tonleitern`, `klasseOffen.tonleitern` (ganze Zahl n ≥ 0) → `DRAN_SCHRITTE(n)` = `{ schritte: min(n, 3),
+  tonleitern: max(n − 3, 0) }` (n > 13 wie 13); ein vorhandenes `schritte` (ganze Zahl ≥ 0) zählt als Maximum; ein
+  fehlender oder unbrauchbarer Wert bleibt, `schritte` wird dann nicht angelegt. Die alte Voreinstellung landet genau auf
+  der neuen (Jahrgang 5: 9 → 3 und 6; ab 6: 13 → 3 und 10).
+- Was offen war, bleibt offen: offen danach = umbenannt(offen davor) ∪ {`tonleitern-1`} (alt 4, als erste Stufe des
+  Pakets immer offen); kein Merker `offen` nötig, die Stufen hängen in derselben Kette wie vorher.
+- Dialog nach der Umstellung (Planprüfung B6, Zusage 9): Für die Voreinstellung des Jahrgangs fragt die App nicht noch
+  einmal (`sameKlasse(umgestellt, parseLink("#klasse=j"))` ist wahr). Ein schon bestätigter eigener Link, dessen
+  `dran=tonleitern:n` von der alten Voreinstellung abwich, öffnet beim nächsten Öffnen desselben Links den Dialog
+  erneut – gewollt: die Nummer bedeutet seit Welle 16 eine andere Stufe (gilt auch für die Klasse im mebis-Paket).
+  Weicht der Link nur in anderen Paketen ab, fragt die App nicht.
+- Sicherung: `SICHERUNG_FORMAT` 2 (siehe Sicherungsdatei).
+
 Umstellung „Intervalle neu“ (Welle 7, `migrateIntervalle(s)`): läuft beim Laden genau einmal (Marker
 `"intervalle-neu"` in `migrated`; ein frischer Stand trägt ihn schon). Sie benennt `intervalle-5` →
 `tonleitern-7` und `intervalle-6` → `tonleitern-8` um (gab es die neue ID schon: bester Wert, Runden
@@ -1894,7 +1939,7 @@ Umstellung „Notenwerte gehirngerecht“ (Welle 9, `migrateNotenwerte(s)`, Mark
 Stand trägt alle drei Marker): `notenwerte-1→1, 2→2, 3→5, 4→7, 5→9, 6→10`, in einem Durchgang in ein neues
 `levels`-Objekt (sonst verkettet 3→5 mit 5→9), `current` entsprechend, `notes` bleibt (keine statKeys im Paket).
 `migrateAll` ruft alle Umstellungen auf (jede läuft, das Ergebnis ist `a || b || c || n || k || d || e`; seit Welle 11
-`migrateWiederholen` und `migrateKlasseOffen`, seit Welle 12 `migrateNoten` und seit Welle 13 `migrateDreiklang` davor); die Reihenfolge ist für die Notenwerte unkritisch. Folge der
+`migrateWiederholen` und `migrateKlasseOffen`, seit Welle 12 `migrateNoten`, seit Welle 13 `migrateDreiklang` und seit Welle 16 `migrateSchritte` davor); die Reihenfolge ist für die Notenwerte unkritisch. Folge der
 Freischaltung bei einem alten Stand, der alles geschafft hatte: 4 bleibt zu, bis 3 geschafft ist (im Test).
 
 Feld `sprueche` (Welle 10, Schritt 4): je Kennung aus `MERKHILFEN` entweder `{ wahl: n }` (Nummer des
@@ -1951,8 +1996,8 @@ und `save` greifen auf `localStorage` zu): `KEY_V1`, `KEY_V2`, `fresh()`,
 `load(storage, now, boxIds)`, `save(s)`, `migrateV1(v1)`, `migrateIntervalle(s)` (→ `true`, wenn geändert),
 `migrateTonleitern(s)`, `migrateNotenwerte(s)`, `migrateNoten(s)`, `migrateDreiklang(s)`, `migrateWiederholen(s, boxIds, heute, offsetMin)`,
 `migrateAll(s, boxIds, heute, offsetMin)`, `MIGRATION_INTERVALLE`, `MIGRATION_TONLEITERN`,
-`MIGRATION_NOTENWERTE`, `MIGRATION_NOTEN`, `MIGRATION_DREIKLANG`, `MIGRATION_WIEDERHOLEN`, `UMSTELLUNG_JE_TAG`, `RENAMED_INTERVALLE`, `RENAMED_TONLEITERN`,
-`RENAMED_NOTENWERTE`, `RENAMED_NOTEN`, `BOX_NOTEN`, `PAARE_NOTEN`, `DRAN_NOTEN`, `RENAMED_AKKORDE`, `ENTFALLEN_AKKORDE`,
+`MIGRATION_NOTENWERTE`, `MIGRATION_NOTEN`, `MIGRATION_DREIKLANG`, `MIGRATION_SCHRITTE`, `MIGRATION_WIEDERHOLEN`, `UMSTELLUNG_JE_TAG`, `RENAMED_INTERVALLE`, `RENAMED_TONLEITERN`,
+`RENAMED_NOTENWERTE`, `RENAMED_NOTEN`, `BOX_NOTEN`, `PAARE_NOTEN`, `DRAN_NOTEN`, `RENAMED_AKKORDE`, `ENTFALLEN_AKKORDE`, `RENAMED_SCHRITTE`, `DRAN_SCHRITTE`, `migrateSchritte(s)`,
 `DRAN_AKKORDE` (aus `klasse.js` weitergereicht), `ALTE_VOREINSTELLUNG_AKKORDE`, `NEUE_VOREINSTELLUNG_DREIKLANG`, `localDay(now, offsetMin)`, `today(now, offsetMin)`, `addDays(day, n)`, `dayDiff(a, b)`,
 `touchStreak(s, now, offsetMin)`,
 `isUnlocked(s, pack, levelId)`, `unlockedBy(pack, levelId)`, `unlocks(pack, levelId)`, `klasseDran(s, packId)`,
@@ -2043,7 +2088,10 @@ in `npm test`; Aufruf bei laufendem Server, Adresse über `BASE=…`, eigener Br
   dem alten Link `dran=akkorde:1`, die Seite „Für Lehrkräfte“ mit jeder Tonarten-Auswahl und der Auswahl je Paket
   aus `optionsFor`, `START_CARDS` und `FIRST_SCREEN` aus dem Paket, Stufen früherer Bedeutung über
   `RENAMED_AKKORDE` (gemischte Runde, Startkarte mit Empfehlung), Jahrgang 7 mit den Stufen im zugeklappten
-  „Darüber hinaus“ (Stufe 16 über `openLevel`). Nicht geprüft: senkrechtes Abschneiden, Text über
+  „Darüber hinaus“ (Stufe 16 über `openLevel`). Seit Welle 16 (AP 3) die Tonleitern-Startkarten früherer Bedeutung
+  über `renamed(…, RENAMED_SCHRITTE, …)` mit Prüfung der Eigenschaft (`TL_MORE` = früher Tonleitern 10, mit Zusatz zum
+  Aufklappen `hintMore`; `TL_NEEDY` = früher Tonleitern 12, mit Empfehlung); acht Reiter in „Lernen“ über
+  `LEARN_TABS`. `test/screens.test.js` verlangt: keine Tonleitern- oder Schritte-ID von Hand in `docs/screens/*.mjs`. Nicht geprüft: senkrechtes Abschneiden, Text über
   einem SVG (die Beschriftungen der Notenkarte liegen gewollt auf dem Rand der Notenzeile), Flächen von Elementen
   mit Inhalt (Karten, Knöpfe), Pseudo-Elemente (`::before`, `::after`). Vor jedem Release laufen lassen. Anlässe:
   Die Zählleiste der Hilfen in Notenwerte 8 ragte bei 320 px 26 px über ihren Rahmen; seitdem hat `.nw-count`
@@ -2057,7 +2105,8 @@ in `npm test`; Aufruf bei laufendem Server, Adresse über `BASE=…`, eigener Br
   Aufgaben), vorbereitete Spielstände mit erfundenen Zahlen (Fälligkeit erfundener Kasten-Einträge höchstens im
   Abstand des Fachs, `kommt(fach, n)`; vor dem Lauf mit `due`/`reviewPlan` der App geprüft, nach jeder Runde
   „Wiederholen“ die gesehenen Stufen gegen den Plan; ein doppelter Bildname ist ein Fehler). Ausgabe nach `OUT`
-  (Vorgabe seit Welle 14 `/tmp/notenheld-pruefung-w14/`, nicht im Repo; seit Welle 14 mit Hörprobe und den Szenen
+  (Vorgabe seit Welle 16 `/tmp/notenheld-pruefung-w16/`, von Welle 14 bis 15 G `-w14`, nicht im Repo; seit Welle 16
+  Probe-Stände und Startkarten mit Tonleitern-Stufen früherer Bedeutung über `renamed(…, RENAMED_SCHRITTE, …)`; seit Welle 14 mit Hörprobe und den Szenen
   „hoeren“, „hoeren-ohne-ton“, „notenwerte-grundschlag“; Hörstufen starten über „Ton einschalten und starten“; Szenen „dreiklaenge“, „dreiklaenge-vz“
   (Stufen 9 bis 16 mit vz 2, 4, 7), „umstellung-dreiklang“, „jahrgang-7-hinaus“, „lehrkraft-vz“) mit `index.md` (Commit, Nummer, Name und Inhalt jedes Bildes);
   `NUR=…` wählt einzelne Szenen. Ende mit Code 1, wenn eine erwartete Ansicht fehlt oder die Seite einen Fehler
@@ -2128,6 +2177,12 @@ in `npm test`; Aufruf bei laufendem Server, Adresse über `BASE=…`, eigener Br
   vergleicht nach jeder Antwort Notenzeile, Rückmeldung, Knöpfe, Markierungen, Zähler, Hilfen und Ergebnis; Ende mit
   Code 1 bei Unterschieden. Die Liste nennt höchstens 30 Runden; seit Welle 13, Schritt 8 zählt die Zeile „je Paket:
   …“ alle Runden mit Unterschieden je Paket aus (belegt „außerhalb von … nichts geändert“). Belegt „Verhalten unverändert“ nach Änderungen an Engine oder gemeinsamem Code.
+  Seit Welle 16 mit `--umbenannt`: Stufen, die seit dem Basis-Commit umbenannt sind, über `RENAMED_SCHRITTE` des
+  Arbeitsbaums abgebildet – Schlüssel der Spur (alte ID), Same (alte Nummer, aus der Spur des Basis-Commits) und
+  `log[].id` im Ergebnis; sonst nichts. `node docs/screens/vergleich.mjs ce18ffd` (ohne Option): 568 Runden, 80 mit
+  Unterschieden, alle in Tonleitern (dazu nur alt `tonleitern-11..13`, nur neu `schritte-1..3`); mit `--umbenannt`
+  (auch mit `--fokus`): 592 Runden, kein Unterschied (PLAN Welle 16, „Umgesetzt AP 3“). Was die Spur nicht sieht
+  (Kurzname in gemischten Runden, Voraussetzungen, Empfehlungen), prüfen die Tests der Ansichten und `repeat.js`.
 - `qr-gegenprobe.py`: Gegenprobe des QR-Codes (oben).
 
 ## Stil

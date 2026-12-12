@@ -1,20 +1,22 @@
-# HANDOFF – Welle 16 und danach (Stand 12.12.2026)
+# HANDOFF – Welle 16 und danach (Stand 13.12.2026)
 
 **Sandra öffnet Claude Code im Repo `notenlernapp` und schreibt „weiter“. Dann gilt dieser Ablauf.**
 Während Sandras Urlaub (bis 26.12.2026) arbeitet der Urlaubs-Lauf in der Cloud nach `URLAUB/AUFTRAG.md` auf dem Zweig `urlaub`; Pfade wie `~/Documents/Sandra-Cowork/…` gibt es dort nicht – die Kopien der Unterlagen liegen in `URLAUB/unterlagen/` (Zweig `urlaub`), Status in `URLAUB/STATUS.md`.
 
-## Stand (12.12.2026)
+## Stand (13.12.2026)
 - Live: `main` ce18ffd = Welle 15 G Reiter „Sichern“ (Cache `notenheld-v0.2.0-24`, 1171 Tests). Push im Urlaubs-Lauf am 12.12.2026, 00:25 Uhr Kuala Lumpur (Fast-Forward ae17ffc..ce18ffd), Pages-Lauf erfolgreich, live `sw.js` = -24 (Quelle: `URLAUB/STATUS.md`). Davor live: 15 F (ae17ffc, -23), Korrektur iPhone (f7f8060, -22).
 - Zweig `welle-15g` ist vollständig in `main` enthalten (darf nach dem Auftrag gelöscht werden).
-- In Arbeit: **Welle 16 „Ganz- und Halbtonschritte vor Intervalle 3“** auf Zweig `welle-16` ab `origin/main` ce18ffd; Cache wird `notenheld-v0.2.0-25`.
-  - Plan-Schritt (AP 0) fertig: Fables Feinplan mit Prüfnachtrag (A3 B7 C8) in `docs/PLAN.md`, Abschnitt „Welle 16“, mit „Abgleich mit main ce18ffd“ (Zeilen nachgezogen, Dateizuordnung je AP, Vorhersage der nach AP 1 roten Tests, Marker/Format aus dem Code), Zusagen mit Zustandsraum, Testdatei und Gegenprobe, und „Texte – Entwurf, nach Rückkehr von Sandra prüfen“. Planprüfung der Übernahme (Fable, 12.12.2026): A0 B3 C6, eingearbeitet. Kein App-Code geändert. (Im Commit 9eb2ff1 hieß dieser Schritt noch „AP 1 (Plan)“; AP 1 ist ab jetzt nur der Bau.)
-  - **Als Nächstes: AP 1 Bau** (Paket `schritte`, Tonleitern 10 Stufen, Kanten, Jahrgang, Reiter „Tonschritte“, `sw.js`/`PAKET_DATEIEN`); dann AP 2 (Umstellung `migrateSchritte`, `SICHERUNG_FORMAT` 2), AP 3 (Skripte, `vergleich.mjs --umbenannt`, Doku, Browser-Läufe). Nacheinander, je ein Agent; nach AP 1 dürfen nur Tests in AP-2-Dateien rot sein.
+- In Arbeit: **Welle 16 „Ganz- und Halbtonschritte vor Intervalle 3“** auf Zweig `welle-16` ab `origin/main` ce18ffd; Cache `notenheld-v0.2.0-25`. **AP 1, AP 2 und AP 3 gebaut**, noch nicht live:
+  - AP 0 Plan (Fable, Planprüfung A0 B3 C6, eingearbeitet); AP 1 Paket, Kanten, Jahrgang (geprüft: Fable A0 B1 C5, behoben); AP 2 Umstellung `migrateSchritte`, `SICHERUNG_FORMAT` 2 (geprüft: Fable A0 B1 C4, behoben); AP 3 Skripte über `RENAMED_SCHRITTE`, `vergleich.mjs --umbenannt`, Regel in `test/screens.test.js`, Doku (PLAN „Umgesetzt AP 3“; noch nicht einzeln geprüft).
+  - Zahlen AP 3: `npm test` 1209/1209; `vergleich.mjs ce18ffd` 80 Unterschiede nur in Tonleitern, mit `--umbenannt` 0 (592 Runden); Gegenproben 18/18 rot. Browser-Läufe: siehe PLAN „Umgesetzt AP 3“ (eigener Commit).
+  - **Als Nächstes:** unabhängige Prüfung der ganzen Welle 16 aus drei Perspektiven (Fable, sonst Opus; Zusagen 1–9 gegen den Code, Texte im Browser, PLAN „Geprüft AP 3 und Welle 16“); bei A0 B0 Push auf `main` (Auftrag `URLAUB/AUFTRAG.md`), danach Retro in `LESSONS.md`. Neue Texte stehen in PLAN „Texte – Entwurf, nach Rückkehr von Sandra prüfen“.
+  - Offen, nicht durch Welle 16: Startkarte Tonleitern 7 (früher 10) bei 320 × 640 – erster Knopf unter der Grenze 580 (Messwert in PLAN „Umgesetzt AP 3“); `CLAUDE.md` „Regeln“ nennt noch `/tmp/notenheld-pruefung-w14/` (Regelvorschlag in `LESSONS.md`).
 - Danach: 15 E, Kadenz + Akkordsymbole, Hören 2, Liedanfänge (Liste `PROJECTS/notenheld/2026-12-10_Liedanfaenge-Intervalle.md`, im Urlaub `URLAUB/unterlagen/`) – PLAN „Entscheidungen Sandra 10.12.2026“ Punkte 1–20.
 
 ## Bei „weiter“
 1. Lesen: `~/Documents/Sandra-Cowork/ABOUT-ME/about-me.md` (Abschnitt „App-Arbeit“), `~/Documents/Sandra-Cowork/PROJECTS/notenheld/00_PROJEKT-BRIEFING.md`, „Jetzt dran“ in `…/notenheld/01_STATUS.md` (im Urlaub: `URLAUB/STATUS.md` auf dem Zweig `urlaub`), `CLAUDE.md`, `LESSONS.md`, `docs/PLAN.md` Abschnitt „Welle 16“ (Abgleich, Dateizuordnung, Nachtrag).
 2. Prüfer: Fable, im Limit ein unabhängiger Opus-Agent (nicht warten) – PLAN „Entscheidungen Sandra 10.12.2026“, Punkt 1.
-3. Welle 16 AP 1 → AP 2 → AP 3 auf `welle-16` bauen; nach jedem AP `npm test`, jede Testdatei einzeln mit `timeout`, Gegenproben in einer Kopie; PLAN „Umgesetzt AP n“ sofort committen. `node docs/screens/vergleich.mjs ce18ffd` und die Browser-Läufe (`ueberlauf.mjs` 320/420, `mebis.mjs` in drei Motoren) erst in AP 3 – bis dahin nennen die Skripte Stufen-IDs, die es nach AP 1 nicht mehr gibt (`tonleitern-12`).
+3. Welle 16 AP 1 → AP 2 → AP 3: gebaut (siehe Stand). Prüfer belegen „Verhalten unverändert“ mit `node docs/screens/vergleich.mjs ce18ffd --umbenannt` (0 Unterschiede); ohne Option zeigt es erwartete Unterschiede in Tonleitern.
 4. Danach unabhängige Prüfung (drei Perspektiven, Zusagen gegen Code), Korrektur, Nachprüfung.
 5. Push auf `main`: erlaubt, wenn die Prüfung push-bereit meldet (A0 B0) und alle Tests grün sind (Entscheidung 10.12.2026, Punkt 2; im Urlaub nach `URLAUB/AUFTRAG.md`). Knopf „Als mebis-Lernpaket herunterladen“ bleibt sichtbar.
 6. Neue Texte als Entwurf; sie dürfen nach der Prüfung live gehen, Sandra prüft sie danach (PLAN Welle 16, „Texte – Entwurf …“). Regeln für `CLAUDE.md` nur vorschlagen (`LESSONS.md`, „Regelvorschläge“); den Abschnitt „Stand“ darf der Koordinator nach jeder Welle nachziehen.

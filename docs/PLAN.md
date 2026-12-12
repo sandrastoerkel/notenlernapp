@@ -8860,7 +8860,51 @@ Tests), d4f867c (dieser Eintrag), 666e007 (Gegenprobe-Lücke geschlossen).
   1208 pass).
 
 ### Umgesetzt AP 3 (Skripte, Vergleich, Doku)
-- [noch nicht gebaut]
+Opus (Bau), 13.12.2026, Zweig `welle-16`, Basis eee7414. Commits: 73808e6 (Skripte, `vergleich.mjs --umbenannt`, Regel in
+`test/screens.test.js`), danach Doku und dieser Eintrag (eigener Commit, vor den Browser-Läufen); Zahlen der Browser-Läufe
+als eigener Commit.
+- **Skripte:** `ueberlauf.mjs` – `TL_MORE = renamed(…, RENAMED_SCHRITTE, "tonleitern-10", { helps, twoSteps })` mit
+  Prüfung `hintMore` (Zusatz zum Aufklappen; sonst Abbruch), `TL_NEEDY = renamed(…, "tonleitern-12", { helps, twoSteps,
+  needs })`; in `START_CARDS`, `FIRST_SCREEN_320` und `NEEDY` statt `tonleitern-10/-12` (die Plan-Stellen `:449, :459,
+  :672`). `pruefung.mjs` – `TS_1/TS_2/TS_3` (früher `tonleitern-1..3`, jetzt `schritte-1..3`; TS_3 im Kasten mit zwei
+  Knöpfen, Eigenschaft geprüft) für die Probe-Stände `fort`/`faellig` und die zweite Runde „Wiederholen“ (Bildname
+  `wiederholen-2-aufgabe-${TS_3}`, Beschreibung über `nameOf`), `TL_NEEDY` in `NEEDY` (C1, `:184`); Ausgabe
+  `/tmp/notenheld-pruefung-w16/`, Überschrift „(Welle 16)“. Keine neue Szene: Reiter „Tonschritte“ und die neuen Stufen
+  kommen über `LEARN_TABS`/`PACKS` in „lernen“/„stufen“. `qr-gegenprobe.py`: Probe-Links bleiben, Satz dazu (C7).
+  `src/packs/tonleitern.js`: nur Kommentare – Abschnittsköpfe nennen die neue ID, Kopf sagt, dass „Stufe k“ in Texten
+  die Stufe der Tonleiter meint (C4 aus „Geprüft AP 1“).
+- **`vergleich.mjs --umbenannt`** (Abschnitt 8, B3): die neue Spur spielt jede Stufe aus `RENAMED_SCHRITTE` unter ihrer
+  alten ID (Schlüssel `level.id|…`), sät mit der alten Nummer (die alte Spur schreibt `alt.json.no` mit der `no` jeder
+  Stufe) und setzt `log[].id` im Ergebnis zurück; Abbruch, wenn eine Zeile der Tabelle auf einer Seite fehlt oder eine
+  neue ID doppelt vorkommt. Echte Läufe (13.12.2026):
+  - `node docs/screens/vergleich.mjs ce18ffd`: alt 592 Runden / 25182 Zustände, neu 592 / 25218; nur alt
+    `tonleitern-11..13`, nur neu `schritte-1..3`; **568 Runden verglichen, 80 mit Unterschieden, je Paket: tonleitern 80**
+    (= 10 IDs × 8 Läufe; erwartet, Risiko 5).
+  - `node docs/screens/vergleich.mjs ce18ffd --umbenannt`: **592 Runden, kein Unterschied** (Ende 0); dazu mit
+    `--fokus`: 592 Runden, kein Unterschied.
+  - **[OFFEN] aus Abschnitt 8 beantwortet:** Keine Aufgabe, Hilfe oder Rückmeldung der umgezogenen Stufen trägt eine
+    Stufen-ID oder -Nummer der App – sonst wiche die Spur mit `--umbenannt` ab (Notenzeile, Rückmeldung, Knöpfe, Hilfen
+    werden wörtlich verglichen; alt `tonleitern-4` gegen neu `tonleitern-1` usw.). Gegenlesen: `grep` in
+    `tonleitern.js`/`schritte.js` findet „Stufe ${k}“ nur als Stufe der Tonleiter (1 bis 8). Nicht von der Spur gesehen
+    (gemischte Runden mit „Tonschritte n“, Voraussetzungen, Empfehlungen): Tests der Ansichten und Browser-Läufe.
+- **Regel `test/screens.test.js`** (neuer Test neben `:84-96`): in jedem `docs/screens/*.mjs` (auch künftigen) keine
+  `schritte-n` von Hand, `tonleitern-n` nur unmittelbar in `renamed(…, RENAMED_SCHRITTE, …)`, nicht zusammengesetzt,
+  kein `RENAMED_SCHRITTE[…]` ohne Prüfung; dazu die Stellen der Skripte und die verlangten Eigenschaften.
+  **Geändert (Welle 16):** Ausgabeordner `pruefung.mjs` `-w14` → `-w16` (Grund: neue Prüfung der Welle 16).
+- **Gegenproben** (Kopie über `git clone` im Scratchpad, je Probe eine Stelle ersetzt, danach `git checkout`): **18 von
+  18 rot.** Regel (14): ID von Hand in `START_CARDS`, `FIRST_SCREEN_320`, `NEEDY` (zusammengesetzt; einfache
+  Anführungszeichen), `hintMore`-Prüfung weg, `TL_MORE` über `RENAMED_SCHRITTE[…]`, `"schritte-1"` in `fort`,
+  Vorlage `` `tonleitern-${2}` ``, `renamed` mit `RENAMED_AKKORDE`, `rest`-Prüfung mit ID, `NEEDY` in `pruefung.mjs`
+  mit `tonleitern-12`, Ausgabe wieder `-w14`, ID in `vergleich.mjs`, neues Skript `neu-probe.mjs` mit ID.
+  `vergleich.mjs --umbenannt` (4, je ein Lauf gegen ce18ffd): Same mit neuer Nummer (80 Unterschiede), `log[].id` nicht
+  abgebildet (104), Schlüssel nicht abgebildet (nur alt/nur neu, Unterschiede), Tabelle um eins verschoben (64).
+- **Doku:** ARCHITEKTUR (Module `packs/schritte.js`, `PACKS`, `LEARN_TABS`, Jahrgang, längster Link **159 Zeichen / QR
+  Version 9** – geprüft gegen `test/packs/hoeren.test.js:893-894` –, alte Links `tonleitern:n`, Umstellung
+  `migrateSchritte` mit Satz zu B6/Zusage 9, Sicherung Format 2, mebis-Format, Exporte, Skripte, `vergleich.mjs
+  --umbenannt`, Stufennummern alt → neu an den Stellen mit heutiger Bedeutung), KONZEPT (Absatz Welle 16, „sieben
+  Pakete“), README (Paketliste, Lernen-Reiter, Welle 16, Skripte), `CLAUDE.md` nur „Stand“, HANDOFF, LESSONS.
+- **Tests:** `npm test` nach 73808e6: 1209 Tests, 1209 pass, 0 fail (1 neuer Test). Einzelläufe und Browser-Läufe:
+  eigener Commit.
 
 ### Geprüft AP 3 und Welle 16 (unabhängige Prüfung aus drei Perspektiven)
 - [noch nicht geprüft]
