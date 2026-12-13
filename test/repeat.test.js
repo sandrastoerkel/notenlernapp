@@ -1504,6 +1504,14 @@ const WAEHL = boxIds(PACKS);
 // Vorschläge A und B (mit Stufen, die ohne Fortschritt gesperrt sind, und mit Rate- und Hörstufen)
 const LK_A = ["noten-3", "noten-15", "schritte-3", "intervall-4", "dreiklang-2", "dreiklang-16", "hoeren-10"];
 const LK_B = ["notenwerte-3", "intervall-2", "tonleitern-10", "dreiklang-4", "hoeren-2"];
+// Prüfung AP 1, B1: C ist so groß wie A, eine Stufe anders (noten-15 → noten-12)
+const LK_C = LK_A.map((id) => (id === "noten-15" ? "noten-12" : id));
+// Vorschlag mit einer getauschten Stufe (gleich groß, anders): die erste vorgeschlagene Stufe gegen eine nicht
+// vorgeschlagene Stufe ohne Hilfen (nach Zufall r)
+const getauscht = (ids, r) => {
+  const frei = boxIds(PACKS).filter((id) => !ids.includes(id));
+  return [...ids.slice(1), frei[Math.floor(r * frei.length)]];
+};
 const jsonEq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const sameSet = (a, b) => a.length === b.length && new Set([...a, ...b]).size === new Set(a).size;
 // Link über den echten Weg (buildLink → parseLink)
@@ -1578,7 +1586,7 @@ test("Welle 15 E, Z3: stoffLkHolen aus allen fünf Ausgangslagen → stoffOf = s
 });
 
 test("Welle 15 E, Z4: uebernimmKlasse – Tabelle bisher × neu × Auswahl; ersetzt nur bei neuem oder anderem Vorschlag", () => {
-  const vorschlaege = { kein: null, A: LK_A, B: LK_B };
+  const vorschlaege = { kein: null, A: LK_A, B: LK_B, C: LK_C };
   const auswahlen = { leer: undefined, gleichA: [...LK_A], eigene: ["notenwerte-5", "noten-10"] };
   let n = 0;
   for (const [bn, bisher] of Object.entries(vorschlaege)) for (const [nn, neu] of Object.entries(vorschlaege)) for (const [an, auswahl] of Object.entries(auswahlen)) {
@@ -1603,7 +1611,9 @@ test("Welle 15 E, Z4: uebernimmKlasse – Tabelle bisher × neu × Auswahl; erse
       n++;
     }
   }
-  assert.equal(n, 3 * 3 * 3 * 2);
+  // geändert nach der Prüfung AP 1 (B1): vierter Vorschlag C (vorher 3 × 3 × 3 × 2)
+  assert.equal(LK_C.length, LK_A.length);
+  assert.equal(n, 4 * 4 * 3 * 2);
   // #klasse=keine: nimmt den Vorschlag mit dem Jahrgang, die Auswahl bleibt
   for (const auswahl of [undefined, ["noten-5"], [...LK_A]]) {
     const s = setKlasse(fresh(), lkLink(7, null, LK_A));
@@ -1667,6 +1677,14 @@ test("Welle 15 E: klasseStoffNote – Wortlaut K6 und „wird ersetzt“ nur mit
   assert.equal(klasseStoffNote({ ...fresh(), stoff: ["noten-1"] }, PACKS, k), STOFF_NOTE_NEU, "Müll in der Auswahl zählt nicht");
   assert.equal(klasseStoffNote({ ...fresh(), stoff: ["noten-5"] }, PACKS, k), `${STOFF_NOTE_NEU} ${STOFF_NOTE_ERSETZT}`);
   assert.equal(klasseStoffNote({ ...fresh(), stoff: LK_A.slice(1) }, PACKS, k), `${STOFF_NOTE_NEU} ${STOFF_NOTE_ERSETZT}`);
+  // Prüfung AP 1, B1: eigene Auswahl gleich groß wie der neue Vorschlag, aber anders → „wird ersetzt“
+  assert.equal(klasseStoffNote({ ...fresh(), stoff: [...LK_C] }, PACKS, k), `${STOFF_NOTE_NEU} ${STOFF_NOTE_ERSETZT}`);
+  // bisheriger Vorschlag gleich groß, aber anders → neuer Vorschlag (angehakt); Auswahl = alter Vorschlag → ersetzt
+  const alt = setKlasse(fresh(), lkLink(7, null, LK_C));
+  alt.stoff = [...LK_C];
+  assert.equal(klasseStoffNote(alt, PACKS, k), `${STOFF_NOTE_NEU} ${STOFF_NOTE_ERSETZT}`);
+  assert.deepEqual(uebernimmKlasse(alt, PACKS, k), { ersetzt: true });
+  assert.deepEqual(stoffOf(alt, PACKS), WAEHL.filter((id) => LK_A.includes(id)));
   assert.equal(klasseStoffNote(fresh(), PACKS, lkLink(7, null, null)), "");
   assert.equal(klasseStoffNote(fresh(), PACKS, { keine: true }), "");
   // liest nur
@@ -1731,7 +1749,8 @@ const ZWEITE = (() => {
   return [a, b];
 })();
 
-// Z11: jede angehakte offene Stufe steht nach höchstens ⌈n / MAX_STUFEN⌉ Runden mit fortgeschriebenem done einmal im
+// Z11: jede angehakte offene Stufe steht nach höchstens ⌈n / MAX_STUFEN⌉ Runden (mit zwei und mehr Ratestufen ⌈n / 2⌉,
+// siehe PLAN Welle 15 E „Umgesetzt AP 1“, Abweichung vom Wortlaut Z11) mit fortgeschriebenem done einmal im
 // Plan; eine gesperrte nie (Ausnahme: Hörstufen ohne Ton, solange andere Stufen da sind)
 function pruefeZ11(s, tag) {
   for (const muted of [false, true]) {
@@ -1773,13 +1792,15 @@ function folgenLauf(startA, seed, schritte) {
     const r = rnd();
     const art = r < 0.3 ? "haken" : r < 0.38 ? "alle" : r < 0.42 ? "jahrgangVorschlag" : r < 0.5 ? "holen" : r < 0.56 ? "linkA"
       : r < 0.62 ? "linkB" : r < 0.66 ? "linkOhne" : r < 0.7 ? "linkGleich" : r < 0.73 ? "nicht" : r < 0.76 ? "keine"
-        : r < 0.79 ? "reset" : r < 0.83 ? "sicherung" : r < 0.86 ? "merge" : r < 0.93 ? "runde" : r < 0.98 ? "stoffRunde" : "unlockAll";
+        : r < 0.79 ? "reset" : r < 0.83 ? "sicherung" : r < 0.86 ? "merge" : r < 0.9 ? "runde" : r < 0.94 ? "linkGetauscht"
+          : r < 0.98 ? "stoffRunde" : "unlockAll";
     zaehler[art] = (zaehler[art] || 0) + 1;
     const tag = `Seed ${seed}, Schritt ${i}, ${art}`;
     const vorA = JSON.parse(JSON.stringify(A));
     const offenVorA = offenIds(A);
     const jahrgang = pick(JAHRGAENGE), zweig = rnd() < 0.3 ? "mug" : null;
     let toggleOp = null;
+    let tauschR = null;
     // Aktion auf beide Läufe (Links in B ohne Vorschlag)
     const tu = (s, lauf) => {
       switch (art) {
@@ -1790,9 +1811,11 @@ function folgenLauf(startA, seed, schritte) {
         }
         case "jahrgangVorschlag": setStoff(s, PACKS, stoffSuggest(s, PACKS)); return s;
         case "holen": stoffLkHolen(s, PACKS); return s;
-        case "linkA": case "linkB": case "linkOhne": case "linkGleich": {
+        case "linkA": case "linkB": case "linkOhne": case "linkGleich": case "linkGetauscht": {
+          if (tauschR === null) tauschR = rnd();
+          const bisher = stoffVon(vorA.klasse).length ? stoffVon(vorA.klasse) : LK_A;
           const vorschlag = art === "linkA" ? LK_A : art === "linkB" ? LK_B : art === "linkOhne" ? null
-            : (stoffVon(vorA.klasse).length ? stoffVon(vorA.klasse) : LK_A);
+            : art === "linkGetauscht" ? getauscht(bisher, tauschR) : bisher;
           uebernimmKlasse(s, PACKS, lkLink(jahrgang, zweig, lauf === "A" ? vorschlag : null));
           return s;
         }
@@ -1836,7 +1859,7 @@ function folgenLauf(startA, seed, schritte) {
     const offenA = offenIds(A);
     if (!["reset", "merge"].includes(art)) for (const id of offenVorA) assert.ok(offenA.has(id), `${tag}: ${id} geschlossen`);
 
-    const link = ["linkA", "linkB", "linkOhne", "linkGleich", "keine"].includes(art);
+    const link = ["linkA", "linkB", "linkOhne", "linkGleich", "linkGetauscht", "keine"].includes(art);
     // Z2: klasse.stoff ändert sich nur über einen Link (bei merge bleibt der Vorschlag des Geräts, wenn es einen Jahrgang hat)
     if (!link && !(art === "merge" && !vorA.klasse)) assert.deepEqual(A.klasse && A.klasse.stoff, vorA.klasse && vorA.klasse.stoff, `${tag}: Z2`);
     if (art === "haken" || art === "alle") {
@@ -1853,7 +1876,12 @@ function folgenLauf(startA, seed, schritte) {
     }
     // Z4: übernehmen
     if (art === "nicht") assert.deepEqual(A, vorA, `${tag}: Z4 nicht übernehmen`);
-    if (["linkA", "linkB", "linkOhne", "linkGleich"].includes(art)) {
+    if (art === "linkGetauscht" && stoffVon(vorA.klasse).length) {
+      // gleich groß, eine Stufe anders: ein anderer Vorschlag – wird angehakt
+      assert.equal(stoffVon(A.klasse).length, stoffVon(vorA.klasse).length, tag);
+      assert.deepEqual(stoffOf(A, PACKS), stoffLkOf(A, PACKS), `${tag}: Z4 getauscht`);
+    }
+    if (["linkA", "linkB", "linkOhne", "linkGleich", "linkGetauscht"].includes(art)) {
       const neu = stoffVon(A.klasse);
       const anders = neu.length > 0 && !sameSet(neu, stoffVon(vorA.klasse));
       assert.deepEqual(stoffOf(A, PACKS), anders ? stoffLkOf(A, PACKS) : stoffOf(vorA, PACKS), `${tag}: Z4`);
@@ -1886,6 +1914,6 @@ test("Welle 15 E, Folgen-Test Z1–Z4, Z6, Z11: 12 Startstände × 2000 Schritte
   }
   assert.equal(n, 12);
   // jede Aktion kam oft vor
-  for (const art of ["haken", "alle", "jahrgangVorschlag", "holen", "linkA", "linkB", "linkOhne", "linkGleich", "nicht", "keine",
+  for (const art of ["haken", "alle", "jahrgangVorschlag", "holen", "linkA", "linkB", "linkOhne", "linkGleich", "linkGetauscht", "nicht", "keine",
     "reset", "sicherung", "merge", "runde", "stoffRunde", "unlockAll"]) assert.ok((alle[art] || 0) >= 100, `${art}: ${alle[art]}`);
 });

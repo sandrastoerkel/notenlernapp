@@ -9085,7 +9085,7 @@ Nach jeder Aktion werden alle Zusagen geprüft.
 | Z8 | „Das Paket enthält die Einstellung oben.“ (`MEBIS_TEXT`, `lehrkraft.js:84`) gilt auch für den Vorschlag | `test/views/lehrkraft.test.js` (bei `:543-557`, derselbe Test um Häkchen erweitert – neuer Fall, Erwartungen bleiben), `test/mebis-paket.test.js`: `parseLink(klasseWert(k))` mit `stoff` | `mebisKlasse` ohne `stoff` |
 | Z9 | Sicherung: Ein Stand mit Vorschlag liest sich zurück; Dateien im Format 1 und 2 laden wie bisher; `mergeImport`: Vorschlag des Geräts bleibt | `test/sicherung.test.js`, `test/sicherung-faelle.js` (böse Werte für `klasse.stoff`) | `klasseOk` ohne `stoff` (Rundlauf rot); `stoff: jeder` (böse Fälle rot) |
 | Z10 | Karte der Schülerin sagt die Wahrheit: K1 „Angehakt ist der Vorschlag deiner Lehrkraft.“ steht genau dann da, wenn es einen Vorschlag gibt und `stoffOf` = `stoffLkOf`; K2 „… Angehakt ist gerade eine andere Auswahl.“ genau dann, wenn es einen Vorschlag gibt und `stoffOf` ≠ `stoffLkOf` (auch nach `reset` und `mergeImport`, ohne dass die Schülerin etwas geändert hat – deshalb sagt K2 nicht „du hast geändert“); die Zahl „noch nicht offen“ = vorgeschlagen ∩ angehakt ∩ gesperrt | `test/views/practice.test.js`: `stoffModel` und der Text von `#stLkInfo` über die Stände des Folgen-Tests (darunter nach `reset` und `mergeImport`) | Vergleich nur über die Länge der Listen; K2 nur nach einem Häkchen |
-| Z11 | K3/T4 „kommt in die Runde, sobald sie offen ist“: Jede angehakte Stufe, die offen ist, steht nach höchstens ⌈Zahl der angehakten offenen Stufen / `MAX_STUFEN`⌉ Aufrufen von `stoffPlan` mit fortgeschriebenem `done` (`stoffDone`, „Noch eine Runde“) einmal im Plan; eine gesperrte nie; wird sie geöffnet (Jahrgang-Link, 8 von 10, `unlockAll`), gilt für sie dasselbe. **Ausnahme, ausdrücklich:** Hörstufen ohne Ton, solange andere Stufen da sind (`repeat.js:513-516`) – das sagt die Karte schon mit `HEAR_WAIT_TEXT`/`HEAR_NONE_TEXT` | Folgen-Test in `test/repeat.test.js`: nach jedem Schritt Runden bis zur Grenze planen (mit und ohne Ton), dazu die Fälle „eben geöffnet“ | `stoffPlan` lässt Stufen aus `stoffLkOf` weg; `stoffLkHolen` verwirft gesperrte Stufen |
+| Z11 | K3/T4 „kommt in die Runde, sobald sie offen ist“: Jede angehakte Stufe, die offen ist, steht nach höchstens ⌈Zahl der angehakten offenen Stufen / `MAX_STUFEN`⌉ Aufrufen von `stoffPlan` mit fortgeschriebenem `done` (`stoffDone`, „Noch eine Runde“) einmal im Plan; eine gesperrte nie; wird sie geöffnet (Jahrgang-Link, 8 von 10, `unlockAll`), gilt für sie dasselbe. **Ausnahme, ausdrücklich:** Hörstufen ohne Ton, solange andere Stufen da sind (`repeat.js:513-516`) – das sagt die Karte schon mit `HEAR_WAIT_TEXT`/`HEAR_NONE_TEXT` | Folgen-Test in `test/repeat.test.js`: nach jedem Schritt Runden bis zur Grenze planen (mit und ohne Ton), dazu die Fälle „eben geöffnet“ | `stoffPlan` lässt Stufen aus `stoffLkOf` weg; `stoffLkHolen` verwirft gesperrte Stufen (Grenze ⌈n / `MAX_STUFEN`⌉ nur mit höchstens einer Ratestufe, sonst ⌈n / 2⌉ – siehe „Umgesetzt AP 1“, Abweichung vom Wortlaut Z11) |
 
 „Nichts verlässt das Gerät“ bleibt unverändert wahr (kein neuer Netzweg; vorhandene Tests). Der Vorschlag ist **kein
 Schutz und keine Pflicht**: Kein Text nennt ihn „Aufgabe“, „Pflicht“ oder „Hausaufgabe“.
@@ -9477,6 +9477,34 @@ mit Ersetzungsfunktion): **45 von 45 rot**, 0 grün, 0 ohne Treffer.
 
 Offen für AP 2/3/4: `stoffWaehlbar` ist da (AP 2); `uebernimmKlasse`/`klasseStoffNote` warten auf `app.js` (AP 3);
 `stoffModel.lk` (AP 3); Messwerte 3.5 mit echtem `buildLink` (AP 2); Cache `-26` (AP 4).
+
+### Geprüft AP 1 (Fable, 13.12.2026): A0 B1 C6, B1 behoben
+
+Bericht `/tmp/claude-0/pruefung_ap1.md` (Stand 7c45fc8), Urteil „bestanden mit Hinweisen“. Fable-Läufe: `npm test`
+1237/1237, 49 Dateien einzeln 0 rot, `vergleich.mjs cd64699` kein Unterschied. Eigene Veränderungen Fables: 25, davon
+**20 rot, 5 grün** (M6, M23: Lücke B1; M20: Lücke C1; M19, M24: gleichwertig).
+- **B1 behoben** (Nacharbeit, Commit „Welle 15 E, AP 1, Prüfung B1/C2“; danach `npm test` 1237/1237, 49 Dateien einzeln 0 rot): gleich große, verschiedene Vorschläge waren ungetestet
+  (`gleicheMenge` in `klasse.js` und `repeat.js` hätte nur die Größe vergleichen dürfen, ohne dass ein Test rot wird).
+  Neu: `test/klasse.test.js` `sameKlasse` falsch für `intervalle:a` gegen `intervalle:28`; `test/repeat.test.js`
+  Vorschlag C in der Z4-Tabelle (so groß wie A, eine Stufe anders; Zahl der Fälle **geändert** 3 × 3 × 3 × 2 →
+  4 × 4 × 3 × 2, Grund: neuer Vorschlag), Folgen-Test mit der Aktion „linkGetauscht“ (bisheriger Vorschlag, eine Stufe
+  getauscht), `klasseStoffNote` mit gleich großer, anderer eigener Auswahl → „wird ersetzt“. M6 und M23 in einer Kopie
+  ohne `.git` wiederholt, gegen alle 49 Dateien: **M6 rot** (`test/klasse.test.js`), **M23 rot**
+  (`test/repeat.test.js`) – 2 von 2.
+- **C2 behoben:** §2 Zeile Z11 und der Kopfkommentar von `pruefeZ11` (`test/repeat.test.js`) verweisen auf die
+  Abweichung oben. Die Abweichung gehört zusätzlich auf `URLAUB/NACHPRUEFUNG.md` „Entschieden ohne Sandra“ (Zweig
+  `urlaub`, nicht in diesem AP).
+- **Offen:**
+  - C1 (AP 4 oder nächste Gelegenheit): Probe-Paket mit `level.no` ≠ Index durch `stoffWaehlbar`, `parseLink`,
+    `buildLink` (heute nur über echte Pakete geprüft, dort `no` = `i + 1`).
+  - **C3 → AP 3:** zwei Zählweisen – `klasseText` und `STOFF_NOTE_ENTFAELLT` zählen roh, die Karte zählt bereinigt
+    (`stoffLkOf`); K2 und Startseite gegeneinander prüfen und die Wahl in ARCHITEKTUR festhalten.
+  - C4 (Texte, Nachprüfung Sandra): T3 gilt nicht bei gleichem Vorschlag mit anderem Jahrgang nach geänderten
+    Häkchen und nicht nach „Nicht übernehmen“; K3/T4 „sobald“ heißt „in einer der nächsten Runden“ (bis ⌈n/2⌉);
+    T4 „zurücknehmen“: der Vorschlag entfällt, die Häkchen bleiben.
+  - C5 (AP 3): Rundlauf mit `klasse.stoff` durch `cmi.suspend_data` neben dem neuen mebis-Fall.
+  - C6 (AP 4, Kleinigkeiten): doppelte Prüfung `m[1] === ALTE_PAKET_ID` in `parseStoff` (schadet nicht); Titel des
+    Tests `test/scorm.test.js` „… als Format 2 geschrieben“.
 
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 

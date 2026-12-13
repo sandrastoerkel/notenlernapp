@@ -749,6 +749,11 @@ test("Welle 15 E: stoffVon liest roh (nur Zeichenketten), sameKlasse vergleicht 
   assert.ok(sameKlasse(a, { ...k, stoff: ["intervall-4", "intervall-2", "intervall-2"] }), "Menge, nicht Reihenfolge");
   assert.ok(sameKlasse(k, { ...k, stoff: [] }) && sameKlasse({ ...k, stoff: null }, k));
   assert.ok(!sameKlasse(a, parseLink("#klasse=7&stoff=intervalle:2", PACKS)));
+  // Prüfung AP 1, B1: gleich groß, aber andere Stufen (Intervalle 2, 4 gegen 4, 6) – ein anderer Vorschlag
+  const c = parseLink("#klasse=7&stoff=intervalle:28", PACKS);
+  assert.deepEqual(c.stoff, ["intervall-4", "intervall-6"]);
+  assert.ok(!sameKlasse(a, c) && !sameKlasse(c, a));
+  assert.ok(!sameKlasse({ ...k, stoff: ["noten-3"] }, { ...k, stoff: ["noten-5"] }));
   assert.ok(!sameKlasse(a, parseLink("#klasse=7&stoff=intervalle:a,dreiklang:2", PACKS)));
   // roh: eine nicht mehr vorhandene ID zählt mit
   assert.ok(!sameKlasse(a, { ...a, stoff: [...a.stoff, "tonleitern-12"] }));
