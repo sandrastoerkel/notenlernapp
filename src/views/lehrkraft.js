@@ -5,7 +5,11 @@
 // Kindes nach dessen Bestätigung (app.js). Der QR-Code entsteht im Gerät (src/qr.js), ohne Netz.
 // Seit Welle 15 F (AP 2) dazu die Karte „In mebis als Lernpaket“: der Knopf baut das Lernpaket (src/mebis-paket.js) mit
 // der Einstellung der Seite und speichert es als Datei (Teilen-Blatt oder Download) – auch das setzt nichts am Spielstand.
-import { JAHRGAENGE, dranFor, buildLink, klasseText, VZ_WERTE, VZ_STANDARD } from "../klasse.js";
+// Seit Welle 15 E (AP 2) dazu die Karte „Vorschlag zum Wiederholen“ (#tStoff): Häkchen an Stufen ohne Hilfen, die als
+// Angabe stoff=… in Link, QR-Code und Lernpaket kommen (klasse.buildLink). Auch das liest und schreibt keinen Spielstand;
+// die Regel „ohne Hilfen“ kommt aus klasse.stoffWaehlbar (kein Import aus practice.js oder repeat.js – ueberlauf.mjs bindet
+// dieses Modul in Node ein).
+import { JAHRGAENGE, dranFor, buildLink, klasseText, VZ_WERTE, VZ_STANDARD, stoffWaehlbar } from "../klasse.js";
 import { qrSvg } from "../qr.js";
 import { baueMebisPaket } from "../mebis-paket.js";
 import { isMobile } from "../sicherung.js";
@@ -29,11 +33,15 @@ export const vzOptions = () => VZ_WERTE.map((n) => ({ value: n, label: `bis ${n}
 // Tonarten-Auswahl des Formulars (form.vz fehlt = 4)
 const vzOfForm = (form) => form.vz ?? VZ_STANDARD;
 
-// Formular → Einstellung für buildLink: { jahrgang, zweig, dran }, dazu vz, wenn es nicht 4 ist (kanonische Form wie
-// klasse.parseLink)
+// Vorschlag zum Wiederholen des Formulars (Welle 15 E): Liste von Stufen-IDs, form.stoff fehlt = kein Vorschlag
+const stoffOfForm = (form) => (form && Array.isArray(form.stoff) ? form.stoff : []);
+
+// Formular → Einstellung für buildLink: { jahrgang, zweig, dran }, dazu vz, wenn es nicht 4 ist, und stoff, wenn ein
+// Vorschlag angehakt ist (kanonische Form wie klasse.parseLink)
 const klasseOf = (form) => {
-  const vz = vzOfForm(form);
-  return { jahrgang: form.jahrgang, zweig: form.mug ? "mug" : null, dran: { ...form.dran }, ...(vz !== VZ_STANDARD ? { vz } : {}) };
+  const vz = vzOfForm(form), stoff = stoffOfForm(form);
+  return { jahrgang: form.jahrgang, zweig: form.mug ? "mug" : null, dran: { ...form.dran }, ...(vz !== VZ_STANDARD ? { vz } : {}),
+    ...(stoff.length ? { stoff: [...stoff] } : {}) };
 };
 
 // Link für die Klasse (nur Abweichungen von der Voreinstellung im Link, siehe klasse.buildLink); jeder Link ist
@@ -58,6 +66,87 @@ export const HOEREN_PAKET_ID = "hoeren";
 export const HOEREN_HINWEIS = "Hören braucht Ton – am besten mit Kopfhörern. Wer nicht hören kann, überspringt diese Stufen; nichts anderes hängt davon ab.";
 export const dranNoteHtml = (packs) => ((packs || []).some((p) => p.id === HOEREN_PAKET_ID)
   ? `<p class="small muted">${HOEREN_HINWEIS}</p>` : "");
+
+/* ---------- Vorschlag zum Wiederholen (Welle 15 E, AP 2; Texte T2–T7 Entwurf, PLAN Welle 15 E, Abschnitt 5) ---------- */
+
+// Texte der Karte (in index.html wörtlich dieselben; test/views/lehrkraft.test.js vergleicht)
+export const STOFF_TITEL = "Vorschlag zum Wiederholen";
+export const STOFF_TEXT = "Haken Sie an, was Ihre Klasse wiederholen soll. Bei „Wiederholen nach Stoff“ sind diese Stufen dann angehakt. Es bleibt ein Vorschlag: Jede Schülerin und jeder Schüler kann die Auswahl ändern und Ihren Vorschlag mit einem Knopf zurückholen.";
+export const STOFF_HINWEIS = "Zur Wahl stehen die Stufen ohne Hilfen. Der Vorschlag öffnet und sperrt nichts: Eine Stufe, die auf einem Gerät noch nicht offen ist, kommt dort erst in die Runde, wenn sie offen ist. Einen Vorschlag nehmen Sie zurück, indem Sie einen neuen Link ohne Vorschlag weitergeben.";
+export const STOFF_LEEREN = "Vorschlag leeren";
+// Zeile #tStoffZahl (T5)
+export const stoffZahlText = (n) => (n === 0 ? "Kein Vorschlag" : n === 1 ? "1 Stufe im Vorschlag" : `${n} Stufen im Vorschlag`);
+// Kopf eines Pakets (T7): „n gewählt“ (wie auf der Karte der Schülerin)
+export const stoffGewaehlt = (n) => `${n} gewählt`;
+// Häkchen einer Stufe (T7): „Stufe n · Titel“ (wie optionsFor, ohne „bis“; geschütztes Leerzeichen wie auf der Karte der
+// Schülerin)
+export const stoffStufeLabel = (w, level) => `Stufe\u00a0${w.no} · ${level.title}`;
+
+// Pakete mit Stufen ohne Hilfen, je Stufe angehakt oder nicht (rein): [{ id, title, count, all, some, open, levels:
+// [{ id, no, label, checked }] }]. Pakete ohne Stufe ohne Hilfen fehlen. Nichts ist gesperrt, es gibt keine Marken.
+export function stoffGruppen(packs, chosen) {
+  const set = new Set(chosen || []);
+  return (packs || []).map((p) => {
+    const levels = stoffWaehlbar(p).map((w) => {
+      const level = p.levels.find((l) => l.id === w.id);
+      return { id: w.id, no: w.no, label: stoffStufeLabel(w, level), checked: set.has(w.id) };
+    });
+    const count = levels.filter((l) => l.checked).length;
+    const all = levels.length > 0 && count === levels.length;
+    return { id: p.id, title: p.title, count, all, some: count > 0 && !all, open: count > 0, levels };
+  }).filter((g) => g.levels.length);
+}
+
+// Neue Auswahl nach einem Häkchen (rein): { id, on } eine Stufe (an nur, wenn sie eine Stufe ohne Hilfen ist), { pack, on }
+// „alle“ eines Pakets (an: alle Stufen ohne Hilfen des Pakets, aus: alle Stufen des Pakets heraus). Ergebnis in der
+// Reihenfolge der Pakete, nur Stufen ohne Hilfen.
+export function stoffFormToggle(packs, chosen, { id = null, pack = null, on = false } = {}) {
+  const set = new Set(chosen || []);
+  if (pack) {
+    const p = (packs || []).find((x) => x.id === pack);
+    for (const w of p ? stoffWaehlbar(p) : []) { if (on) set.add(w.id); else set.delete(w.id); }
+  } else if (id) {
+    if (!on) set.delete(id);
+    else if ((packs || []).some((p) => stoffWaehlbar(p).some((w) => w.id === id))) set.add(id);
+  }
+  return (packs || []).flatMap((p) => stoffWaehlbar(p).filter((w) => set.has(w.id)).map((w) => w.id));
+}
+
+// Karte #tStoff als HTML (rein): je Paket ein aufklappbarer Block im Aussehen der Auswahlkarte der Schülerin (dieselben
+// Klassen st-pack, st-all, st-details, st-sum, st-levels, st-level aus css/style.css, eigene Datenattribute data-lk-…);
+// „alle“ liegt außerhalb von <summary>. Aufgeklappt ist ein Paket, in dem etwas angehakt ist.
+export function stoffFormHtml(packs, chosen) {
+  const level = (l) => `<label class="st-level">
+          <input type="checkbox" data-lk-id="${esc(l.id)}"${l.checked ? " checked" : ""}>
+          <span class="st-text"><span class="st-name">${esc(l.label)}</span></span>
+        </label>`;
+  const group = (g) => `<div class="st-pack" data-lk-pack="${esc(g.id)}">
+      <label class="st-all"><input type="checkbox" data-lk-all="${esc(g.id)}" aria-label="${esc(`${g.title}: alle`)}"${g.all ? " checked" : ""}>alle</label>
+      <details class="st-details"${g.open ? " open" : ""}>
+        <summary class="st-sum"><span class="st-pack-title">${esc(g.title)}</span><span class="small muted st-count" data-lk-count="${esc(g.id)}">${stoffGewaehlt(g.count)}</span></summary>
+        <div class="st-levels">
+        ${g.levels.map(level).join("")}
+        </div>
+      </details>
+    </div>`;
+  return `<div class="st-packs">
+    ${stoffGruppen(packs, chosen).map(group).join("")}
+    </div>`;
+}
+
+// Karte nach einem Häkchen nachführen, ohne sie neu aufzubauen (Fokus und aufgeklappte Pakete bleiben); box ist #tStoff
+export function stoffFormApply(box, packs, chosen) {
+  for (const g of stoffGruppen(packs, chosen)) {
+    const all = box.querySelector(`[data-lk-all="${g.id}"]`);
+    if (all) { all.checked = g.all; all.indeterminate = g.some; }
+    const count = box.querySelector(`[data-lk-count="${g.id}"]`);
+    if (count) count.textContent = stoffGewaehlt(g.count);
+    for (const l of g.levels) {
+      const c = box.querySelector(`[data-lk-id="${l.id}"]`);
+      if (c) c.checked = l.checked;
+    }
+  }
+}
 
 // Sprechende Beschriftung des Codes für Screenreader: „QR-Code für Jahrgang 6“ (mit Zweig und „eigene Auswahl“
 // wie in der Bestätigung auf dem Gerät des Kindes)
@@ -177,7 +266,10 @@ export function mebisKnopf({ btn, msg, holeForm, packs, laden = mebisLaden }) {
 
 let form = null;
 
-const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+function esc(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+
+// Neues Formular (Voreinstellung eines Jahrgangs) mit dem Vorschlag des alten (Welle 15 E, F7)
+const mitStoff = (neu, alt) => (stoffOfForm(alt).length ? { ...neu, stoff: [...stoffOfForm(alt)] } : neu);
 
 export function init(c) {
   ctx = c;
@@ -187,8 +279,9 @@ export function init(c) {
     + dranNoteHtml(ctx.packs);
   $("#tVz").innerHTML = vzOptions().map((o) => `<option value="${o.value}">${esc(o.label)}</option>`).join("");
   // Jahrgang oder Zweig gewechselt: Auswahl folgt der Voreinstellung (auch die Tonarten: zurück auf 4)
-  $("#tJahrgang").addEventListener("change", () => { form = presetForm(+$("#tJahrgang").value, form.mug); update(); });
-  $("#tMug").addEventListener("change", () => { form = presetForm(form.jahrgang, $("#tMug").checked); update(); });
+  // Der Vorschlag zum Wiederholen bleibt stehen (Welle 15 E, F7: er hängt nicht an der Tabelle des Jahrgangs)
+  $("#tJahrgang").addEventListener("change", () => { form = mitStoff(presetForm(+$("#tJahrgang").value, form.mug), form); update(); });
+  $("#tMug").addEventListener("change", () => { form = mitStoff(presetForm(form.jahrgang, $("#tMug").checked), form); update(); });
   $("#tDran").addEventListener("change", (e) => {
     const sel = e.target.closest("select[data-pack]");
     if (!sel) return;
@@ -196,7 +289,23 @@ export function init(c) {
     update();
   });
   $("#tVz").addEventListener("change", () => { form.vz = +$("#tVz").value; update(); });
-  $("#tPreset").addEventListener("click", () => { form = presetForm(form.jahrgang, form.mug); update(); });
+  $("#tPreset").addEventListener("click", () => { form = mitStoff(presetForm(form.jahrgang, form.mug), form); update(); });
+  // Vorschlag zum Wiederholen (Welle 15 E): Häkchen je Stufe und „alle“ je Paket; die Karte wird nicht neu aufgebaut
+  $("#tStoff").addEventListener("change", (e) => {
+    const c = e.target;
+    if (!c || !c.dataset) return;
+    const what = c.dataset.lkAll ? { pack: c.dataset.lkAll, on: c.checked } : c.dataset.lkId ? { id: c.dataset.lkId, on: c.checked } : null;
+    if (!what) return;
+    form.stoff = stoffFormToggle(ctx.packs, stoffOfForm(form), what);
+    update();
+  });
+  // „Vorschlag leeren“: danach ist der Knopf gesperrt – der Fokus geht auf das erste „alle“ der Karte
+  $("#tStoffLeer").addEventListener("click", () => {
+    form.stoff = [];
+    update();
+    const first = $("#tStoff").querySelector("[data-lk-all]");
+    if (first) first.focus();
+  });
   $("#tCopy").addEventListener("click", () => copy("#tLink", "#tCopied"));
   $("#tCopyRemove").addEventListener("click", () => copy("#tRemoveLink", "#tCopiedRemove"));
   $("#tBig").addEventListener("click", showBig);
@@ -238,13 +347,20 @@ function update() {
   $("#tWhat").textContent = klasseText(klasseOf(form));
   $("#tQr").innerHTML = qrHtml(link, qrLabel(form));
   $("#tCopied").textContent = "";
+  // Vorschlag zum Wiederholen: Häkchen, Zähler je Paket, Zeile und Knopf „Vorschlag leeren“
+  const stoff = stoffOfForm(form);
+  stoffFormApply($("#tStoff"), packs, stoff);
+  $("#tStoffZahl").textContent = stoffZahlText(stoff.length);
+  $("#tStoffLeer").disabled = !stoff.length;
   // Meldung zum Lernpaket gehört zur vorigen Einstellung
   $("#tMebisMsg").textContent = "";
 }
 
 export function render() {
-  // Jedes Öffnen beginnt mit Jahrgang 5 und seiner Voreinstellung (unabhängig von einer Einstellung auf diesem Gerät)
+  // Jedes Öffnen beginnt mit Jahrgang 5 und seiner Voreinstellung (unabhängig von einer Einstellung auf diesem Gerät),
+  // ohne Vorschlag zum Wiederholen; die Karte #tStoff wird dafür neu aufgebaut (alles zu, nichts angehakt)
   form = presetForm(JAHRGAENGE[0]);
+  $("#tStoff").innerHTML = stoffFormHtml(ctx.packs, []);
   const remove = removeLinkFor(baseOf(location));
   $("#tRemoveLink").textContent = remove;
   $("#tRemoveQr").innerHTML = qrHtml(remove, REMOVE_LABEL, QR_SCALE_SMALL);

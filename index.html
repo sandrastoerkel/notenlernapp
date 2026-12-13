@@ -222,7 +222,7 @@
       <p class="eyebrow">Link und QR-Code</p>
       <h2>Für Lehrkräfte</h2>
     </div>
-    <p class="muted">Hier erzeugen Sie einen Link und einen QR-Code für Ihre Klasse. Die Schülerinnen und Schüler öffnen den Link oder scannen den Code und bestätigen einmal. Der Link enthält nur den Jahrgang, die Auswahl der Stufen und die Auswahl der Tonarten – keine Namen, keine Ergebnisse. Nichts verlässt das Gerät. Auf diesem Gerät ändert sich durch diese Seite nichts.</p>
+    <p class="muted">Hier erzeugen Sie einen Link und einen QR-Code für Ihre Klasse. Die Schülerinnen und Schüler öffnen den Link oder scannen den Code und bestätigen einmal. Der Link enthält nur den Jahrgang, die Auswahl der Stufen, die Auswahl der Tonarten und Ihren Vorschlag zum Wiederholen – keine Namen, keine Ergebnisse. Nichts verlässt das Gerät. Auf diesem Gerät ändert sich durch diese Seite nichts.</p>
 
     <div class="card stack">
       <h3>Jahrgang</h3>
@@ -244,6 +244,16 @@
       <p class="small muted" id="tSource">Voreinstellung angelehnt an den LehrplanPLUS (Gymnasium Bayern, Musik). Einiges steht dort nicht wörtlich – passen Sie die Auswahl bei Bedarf an.</p>
     </div>
 
+    <!-- Vorschlag zum Wiederholen (Welle 15 E, AP 2; Texte aus src/views/lehrkraft.js, Häkchen aus stoffFormHtml) -->
+    <div class="card stack">
+      <h3 id="tStoffTitel">Vorschlag zum Wiederholen</h3>
+      <p id="tStoffText">Haken Sie an, was Ihre Klasse wiederholen soll. Bei „Wiederholen nach Stoff“ sind diese Stufen dann angehakt. Es bleibt ein Vorschlag: Jede Schülerin und jeder Schüler kann die Auswahl ändern und Ihren Vorschlag mit einem Knopf zurückholen.</p>
+      <p class="small muted" id="tStoffHinweis">Zur Wahl stehen die Stufen ohne Hilfen. Der Vorschlag öffnet und sperrt nichts: Eine Stufe, die auf einem Gerät noch nicht offen ist, kommt dort erst in die Runde, wenn sie offen ist. Einen Vorschlag nehmen Sie zurück, indem Sie einen neuen Link ohne Vorschlag weitergeben.</p>
+      <div id="tStoff"></div>
+      <p class="small" id="tStoffZahl" aria-live="polite">Kein Vorschlag</p>
+      <div class="row"><button class="btn ghost" id="tStoffLeer" disabled>Vorschlag leeren</button></div>
+    </div>
+
     <div class="card stack">
       <h3>Link für die Klasse</h3>
       <p class="klasse-what" id="tWhat"></p>
@@ -258,7 +268,7 @@
 
     <div class="card stack">
       <h3>Jahrgang wieder entfernen</h3>
-      <p class="small muted">Mit diesem Link entfernen die Schülerinnen und Schüler den Jahrgang wieder, ebenfalls nach einer Bestätigung. Der Fortschritt bleibt, es schließt sich nichts.</p>
+      <p class="small muted">Mit diesem Link entfernen die Schülerinnen und Schüler den Jahrgang wieder, ebenfalls nach einer Bestätigung. Der Fortschritt bleibt, es schließt sich nichts. Auch Ihr Vorschlag zum Wiederholen entfällt; die Auswahl der Schülerinnen und Schüler bleibt.</p>
       <p class="link-text" id="tRemoveLink"></p>
       <div class="row">
         <button class="btn" id="tCopyRemove" aria-label="Link kopieren (Jahrgang wieder entfernen)">Link kopieren</button>

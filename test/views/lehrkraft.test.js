@@ -214,8 +214,11 @@ test("Seite „Für Lehrkräfte“: Auswahl #tVz in der Karte „Was ist dran?�
   assert.ok(plainText(card).includes("Tonarten bei Stufendreiklängen und Dominantseptakkord"));
   assert.ok(plainText(card).includes("Gilt für die Stufen 9 bis 16 von „Dreiklänge“."));
   const intro = plainText(html.match(/<section id="view-lehrkraft"[\s\S]*?<p class="muted">([\s\S]*?)<\/p>/)[1]);
-  assert.ok(intro.includes("Der Link enthält nur den Jahrgang, die Auswahl der Stufen und die Auswahl der Tonarten – keine Namen, keine Ergebnisse."));
+  // geändert (Welle 15 E, Text T1): der Satz nennt zusätzlich den Vorschlag zum Wiederholen (neue Angabe stoff im Link);
+  // der Wortlaut bis Welle 16 steht jetzt in der Zeile „nicht mehr“
+  assert.ok(intro.includes("Der Link enthält nur den Jahrgang, die Auswahl der Stufen, die Auswahl der Tonarten und Ihren Vorschlag zum Wiederholen – keine Namen, keine Ergebnisse."));
   assert.ok(!intro.includes("Der Link enthält nur den Jahrgang und die Auswahl der Stufen"));
+  assert.ok(!intro.includes("Der Link enthält nur den Jahrgang, die Auswahl der Stufen und die Auswahl der Tonarten – keine Namen, keine Ergebnisse."));
   // neue Klassen nur mit dem Vorsatz lk-vz- (vorhandene Klassen dran-row, dran-pack, small, muted werden mitbenutzt)
   const classes = [...card.matchAll(/class="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/));
   for (const c of classes) assert.ok(c.startsWith("lk-vz-") || ["dran-row", "dran-pack", "small", "muted", "card", "stack", "row", "btn", "ghost"].includes(c), c);
@@ -492,6 +495,29 @@ function seitenDom(packs) {
   });
   const $ = (s) => { if (!els.has(s)) els.set(s, el(s)); return els.get(s); };
   const selects = packs.map((p) => ({ dataset: { pack: p.id }, value: "0", closest() { return this; } }));
+  // #tStoff (Welle 15 E): Häkchen und Zähler aus dem gesetzten HTML; jede Zuweisung an innerHTML ersetzt die Kinder (wie im
+  // Browser). querySelector kennt die Formen [data-lk-id="…"], [data-lk-all="…"], [data-lk-count="…"] und [data-lk-all].
+  const stoffBox = $("#tStoff");
+  let stoffHtml = "", kinder = [];
+  Object.defineProperty(stoffBox, "innerHTML", {
+    get: () => stoffHtml,
+    set(h) {
+      stoffHtml = h;
+      kinder = [...h.matchAll(/<(input|span)\b([^>]*)>([^<]*)/g)].flatMap((m) => {
+        const a = /data-lk-(id|all|count)="([^"]*)"/.exec(m[2]);
+        if (!a) return [];
+        const key = { id: "lkId", all: "lkAll", count: "lkCount" }[a[1]];
+        return [{ attr: a[1], dataset: { [key]: a[2] }, checked: / checked\b/.test(m[2]), indeterminate: false,
+          textContent: m[1] === "span" ? m[3] : "", type: m[1] === "input" ? "checkbox" : undefined, focused: 0, focus() { this.focused++; } }];
+      });
+    },
+  });
+  stoffBox.querySelector = (sel) => {
+    const m = /^\[data-lk-(id|all|count)(?:="([^"]*)")?\]$/.exec(sel);
+    if (!m) throw new Error(`Ersatz-DOM kennt ${sel} nicht`);
+    return kinder.find((k) => k.attr === m[1] && (m[2] === undefined || Object.values(k.dataset)[0] === m[2])) || null;
+  };
+  stoffBox.querySelectorAll = (sel) => kinder.filter((k) => sel === `input[data-lk-${k.attr}]`);
   $("#tDran").querySelectorAll = () => selects;
   const doc = {
     querySelector: $,
@@ -659,4 +685,364 @@ test("Welle 16: Auswahl für Tonschritte (3 Stufen) und Tonleitern (10 Stufen, n
   assert.equal(t[10], "bis Stufe 10 · Parallele Molltonart ohne Hilfen");
   // Reihenfolge der Zeilen wie PACKS: Tonschritte vor Intervallen
   assert.deepEqual(PACKS.map((p) => p.id).slice(1, 4), ["notenwerte", "schritte", "intervalle"]);
+});
+
+/* ---------- Welle 15 E, AP 2: Karte „Vorschlag zum Wiederholen“ (PLAN Welle 15 E, Abschnitte 3.4, 3.5, 4, 5; Texte Entwurf) ---------- */
+import {
+  STOFF_TITEL, STOFF_TEXT, STOFF_HINWEIS, STOFF_LEEREN, stoffZahlText, stoffGewaehlt, stoffStufeLabel, stoffGruppen,
+  stoffFormToggle, stoffFormHtml, stoffFormApply,
+} from "../../src/views/lehrkraft.js";
+import { inBox } from "../../src/repeat.js";
+import { qrMatrix } from "../../src/qr.js";
+
+// Stufen ohne Hilfen je Paket, unabhängig von klasse.stoffWaehlbar abgeleitet (repeat.inBox, Nummer level.no ?? i + 1)
+const ohneHilfen = (p) => p.levels.map((l, i) => ({ l, no: l.no ?? i + 1 })).filter((x) => inBox(x.l));
+const ALLE_IDS = PACKS.flatMap((p) => ohneHilfen(p).map((x) => x.l.id));
+const MIT_HILFEN = PACKS.flatMap((p) => p.levels.filter((l) => !inBox(l)).map((l) => l.id));
+// erwartete Reihenfolge einer Auswahl: Reihenfolge der Pakete und Stufen
+const geordnet = (ids) => ALLE_IDS.filter((id) => ids.includes(id));
+const stoffCard = (() => {
+  const i = lkSection.lastIndexOf('<div class="card stack">', lkSection.indexOf('id="tStoff"'));
+  return lkSection.slice(i, lkSection.indexOf("</div>\n", lkSection.indexOf('id="tStoffLeer"')) + 7);
+})();
+
+test("Vorschlag: Texte T2–T7 wörtlich (Entwurf, Abschnitt 5)", () => {
+  assert.equal(STOFF_TITEL, "Vorschlag zum Wiederholen");
+  assert.equal(STOFF_TEXT, "Haken Sie an, was Ihre Klasse wiederholen soll. Bei „Wiederholen nach Stoff“ sind diese Stufen dann angehakt. Es bleibt ein Vorschlag: Jede Schülerin und jeder Schüler kann die Auswahl ändern und Ihren Vorschlag mit einem Knopf zurückholen.");
+  assert.equal(STOFF_HINWEIS, "Zur Wahl stehen die Stufen ohne Hilfen. Der Vorschlag öffnet und sperrt nichts: Eine Stufe, die auf einem Gerät noch nicht offen ist, kommt dort erst in die Runde, wenn sie offen ist. Einen Vorschlag nehmen Sie zurück, indem Sie einen neuen Link ohne Vorschlag weitergeben.");
+  assert.equal(STOFF_LEEREN, "Vorschlag leeren");
+  assert.equal(stoffZahlText(0), "Kein Vorschlag");
+  assert.equal(stoffZahlText(1), "1 Stufe im Vorschlag");
+  assert.equal(stoffZahlText(2), "2 Stufen im Vorschlag");
+  assert.equal(stoffZahlText(37), "37 Stufen im Vorschlag");
+  assert.equal(stoffGewaehlt(0), "0 gewählt");
+  assert.equal(stoffGewaehlt(1), "1 gewählt");
+  const iv = PACKS.find((p) => p.id === "intervalle");
+  assert.equal(stoffStufeLabel({ no: 4 }, iv.levels[3]), "Stufe 4 · Rein, klein, groß ohne Hilfen");
+  // kein Wort der Wortliste, kein „Aufgabe/Pflicht/Hausaufgabe“ (Abschnitt 2: kein Schutz, keine Pflicht)
+  const alle = [STOFF_TITEL, STOFF_TEXT, STOFF_HINWEIS, STOFF_LEEREN, stoffZahlText(0), stoffZahlText(1), stoffZahlText(5), stoffGewaehlt(3)].join(" ");
+  assert.ok(!/Nachhilfe|Therapie|Held|Champion|mühelos|revolutionieren|Begabung|Fehler|falsch|Pflicht|Hausaufgabe|Aufgabe/i.test(alle));
+});
+
+test("Vorschlag: Karte in index.html zwischen „Was ist dran?“ und „Link für die Klasse“, Texte wie die Konstanten, Knopf gesperrt", () => {
+  assert.ok(stoffCard.length > 0 && lkSection.includes(stoffCard));
+  const at = (s) => lkSection.indexOf(s);
+  assert.ok(at('id="tVz"') < at('id="tStoff"') && at('id="tSource"') < at('id="tStoffTitel"'));
+  assert.ok(at('id="tStoffLeer"') < at("<h3>Link für die Klasse</h3>"));
+  assert.match(stoffCard, /<h3 id="tStoffTitel">Vorschlag zum Wiederholen<\/h3>/);
+  assert.equal(textOf(stoffCard, "tStoffTitel"), STOFF_TITEL);
+  assert.equal(textOf(stoffCard, "tStoffText"), STOFF_TEXT);
+  assert.equal(textOf(stoffCard, "tStoffHinweis"), STOFF_HINWEIS);
+  assert.ok(stoffCard.includes('<p class="small muted" id="tStoffHinweis">'), "T4 klein und grau");
+  assert.ok(stoffCard.includes('<div id="tStoff"></div>'), "Häkchen kommen erst über stoffFormHtml");
+  assert.ok(stoffCard.includes(`<p class="small" id="tStoffZahl" aria-live="polite">${stoffZahlText(0)}</p>`));
+  assert.ok(stoffCard.includes(`<button class="btn ghost" id="tStoffLeer" disabled>${STOFF_LEEREN}</button>`));
+  // Reihenfolge: Überschrift, T3, T4, Häkchen, Zeile, Knopf
+  const ids = ["tStoffTitel", "tStoffText", "tStoffHinweis", "tStoff\"", "tStoffZahl", "tStoffLeer"].map((id) => stoffCard.indexOf(`id="${id.replace('"', "")}"`));
+  assert.deepEqual([...ids].sort((a, b) => a - b), ids);
+  for (const id of ["tStoff", "tStoffZahl", "tStoffLeer", "tStoffTitel"]) assert.equal((html.match(new RegExp(`id="${id}"`, "g")) || []).length, 1, id);
+  // Planprüfung C1: im statischen HTML nur Klassen aus der Liste von „Was ist dran?“, kein „du/dein“
+  const classes = [...stoffCard.matchAll(/class="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/));
+  for (const c of classes) assert.ok(["card", "stack", "row", "btn", "ghost", "small", "muted"].includes(c), c);
+  assert.ok(!/\b(du|dich|dir|dein|deine|deiner)\b/i.test(plainText(stoffCard)));
+});
+
+test("Vorschlag: Satz T9 in „Jahrgang wieder entfernen“, der vorhandene Satz bleibt davor", () => {
+  const card = lkSection.slice(lkSection.indexOf("<h3>Jahrgang wieder entfernen</h3>"), lkSection.indexOf('id="tRemoveLink"'));
+  assert.equal(plainText(card.match(/<p class="small muted">([\s\S]*?)<\/p>/)[1]),
+    "Mit diesem Link entfernen die Schülerinnen und Schüler den Jahrgang wieder, ebenfalls nach einer Bestätigung. Der Fortschritt bleibt, es schließt sich nichts. Auch Ihr Vorschlag zum Wiederholen entfällt; die Auswahl der Schülerinnen und Schüler bleibt.");
+});
+
+test("stoffGruppen: genau die Stufen ohne Hilfen jedes Pakets (aus PACKS abgeleitet), Zähler, „alle“, teilweise, aufgeklappt", () => {
+  assert.ok(ALLE_IDS.length > 0 && MIT_HILFEN.length > 0);
+  const leer = stoffGruppen(PACKS, []);
+  assert.deepEqual(leer.map((g) => g.id), PACKS.filter((p) => ohneHilfen(p).length).map((p) => p.id));
+  for (const g of leer) {
+    const p = PACKS.find((x) => x.id === g.id);
+    assert.equal(g.title, p.title);
+    assert.deepEqual(g.levels.map((l) => [l.id, l.no]), ohneHilfen(p).map((x) => [x.l.id, x.no]), g.id);
+    for (const l of g.levels) assert.equal(l.label, `Stufe ${l.no} · ${p.levels.find((x) => x.id === l.id).title}`);
+    assert.deepEqual([g.count, g.all, g.some, g.open], [0, false, false, false]);
+    assert.ok(g.levels.every((l) => !l.checked));
+  }
+  // je Stufe einzeln angehakt: nur sie, Paket teilweise (oder ganz bei einer einzigen Stufe), aufgeklappt
+  for (const id of ALLE_IDS) {
+    const gs = stoffGruppen(PACKS, [id]);
+    for (const g of gs) {
+      const drin = g.levels.some((l) => l.id === id);
+      assert.equal(g.count, drin ? 1 : 0, id);
+      assert.equal(g.open, drin, id);
+      assert.equal(g.all, drin && g.levels.length === 1, id);
+      assert.equal(g.some, drin && g.levels.length > 1, id);
+      for (const l of g.levels) assert.equal(l.checked, l.id === id);
+    }
+  }
+  const voll = stoffGruppen(PACKS, ALLE_IDS);
+  assert.ok(voll.every((g) => g.all && !g.some && g.open && g.count === g.levels.length));
+  // Stufen mit Hilfen und Unbekanntes in chosen ändern nichts
+  assert.deepEqual(stoffGruppen(PACKS, [...MIT_HILFEN, "x-1", "__proto__"]), leer);
+  assert.deepEqual(stoffGruppen(PACKS, undefined), leer);
+});
+
+test("stoffFormToggle: Stufe an/aus, „alle“ an/aus, nie eine Stufe mit Hilfen, Ergebnis in der Reihenfolge der Pakete (Folgen gegen ein Modell)", () => {
+  for (const id of ALLE_IDS) {
+    assert.deepEqual(stoffFormToggle(PACKS, [], { id, on: true }), [id]);
+    assert.deepEqual(stoffFormToggle(PACKS, [id], { id, on: false }), []);
+  }
+  for (const id of [...MIT_HILFEN, "x-1", "akkorde-2"]) assert.deepEqual(stoffFormToggle(PACKS, [], { id, on: true }), [], id);
+  for (const p of PACKS) {
+    const ids = ohneHilfen(p).map((x) => x.l.id);
+    assert.deepEqual(stoffFormToggle(PACKS, [], { pack: p.id, on: true }), ids, p.id);
+    const andere = ALLE_IDS.filter((id) => !ids.includes(id));
+    assert.deepEqual(stoffFormToggle(PACKS, ALLE_IDS, { pack: p.id, on: false }), andere, p.id);
+    // „alle“ an nimmt nie eine Stufe mit Hilfen (Gegenprobe 21)
+    assert.ok(stoffFormToggle(PACKS, [], { pack: p.id, on: true }).every((id) => !MIT_HILFEN.includes(id)));
+  }
+  assert.deepEqual(stoffFormToggle(PACKS, ["noten-3"], {}), ["noten-3"], "ohne Angabe nichts geändert");
+  // Folgen mit festem Zufall gegen eine Menge als Modell
+  const rnd = zufall(151);
+  let chosen = [], modell = new Set();
+  for (let i = 0; i < 3000; i++) {
+    const on = rnd() < 0.6;
+    if (rnd() < 0.2) {
+      const p = PACKS[Math.floor(rnd() * PACKS.length)];
+      chosen = stoffFormToggle(PACKS, chosen, { pack: p.id, on });
+      for (const x of ohneHilfen(p)) { if (on) modell.add(x.l.id); else modell.delete(x.l.id); }
+    } else {
+      const pool = rnd() < 0.1 ? MIT_HILFEN : ALLE_IDS;
+      const id = pool[Math.floor(rnd() * pool.length)];
+      chosen = stoffFormToggle(PACKS, chosen, { id, on });
+      if (ALLE_IDS.includes(id)) { if (on) modell.add(id); else modell.delete(id); }
+    }
+    assert.deepEqual(chosen, geordnet([...modell]), `Schritt ${i}`);
+  }
+});
+
+test("stoffFormHtml: je Stufe ohne Hilfen genau ein Häkchen, keine Stufe mit Hilfen, Klassen der Schülerkarte, nichts gesperrt", () => {
+  const rnd = zufall(152);
+  const auswahlen = [[], ALLE_IDS, ...Array.from({ length: 40 }, () => ALLE_IDS.filter(() => rnd() < 0.3))];
+  for (const chosen of auswahlen) {
+    const h = stoffFormHtml(PACKS, chosen);
+    const ids = [...h.matchAll(/data-lk-id="([^"]*)"/g)].map((m) => m[1]);
+    assert.deepEqual(ids, ALLE_IDS);
+    const an = [...h.matchAll(/<input type="checkbox" data-lk-id="([^"]*)"( checked)?>/g)].filter((m) => m[2]).map((m) => m[1]);
+    assert.deepEqual(an, chosen);
+    for (const g of stoffGruppen(PACKS, chosen)) {
+      const block = h.slice(h.indexOf(`data-lk-pack="${g.id}"`), h.indexOf("</details>", h.indexOf(`data-lk-pack="${g.id}"`)));
+      assert.ok(block.includes(`<input type="checkbox" data-lk-all="${g.id}" aria-label="${g.title}: alle"${g.all ? " checked" : ""}>alle</label>`), g.id);
+      assert.ok(block.includes(`<details class="st-details"${g.open ? " open" : ""}>`), g.id);
+      assert.ok(block.includes(`<span class="small muted st-count" data-lk-count="${g.id}">${stoffGewaehlt(g.count)}</span>`), g.id);
+      for (const l of g.levels) assert.ok(block.includes(`<span class="st-name">${l.label}</span>`), l.id);
+      // „alle“ liegt außerhalb von <summary>
+      assert.ok(block.indexOf("data-lk-all") < block.indexOf("<summary"));
+    }
+    assert.ok(!/disabled|st-locked|st-mark|st-again|data-st-/.test(h));
+    const classes = [...h.matchAll(/class="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/));
+    for (const c of classes) assert.ok(c.startsWith("st-") || ["small", "muted"].includes(c), c);
+    for (const c of ["st-packs", "st-pack", "st-all", "st-details", "st-sum", "st-levels", "st-level"]) assert.ok(classes.includes(c), c);
+  }
+  for (const id of MIT_HILFEN) assert.ok(!stoffFormHtml(PACKS, ALLE_IDS).includes(`"${id}"`), id);
+});
+
+test("stoffFormApply: Häkchen, „alle“ (auch teilweise) und Zähler folgen der Auswahl, ohne neuen Aufbau", () => {
+  const els = new Map();
+  const box = { querySelector: (s) => { if (!els.has(s)) els.set(s, { checked: null, indeterminate: null, textContent: null }); return els.get(s); } };
+  const rnd = zufall(153);
+  for (let r = 0; r < 30; r++) {
+    const chosen = ALLE_IDS.filter(() => rnd() < 0.4);
+    stoffFormApply(box, PACKS, chosen);
+    for (const g of stoffGruppen(PACKS, chosen)) {
+      assert.equal(els.get(`[data-lk-all="${g.id}"]`).checked, g.all);
+      assert.equal(els.get(`[data-lk-all="${g.id}"]`).indeterminate, g.some);
+      assert.equal(els.get(`[data-lk-count="${g.id}"]`).textContent, stoffGewaehlt(g.count));
+      for (const l of g.levels) assert.equal(els.get(`[data-lk-id="${l.id}"]`).checked, chosen.includes(l.id), l.id);
+    }
+  }
+});
+
+test("Z5: Der Link hängt nur vom Formular ab – Jahrgang, Zweig, Auswahl der Stufen, Tonarten und Vorschlag, sonst nichts", () => {
+  const rnd = zufall(154);
+  let n = 0;
+  for (let r = 0; r < 600; r++) {
+    const j = JAHRGAENGE[Math.floor(rnd() * JAHRGAENGE.length)], mug = rnd() < 0.5;
+    const dran = rnd() < 0.5 ? {} : Object.fromEntries(PACKS.filter(() => rnd() < 0.3).map((p) => [p.id, Math.floor(rnd() * (p.levels.length + 1))]));
+    const vz = VZ_WERTE[Math.floor(rnd() * VZ_WERTE.length)];
+    const stoff = rnd() < 0.2 ? [] : ALLE_IDS.filter(() => rnd() < 0.2);
+    // Klickreihenfolge beliebig: der Link nennt die Stufen in der Reihenfolge der Pakete
+    const f = { ...form(j, mug, dran), vz, stoff: [...stoff].reverse() };
+    const link = linkFor(BASE, f, PACKS);
+    const k = parseLink(link, PACKS);
+    assert.deepEqual(k, { jahrgang: j, zweig: mug ? "mug" : null, dran: f.dran, ...(vz !== 4 ? { vz } : {}), ...(stoff.length ? { stoff: geordnet(stoff) } : {}) }, link);
+    const keys = link.slice(link.indexOf("#") + 1).split("&").map((p) => p.split("=")[0]);
+    assert.ok(keys.every((key) => ["klasse", "zweig", "dran", "vz", "stoff"].includes(key)), link);
+    assert.equal(keys.includes("stoff"), stoff.length > 0, link);
+    if (stoff.length) assert.equal(keys.at(-1), "stoff", "stoff zuletzt");
+    // ohne Vorschlag Zeichen für Zeichen wie vorher; mit Vorschlag = derselbe Link + &stoff=…
+    const ohne = linkFor(BASE, { ...form(j, mug, dran), vz }, PACKS);
+    assert.equal(linkFor(BASE, { ...f, stoff: [] }, PACKS), ohne);
+    assert.ok(link.startsWith(ohne) && (stoff.length ? link.slice(ohne.length).startsWith("&stoff=") : link === ohne), link);
+    // derselbe Aufruf noch einmal: derselbe Link; das Formular bleibt unverändert
+    assert.equal(linkFor(BASE, f, PACKS), link);
+    assert.deepEqual(f.stoff, [...stoff].reverse());
+    n++;
+  }
+  assert.equal(n, 600);
+});
+
+test("Vorschlag: presetForm liefert kein stoff, isPreset beachtet es nicht; Beschriftung des QR-Codes und mebisKlasse nennen ihn", () => {
+  for (const j of JAHRGAENGE) for (const mug of [false, true]) {
+    assert.ok(!("stoff" in presetForm(j, mug)));
+    assert.ok(isPreset({ ...presetForm(j, mug), stoff: ALLE_IDS }, PACKS));
+  }
+  const two = ALLE_IDS.slice(0, 2);
+  assert.equal(qrLabel({ ...form(7), stoff: two }), "QR-Code für Jahrgang 7, Vorschlag zum Wiederholen: 2 Stufen");
+  assert.equal(qrLabel({ ...form(7), stoff: ALLE_IDS.slice(0, 1) }), "QR-Code für Jahrgang 7, Vorschlag zum Wiederholen: 1 Stufe");
+  assert.equal(qrLabel({ ...form(7), stoff: [] }), "QR-Code für Jahrgang 7");
+  const f = { ...form(7, true, { noten: 3 }), vz: 6, stoff: two };
+  const k = mebisKlasse(f);
+  assert.deepEqual(k.stoff, two);
+  assert.notEqual(k.stoff, f.stoff, "Kopie");
+  assert.deepEqual(parseLink(buildLinkOf(k), PACKS), parseLink(linkFor(BASE, f, PACKS), PACKS));
+  assert.ok(!("stoff" in mebisKlasse({ ...f, stoff: [] })));
+});
+
+// PLAN Welle 15 E, Abschnitt 3.5: Länge und QR-Version, gemessen am 13.12.2026 von Hand (Planprüfung C2), hier mit dem
+// echten buildLink über linkFor bestätigt (AP 2, 14.12.2026) – Zahlen gleich wie im Plan
+test("Vorschlag: Länge und QR-Code der Links nach Abschnitt 3.5 (Länge, Version, Rücklesen; Grenze bei vier Paketen)", () => {
+  const miss = (f) => {
+    const link = linkFor(BASE, f, PACKS);
+    const svg = qrHtml(link, qrLabel(f));
+    if (!svg.startsWith("<svg ")) { assert.equal(svg, `<p class="small muted">${QR_TOO_LONG}</p>`); assert.equal(qrMatrix(link), null); return { len: link.length, version: null, link }; }
+    const m = svgModule(svg);
+    assert.equal(lies(m).text, link);
+    return { len: link.length, version: m.version, link };
+  };
+  // Beispiel aus 3.1
+  const bsp = miss({ ...form(7), stoff: parseLink("#klasse=7&stoff=intervalle:a,dreiklang:aa", PACKS).stoff });
+  assert.equal(bsp.link, `${BASE}#klasse=7&stoff=intervalle:a,dreiklang:aa`);
+  assert.deepEqual([bsp.len, bsp.version], [87, 6]);
+  // Jahrgang 6 + alle Stufen ohne Hilfen
+  const j6 = miss({ ...form(6), stoff: ALLE_IDS });
+  assert.equal(j6.link.length - `${BASE}#klasse=6`.length, 99, "&stoff=… mit allen Paketen");
+  assert.deepEqual([j6.len, j6.version], [154, 9]);
+  // längster Link mit Voreinstellung bei „Was ist dran?“ (alle Jahrgänge, Zweige, Tonarten) + alle Stufen
+  let preset = { len: 0 };
+  for (const j of JAHRGAENGE) for (const mug of [false, true]) for (const vz of VZ_WERTE) {
+    const r = miss({ ...form(j, mug), vz, stoff: ALLE_IDS });
+    if (r.len > preset.len) preset = r;
+  }
+  assert.deepEqual([preset.len, preset.version], [170, 9], preset.link);
+  // längster dran-Link (wie im Test „vz: der längste Link …“): ohne Vorschlag 159 / Version 9, mit allen Stufen kein Code
+  let lang = { len: 0 };
+  for (const j of JAHRGAENGE) for (const vz of [2, 7]) {
+    const def = dranFor(j, "mug");
+    const dran = Object.fromEntries(PACKS.map((p) => [p.id, def[p.id] === p.levels.length ? p.levels.length - 1 : p.levels.length]));
+    const f = { jahrgang: j, mug: true, dran, vz };
+    const r = miss(f);
+    if (r.len > lang.len) lang = { ...r, f };
+  }
+  assert.deepEqual([lang.len, lang.version], [159, 9], lang.link);
+  assert.deepEqual([miss({ ...lang.f, stoff: ALLE_IDS }).len, miss({ ...lang.f, stoff: ALLE_IDS }).version], [258, null]);
+  // Grenze beim längsten dran-Link: Pakete mit den breitesten Masken (alle Stufen eines Pakets, breitester Teil zuerst,
+  // bei gleicher Breite Reihenfolge der Pakete): 1 → 180 (9), 2 → 195 (10), 3 → 210 (10), ab 4 (225) kein Code
+  const breite = (p) => linkFor(BASE, { ...form(5), stoff: ohneHilfen(p).map((x) => x.l.id) }, PACKS).length;
+  const nachBreite = [...PACKS].sort((a, b) => breite(b) - breite(a));
+  const grenze = [1, 2, 3, 4, 5, 6, 7].map((n) => miss({ ...lang.f, stoff: nachBreite.slice(0, n).flatMap((p) => ohneHilfen(p).map((x) => x.l.id)) }));
+  assert.deepEqual(grenze.map((r) => [r.len, r.version]), [[180, 9], [195, 10], [210, 10], [225, null], [236, null], [247, null], [258, null]]);
+  // Gegenstück (gemessen 14.12.2026, nicht im Plan): mit den schmalsten Masken passen beim längsten dran-Link noch vier
+  // ganze Pakete in den Code (213 Zeichen = Kapazität von Version 10), erst fünf nicht mehr
+  const schmal = [1, 2, 3, 4, 5].map((n) => miss({ ...lang.f, stoff: [...nachBreite].reverse().slice(0, n).flatMap((p) => ohneHilfen(p).map((x) => x.l.id)) }));
+  assert.deepEqual(schmal.map((r) => [r.len, r.version]), [[176, 9], [187, 10], [198, 10], [213, 10], [228, null]]);
+});
+
+// Seite mit Ersatz-DOM: Häkchen setzen über das Ereignis „change“ an #tStoff
+const haken = (s, sel, on) => { const c = s.$("#tStoff").querySelector(sel); assert.ok(c, sel); c.checked = on; return s.fire("#tStoff", "change", { target: c }); };
+
+test("Z8 und F7: Häkchen auf der Seite → Link, #tWhat, QR-Beschriftung, Zähler und Lernpaket; Jahrgang und Voreinstellung lassen den Vorschlag stehen", async () => {
+  await mitSeite(PACKS, async (s) => {
+    const jahrgang = (j) => { s.$("#tJahrgang").value = String(j); return s.fire("#tJahrgang", "change"); };
+    const mug = (on) => { s.$("#tMug").checked = on; return s.fire("#tMug", "change"); };
+    const dran = (id, n) => { const sel = s.selects.find((x) => x.dataset.pack === id); sel.value = String(n); return s.fire("#tDran", "change", { target: sel }); };
+    const vz = (n) => { s.$("#tVz").value = String(n); return s.fire("#tVz", "change"); };
+    const preset = () => s.fire("#tPreset");
+    const stufe = (id, on) => haken(s, `[data-lk-id="${id}"]`, on);
+    const alle = (id, on) => haken(s, `[data-lk-all="${id}"]`, on);
+    const leeren = () => s.fire("#tStoffLeer");
+    const aufbau = s.$("#tStoff").innerHTML;
+    // erwartete Auswahl (Modell) und Prüfung nach jedem Schritt
+    let modell = new Set();
+    const pruefe = async (wie) => {
+      const erwartet = geordnet([...modell]);
+      const oben = parseLink(s.$("#tLink").textContent, PACKS);
+      assert.ok(oben, wie);
+      assert.deepEqual(oben.stoff, erwartet.length ? erwartet : undefined, wie);
+      assert.equal(s.$("#tWhat").textContent, klasseText(oben), wie);
+      assert.equal(s.$("#tStoffZahl").textContent, stoffZahlText(erwartet.length), wie);
+      assert.equal(s.$("#tStoffLeer").disabled, erwartet.length === 0, wie);
+      if (s.$("#tQr").innerHTML.startsWith("<svg ")) assert.ok(s.$("#tQr").innerHTML.includes(`aria-label="QR-Code für ${klasseText(oben)}"`), wie);
+      for (const g of stoffGruppen(PACKS, erwartet)) {
+        assert.equal(s.$("#tStoff").querySelector(`[data-lk-count="${g.id}"]`).textContent, stoffGewaehlt(g.count), wie);
+        assert.equal(s.$("#tStoff").querySelector(`[data-lk-all="${g.id}"]`).checked, g.all, wie);
+        assert.equal(s.$("#tStoff").querySelector(`[data-lk-all="${g.id}"]`).indeterminate, g.some, wie);
+        for (const l of g.levels) assert.equal(s.$("#tStoff").querySelector(`[data-lk-id="${l.id}"]`).checked, l.checked, `${wie} ${l.id}`);
+      }
+      // nach einem Häkchen wird die Karte nicht neu aufgebaut (Fokus und aufgeklappte Pakete bleiben)
+      assert.equal(s.$("#tStoff").innerHTML, aufbau, wie);
+      const r = await lade(s);
+      pruefePaket(s, r, wie);
+      assert.deepEqual(parseLink(r.klasse, PACKS).stoff, erwartet.length ? erwartet : undefined, wie);
+    };
+
+    // Start: nichts angehakt, Knopf gesperrt
+    await pruefe("Start");
+    assert.equal(s.$("#tLink").textContent, `${BASE}#klasse=5`);
+    const [a, b] = ["intervalle", "dreiklang"].map((id) => ohneHilfen(PACKS.find((p) => p.id === id))[0].l.id);
+    await stufe(b, true); modell.add(b); await pruefe("eine Stufe");
+    await stufe(a, true); modell.add(a); await pruefe("zwei Stufen, Reihenfolge der Pakete");
+    // Jahrgang, Zweig, „Was ist dran?“, Tonarten und „Voreinstellung“ lassen den Vorschlag stehen (F7, Gegenprobe 22)
+    await jahrgang(7); await pruefe("Jahrgang 7");
+    await mug(true); await pruefe("MuG");
+    await dran("noten", 3); await pruefe("eigene Auswahl");
+    await vz(6); await pruefe("Tonarten");
+    await preset(); await pruefe("Voreinstellung");
+    assert.equal(s.$("#tLink").textContent, linkFor(BASE, { ...presetForm(7, true), stoff: geordnet([...modell]) }, PACKS));
+    // „alle“ je Paket an und aus
+    for (const p of PACKS) {
+      await alle(p.id, true); for (const x of ohneHilfen(p)) modell.add(x.l.id); await pruefe(`${p.id}: alle an`);
+    }
+    assert.equal(s.$("#tStoffZahl").textContent, stoffZahlText(ALLE_IDS.length));
+    await alle("intervalle", false); for (const x of ohneHilfen(PACKS.find((p) => p.id === "intervalle"))) modell.delete(x.l.id); await pruefe("intervalle: alle aus");
+    await stufe(b, false); modell.delete(b); await pruefe("Stufe aus");
+    // ein Ereignis ohne Häkchen ändert nichts
+    await s.fire("#tStoff", "change", { target: { dataset: {} } }); await pruefe("fremdes Ereignis");
+    // Vorschlag leeren: alles aus, Knopf gesperrt, Fokus auf das erste „alle“
+    const erstesAlle = s.$("#tStoff").querySelector("[data-lk-all]");
+    const fokusVorher = erstesAlle.focused;
+    await leeren(); modell = new Set(); await pruefe("geleert");
+    assert.equal(erstesAlle.focused, fokusVorher + 1, "Fokus auf das erste „alle“");
+    assert.equal(erstesAlle.dataset.lkAll, stoffGruppen(PACKS, [])[0].id);
+
+    // zufällige Folgen (fester Zufall): nach jeder Änderung Link, Zeile und Paket wie das Modell
+    const rnd = zufall(155);
+    const pick = (x) => x[Math.floor(rnd() * x.length)];
+    for (let i = 0; i < 40; i++) {
+      const p = pick(PACKS), id = pick(ALLE_IDS), on = rnd() < 0.6;
+      await pick([
+        () => jahrgang(pick(JAHRGAENGE)), () => mug(rnd() < 0.5), () => dran(p.id, Math.floor(rnd() * (p.levels.length + 1))), () => vz(pick(VZ_WERTE)), preset,
+        async () => { await stufe(id, on); if (on) modell.add(id); else modell.delete(id); },
+        async () => { await alle(p.id, on); for (const x of ohneHilfen(p)) { if (on) modell.add(x.l.id); else modell.delete(x.l.id); } },
+        async () => { await leeren(); modell = new Set(); },
+      ])();
+      await pruefe(`Zufall ${i}`);
+    }
+
+    // Seite neu öffnen: ohne Vorschlag, Karte neu aufgebaut (nichts angehakt, alles zu)
+    await stufe(a, true);
+    renderLehrkraft();
+    assert.equal(s.$("#tStoff").innerHTML, stoffFormHtml(PACKS, []));
+    assert.equal(s.$("#tLink").textContent, `${BASE}#klasse=5`);
+    assert.equal(s.$("#tStoffZahl").textContent, "Kein Vorschlag");
+    assert.equal(s.$("#tStoffLeer").disabled, true);
+    assert.equal(s.$("#tStoff").querySelector(`[data-lk-id="${a}"]`).checked, false);
+  });
 });
