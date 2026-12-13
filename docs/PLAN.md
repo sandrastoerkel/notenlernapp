@@ -9717,6 +9717,11 @@ mit T8 und K6 passt bei 320 × 640 ohne Rollen (Knöpfe sichtbar); Karte mit K1,
 Knopf erkennbar (68 px hoch bei 320, zweizeilig), Marke „Vorschlag“ hinter „noch nie geübt“; nichts über den rechten
 Rand, Seite nicht breiter, 0 Konsolenfehler; nach `#stLk` K1 und Fokus auf `#stLk`.
 
+`ueberlauf.mjs` (Chromium, `python3 -m http.server 8080`, `BREITEN=320` und `BREITEN=420` als zwei Läufe parallel im
+Hintergrund, sonst kein Lauf; Selbsttest jeweils „in Ordnung“): **320 px: 0 Treffer (davon 0 Überlappung), 0
+Konsolenfehler; 420 px: 0 Treffer (davon 0 Überlappung), 0 Konsolenfehler** – je ein Lauf, kein Abbruch bei
+`ueberlauf.mjs:743`. Das Skript misst die Karte noch ohne Vorschlag (Zustände mit Vorschlag sind AP 4).
+
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
 - **Kollegentest in einem echten mebis-Kurs (Lehrkraft-Check)** – erst wenn die App fertig entwickelt ist, nicht nach 15 F. [OFFEN Sandra]
