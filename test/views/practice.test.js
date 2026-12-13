@@ -1408,7 +1408,7 @@ function karteFolgen(start, seed, schritte, zaehler) {
       case "alle": setStoff(s, PACKS, stoffToggle(s, PACKS, stoffOf(s, PACKS), { pack: pick(PACKS).id, on: rnd() < 0.6 })); break;
       case "jahrgangVorschlag": setStoff(s, PACKS, stoffSuggest(s, PACKS)); break;
       case "holen": lkHolen(s, PACKS); break;
-      case "linkMit": lkUebernimm(s, PACKS, lkLinkK(pick([5, 5, 5, 6, 7, 10]), rnd() < 0.3 ? "mug" : null, teilmenge())); break;
+      case "linkMit": lkUebernimm(s, PACKS, lkLinkK(pick([5, 5, 5, 6, 7, 8, 10]), rnd() < 0.3 ? "mug" : null, teilmenge())); break;
       case "linkGleich": lkUebernimm(s, PACKS, lkLinkK(pick([5, 6, 7]), null, s.klasse && s.klasse.stoff ? s.klasse.stoff : teilmenge())); break;
       case "linkOhne": lkUebernimm(s, PACKS, lkLinkK(pick([5, 6, 7]), null, null)); break;
       case "keine": lkUebernimm(s, PACKS, lkParse("#klasse=keine", PACKS)); break;
