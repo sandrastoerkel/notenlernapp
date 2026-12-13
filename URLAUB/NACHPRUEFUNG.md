@@ -55,3 +55,8 @@ Regeln für jeden Eintrag: Ja/Nein-Frage mit eigenem Startzustand; nennt Welle, 
 - **Startzustand: Vorschlag enthält eine noch gesperrte Stufe.** Sie bleibt gesperrt und gemerkt, bis sie offen ist (F5). In Ordnung?
 - **Startzustand: Vorschlag der Lehrkraft vorhanden.** Der Knopf „Vorschlag für Jahrgang n“ steht dann nicht da; an vorgeschlagenen Stufen steht die Marke „Vorschlag“ (F6, F8). In Ordnung?
 - Alle weiteren Entscheidungen F3, F7, F9–F11: PLAN Welle 15 E, Abschnitt 8. Passen sie?
+
+## Welle 15 E AP 1 (Zweig `welle-15e` 37b852c, 13.12.2026, nicht live)
+- **Startzustand: Lehrkraft-Vorschlag mit zwei oder mehr Ratestufen (`schritte-3`, `dreiklang-2`, `hoeren-2`, `hoeren-10`), Runde „Wiederholen nach Stoff“.** Alle vorgeschlagenen Stufen kommen innerhalb von ⌈n/2⌉ Runden dran statt ⌈n/3⌉ (Ratestufen-Regel aus Welle 15 C: je Runde nur zwei Stufen; Opus-Bau, Fable bestätigt). In Ordnung?
+- **Startzustand: gespeicherter Vorschlag besteht nur aus Stufen, die es nicht mehr gibt, Schülerin hat eigene Häkchen.** Beim Übernehmen bleiben ihre Häkchen stehen (nichts wird angehakt, nichts gelöscht; Opus-Bau, Fable geprüft). In Ordnung?
+
