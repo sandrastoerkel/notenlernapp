@@ -1842,7 +1842,9 @@ function folgenLauf(startA, seed, schritte) {
           recordMixedRound(s, "stoff", 9, 10, LK_NOW);
           return s;
         }
-        case "unlockAll": s.unlockAll = true; return s;
+        // Demo-Freischaltung an und wieder aus (geändert nach Prüfung AP 3, B1: vorher nur „an“; der Schalter geht in der
+        // App in beide Richtungen, home.js)
+        case "unlockAll": s.unlockAll = !s.unlockAll; return s;
       }
       throw new Error(art);
     };
@@ -1857,7 +1859,9 @@ function folgenLauf(startA, seed, schritte) {
     assert.deepEqual(ohneStoff(A.klasse), ohneStoff(B.klasse), `${tag}: Z1 klasse`);
     // Z6 und Leitsatz: keine Aktion außer reset schließt eine offene Stufe
     const offenA = offenIds(A);
-    if (!["reset", "merge"].includes(art)) for (const id of offenVorA) assert.ok(offenA.has(id), `${tag}: ${id} geschlossen`);
+    // geändert (Prüfung AP 3, B1): ausgenommen ist auch das Aufheben der Demo-Freischaltung – das schließt gewollt, was nur
+    // die Demo geöffnet hat (wie bisher in der App, unabhängig vom Vorschlag; Z1 vergleicht A und B weiter nach jedem Schritt)
+    if (!["reset", "merge"].includes(art) && !(art === "unlockAll" && !A.unlockAll)) for (const id of offenVorA) assert.ok(offenA.has(id), `${tag}: ${id} geschlossen`);
 
     const link = ["linkA", "linkB", "linkOhne", "linkGleich", "linkGetauscht", "keine"].includes(art);
     // Z2: klasse.stoff ändert sich nur über einen Link (bei merge bleibt der Vorschlag des Geräts, wenn es einen Jahrgang hat)

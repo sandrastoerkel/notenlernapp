@@ -4,6 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { startLabel, keysHint, lettersLabel, resultInfo, missingText, answersScroll, startHint, startMore, TWO_STEPS_NOTE, resultLine, avgText, perLevelLine, MIXED_HEAD,
   BASICS_LABEL, needsHtml, needLabel, reasonText, basicsTitle, countWord, gapGroups, placesText, gapText, openLabel, resultBasics,
   reviewTitle, verdictText, reviewLine, practiceOffer, repeatNote, needOffer, basicsResultPlan, reviewOffers,
@@ -1374,6 +1375,9 @@ test("Welle 15 E: Vergleichsstand cd64699 ist die Karte von damals (Texte gleich
   // Gegenprobe zum Vergleich selbst: der eingefrorene Stand ist nicht die heutige Datei
   const src = readFileSync(new URL("./stoff-karte-cd64699.js", import.meta.url), "utf8");
   assert.ok(!/stoffLk|st-lk/.test(src), "Vergleichsstand ohne Vorschlag der Lehrkraft");
+  // C2 (Prüfung AP 3): die Datei ist eingefroren – ein stilles Ändern macht diesen Test rot
+  assert.equal(createHash("sha256").update(readFileSync(new URL("./stoff-karte-cd64699.js", import.meta.url))).digest("hex"),
+    "80dd06f1bab9cbd0fe5f9b96a835834d69875f9f86098b1d3ed76b8e6c05e6c1");
   assert.equal(karteAlt.STOFF_INTRO, STOFF_INTRO);
   assert.equal(karteAlt.stoffCardHtml(karteAlt.stoffModel(fresh(), PACKS, LK_DAY)), stoffCardHtml(stoffModel(fresh(), PACKS, LK_DAY)));
 });
@@ -1397,14 +1401,14 @@ function karteFolgen(start, seed, schritte, zaehler) {
     const r = rnd();
     const art = r < 0.25 ? "haken" : r < 0.32 ? "alle" : r < 0.36 ? "jahrgangVorschlag" : r < 0.44 ? "holen" : r < 0.56 ? "linkMit"
       : r < 0.62 ? "linkOhne" : r < 0.66 ? "keine" : r < 0.7 ? "reset" : r < 0.74 ? "sicherung" : r < 0.78 ? "merge"
-        : r < 0.88 ? "runde" : r < 0.9 ? "unlockAll" : r < 0.95 ? "ton" : "linkGleich";
+        : r < 0.84 ? "runde" : r < 0.9 ? "unlockAll" : r < 0.93 ? "ton" : r < 0.96 ? "demoHaken" : "linkGleich";
     const tag = `Seed ${seed}, Schritt ${i}, ${art}`;
     switch (art) {
       case "haken": setStoff(s, PACKS, stoffToggle(s, PACKS, stoffOf(s, PACKS), { id: pick(LK_BOX), on: rnd() < 0.6 })); break;
       case "alle": setStoff(s, PACKS, stoffToggle(s, PACKS, stoffOf(s, PACKS), { pack: pick(PACKS).id, on: rnd() < 0.6 })); break;
       case "jahrgangVorschlag": setStoff(s, PACKS, stoffSuggest(s, PACKS)); break;
       case "holen": lkHolen(s, PACKS); break;
-      case "linkMit": lkUebernimm(s, PACKS, lkLinkK(pick([5, 6, 7, 8, 10]), rnd() < 0.3 ? "mug" : null, teilmenge())); break;
+      case "linkMit": lkUebernimm(s, PACKS, lkLinkK(pick([5, 5, 5, 6, 7, 10]), rnd() < 0.3 ? "mug" : null, teilmenge())); break;
       case "linkGleich": lkUebernimm(s, PACKS, lkLinkK(pick([5, 6, 7]), null, s.klasse && s.klasse.stoff ? s.klasse.stoff : teilmenge())); break;
       case "linkOhne": lkUebernimm(s, PACKS, lkLinkK(pick([5, 6, 7]), null, null)); break;
       case "keine": lkUebernimm(s, PACKS, lkParse("#klasse=keine", PACKS)); break;
@@ -1416,7 +1420,20 @@ function karteFolgen(start, seed, schritte, zaehler) {
         recordRound(s, pick(offen).id, 8 + Math.floor(rnd() * 3), LK_JETZT);
         break;
       }
-      case "unlockAll": s.unlockAll = true; break;
+      // Demo-Freischaltung an und wieder aus (home.js: „Alle Stufen öffnen (Demo)“ / „Demo-Freischaltung aufheben“;
+      // Prüfung AP 3, B1: nur „an“ ließ die Lage „angehakt ∩ gesperrt ∩ nicht vorgeschlagen“ aus)
+      case "unlockAll": s.unlockAll = !s.unlockAll; break;
+      // der Weg aus B1 in einem Schritt: Demo-Freischaltung an, ein bis zwei Stufen anhaken, Freischaltung wieder aus
+      case "demoHaken": {
+        // angehakt werden vor allem Stufen, die ohne die Freischaltung gesperrt sind (sonst bleibt die Lage selten)
+        const vorher = !!s.unlockAll;
+        s.unlockAll = false;
+        const zu = LK_BOX.filter((id) => !offenT(s, id));
+        s.unlockAll = true;
+        for (let j = 0; j < 1 + Math.floor(rnd() * 2); j++) setStoff(s, PACKS, stoffToggle(s, PACKS, stoffOf(s, PACKS), { id: pick(zu.length && rnd() < 0.8 ? zu : LK_BOX), on: true }));
+        s.unlockAll = vorher && rnd() < 0.5;
+        break;
+      }
       case "ton": s.muted = !s.muted; break;
     }
     const lk = lkOf(s, PACKS);
@@ -1457,6 +1474,8 @@ function karteFolgen(start, seed, schritte, zaehler) {
       // C3: dieselbe Zahl in klasseText (aus einem Link ist der Vorschlag nie veraltet)
       assert.ok(lkKlasseText(s.klasse).endsWith(lkVorschlagText(lk.length)), `${tag}: klasseText ${lkKlasseText(s.klasse)} / ${lk.length}`);
       zaehler[gleich ? "k1" : "k2"]++;
+      // B1: angehakte gesperrte Stufen, die nicht vorgeschlagen sind, zählen nicht in K3
+      if (mine.some((id) => !lk.includes(id) && !offenT(s, id))) zaehler.fremdGesperrt++;
       if (zu > 0) zaehler.k3++;
       if (!gleich && ["reset", "merge", "sicherung"].includes(art)) zaehler[`k2_${art}`] = (zaehler[`k2_${art}`] || 0) + 1;
     }
@@ -1464,7 +1483,7 @@ function karteFolgen(start, seed, schritte, zaehler) {
 }
 
 test("Welle 15 E, Z10: Folgen-Test der Karte – ohne Vorschlag wie cd64699, mit Vorschlag K1/K2/K3, Marken, kein #stSuggest", () => {
-  const zaehler = { ohne: 0, k1: 0, k2: 0, k3: 0 };
+  const zaehler = { ohne: 0, k1: 0, k2: 0, k3: 0, fremdGesperrt: 0 };
   let seed = 315;
   for (const k of [null, [5, null], [7, null], [7, "mug"]]) for (const fortschritt of ["nichts", "teil", "alle"]) {
     const s = fresh();
@@ -1475,7 +1494,7 @@ test("Welle 15 E, Z10: Folgen-Test der Karte – ohne Vorschlag wie cd64699, mit
   }
   // jede Lage kam vor, auch K2 nach reset und mergeImport, ohne dass ein Häkchen gesetzt wurde (Planprüfung B2)
   if (process.env.LK_ZAEHLER) console.log(zaehler);
-  for (const k of ["ohne", "k1", "k2", "k3", "k2_reset", "k2_merge"]) assert.ok((zaehler[k] || 0) >= 10, `${k}: ${zaehler[k]}`);
+  for (const k of ["ohne", "k1", "k2", "k3", "k2_reset", "k2_merge", "fremdGesperrt"]) assert.ok((zaehler[k] || 0) >= 10, `${k}: ${zaehler[k]}`);
 });
 
 test("Welle 15 E: Karte mit Vorschlag – feste Fälle (gleich, anders, gesperrt, Marke bleibt ohne Häkchen)", () => {
@@ -1506,6 +1525,22 @@ test("Welle 15 E: Karte mit Vorschlag – feste Fälle (gleich, anders, gesperrt
   // Jahrgang 7 mit Vorschlag: kein „Vorschlag für Jahrgang 7“, obwohl stoffSuggest nicht leer ist (F6)
   const s7 = fresh();
   lkUebernimm(s7, PACKS, lkLinkK(7, null, ["noten-3"]));
+  // B1 (Prüfung AP 3): Vorschlag noten-3, Demo-Freischaltung an, eigene Stufen dazu, Freischaltung wieder aus – die
+  // angehakten gesperrten Stufen sind nicht vorgeschlagen und zählen nicht in K3
+  {
+    const b = fresh();
+    lkUebernimm(b, PACKS, lkLinkK(5, null, ["noten-3"]));
+    b.unlockAll = true;
+    for (const id of ["dreiklang-4", "intervall-4"]) setStoff(b, PACKS, stoffToggle(b, PACKS, stoffOf(b, PACKS), { id, on: true }));
+    b.unlockAll = false;
+    assert.deepEqual(stoffOf(b, PACKS), ["noten-3", "intervall-4", "dreiklang-4"]);
+    assert.ok(!offenT(b, "dreiklang-4") && !offenT(b, "intervall-4"));
+    const mb = stoffModel(b, PACKS, LK_DAY);
+    assert.equal(mb.lk.zu, offenT(b, "noten-3") ? 0 : 1);
+    assert.equal(mb.lk.zu, 0, "noten-3 ist mit Jahrgang 5 offen");
+    assert.equal(stoffLkInfo(mb.lk), stoffLkAnders(1));
+    assert.ok(!stoffCardHtml(mb).includes("noch nicht offen"));
+  }
   assert.ok(stoffSuggest(s7, PACKS).length > 0);
   assert.equal(stoffModel(s7, PACKS, LK_DAY).suggest, null);
   assert.ok(!stoffCardHtml(stoffModel(s7, PACKS, LK_DAY)).includes("stSuggest"));
@@ -1568,6 +1603,26 @@ test("Welle 15 E: Ablauf der Auswahlkarte mit Vorschlag (Ersatz-DOM) – K1, Hä
     // ein Klick daneben tut nichts
     get("#pStoff").on.click({ target: { closest: () => null } });
     assert.equal(saves, 3);
+  });
+});
+
+test("Welle 15 E, C3 (Prüfung AP 3): #stLk baut die Karte neu auf – eine abgewählte gesperrte vorgeschlagene Stufe ist danach angehakt und bedienbar", () => {
+  withPracticeDom((els, doc, get) => {
+    const state = fresh();
+    lkUebernimm(state, PACKS, lkLinkK(5, null, ["noten-3", "dreiklang-16"]));
+    assert.ok(!offenT(state, "dreiklang-16"));
+    // abgewählt und die Karte neu geöffnet: das Häkchen der gesperrten Stufe ist gesperrt (disabled)
+    setStoff(state, PACKS, ["noten-3"]);
+    practiceInit({ state, packs: PACKS, save() {}, show() {}, renderTop() {} });
+    practiceRender({ mode: "stoff-wahl" });
+    assert.ok(get("#pStoff").innerHTML.includes('data-st-id="dreiklang-16" disabled>'));
+    get("#pStoff").on.click({ target: { closest: (sel) => (sel === "#stLk" ? get("#stLk") : null) } });
+    assert.deepEqual(stoffOf(state, PACKS), ["noten-3", "dreiklang-16"]);
+    // neu aufgebaut: angehakt, nicht gesperrt (abwählbar wie jede gemerkte gesperrte Stufe, Korrektur C2 aus 15 C)
+    const h = get("#pStoff").innerHTML;
+    assert.ok(h.includes('data-st-id="dreiklang-16" checked>'), "angehakt und bedienbar");
+    assert.ok(!h.includes('data-st-id="dreiklang-16" disabled'));
+    assert.ok(h.includes(`${STOFF_LK_GLEICH} ${stoffLkZu(1)}`));
   });
 });
 

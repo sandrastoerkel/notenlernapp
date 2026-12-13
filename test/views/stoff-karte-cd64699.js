@@ -2,6 +2,8 @@
 // „Wiederholen nach Stoff“ – stoffModel und stoffCardHtml samt ihren Texten und Hilfen WÖRTLICH aus
 // src/views/practice.js im Stand cd64699 (Zeilen 476–606 und 711; erzeugt mit `git show cd64699:src/views/practice.js`).
 // Nicht ändern: Der Test „ohne Vorschlag Zeichen für Zeichen wie vorher“ vergleicht die heutige Karte damit.
+// Der Test „Vergleichsstand cd64699 …“ hält den SHA-256 dieser Datei fest (Prüfung AP 3, C2). Nur bei einer gewollten
+// Änderung der Karte ohne Vorschlag bewusst neu einfrieren und den SHA-256 dort nachziehen (mit Grund im Bericht).
 import { isUnlocked } from "../../src/store.js";
 import * as engine from "../../src/engine.js";
 import { skillOf, inBox, due, isHearLevel, RUNDE_WIEDERHOLEN, MAX_STUFEN, stoffOf, stoffSuggest, practiced } from "../../src/repeat.js";
