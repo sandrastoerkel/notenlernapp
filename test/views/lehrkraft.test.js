@@ -1046,3 +1046,21 @@ test("Z8 und F7: Häkchen auf der Seite → Link, #tWhat, QR-Beschriftung, Zähl
     assert.equal(s.$("#tStoff").querySelector(`[data-lk-id="${a}"]`).checked, false);
   });
 });
+
+// Gegenproben AP 2 (grün gebliebene Veränderungen → Tests): ein Paket ohne Stufe ohne Hilfen fehlt in der Karte; ein
+// Probe-Paket mit level.no ≠ Index (Prüfung AP 1, C1) zeigt die Nummer aus level.no; eine Auswahl mit fremden IDs
+// (Stufe mit Hilfen) wird durch ein Häkchen nicht weitergetragen, wenn sie nicht vom Formular stammt
+test("Vorschlag: Probe-Pakete – ohne Stufe ohne Hilfen fehlt das Paket, Nummer aus level.no, Häkchen nur an Stufen ohne Hilfen", () => {
+  const nurHilfen = { id: "probea", title: "Probe A", levels: [{ id: "probea-1", no: 1, title: "Eins", helps: [{}] }] };
+  const versetzt = { id: "probeb", title: "Probe B", levels: [{ id: "probeb-x", no: 2, title: "Zwei", helps: [{}] }, { id: "probeb-y", no: 5, title: "Fünf" }] };
+  const packs = [...PACKS, nurHilfen, versetzt];
+  const gs = stoffGruppen(packs, ["probeb-y"]);
+  assert.ok(!gs.some((g) => g.id === "probea"));
+  assert.ok(!stoffFormHtml(packs, []).includes('data-lk-pack="probea"'));
+  const b = gs.find((g) => g.id === "probeb");
+  assert.deepEqual(b.levels.map((l) => [l.id, l.no, l.label, l.checked]), [["probeb-y", 5, "Stufe 5 · Fünf", true]]);
+  assert.deepEqual(stoffFormToggle(packs, [], { pack: "probeb", on: true }), ["probeb-y"]);
+  assert.deepEqual(stoffFormToggle(packs, [], { pack: "probea", on: true }), []);
+  assert.deepEqual(stoffFormToggle(packs, [], { id: "probeb-x", on: true }), []);
+  assert.deepEqual(stoffFormToggle(packs, ["probeb-y"], { pack: "probeb", on: false }), []);
+});

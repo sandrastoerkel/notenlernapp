@@ -99,7 +99,7 @@ export function stoffGruppen(packs, chosen) {
 
 // Neue Auswahl nach einem Häkchen (rein): { id, on } eine Stufe (an nur, wenn sie eine Stufe ohne Hilfen ist), { pack, on }
 // „alle“ eines Pakets (an: alle Stufen ohne Hilfen des Pakets, aus: alle Stufen des Pakets heraus). Ergebnis in der
-// Reihenfolge der Pakete, nur Stufen ohne Hilfen.
+// Reihenfolge der Pakete und Stufen. Die Regel „ohne Hilfen“ prüfen die beiden Wege „an“ (je eine Stelle).
 export function stoffFormToggle(packs, chosen, { id = null, pack = null, on = false } = {}) {
   const set = new Set(chosen || []);
   if (pack) {
@@ -109,7 +109,7 @@ export function stoffFormToggle(packs, chosen, { id = null, pack = null, on = fa
     if (!on) set.delete(id);
     else if ((packs || []).some((p) => stoffWaehlbar(p).some((w) => w.id === id))) set.add(id);
   }
-  return (packs || []).flatMap((p) => stoffWaehlbar(p).filter((w) => set.has(w.id)).map((w) => w.id));
+  return (packs || []).flatMap((p) => p.levels.filter((l) => set.has(l.id)).map((l) => l.id));
 }
 
 // Karte #tStoff als HTML (rein): je Paket ein aufklappbarer Block im Aussehen der Auswahlkarte der Schülerin (dieselben
