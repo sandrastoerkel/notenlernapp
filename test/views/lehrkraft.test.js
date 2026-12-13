@@ -694,6 +694,7 @@ import {
 } from "../../src/views/lehrkraft.js";
 import { inBox } from "../../src/repeat.js";
 import { qrMatrix } from "../../src/qr.js";
+import { vorschlagText } from "../../src/klasse.js";
 
 // Stufen ohne Hilfen je Paket, unabhängig von klasse.stoffWaehlbar abgeleitet (repeat.inBox, Nummer level.no ?? i + 1)
 const ohneHilfen = (p) => p.levels.map((l, i) => ({ l, no: l.no ?? i + 1 })).filter((x) => inBox(x.l));
@@ -980,6 +981,14 @@ test("Z8 und F7: Häkchen auf der Seite → Link, #tWhat, QR-Beschriftung, Zähl
       assert.equal(s.$("#tStoffZahl").textContent, stoffZahlText(erwartet.length), wie);
       assert.equal(s.$("#tStoffLeer").disabled, erwartet.length === 0, wie);
       if (s.$("#tQr").innerHTML.startsWith("<svg ")) assert.ok(s.$("#tQr").innerHTML.includes(`aria-label="QR-Code für ${klasseText(oben)}"`), wie);
+      // „QR-Code groß zeigen“ (Prüfung AP 2, B2): der große Code trägt denselben Link samt Vorschlag, der Titel nennt ihn
+      await s.fire("#tBig");
+      const gross = s.$("#qrBigBox").innerHTML;
+      assert.equal(gross, qrHtml(s.$("#tLink").textContent, `QR-Code für ${klasseText(oben)}`), wie);
+      if (gross.startsWith("<svg ")) assert.equal(lies(svgModule(gross)).text, s.$("#tLink").textContent, wie);
+      else assert.equal(gross, `<p class="small muted">${QR_TOO_LONG}</p>`, wie);
+      assert.equal(s.$("#qrBigTitle").textContent, klasseText(oben), wie);
+      if (erwartet.length) assert.ok(s.$("#qrBigTitle").textContent.includes(vorschlagText(erwartet.length)), wie);
       for (const g of stoffGruppen(PACKS, erwartet)) {
         assert.equal(s.$("#tStoff").querySelector(`[data-lk-count="${g.id}"]`).textContent, stoffGewaehlt(g.count), wie);
         assert.equal(s.$("#tStoff").querySelector(`[data-lk-all="${g.id}"]`).checked, g.all, wie);

@@ -9317,6 +9317,10 @@ ergänzt es).
   des Folgen-Tests); mit Vorschlag `#stLkInfo`, `#stLk`, Marken, kein `#stSuggest`; `test/mebis-modus.test.js`: neuer
   Fall `klasse=7&stoff=…` im Lernpaket (Dialogtexte, „Übernehmen“ hakt an, „Nicht übernehmen“ ändert nichts),
   vorhandene Fälle unverändert; Quelltext-Test: `app.js` ruft `setKlasse`/`clearKlasse` nicht mehr direkt.
+- **Dazu (Prüfung AP 2, B1, 14.12.2026):** ein Node-Test, der beide Sätze von T3 an den Code bindet: Link aus
+  `linkFor` der Lehrkraft-Seite (mit Vorschlag) → Dialog „Übernehmen“ (`uebernimmKlasse` über den Weg von `app.js`) →
+  `stoffOf` = Vorschlag („sind diese Stufen dann angehakt“); danach Häkchen ändern → `#stLk` vorhanden, Klick →
+  `stoffOf` = Vorschlag („mit einem Knopf zurückholen“). **AP 2 geht nicht ohne AP 3 auf `main`.**
 
 **AP 4 Skripte, Läufe, Doku, Cache** (nach dem Zusammenführen)
 - Dateien: `sw.js` (`-26`), `docs/screens/ueberlauf.mjs`, `docs/screens/spiel.mjs`, `docs/screens/pruefung.mjs`,
@@ -9606,6 +9610,32 @@ gleichwertig, weil `form.stoff` nie an Ort und Stelle geändert, sondern immer n
 Wortliste (Nachhilfe, Therapie, Held außer „Notenheld“, Champion, mühelos, revolutionieren, Begabung, Fehler,
 falsch, tutoring, wrong, mistake, fail, hero, effortless, streak) über die neuen Zeilen in `src/` und `index.html`:
 kein Treffer.
+
+### Geprüft AP 2 (Fable, 14.12.2026): A0 B2 C7
+
+Bericht im Scratch-Ordner der Sitzung (`2026-12-14_Pruefung_Fable_Welle15E_AP2.md`), Urteil „bestanden mit Hinweisen“
+zu ffb899b. Fable-Läufe: `npm test` 1249/1249; eigene Gegenproben 44, **39 rot, 5 grün** (M39, M40 → B2; M22, M37,
+M41 → C1); „ab 5 Paketen kein Code“ für alle 127 Kombinationen ganzer Pakete nachgemessen (bei 4 Paketen 4 von 35
+mit Code, 213 Zeichen). Browser 1280/320: 0 Konsolenfehler, `localStorage` vor und nach leer.
+- **B1 (Bedingung, nicht in AP 2 behebbar):** T3 („sind diese Stufen dann angehakt“, „mit einem Knopf zurückholen“)
+  wird erst mit AP 3 wahr (`app.js:212` ruft noch `store.setKlasse`, kein `#stLk`). **AP 2 nicht ohne AP 3 auf
+  `main`; AP 3 bringt den Node-Test, der beide Sätze von T3 an den Code bindet** (in die Liste von AP 3 in Abschnitt 6
+  eingetragen; Bedingung auch in HANDOFF „Stand“).
+- **B2 behoben:** Test „Z8 und F7“ löst nach jedem Schritt „QR-Code groß zeigen“ (`#tBig`) aus und vergleicht
+  `#qrBigBox` mit `qrHtml(#tLink, „QR-Code für …“)` (zurückgelesen = `#tLink`, sonst `QR_TOO_LONG`) und
+  `#qrBigTitle` mit `klasseText(parseLink(#tLink))` (mit Vorschlag samt „Vorschlag zum Wiederholen: n …“). Gegenprobe
+  in einer Kopie des Repos: **M39 (Titel ohne Vorschlag) rot, M40 (großer Code ohne Vorschlag) rot** – 2 von 2.
+  Keine Erwartung geändert (nur ergänzt).
+- **Später** (C, je eine Zeile):
+  - C1 `esc` in `stoffFormHtml` ohne Test (M22, M37, M41 grün) – Probe-Paket mit Titel `A & <B> "C"`.
+  - C2 Feld `open`/Kommentar „aufgeklappt, wenn angehakt“ gilt auf der Seite nie (Aufbau immer ohne Auswahl) – Kommentar berichtigen oder streichen; [OFFEN Sandra] ob „alle“ aufklappen soll.
+  - C3 T4 sagt nicht, dass die Häkchen der Schülerinnen und Schüler bleiben; T3 „angehakt“ nur bei neuem oder anderem Vorschlag – auf `URLAUB/NACHPRUEFUNG.md`.
+  - C4 `#tStoff` ohne Namen als Gruppe – `role="group" aria-labelledby="tStoffTitel"` (Test auf die statische Karte zieht mit).
+  - C5 Fokus nach „Vorschlag leeren“ springt bei langer Karte weit nach oben – Alternative: Fokus auf `#tStoffZahl` (`tabindex="-1"`); zur Entscheidung oben dazuschreiben.
+  - C6 Messtest deckt nur ganze Pakete – Zeile „kürzester Vorschlag aus 5 Paketen (218) → `QR_TOO_LONG`“, Satz in 3.5.
+  - C7 T1 nennt den Zweig nicht (`zweig=mug` steht schon vor AP 2 im Link) – auf die Nachprüfung („den Jahrgang mit Zweig“).
+- Läufe nach der Behebung (14.12.2026): `npm test` 1249 Tests, 1249 grün, 0 rot (Zahl gleich: der Test „Z8 und F7“ wurde
+  ergänzt, kein neuer Test); jede Testdatei einzeln mit `timeout 300`: 49 Dateien, 0 rot.
 
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
