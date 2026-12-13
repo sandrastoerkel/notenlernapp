@@ -9463,7 +9463,7 @@ mindestens 4 Aufgaben) nur zwei Stufen je Runde; der Folgen-Test fand das im ers
 ist“) bleibt wahr; `stoffPlan` wurde nicht geändert (AP 1 ändert das Verhalten der Runden nicht).
 
 Läufe (13.12.2026): `npm test` 1237 Tests, 1237 grün, 0 rot (vorher 1210). Jede Testdatei einzeln mit `timeout 300`:
-49 Dateien, 0 rot (Lauf nach 7f07014; der Lauf nach 422a464 als eigener Commit). `node docs/screens/vergleich.mjs
+49 Dateien, 0 rot (Lauf nach 7f07014 und noch einmal nach 422a464). `node docs/screens/vergleich.mjs
 cd64699`: 592 Runden, 25218 Zustände, **kein Unterschied** (ohne `--umbenannt`). Browser-Läufe (`ueberlauf.mjs`)
 nicht nötig: AP 1 ändert nichts Sichtbares (keine Ansicht, kein HTML, kein CSS).
 
@@ -9472,8 +9472,8 @@ Veränderungen – die zutreffenden Zeilen der Tabelle in Abschnitt 2 (Z1, Z2, Z
 aus Abschnitt 6 die Nummern 11–17, 20, 23, 24 (18, 19, 21, 22 gehören zu AP 2/3), dazu 24 eigene. Erster Lauf: 44
 rot, 1 grün („`neuerVorschlag` ohne Schutz vor leerem bereinigtem Vorschlag“ → neuer Test, danach rot). Eine
 Gegenprobe (führende Null) war im ersten Lauf wegen eines Sondermusters mit `$` in der Ersetzung (`String.replace`) kaputt (alle Dateien rot) und wurde mit
-einer Ersetzungsfunktion wiederholt: rot nur in `test/klasse.test.js`. Zweiter Lauf über alle 45: [OFFEN, eigener
-Commit].
+einer Ersetzungsfunktion wiederholt: rot nur in `test/klasse.test.js`. Zweiter Lauf über alle 45 (Stand 422a464,
+mit Ersetzungsfunktion): **45 von 45 rot**, 0 grün, 0 ohne Treffer.
 
 Offen für AP 2/3/4: `stoffWaehlbar` ist da (AP 2); `uebernimmKlasse`/`klasseStoffNote` warten auf `app.js` (AP 3);
 `stoffModel.lk` (AP 3); Messwerte 3.5 mit echtem `buildLink` (AP 2); Cache `-26` (AP 4).
