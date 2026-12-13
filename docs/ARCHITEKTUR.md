@@ -1413,7 +1413,7 @@ ruft; die Statistik zeigt den Stand beim nächsten Öffnen) und meldet „Sicher
 
 ## Sicherungsdatei (`src/sicherung.js`, seit Welle 15 D)
 
-Datei `{ app: "notenheld", art: "sicherung", format: 2, gespeichert: ISO-Zeit, tag: "JJJJ-MM-TT", stand }`
+Datei `{ app: "notenheld", art: "sicherung", format: 3, gespeichert: ISO-Zeit, tag: "JJJJ-MM-TT", stand }`
 (`backupOf`, `backupText`; Name `backupName(now)` = `notenheld-sicherung-JJJJ-MM-TT.json`). `readBackup(text, boxIds,
 now)` → `{ ok: true, stand, tag }` oder `{ ok: false, grund: "keine" | "neuer" }`; der Stand wird vorher und nach
 `store.fromSaved` (derselbe Weg wie `load`) streng geprüft (`standOk`, Korrektur A1/B1/C1): nur Felder aus
@@ -1423,7 +1423,10 @@ Schlüssel `__proto__`/`constructor`/`prototype`); sonst „keine“. Ein neues 
 und `SICHERUNG_FORMAT` + 1. Format 2 seit Welle 16 (neuer Marker `"schritte-neu"`, neue Bedeutung der
 Tonleitern-IDs, kein neues Feld): Eine App vor Welle 16 meldet bei einer Datei mit Format 2 „neuer“; Dateien mit
 Format 1 laden weiter und werden über `fromSaved` umgestellt; eine Datei mit Format ≥ 2 ohne den Marker
-(`MARKER_AB_FORMAT`) gilt als „keine“. Obergrenzen (Folgekorrektur C-N1): Zähler (`xp`, `dayStreak`, `answered`, `correct`,
+(`MARKER_AB_FORMAT`) gilt als „keine“. Format 3 seit Welle 15 E (Unterfeld `klasse.stoff`, kein neuer Marker,
+`MARKER_AB_FORMAT` bleibt `{ 2: "schritte-neu" }`): Eine App mit Format 2 meldet bei einer Datei mit Format 3 „neuer“
+(statt „keine“ wegen `klasse.stoff`); Dateien mit Format 1 und 2 laden weiter, die Form von `klasse.stoff` gilt für
+alle Formate (`klasseOk`: nicht leere Liste von Stufen-IDs). Obergrenzen (Folgekorrektur C-N1): Zähler (`xp`, `dayStreak`, `answered`, `correct`,
 `bestCombo`, `blitzRecord`, `levels[].played`, `notes[].ok`/`bad`) ≤ `store.ZAEHLER_MAX` = 10^9, `notes[].sec` ≤
 `store.SEK_MAX` = `ZEIT_DECKEL · ZAEHLER_MAX`, jede Zeit in `hsec` ≤ `ZEIT_DECKEL`, `correct ≤ answered` (fehlend = 0),
 je Aufgabe `timed ≤ ok`; nicht `sec ≤ ZEIT_DECKEL · timed` (2a1edc9 schrieb `sec` ungedeckelt). Die Schreibwege in
@@ -1484,8 +1487,8 @@ dann den Stand im Kurs. Keine ZIP im Repo: das Paket entsteht im Gerät aus der 
   `cmi.completion_status` (keine Bewertung, keine Zeit).
 - **Format**: `cmi.suspend_data` ist das Sicherungsformat aus Welle 15 D (`backupText`, gelesen über `readBackup` mit
   `boxIds`): ein Format, eine Prüfung, kein neues Spielstand-Feld, `SICHERUNG_FORMAT` wie die Sicherungsdatei (bis
-  Welle 15: 1, seit Welle 16: 2; ein mebis-Stand mit Format 1 lädt und wird umgestellt, ein Stand mit Format 2 im
-  alten Paket gilt dort als „neuer“, nichts wird geschrieben). Bis `SUSPEND_MAX` =
+  Welle 15: 1, seit Welle 16: 2, seit Welle 15 E: 3; ein mebis-Stand mit älterem Format lädt (Format 1 wird
+  umgestellt), ein Stand mit neuerem Format im alten Paket gilt dort als „neuer“, nichts wird geschrieben). Bis `SUSPEND_MAX` =
   64.000 Zeichen (Moodle `CMIString64000`) roh, darüber `"z1:" + Base64(deflate-raw)` über `CompressionStream`
   (`packe`/`entpacke`, beim Entpacken bei `MAX_BYTES` gedeckelt); auch gepackt zu groß oder ohne Strom → Status
   `fehler` + Meldung, nichts geschrieben.
@@ -1659,6 +1662,31 @@ Oktave) · Vorzeichen im Violinschlüssel“; die Stufen-IDs von „Noten lesen�
 - `stoffSuggest(state, packs)`: die Voraussetzungen (`needsOf`) aller Stufen in „Jetzt dran“, nur offene Stufen ohne
   Hilfen, in Paketreihenfolge; ohne Jahrgang `[]`.
 
+Vorschlag der Lehrkraft zum Wiederholen (seit Welle 15 E, AP 1; PLAN „Welle 15 E“, Abschnitte 2 und 3.3): Der
+Lehrkraft-Link kann einen Vorschlag tragen (`k.stoff`, siehe „Jahrgang“); nach „Übernehmen“ steht er als
+`state.klasse.stoff` im Stand und ist bei „Wiederholen nach Stoff“ angehakt. Er öffnet und sperrt nichts (`isUnlocked`,
+`sections`, `levels`, `rep`, `klasseOffen` sind mit und ohne Vorschlag gleich; Folgen-Test in `test/repeat.test.js`).
+Zwei Lesungen: roh über `klasse.stoffVon` (Frage „anderer Vorschlag?“, wie `sameKlasse`) und bereinigt über
+`stoffLkOf` (Anhaken, Karte, Knopf).
+- `stoffLkOf(state, packs)`: einziger Leseweg für `state.klasse.stoff` in den Ansichten, bereinigt wie `stoffOf` (nur
+  vorhandene Stufen ohne Hilfen, Paketreihenfolge, gesperrte bleiben); ohne Vorschlag `[]`.
+- `stoffLkGleich(state, packs)`: `true`, wenn es einen Vorschlag gibt und `stoffOf` dieselbe Menge ist (Karte K1/K2).
+- `stoffLkHolen(state, packs)`: Knopf „Vorschlag deiner Lehrkraft zurückholen“ – `setStoff` mit `stoffLkOf` (alle
+  vorgeschlagenen Stufen, auch gesperrte); ohne Vorschlag ändert es nichts.
+- `uebernimmKlasse(state, packs, k)`: der Weg nach „Übernehmen“/„Entfernen“ (AP 3 verdrahtet ihn in `app.js`):
+  `k.keine` → `store.clearKlasse` (Vorschlag entfällt, Auswahl bleibt); sonst `store.setKlasse` und, wenn der neue
+  Vorschlag roh eine andere Menge ist als der bisherige und bereinigt nicht leer, `setStoff` mit dem bereinigten
+  Vorschlag. Derselbe Vorschlag (auch mit anderem Jahrgang), ein Link ohne Vorschlag und „Nicht übernehmen“ lassen
+  `state.stoff`, wie es ist. Eine unbrauchbare Einstellung wirft, bevor etwas geschrieben ist. → `{ ersetzt }`.
+- `klasseStoffNote(state, packs, k)`: Zusatz für den Dialog (Text K6, Entwurf): `STOFF_NOTE_NEU` bei neuem oder
+  anderem Vorschlag (dieselbe Bedingung wie `uebernimmKlasse`), dazu `STOFF_NOTE_ERSETZT`, wenn die Schülerin eine
+  eigene, andere Auswahl hat; `STOFF_NOTE_ENTFAELLT`, wenn ein bisheriger Vorschlag wegfällt (Link ohne Vorschlag,
+  `#klasse=keine`); sonst `""`.
+- Z11 („kommt in die Runde, sobald sie offen ist“): Jede angehakte offene Stufe steht nach höchstens ⌈n / 3⌉ Runden
+  „Noch eine Runde“ (`stoffDone`) einmal im Plan, solange höchstens eine Ratestufe dabei ist; mit zwei und mehr
+  Ratestufen nimmt eine Runde nach der Ratestufen-Regel nur zwei Stufen, dann ⌈n / 2⌉ (Ausnahme: Hörstufen ohne Ton,
+  solange andere Stufen da sind).
+
 ## Jahrgang (`src/klasse.js`, seit Welle 11)
 
 Rein, ohne Seite und ohne Speicher, getestet in `test/klasse.test.js`. Der Jahrgang kommt **nur** über einen Link
@@ -1692,7 +1720,8 @@ Leitsatz: Der Jahrgang ordnet und öffnet, er sperrt nie etwas.
   `test/klasse.test.js`, `test/schritte-umstellung.test.js`).
 - Formen des Links (nur diese Angaben, keine Namen, keine Ergebnisse): `#klasse=6`, `#klasse=6&zweig=mug`,
   `#klasse=6&dran=intervalle:6,dreiklang:2` (nur die Pakete, die von der Voreinstellung abweichen; `n` von 0 bis
-  zur Zahl der Stufen), seit Welle 13 jede dieser Formen auch mit `&vz=n` (Tonarten-Auswahl, siehe unten),
+  zur Zahl der Stufen), seit Welle 13 jede dieser Formen auch mit `&vz=n` (Tonarten-Auswahl, siehe unten), seit
+  Welle 15 E auch mit `&stoff=…` (Vorschlag zum Wiederholen, siehe unten),
   `#klasse=keine` (entfernen). `parseLink(hash, packs)` → `{ jahrgang, zweig, dran }` (`dran` vollständig je Paket;
   dazu `vz`, wenn es von 4 abweicht), `{ keine: true }` oder `null`; streng: unbekannte, doppelte oder leere
   Angaben, unbekannte oder doppelte Pakete, Zahlen außerhalb, führende Null, Großschreibung, `zweig`/`dran`/`vz`
@@ -1700,17 +1729,34 @@ Leitsatz: Der Jahrgang ordnet und öffnet, er sperrt nie etwas.
   Angaben beliebig, prozentkodiert erlaubt). Alte Links (bis Welle 12) mit `dran=akkorde:m` (m von 0 bis 6) rechnet
   `parseLink` in „Dreiklänge bis Stufe n“ um (`DRAN_AKKORDE`: 0→0, 1→2, 2→4, 3→8, 4→8, 5→8, 6→10; `akkorde` und
   `dreiklang` im selben Link → verworfen; `ALTE_PAKET_ID`, `NEUE_PAKET_ID`). `buildLink(base, k, packs)`: der
-  kürzeste Link (Reihenfolge `klasse`, `zweig`, `dran`, `vz`), `parseLink(buildLink(…))` ergibt wieder `k` (Test für
-  alle Einstellungen × `vz`). `isKlasseLink(hash)`: Angabe mit `klasse`, `zweig`, `dran` oder `vz` (auch falsch
-  geschrieben).
+  kürzeste Link (Reihenfolge `klasse`, `zweig`, `dran`, `vz`, `stoff`), `parseLink(buildLink(…))` ergibt wieder `k`
+  (Test für alle Einstellungen × `vz`). `isKlasseLink(hash)`: Angabe mit `klasse`, `zweig`, `dran`, `vz` oder `stoff`
+  (auch falsch geschrieben).
+- Vorschlag zum Wiederholen (seit Welle 15 E, AP 1; PLAN „Welle 15 E“, Abschnitt 3.1): fünfte Angabe
+  `stoff=<paket>:<maske>(,<paket>:<maske>)*`, nur zusammen mit `klasse=N`. Maske = Hexzahl in Kleinbuchstaben ohne
+  führende Null, größer 0, höchstens `STOFF_HEX_MAX` = 7 Ziffern (Pakete bis `STOFF_STUFEN_MAX` = 28 Stufen, Test für
+  alle `PACKS`); Bit n − 1 = Stufe n (`level.no ?? i + 1`). Beispiel `#klasse=7&stoff=intervalle:a,dreiklang:aa` =
+  Intervalle 2 und 4, Dreiklänge 2, 4, 6, 8. Wählbar sind nur Stufen ohne Hilfen: `stoffWaehlbar(pack)` → `[{ id, no }]`
+  mit derselben Regel wie `repeat.inBox` (Test für jede Stufe). `parseLink` verwirft den ganzen Link bei `stoff` ohne
+  `klasse` oder mit `klasse=keine`, unbekanntem, altem (`akkorde`) oder doppeltem Paket, Großbuchstaben, führender
+  Null, `0`, mehr als 7 Ziffern, anderem Zeichen, gesetztem Bit ohne Stufe oder auf einer Stufe mit Hilfen; Ergebnis
+  `stoff` = Liste der Stufen-IDs in der Reihenfolge der Pakete, mindestens eine; ohne Angabe fehlt das Feld
+  (kanonisch wie `vz`). `buildLink` hängt `&stoff=…` als letzte Angabe an (nur Pakete mit mindestens einer Stufe, in
+  der Reihenfolge der Pakete; jeder Link ohne Vorschlag bleibt Zeichen für Zeichen gleich) und wirft bei einer ID, die
+  keine Stufe ohne Hilfen ist („Ungültiger Vorschlag“). Gelesen wird `k.stoff` in `klasse.js` nur über `stoffVon(k)`
+  (roh: die Zeichenketten aus `k.stoff`, sonst `[]`). `sameKlasse` vergleicht zusätzlich die Menge `stoff` (fehlt =
+  leer), `klasseText` hängt zuletzt „Vorschlag zum Wiederholen: 1 Stufe“ / „… n Stufen“ an (`vorschlagText`, T8). Das
+  mebis-Lernpaket trägt den Vorschlag ohne Codeänderung über `klasseWert` (Name dann
+  `notenheld-mebis-eigene-auswahl.zip`).
 - Tonarten-Auswahl (seit Welle 13, Entscheidung Sandra 2): „Tonarten bis n Vorzeichen“ für die Stufen 9 bis 16 von
   „Dreiklänge“ (Stufendreiklänge, Dominantseptakkord), `VZ_MIN` 2 … `VZ_MAX` 7, `VZ_WERTE`, ohne Wahl
   `VZ_STANDARD` = 4. Kanonische Form überall: Das Feld `vz` steht nur da, wenn es von 4 abweicht (im Link und im
   Spielstand als `klasse.vz`); gelesen wird es nur über `vzOf(state)` (fehlt, unbrauchbar oder ohne Jahrgang → 4).
   Die Auswahl ändert nur, aus welchen Tonarten Aufgaben kommen; sie öffnet und schließt keine Stufe (keine
   Hochwassermarke, Test).
-- `sameKlasse(a, b)` (ein fehlendes `vz` zählt als 4), `klasseText(k)` („Jahrgang 6“, „Jahrgang 6, Musisches
-  Gymnasium“, „…, eigene Auswahl“, zuletzt bei `vz` ≠ 4 „Tonarten bis 3 Vorzeichen“), `dranOf(k, packId)`.
+- `sameKlasse(a, b)` (ein fehlendes `vz` zählt als 4, ein fehlender Vorschlag als leer), `klasseText(k)` („Jahrgang
+  6“, „Jahrgang 6, Musisches Gymnasium“, „…, eigene Auswahl“, bei `vz` ≠ 4 „Tonarten bis 3 Vorzeichen“, zuletzt mit
+  Vorschlag „Vorschlag zum Wiederholen: n Stufen“), `dranOf(k, packId)`.
 - `sections(state, packs)` → `{ jetzt, gewesen, hinaus }` (Listen von Stufen-IDs) oder `null` ohne Jahrgang:
   „Jetzt dran“ ist, was in diesem Jahrgang neu dazukommt (über „dran“ der Voreinstellung des Vorjahrs im selben
   Zweig, bis „dran“) und noch nicht geschafft ist (beste Runde unter 8); „Schon dran gewesen“ alles bis „dran“
@@ -1784,7 +1830,7 @@ Zustand (persistiert unter `localStorage["notenheld.v2"]`; im mebis-Modus seit W
   migrated: ["intervalle-neu", "tonleitern-neu", "notenwerte-neu", "noten-neu", "dreiklang-neu", "wiederholen"],   // einmalige Umstellungen, die schon gelaufen sind (seit Welle 7; "noten-neu" seit Welle 12, "dreiklang-neu" seit Welle 13)
   sprueche: { "kreuze": { wahl: 1 }, "violin-linien": { eigen: "…" } },   // gewählte Merksprüche (seit Welle 10)
   rep: { "intervall-4": { fach: 3, faellig: "2026-12-02", zuletzt: "2026-11-25" } },   // Karteikasten (seit Welle 11)
-  klasse: null,   // oder { jahrgang: 6, zweig: "mug" | null, dran: { noten: 15, notenwerte: 10, intervalle: 4, … }, vz?: 2 … 7 } (seit Welle 11; vz seit Welle 13, nur wenn ≠ 4)
+  klasse: null,   // oder { jahrgang: 6, zweig: "mug" | null, dran: { noten: 15, notenwerte: 10, intervalle: 4, … }, vz?: 2 … 7, stoff?: ["intervall-2", …] } (seit Welle 11; vz seit Welle 13, nur wenn ≠ 4; stoff seit Welle 15 E, nur mit Vorschlag)
   basics: { "intervall-3": "2026-11-25" },   // Tag der letzten „Grundlagen wiederholen“-Runde mit höchstens einem Fehler (seit Welle 11)
   klasseOffen: { noten: 8, intervalle: 10 },   // Hochwassermarke: höchstes je übernommenes „dran“ je Paket (Korrektur W-A1)
   basicsOk: { "noten-12": "2026-11-26" },   // Tag, an dem alle Aufgaben dieser Voraussetzung in einer Grundlagen-Runde stimmten (Korrektur W-B4)
@@ -1806,6 +1852,16 @@ Welle 11 (Schritte 4, 6, 7, 11) bringt nur zusätzliche Felder, keinen neuen Sch
   Sonst ändert das Laden die Einstellung nicht. Seit Welle 13 speichert `setKlasse` auch die Tonarten-Auswahl
   (`k.vz` 2 bis 7, als `klasse.vz` nur, wenn ≠ 4; ohne Hochwassermarke, sie öffnet und schließt nichts);
   `clearKlasse` entfernt sie mit dem Jahrgang. Einstellung, kein Fortschritt: `reset` behält sie.
+  Seit Welle 15 E (AP 1) auch den Vorschlag zum Wiederholen `klasse.stoff`: Liste von Stufen-IDs (Form „paket-n“),
+  mindestens eine, Reihenfolge der Pakete; fehlt ohne Vorschlag (auch in `fresh()`, alte Stände: fehlt = kein
+  Vorschlag, keine Umstellung, kein Marker). Geschrieben **nur** in `setKlasse` (prüft ohne Pakete: fehlt/`null` oder
+  nicht leere Liste von Zeichenketten der Form `/^[a-z]+-\d+$/`, sonst Fehler, der Stand bleibt; eigene Kopie;
+  Quelltext-Test in `test/repeat.test.js`), angehakt über `repeat.uebernimmKlasse`; gelesen nur über
+  `repeat.stoffLkOf` (bereinigt) und `klasse.stoffVon` (roh). Keine Hochwassermarke (der Vorschlag öffnet nichts).
+  `clearKlasse` entfernt ihn mit dem Jahrgang, `reset` behält ihn, `mergeImport` behält den des Geräts (Teil von
+  `klasse`). `STAND_FELDER` unverändert; `FELD_OK.klasse` prüft das Unterfeld; `SICHERUNG_FORMAT` 3. **Wer Stufen-IDs
+  umbenennt (`migrate*`), benennt auch `klasse.stoff` um** (wie `state.stoff` in `migrateSchritte`); alte Links nennen
+  dann alte Nummern (wie `dran`).
 - `basics`: Merker zu „Grundlagen wiederholen“ (`repeat.afterBasics`). Fortschritt: `reset` löscht ihn.
 - `klasseOffen` (Korrektur W-A1): Hochwassermarke zum Jahrgang, je Paket das höchste je übernommene „dran“;
   geschrieben nur in `setKlasse` (Maximum aus Marke, bisheriger und neuer Einstellung) und `clearKlasse` (Marke

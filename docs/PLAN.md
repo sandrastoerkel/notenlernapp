@@ -9402,6 +9402,82 @@ statt über `stoffVon` (Stand mit veralteter ID); (24) `readBackup` meldet erst 
 - [OFFEN Sandra] Texte T1–T9, K1–K6; Risiko 3 (Kennzeichnung über „dran“) und 4 (Lesbarkeit des Links); F1–F11.
 - [OFFEN] Test mit einer echten Klasse bzw. Lehrkraft (wie „Test mit einem Kind“).
 
+### Umgesetzt AP 1 „Kern: Link, Spielstand, Sicherung“ (Opus, 13.12.2026, Urlaubs-Lauf)
+
+Zweig `welle-15e`. Commits: a999211 (Kern: `klasse.js`, `store.setKlasse`, `repeat.js`, `sicherung.js` Format 3,
+Kopfkommentar `scorm.js`, die geänderten Erwartungen), 7f07014 (Tests), 422a464 (Tests aus den Gegenproben), dazu der
+Commit mit diesem Eintrag und ARCHITEKTUR. Nur die Dateien aus der Liste von AP 1 (dazu `docs/PLAN.md`,
+`docs/ARCHITEKTUR.md`); `sw.js` bleibt `-25` (AP 4), keine Ansicht, kein `index.html`, kein CSS.
+
+Gebaut wie 3.1–3.3:
+- `src/klasse.js`: `STOFF_HEX_MAX` 7, `STOFF_STUFEN_MAX` 28, `stoffWaehlbar(pack)` (Regel „ohne Hilfen“ wie
+  `repeat.inBox`, für AP 2 schon exportiert), `stoffVon(k)`, `vorschlagText(n)` (T8); `parseLink` mit der Angabe
+  `stoff` (streng, innere `parseStoff`), `buildLink` hängt `&stoff=…` zuletzt an und wirft „Ungültiger Vorschlag“,
+  `isKlasseLink` mit `stoff`, `sameKlasse` mit der Menge `stoff`, `klasseText` mit T8 zuletzt.
+- `src/store.js`: nur `setKlasse` (prüft und schreibt `klasse.stoff`, nur mit Vorschlag, eigene Kopie) und Kommentare
+  (Feld `klasse` in `fresh()`, Hinweis „Umbenennungen nehmen `klasse.stoff` mit“).
+- `src/repeat.js`: `stoffLkOf`, `stoffLkGleich`, `stoffLkHolen`, `uebernimmKlasse`, `klasseStoffNote` mit den Texten
+  `STOFF_NOTE_NEU`, `STOFF_NOTE_ERSETZT`, `STOFF_NOTE_ENTFAELLT` (K6, Entwurf, wörtlich aus Abschnitt 5). Gemeinsame
+  innere Bedingung `neuerVorschlag` für Übernehmen und Dialog (roh über `stoffVon` verglichen, angehakt wird
+  bereinigt). Zusätzlich zu 3.3: Ist der neue Vorschlag bereinigt leer (nur veraltete IDs – über `parseLink` nicht
+  erreichbar), wird nichts angehakt (sonst hätte `setStoff([])` die Auswahl gelöscht; Gegenprobe blieb grün → Test).
+- `src/sicherung.js`: `SICHERUNG_FORMAT` 3, `klasseOk` mit `stoff` (nicht leere Liste von Stufen-IDs);
+  `MARKER_AB_FORMAT` bleibt `{ 2: … }`. `src/scorm.js`: nur der Kopfkommentar.
+
+**Geänderte Erwartungen (Welle 15 E)** – genau die Liste aus AP 1, Grund überall Format 3; mit `SICHERUNG_FORMAT = 3`
+waren vorher genau 6 von 1210 Tests rot (wie in der Planprüfung gemessen), sonst keiner:
+- `test/sicherung.test.js` „backupOf: Form der Datei …“: `b.format` = `SICHERUNG_FORMAT`, `SICHERUNG_FORMAT` 3.
+- `test/sicherung.test.js` „Welle 16, Zusage 6: sieben Marker …“: `SICHERUNG_FORMAT` 3; Schleife über
+  `[1, 2, 3, SICHERUNG_FORMAT + 1]`, „neuer“ für `format > SICHERUNG_FORMAT`, Bedingung `format >= 2`.
+- `test/sicherung.test.js` „Welle 16, Zusage 6: 17 alte Stände …“: `eigen.format` = `SICHERUNG_FORMAT`,
+  `format: SICHERUNG_FORMAT + 1` → „neuer“; neu dazu: dieselbe Datei mit `format: 2` lädt denselben Stand.
+- `test/scorm.test.js` „Konstanten: …“: 2 → 3 (Text der Meldung nachgezogen).
+- `test/scorm.test.js` „Welle 16, C5: mebis-Stand mit Format 1 …“: `neu.format` = `SICHERUNG_FORMAT` (der Testtitel
+  nennt weiter „als Format 2 geschrieben“; Titel nicht geändert).
+- `test/scorm.test.js` „Welle 16, C5: ein Stand im Format nach dem eigenen …“: `echt.format` = `SICHERUNG_FORMAT`,
+  Text von `echt.format > 1` nachgezogen.
+Keine weitere vorhandene Erwartung geändert; `test/klasse.test.js`, `test/hoeren-jahrgang.test.js`,
+`test/qr.test.js`, `test/packs/hoeren.test.js` nur ergänzt bzw. unverändert, alle grün.
+
+Neue Tests (Akzeptanz): `test/klasse.test.js` – Regel „ohne Hilfen“ = `repeat.inBox` für jede Stufe (und Grenzfälle),
+jedes Paket höchstens 28 Stufen, Z7 Rundlauf für jede Teilmenge je Paket (vollständig, Maske von Hand nach 3.1) und
+3000 Zufallsmengen über alle Pakete mit Jahrgang/Zweig/`dran`/`vz` (Z5-Muster, `stoff` zuletzt, Link ohne Vorschlag
+Zeichen für Zeichen gleich, Reihenfolge beliebig), 60 ungültige Formen (auch HTML, prozentkodiert, `__proto__`),
+`isKlasseLink`, `buildLink` wirft, `sameKlasse`, `klasseText` (T8). `test/store.test.js` – `setKlasse` mit `stoff`
+(Kopie, `clearKlasse`, `reset`), böse Werte abgewiesen (Stand bleibt), Z1 für alle Jahrgänge × Zweig × drei Stände ×
+vorheriger Jahrgang. `test/repeat.test.js` – `stoffLkOf`, `stoffLkGleich`, Z3 (fünf Ausgangslagen), Z4 (Tabelle
+3 × 3 × 3 × zwei Jahrgänge, `#klasse=keine`, unbrauchbare Einstellung schreibt nichts), C3/Gegenprobe 23 (veraltete
+ID), veralteter Vorschlag, K6-Wortlaut, Quelltext-Test „`klasse.stoff` nur in `setKlasse`“, **Folgen-Test** Z1–Z4, Z6,
+Z11 (12 Startstände aus `fresh()` × {ohne, 5, 7, 7 MuG} × {nichts, Teil, `unlockAll`}, je 2000 Schritte mit festem
+Samen, 16 Aktionen je mindestens 100-mal; Lauf mit und ohne Vorschlag im Link nebeneinander, nach jedem Schritt alle
+Zusagen; Z9-Rundlauf in der Aktion „Sicherung“). `test/sicherung.test.js` + `test/sicherung-faelle.js` – Z9 (Rundlauf
+Format 3, Format 1/2 mit `klasse.stoff` laden, 19 böse Werte für `klasse.stoff` über `readBackup` in Format 1, 2, 3,
+`mergeImport`). `test/mebis-paket.test.js` – Z8 (`klasseWert` mit Vorschlag, Rundlauf über `data-klasse`, Paketname
+`notenheld-mebis-eigene-auswahl.zip` wie in 3.4 gewollt).
+
+**Abweichung vom Wortlaut Z11 (gemeldet):** Die Grenze „⌈n / `MAX_STUFEN`⌉ Aufrufe“ hält der Code nur, solange
+höchstens eine Ratestufe angehakt ist. Mit zwei und mehr Ratestufen (Kasten: `schritte-3`, `dreiklang-2`,
+`hoeren-2`, `hoeren-10`) nimmt `stoffPlan` nach der Ratestufen-Regel aus Welle 15 C (`shareOut`: jede Ratestufe
+mindestens 4 Aufgaben) nur zwei Stufen je Runde; der Folgen-Test fand das im ersten Lauf. Der Test prüft deshalb
+⌈n / 3⌉ mit höchstens einer Ratestufe und ⌈n / 2⌉ sonst. Die Zusage K3/T4 („kommt in die Runde, sobald sie offen
+ist“) bleibt wahr; `stoffPlan` wurde nicht geändert (AP 1 ändert das Verhalten der Runden nicht).
+
+Läufe (13.12.2026): `npm test` 1237 Tests, 1237 grün, 0 rot (vorher 1210). Jede Testdatei einzeln mit `timeout 300`:
+49 Dateien, 0 rot (Lauf nach 7f07014; der Lauf nach 422a464 als eigener Commit). `node docs/screens/vergleich.mjs
+cd64699`: 592 Runden, 25218 Zustände, **kein Unterschied** (ohne `--umbenannt`). Browser-Läufe (`ueberlauf.mjs`)
+nicht nötig: AP 1 ändert nichts Sichtbares (keine Ansicht, kein HTML, kein CSS).
+
+Gegenproben (Kopie des Repos unter `/tmp`, je Lauf eine ganze Code-Stelle, die sechs Testdateien von AP 1): 45
+Veränderungen – die zutreffenden Zeilen der Tabelle in Abschnitt 2 (Z1, Z2, Z3 ×2, Z4, Z6, Z7 ×4, Z8, Z9 ×2, Z11) und
+aus Abschnitt 6 die Nummern 11–17, 20, 23, 24 (18, 19, 21, 22 gehören zu AP 2/3), dazu 24 eigene. Erster Lauf: 44
+rot, 1 grün („`neuerVorschlag` ohne Schutz vor leerem bereinigtem Vorschlag“ → neuer Test, danach rot). Eine
+Gegenprobe (führende Null) war im ersten Lauf wegen eines Sondermusters mit `$` in der Ersetzung (`String.replace`) kaputt (alle Dateien rot) und wurde mit
+einer Ersetzungsfunktion wiederholt: rot nur in `test/klasse.test.js`. Zweiter Lauf über alle 45: [OFFEN, eigener
+Commit].
+
+Offen für AP 2/3/4: `stoffWaehlbar` ist da (AP 2); `uebernimmKlasse`/`klasseStoffNote` warten auf `app.js` (AP 3);
+`stoffModel.lk` (AP 3); Messwerte 3.5 mit echtem `buildLink` (AP 2); Cache `-26` (AP 4).
+
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
 - **Kollegentest in einem echten mebis-Kurs (Lehrkraft-Check)** – erst wenn die App fertig entwickelt ist, nicht nach 15 F. [OFFEN Sandra]
