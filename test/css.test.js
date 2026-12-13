@@ -303,3 +303,15 @@ test("CSS „Fortschritt sichern“: nur Tokens, Knöpfe brechen um und teilen d
   assert.match(html, /<dialog class="klasse-dialog" id="sicherungDialog"/);
   assert.match(css, /\.klasse-dialog \{[^}]*width: min\(420px, calc\(100vw - 32px\)\)/);
 });
+
+/* ---------- Welle 15 E, AP 3: Zeile zum Vorschlag der Lehrkraft (#stLkInfo) ---------- */
+test("Welle 15 E: .st-lk-info im Abschnitt „Wiederholen nach Stoff“ ohne Außenabstand, bricht lange Wörter um", () => {
+  const head = plain.indexOf(".st-title {");
+  const r = stoffRule(".st-lk-info") || "";
+  assert.match(r, /margin: 0;/);
+  assert.match(r, /overflow-wrap: anywhere;/);
+  // im Abschnitt „Wiederholen nach Stoff“ (zwischen .st-title und dem nächsten Abschnitt)
+  const i = plain.indexOf(".st-lk-info {");
+  assert.ok(head >= 0 && i > head && i < plain.indexOf(".st-locked .st-name"), "im Abschnitt");
+  assert.equal((plain.match(/\.st-lk-info \{/g) || []).length, 1);
+});

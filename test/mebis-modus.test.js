@@ -402,3 +402,176 @@ test("mebis-Modus: pageshow aus dem Zwischenspeicher lädt neu; pagehide mit per
     assert.equal(api.log.at(-1)[0], "Terminate");
   } finally { r.fertig(); }
 });
+
+/* ---------- Welle 15 E, AP 3: Vorschlag der Lehrkraft im Dialog (PLAN Welle 15 E, 3.3, 4, 5 K6) ---------- */
+import { stoffOf, stoffLkOf, setStoff, STOFF_NOTE_NEU, STOFF_NOTE_ERSETZT, STOFF_NOTE_ENTFAELLT } from "../src/repeat.js";
+import { parseLink, buildLink, vorschlagText } from "../src/klasse.js";
+import { linkFor, presetForm, STOFF_TEXT } from "../src/views/lehrkraft.js";
+import { STOFF_LK_GLEICH, stoffLkAnders, STOFF_LK_HOLEN } from "../src/views/practice.js";
+
+const SATZ_7 = "Die Startseite zeigt dir dann, was in Jahrgang 7 dran ist. Alle Stufen bis dahin sind sofort offen. Dein Fortschritt bleibt, es schließt sich nichts.";
+const VORSCHLAG_7 = ["intervall-2", "intervall-4", "dreiklang-2", "dreiklang-4", "dreiklang-6", "dreiklang-8"];
+const standAus = (r) => JSON.parse(r.speicher[KEY_V2]);
+// Klick bzw. Häkchen in der Auswahlkarte #pStoff (ein Zuhörer je Ereignis für die ganze Karte, practice.js)
+const klickeKarte = (r, sel) => r.feuer(r.$("#pStoff"), "click", { target: { closest: (s) => (s === sel ? r.$(sel) : null) } });
+const hakeKarte = (r, id, on) => r.feuer(r.$("#pStoff"), "change", { target: { type: "checkbox", dataset: { stId: id }, checked: on } });
+
+test("Welle 15 E (Quelltext): app.js setzt und entfernt den Jahrgang nur über uebernimmKlasse; Zusatz klasseStoffNote hinter dem Satz", () => {
+  const app = readFileSync(new URL("../src/app.js", import.meta.url), "utf8");
+  assert.ok(!/\bsetKlasse\s*\(/.test(app), "kein setKlasse");
+  assert.ok(!/\bclearKlasse\s*\(/.test(app), "kein clearKlasse");
+  assert.equal((app.match(/uebernimmKlasse\(/g) || []).length, 1);
+  assert.match(app, /if \(dlg\.returnValue !== "ja"\) return;\s*uebernimmKlasse\(ctx\.state, PACKS, k\);\s*ctx\.save\(\);/);
+  assert.match(app, /const zusatz = klasseStoffNote\(ctx\.state, PACKS, k\);\s*\$\("#klasseNote"\)\.textContent = \[remove \? "Dein Fortschritt bleibt, es schließt sich nichts\."/);
+  assert.match(app, /es schließt sich nichts\.`,\s*zusatz\]\.filter\(Boolean\)\.join\(" "\);/);
+});
+
+test("mebis-Modus, Welle 15 E: Lernpaket mit Vorschlag – Dialog nennt ihn, „Übernehmen“ hakt an, Rundlauf über cmi.suspend_data (C5), „Nicht übernehmen“ ändert nichts", async () => {
+  const klasse = "klasse=7&stoff=intervalle:a,dreiklang:aa";
+  const k = parseLink(`#${klasse}`, PACKS);
+  assert.deepEqual(k.stoff, VORSCHLAG_7);
+  // Übernehmen (ohne eigene Auswahl): Zusatz K6 ohne „wird ersetzt“
+  const api = moodle();
+  const r = await starte({ modus: "mebis", klasse, api });
+  try {
+    const d = r.$("#klasseDialog");
+    assert.equal(d.open, true);
+    assert.equal(r.$("#klasseTitle").textContent, "Einstellung deiner Lehrkraft übernehmen?");
+    assert.equal(r.$("#klasseWhat").textContent, `Jahrgang 7, ${vorschlagText(6)}`);
+    assert.equal(r.$("#klasseNote").textContent, `${SATZ_7} ${STOFF_NOTE_NEU}`);
+    d.returnValue = "ja"; d.close();
+    zeigeStatistik(r);
+    assert.equal(r.$("#sKlasse").textContent, JG_ZEILE.replace("Jahrgang 6", klasseText(k)));
+    // Karte: angehakt ist der Vorschlag (K1), Knopf zum Zurückholen
+    r.$("#homeStoff").on.click.forEach((f) => f({}));
+    assert.ok(r.$("#pStoff").innerHTML.includes(`>${STOFF_LK_GLEICH}</p>`));
+    assert.ok(r.$("#pStoff").innerHTML.includes(`id="stLk">${STOFF_LK_HOLEN}</button>`));
+    verlasse(r);
+    // C5: klasse.stoff und die Auswahl kommen über cmi.suspend_data zurück
+    const st = readBackup(geschrieben(api).at(-1)[2], BOX, new Date()).stand;
+    assert.deepEqual(st.klasse.stoff, VORSCHLAG_7);
+    assert.deepEqual(stoffOf(st, PACKS), VORSCHLAG_7);
+    assert.equal(r.zugriffe.local.length, 0);
+  } finally { r.fertig(); }
+  // nächstes Öffnen mit demselben Paket: keine Frage, Vorschlag und Auswahl aus dem Stand in mebis
+  const api2 = moodle({ suspend: api.daten["cmi.suspend_data"] });
+  const r2 = await starte({ modus: "mebis", klasse, api: api2 });
+  try {
+    assert.equal(r2.$("#klasseDialog").open, false);
+    r2.$("#homeStoff").on.click.forEach((f) => f({}));
+    assert.ok(r2.$("#pStoff").innerHTML.includes(`>${STOFF_LK_GLEICH}</p>`));
+    // ein Häkchen weg (K2), Seite verlassen, wieder öffnen: K2 bleibt, der Knopf holt zurück
+    hakeKarte(r2, "intervall-2", false);
+    assert.equal(r2.$("#stLkInfo").textContent, stoffLkAnders(6));
+    verlasse(r2);
+    const st2 = readBackup(geschrieben(api2).at(-1)[2], BOX, new Date()).stand;
+    assert.deepEqual(st2.klasse.stoff, VORSCHLAG_7);
+    assert.deepEqual(stoffOf(st2, PACKS), VORSCHLAG_7.filter((id) => id !== "intervall-2"));
+  } finally { r2.fertig(); }
+  // Nicht übernehmen, mit eigener anderer Auswahl und Jahrgang 5: Zusatz „wird ersetzt“; danach ist nichts geändert
+  const s5 = fresh(); setKlasse(s5, { jahrgang: 5, zweig: null, dran: dranFor(5) }); setStoff(s5, PACKS, ["noten-3"]);
+  const api3 = moodle({ suspend: backupText(s5) });
+  const r3 = await starte({ modus: "mebis", klasse, api: api3 });
+  try {
+    const d = r3.$("#klasseDialog");
+    assert.equal(r3.$("#klasseNote").textContent, `${SATZ_7} ${STOFF_NOTE_NEU} ${STOFF_NOTE_ERSETZT}`);
+    assert.equal(r3.$("#klasseBisher").textContent, "Bisher: Jahrgang 5.");
+    d.returnValue = "nein"; d.close();
+    r3.$("#homeStoff").on.click.forEach((f) => f({}));
+    assert.ok(!r3.$("#pStoff").innerHTML.includes("stLk"), "kein Vorschlag");
+    verlasse(r3);
+    assert.deepEqual(geschrieben(api3), [], "nichts geschrieben");
+  } finally { r3.fertig(); }
+  // dasselbe mit „Übernehmen“: die eigene Auswahl wird ersetzt
+  const api4 = moodle({ suspend: backupText(s5) });
+  const r4 = await starte({ modus: "mebis", klasse, api: api4 });
+  try {
+    const d = r4.$("#klasseDialog");
+    d.returnValue = "ja"; d.close();
+    verlasse(r4);
+    const st4 = readBackup(geschrieben(api4).at(-1)[2], BOX, new Date()).stand;
+    assert.deepEqual(stoffOf(st4, PACKS), VORSCHLAG_7);
+    assert.equal(st4.klasse.jahrgang, 7);
+  } finally { r4.fertig(); }
+  // bisher Vorschlag, Paket ohne: Zusatz „entfällt“, Auswahl bleibt
+  const sv = fresh(); setKlasse(sv, { ...k }); setStoff(sv, PACKS, ["noten-3"]);
+  const api5 = moodle({ suspend: backupText(sv) });
+  const r5 = await starte({ modus: "mebis", klasse: "klasse=7", api: api5 });
+  try {
+    const d = r5.$("#klasseDialog");
+    assert.equal(d.open, true);
+    assert.equal(r5.$("#klasseNote").textContent, `${SATZ_7} ${STOFF_NOTE_ENTFAELLT}`);
+    d.returnValue = "ja"; d.close();
+    verlasse(r5);
+    const st5 = readBackup(geschrieben(api5).at(-1)[2], BOX, new Date()).stand;
+    assert.equal("stoff" in st5.klasse, false);
+    assert.deepEqual(stoffOf(st5, PACKS), ["noten-3"]);
+  } finally { r5.fertig(); }
+});
+
+test("Web-Modus, Welle 15 E: „Jahrgang entfernen?“ mit Vorschlag nennt „entfällt“; Entfernen behält die Auswahl", async () => {
+  const sv = fresh(); setKlasse(sv, parseLink("#klasse=7&stoff=noten:4", PACKS)); setStoff(sv, PACKS, ["noten-3", "intervall-2"]);
+  const r = await starte({ local: { [KEY_V2]: JSON.stringify(sv) }, hash: "#klasse=keine" });
+  try {
+    const d = r.$("#klasseDialog");
+    assert.equal(d.open, true);
+    assert.equal(r.$("#klasseTitle").textContent, "Jahrgang entfernen?");
+    assert.equal(r.$("#klasseNote").textContent, `Dein Fortschritt bleibt, es schließt sich nichts. ${STOFF_NOTE_ENTFAELLT}`);
+    d.returnValue = "ja"; d.close();
+    const st = standAus(r);
+    assert.equal(st.klasse, null);
+    assert.deepEqual(stoffOf(st, PACKS), ["noten-3", "intervall-2"]);
+  } finally { r.fertig(); }
+  // ohne Vorschlag: der Satz wie bisher, ohne Zusatz
+  const s7 = fresh(); setKlasse(s7, { jahrgang: 7, zweig: null, dran: dranFor(7) });
+  const r2 = await starte({ local: { [KEY_V2]: JSON.stringify(s7) }, hash: "#klasse=keine" });
+  try { assert.equal(r2.$("#klasseNote").textContent, "Dein Fortschritt bleibt, es schließt sich nichts."); } finally { r2.fertig(); }
+});
+
+/* Prüfung AP 2, B1 (14.12.2026): beide Sätze von T3 an den Code gebunden – Link aus linkFor der Seite „Für Lehrkräfte“
+   (mit Vorschlag) → Dialog „Übernehmen“ (app.js, uebernimmKlasse) → stoffOf = Vorschlag („Bei „Wiederholen nach Stoff“
+   sind diese Stufen dann angehakt.“); Häkchen ändern → #stLk da, Klick → stoffOf = Vorschlag („… Ihren Vorschlag mit
+   einem Knopf zurückholen.“). Über die ganze App im Ersatz-DOM, Stand aus localStorage gelesen. */
+test("Welle 15 E, T3: Link der Lehrkraft-Seite mit Vorschlag → „Übernehmen“ hakt an; nach einer Änderung holt ein Knopf den Vorschlag zurück", async () => {
+  assert.ok(STOFF_TEXT.includes("Bei „Wiederholen nach Stoff“ sind diese Stufen dann angehakt."));
+  assert.ok(STOFF_TEXT.includes("Ihren Vorschlag mit einem Knopf zurückholen."));
+  const faelle = [
+    { form: { ...presetForm(7), stoff: VORSCHLAG_7 }, vorher: null },
+    // eigene Auswahl und ein anderer Jahrgang vorher; dazu gesperrte Stufen im Vorschlag (bleiben gemerkt)
+    { form: { ...presetForm(6, true), stoff: ["noten-3", "hoeren-10", "dreiklang-16"] }, vorher: (() => { const s = fresh(); setKlasse(s, { jahrgang: 5, zweig: null, dran: dranFor(5) }); setStoff(s, PACKS, ["notenwerte-3"]); return s; })() },
+  ];
+  for (const { form, vorher } of faelle) {
+    const link = linkFor("https://sandrastoerkel.github.io/notenlernapp/", form, PACKS);
+    const vorschlag = BOX.filter((id) => form.stoff.includes(id));
+    const r = await starte({ hash: link.slice(link.indexOf("#")), local: vorher ? { [KEY_V2]: JSON.stringify(vorher) } : {} });
+    try {
+      const d = r.$("#klasseDialog");
+      assert.equal(d.open, true, link);
+      d.returnValue = "ja"; d.close();
+      // Satz 1: angehakt
+      assert.deepEqual(stoffOf(standAus(r), PACKS), vorschlag, `${link}: angehakt`);
+      assert.deepEqual(stoffLkOf(standAus(r), PACKS), vorschlag);
+      // Häkchen ändern (eine weg, eine andere dazu, falls offen)
+      r.$("#homeStoff").on.click.forEach((f) => f({}));
+      hakeKarte(r, vorschlag[0], false);
+      assert.notDeepEqual(stoffOf(standAus(r), PACKS), vorschlag);
+      // Satz 2: der Knopf ist da und holt den Vorschlag zurück
+      assert.ok(r.$("#pStoff").innerHTML.includes(`<button class="btn ghost st-suggest" id="stLk">${STOFF_LK_HOLEN}</button>`), link);
+      assert.equal(r.$("#stLkInfo").textContent.startsWith(stoffLkAnders(vorschlag.length)), true);
+      klickeKarte(r, "#stLk");
+      assert.deepEqual(stoffOf(standAus(r), PACKS), vorschlag, `${link}: zurückgeholt`);
+      assert.ok(r.$("#pStoff").innerHTML.includes(`>${STOFF_LK_GLEICH}`));
+      assert.equal(r.doc.activeElement, r.$("#stLk"));
+    } finally { r.fertig(); }
+  }
+  // ohne Vorschlag im Link: nichts angehakt, kein Knopf (Gegenstück)
+  const link = linkFor("https://sandrastoerkel.github.io/notenlernapp/", presetForm(7), PACKS);
+  assert.ok(!link.includes("stoff"));
+  const r = await starte({ hash: link.slice(link.indexOf("#")) });
+  try {
+    const d = r.$("#klasseDialog"); d.returnValue = "ja"; d.close();
+    assert.deepEqual(stoffOf(standAus(r), PACKS), []);
+    r.$("#homeStoff").on.click.forEach((f) => f({}));
+    assert.ok(!r.$("#pStoff").innerHTML.includes("stLk"));
+  } finally { r.fertig(); }
+});

@@ -1322,3 +1322,259 @@ test("C3 im Ersatz-DOM: gemischte Runden mit Hör-Aufgabe bei Ton aus zeigen „
     });
   } finally { if (had) globalThis.window = old; else delete globalThis.window; }
 });
+
+/* ---------- Welle 15 E, AP 3: Vorschlag der Lehrkraft auf der Auswahlkarte (PLAN Welle 15 E, 3.4, 4, 5; Z10) ---------- */
+import { STOFF_LK_GLEICH, stoffLkAnders, stoffLkZu, STOFF_LK_HOLEN, STOFF_LK_MARK, stoffLkInfo } from "../../src/views/practice.js";
+import * as karteAlt from "./stoff-karte-cd64699.js";
+import { stoffLkOf as lkOf, stoffLkHolen as lkHolen, uebernimmKlasse as lkUebernimm } from "../../src/repeat.js";
+import { reset as storeReset } from "../../src/store.js";
+import { backupText as lkBackupText, readBackup as lkReadBackup, mergeImport as lkMerge } from "../../src/sicherung.js";
+import { parseLink as lkParse, buildLink as lkBuild, klasseText as lkKlasseText, vorschlagText as lkVorschlagText } from "../../src/klasse.js";
+
+const LK_DAY = "2026-12-14";
+const LK_JETZT = new Date("2026-12-14T10:00:00Z");
+const LK_BOX = boxIds(PACKS);
+const lkRnd = (seed) => () => {
+  seed = (seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+// Einstellung so, wie sie aus einem echten Link kommt (buildLink → parseLink)
+const lkLinkK = (jahrgang, zweig, stoff) => lkParse(lkBuild("https://example.org/notenlernapp/",
+  { jahrgang, zweig, dran: dranFor(jahrgang, zweig), ...(stoff && stoff.length ? { stoff } : {}) }, PACKS), PACKS);
+const gleicheMengeT = (a, b) => [...a].sort().join() === [...b].sort().join();
+const ohneLkMarke = (m) => ({ ...m, groups: m.groups.map((g) => ({ ...g, levels: g.levels.map((l) => ({ ...l, marks: l.marks.filter((x) => x.k !== "lk") })) })) });
+const offenT = (s, id) => isUnlocked(s, PACKS.find((p) => p.levels.some((l) => l.id === id)), id);
+
+test("Welle 15 E: Texte K1–K5 der Karte wörtlich wie im Plan (Abschnitt 5)", () => {
+  const plan = readFileSync(new URL("../../docs/PLAN.md", import.meta.url), "utf8");
+  const abschnitt = plan.slice(plan.indexOf("Karte „Wiederholen nach Stoff“ und Dialog (Kinder):"), plan.indexOf("### 6. Arbeitspakete (je ein Lauf"));
+  assert.equal(STOFF_LK_GLEICH, "Angehakt ist der Vorschlag deiner Lehrkraft.");
+  assert.equal(stoffLkAnders(6), "Deine Lehrkraft schlägt 6 Stufen vor. Angehakt ist gerade eine andere Auswahl.");
+  assert.equal(stoffLkAnders(1), "Deine Lehrkraft schlägt 1 Stufe vor. Angehakt ist gerade eine andere Auswahl.");
+  assert.equal(stoffLkZu(3), "3 davon sind bei dir noch nicht offen. Sie kommen in die Runde, sobald sie offen sind.");
+  assert.equal(stoffLkZu(1), "Eine davon ist bei dir noch nicht offen. Sie kommt in die Runde, sobald sie offen ist.");
+  assert.equal(STOFF_LK_HOLEN, "Vorschlag deiner Lehrkraft zurückholen");
+  assert.equal(STOFF_LK_MARK, "Vorschlag");
+  for (const t of [`K1 „${STOFF_LK_GLEICH}“`, `K2 „${stoffLkAnders("n")}“`, `„${stoffLkZu("n")}“`, `„${stoffLkZu(1)}“`,
+    `K4 Knopf „${STOFF_LK_HOLEN}“`, `K5 Marke an der Stufe: „${STOFF_LK_MARK}“`]) assert.ok(abschnitt.replace(/\n\s*/g, " ").includes(t), t);
+  // Zeile #stLkInfo: K1 bzw. K2, dazu K3 nur bei zu > 0
+  assert.equal(stoffLkInfo({ n: 6, gleich: true, zu: 0 }), STOFF_LK_GLEICH);
+  assert.equal(stoffLkInfo({ n: 6, gleich: false, zu: 0 }), stoffLkAnders(6));
+  assert.equal(stoffLkInfo({ n: 6, gleich: true, zu: 2 }), `${STOFF_LK_GLEICH} ${stoffLkZu(2)}`);
+  assert.equal(stoffLkInfo({ n: 1, gleich: false, zu: 1 }), `${stoffLkAnders(1)} ${stoffLkZu(1)}`);
+  // kein Wort der Wortliste, nicht „Aufgabe/Pflicht/Hausaufgabe“ (PLAN Abschnitt 2)
+  for (const t of [STOFF_LK_GLEICH, stoffLkAnders(2), stoffLkZu(2), stoffLkZu(1), STOFF_LK_HOLEN, STOFF_LK_MARK]) {
+    assert.ok(!/Nachhilfe|Therapie|Held|Champion|mühelos|revolutionieren|Begabung|Fehler|falsch|Pflicht|Hausaufgabe|Aufgabe/i.test(t), t);
+  }
+});
+
+test("Welle 15 E: Vergleichsstand cd64699 ist die Karte von damals (Texte gleich, frischer Stand gleich)", () => {
+  // Gegenprobe zum Vergleich selbst: der eingefrorene Stand ist nicht die heutige Datei
+  const src = readFileSync(new URL("./stoff-karte-cd64699.js", import.meta.url), "utf8");
+  assert.ok(!/stoffLk|st-lk/.test(src), "Vergleichsstand ohne Vorschlag der Lehrkraft");
+  assert.equal(karteAlt.STOFF_INTRO, STOFF_INTRO);
+  assert.equal(karteAlt.stoffCardHtml(karteAlt.stoffModel(fresh(), PACKS, LK_DAY)), stoffCardHtml(stoffModel(fresh(), PACKS, LK_DAY)));
+});
+
+// Folgen-Test der Karte (Z10 und „ohne Vorschlag Zeichen für Zeichen wie vorher“): Startstände aus fresh() × {ohne,
+// 5, 7, 7 MuG} × {nichts, Teil, unlockAll}, Aktionen wie im Folgen-Test von test/repeat.test.js (Häkchen, alle,
+// Vorschlag für Jahrgang n, zurückholen, Link mit/ohne Vorschlag, entfernen, reset, Sicherung, mergeImport, Runde,
+// unlockAll, Ton aus). Nach jedem Schritt für available true/false:
+// - ohne Vorschlag (stoffLkOf leer): kein Feld lk, Modell und HTML genau wie cd64699;
+// - mit Vorschlag: lk { ids, n, gleich, zu } unabhängig nachgerechnet, kein suggest, kein #stSuggest; #stLkInfo nennt K1
+//   genau dann, wenn die Auswahl die Menge des Vorschlags ist, sonst K2 mit n; K3 genau mit zu = vorgeschlagen ∩
+//   angehakt ∩ gesperrt; Marke „Vorschlag“ genau an offenen vorgeschlagenen Stufen, als letzte; sonst Modell wie cd64699;
+//   die Zahl in klasseText (Dialog, Startseite, Statistik) = n der Karte (Prüfung AP 1, C3).
+function karteFolgen(start, seed, schritte, zaehler) {
+  const rnd = lkRnd(seed);
+  const pick = (list) => list[Math.floor(rnd() * list.length)];
+  const teilmenge = () => { const n = 1 + Math.floor(rnd() * 8); return [...new Set(Array.from({ length: n }, () => pick(LK_BOX)))]; };
+  const zweit = (() => { const a = fresh(); recordRound(a, "noten-1", 9, LK_JETZT); a.klasse = null; a.stoff = ["noten-3", "hoeren-2"]; return a; })();
+  let s = JSON.parse(JSON.stringify(start));
+  for (let i = 0; i < schritte; i++) {
+    const r = rnd();
+    const art = r < 0.25 ? "haken" : r < 0.32 ? "alle" : r < 0.36 ? "jahrgangVorschlag" : r < 0.44 ? "holen" : r < 0.56 ? "linkMit"
+      : r < 0.62 ? "linkOhne" : r < 0.66 ? "keine" : r < 0.7 ? "reset" : r < 0.74 ? "sicherung" : r < 0.78 ? "merge"
+        : r < 0.88 ? "runde" : r < 0.9 ? "unlockAll" : r < 0.95 ? "ton" : "linkGleich";
+    const tag = `Seed ${seed}, Schritt ${i}, ${art}`;
+    switch (art) {
+      case "haken": setStoff(s, PACKS, stoffToggle(s, PACKS, stoffOf(s, PACKS), { id: pick(LK_BOX), on: rnd() < 0.6 })); break;
+      case "alle": setStoff(s, PACKS, stoffToggle(s, PACKS, stoffOf(s, PACKS), { pack: pick(PACKS).id, on: rnd() < 0.6 })); break;
+      case "jahrgangVorschlag": setStoff(s, PACKS, stoffSuggest(s, PACKS)); break;
+      case "holen": lkHolen(s, PACKS); break;
+      case "linkMit": lkUebernimm(s, PACKS, lkLinkK(pick([5, 6, 7, 8, 10]), rnd() < 0.3 ? "mug" : null, teilmenge())); break;
+      case "linkGleich": lkUebernimm(s, PACKS, lkLinkK(pick([5, 6, 7]), null, s.klasse && s.klasse.stoff ? s.klasse.stoff : teilmenge())); break;
+      case "linkOhne": lkUebernimm(s, PACKS, lkLinkK(pick([5, 6, 7]), null, null)); break;
+      case "keine": lkUebernimm(s, PACKS, lkParse("#klasse=keine", PACKS)); break;
+      case "reset": s = storeReset(s); break;
+      case "sicherung": s = lkReadBackup(lkBackupText(s, LK_JETZT), LK_BOX, LK_JETZT).stand; break;
+      case "merge": s = lkMerge(s, JSON.parse(JSON.stringify(zweit))); break;
+      case "runde": {
+        const offen = PACKS.flatMap((p) => p.levels.filter((l) => isUnlocked(s, p, l.id)));
+        recordRound(s, pick(offen).id, 8 + Math.floor(rnd() * 3), LK_JETZT);
+        break;
+      }
+      case "unlockAll": s.unlockAll = true; break;
+      case "ton": s.muted = !s.muted; break;
+    }
+    const lk = lkOf(s, PACKS);
+    for (const available of [true, false]) {
+      const m = stoffModel(s, PACKS, LK_DAY, { available });
+      const alt = karteAlt.stoffModel(s, PACKS, LK_DAY, { available });
+      const h = stoffCardHtml(m);
+      if (!lk.length) {
+        assert.ok(!("lk" in m), `${tag}: kein Feld lk`);
+        assert.deepEqual(m, alt, `${tag}: Modell wie cd64699`);
+        assert.equal(h, karteAlt.stoffCardHtml(alt), `${tag}: Karte Zeichen für Zeichen wie cd64699`);
+        zaehler.ohne++;
+        continue;
+      }
+      const mine = stoffOf(s, PACKS);
+      const gleich = gleicheMengeT(mine, lk);
+      const zu = lk.filter((id) => mine.includes(id) && !offenT(s, id)).length;
+      assert.deepEqual(m.lk, { ids: lk, n: lk.length, gleich, zu }, `${tag}: lk`);
+      assert.equal(m.suggest, null, `${tag}: kein „Vorschlag für Jahrgang n“ (F6)`);
+      assert.ok(!h.includes("stSuggest"), tag);
+      assert.equal((h.match(/id="stLk"/g) || []).length, 1, `${tag}: #stLk`);
+      const info = h.match(/<p class="st-lk-info" id="stLkInfo" aria-live="polite">([^<]*)<\/p>/);
+      assert.ok(info, `${tag}: #stLkInfo`);
+      assert.equal(info[1].startsWith(STOFF_LK_GLEICH), gleich, `${tag}: K1 genau dann, wenn gleich`);
+      assert.equal(info[1].startsWith(stoffLkAnders(lk.length)), !gleich, `${tag}: K2 genau dann, wenn anders`);
+      assert.equal(info[1].includes("noch nicht offen"), zu > 0, `${tag}: K3 genau mit zu > 0`);
+      if (zu > 0) assert.ok(info[1].endsWith(stoffLkZu(zu)), tag);
+      // Marken: genau an offenen vorgeschlagenen Stufen, als letzte
+      for (const l of m.groups.flatMap((g) => g.levels)) {
+        const soll = lk.includes(l.id) && !l.locked;
+        assert.equal(l.marks.some((x) => x.k === "lk"), soll, `${tag}: Marke an ${l.id}`);
+        if (soll) assert.deepEqual(l.marks.at(-1), { k: "lk", text: STOFF_LK_MARK }, tag);
+      }
+      assert.equal((h.match(/<span class="st-mark st-lk-mark">Vorschlag<\/span>/g) || []).length, lk.filter((id) => offenT(s, id)).length, tag);
+      // sonst wie cd64699 (ohne suggest)
+      const { lk: _lk, ...rest } = ohneLkMarke(m);
+      assert.deepEqual(rest, { ...alt, suggest: null }, `${tag}: übrige Karte wie cd64699`);
+      // C3: dieselbe Zahl in klasseText (aus einem Link ist der Vorschlag nie veraltet)
+      assert.ok(lkKlasseText(s.klasse).endsWith(lkVorschlagText(lk.length)), `${tag}: klasseText ${lkKlasseText(s.klasse)} / ${lk.length}`);
+      zaehler[gleich ? "k1" : "k2"]++;
+      if (zu > 0) zaehler.k3++;
+      if (!gleich && ["reset", "merge", "sicherung"].includes(art)) zaehler[`k2_${art}`] = (zaehler[`k2_${art}`] || 0) + 1;
+    }
+  }
+}
+
+test("Welle 15 E, Z10: Folgen-Test der Karte – ohne Vorschlag wie cd64699, mit Vorschlag K1/K2/K3, Marken, kein #stSuggest", () => {
+  const zaehler = { ohne: 0, k1: 0, k2: 0, k3: 0 };
+  let seed = 315;
+  for (const k of [null, [5, null], [7, null], [7, "mug"]]) for (const fortschritt of ["nichts", "teil", "alle"]) {
+    const s = fresh();
+    if (k) setKlasse(s, lkLinkK(k[0], k[1], null));
+    if (fortschritt === "teil") for (const p of PACKS) p.levels.slice(0, Math.ceil(p.levels.length / 3)).forEach((l) => recordRound(s, l.id, 8, LK_JETZT));
+    if (fortschritt === "alle") s.unlockAll = true;
+    karteFolgen(s, seed++, 400, zaehler);
+  }
+  // jede Lage kam vor, auch K2 nach reset und mergeImport, ohne dass ein Häkchen gesetzt wurde (Planprüfung B2)
+  if (process.env.LK_ZAEHLER) console.log(zaehler);
+  for (const k of ["ohne", "k1", "k2", "k3", "k2_reset", "k2_merge"]) assert.ok((zaehler[k] || 0) >= 10, `${k}: ${zaehler[k]}`);
+});
+
+test("Welle 15 E: Karte mit Vorschlag – feste Fälle (gleich, anders, gesperrt, Marke bleibt ohne Häkchen)", () => {
+  const s = fresh();
+  s.levels["intervall-1"] = { stars: 2, best: 8, played: 1 }; // intervall-2 offen, intervall-4 gesperrt
+  lkUebernimm(s, PACKS, lkLinkK(5, null, ["intervall-2", "intervall-4"]));
+  assert.deepEqual(stoffOf(s, PACKS), ["intervall-2", "intervall-4"]);
+  let m = stoffModel(s, PACKS, LK_DAY);
+  assert.deepEqual(m.lk, { ids: ["intervall-2", "intervall-4"], n: 2, gleich: true, zu: 1 });
+  let h = stoffCardHtml(m);
+  assert.ok(h.includes(`<p class="st-lk-info" id="stLkInfo" aria-live="polite">${STOFF_LK_GLEICH} ${stoffLkZu(1)}</p>
+    <button class="btn ghost st-suggest" id="stLk">${STOFF_LK_HOLEN}</button>
+    <div class="st-packs">`), h.slice(0, 600));
+  // Einleitung vor der Zeile; Marke nur an der offenen Stufe
+  assert.ok(h.indexOf("st-intro") < h.indexOf("stLkInfo"));
+  assert.ok(/data-st-id="intervall-2" checked>[\s\S]*?st-lk-mark">Vorschlag<\/span>/.test(h));
+  assert.deepEqual(m.groups.find((g) => g.id === "intervalle").levels.find((l) => l.id === "intervall-4").marks, []);
+  // Häkchen weg: K2, Marke bleibt
+  setStoff(s, PACKS, stoffToggle(s, PACKS, stoffOf(s, PACKS), { id: "intervall-2", on: false }));
+  m = stoffModel(s, PACKS, LK_DAY);
+  assert.deepEqual(m.lk, { ids: ["intervall-2", "intervall-4"], n: 2, gleich: false, zu: 1 });
+  assert.equal(stoffLkInfo(m.lk), `${stoffLkAnders(2)} ${stoffLkZu(1)}`);
+  assert.deepEqual(m.groups.find((g) => g.id === "intervalle").levels.find((l) => l.id === "intervall-2").marks.at(-1), { k: "lk", text: "Vorschlag" });
+  // Obermenge ist nicht gleich; gesperrte abgewählt: zu 0
+  setStoff(s, PACKS, ["intervall-2", "noten-3"]);
+  m = stoffModel(s, PACKS, LK_DAY);
+  assert.deepEqual([m.lk.gleich, m.lk.zu], [false, 0]);
+  // Jahrgang 7 mit Vorschlag: kein „Vorschlag für Jahrgang 7“, obwohl stoffSuggest nicht leer ist (F6)
+  const s7 = fresh();
+  lkUebernimm(s7, PACKS, lkLinkK(7, null, ["noten-3"]));
+  assert.ok(stoffSuggest(s7, PACKS).length > 0);
+  assert.equal(stoffModel(s7, PACKS, LK_DAY).suggest, null);
+  assert.ok(!stoffCardHtml(stoffModel(s7, PACKS, LK_DAY)).includes("stSuggest"));
+  // ein bereinigt leerer Vorschlag (nur eine veraltete ID) ist kein Vorschlag: Karte wie cd64699
+  const v = fresh(); setKlasse(v, { ...lkLinkK(7, null, null), stoff: ["noten-99"] });
+  assert.deepEqual(lkOf(v, PACKS), []);
+  assert.ok(!("lk" in stoffModel(v, PACKS, LK_DAY)));
+  assert.equal(stoffCardHtml(stoffModel(v, PACKS, LK_DAY)), karteAlt.stoffCardHtml(karteAlt.stoffModel(v, PACKS, LK_DAY)));
+});
+
+test("Welle 15 E, C3: zwei Zählweisen – klasseText zählt roh, die Karte bereinigt; gleich für jeden Vorschlag aus einem Link", () => {
+  // jede Teilmenge eines Pakets und Zufallsmengen über alle Pakete: roh = bereinigt (parseLink nimmt nur Stufen ohne Hilfen)
+  const rnd = lkRnd(77);
+  for (let i = 0; i < 300; i++) {
+    const ids = LK_BOX.filter(() => rnd() < 0.2);
+    if (!ids.length) continue;
+    const s = fresh();
+    lkUebernimm(s, PACKS, lkLinkK(6, null, ids));
+    const m = stoffModel(s, PACKS, LK_DAY);
+    assert.equal(m.lk.n, ids.length);
+    assert.ok(lkKlasseText(s.klasse).endsWith(lkVorschlagText(m.lk.n)));
+    assert.equal(stoffLkInfo({ ...m.lk, gleich: false }).startsWith(stoffLkAnders(ids.length)), true);
+  }
+  // nur ein Stand mit einer ID, die es nicht mehr gibt (von Hand gebaute Sicherung, künftige Umbenennung ohne
+  // Umstellung), zählt verschieden: klasseText nennt die rohe Zahl (wie im Link), die Karte die Stufen, die der Knopf
+  // zurückholt. Festgehalten, damit eine Änderung auffällt (PLAN „Umgesetzt AP 3“, C3).
+  const v = fresh(); setKlasse(v, { ...lkLinkK(7, null, null), stoff: ["noten-3", "noten-99"] });
+  assert.ok(lkKlasseText(v.klasse).endsWith(lkVorschlagText(2)));
+  assert.equal(stoffModel(v, PACKS, LK_DAY).lk.n, 1);
+});
+
+test("Welle 15 E: Ablauf der Auswahlkarte mit Vorschlag (Ersatz-DOM) – K1, Häkchen → K2, #stLk holt zurück, Fokus bleibt", () => {
+  withPracticeDom((els, doc, get) => {
+    let saves = 0;
+    const state = { ...fresh(), unlockAll: true };
+    lkUebernimm(state, PACKS, lkLinkK(7, null, ["noten-3", "intervall-2", "dreiklang-4"]));
+    practiceInit({ state, packs: PACKS, save: () => { saves++; }, show() {}, renderTop() {} });
+    practiceRender({ mode: "stoff-wahl" });
+    assert.ok(get("#pStoff").innerHTML.includes(`id="stLkInfo" aria-live="polite">${STOFF_LK_GLEICH}</p>`));
+    assert.equal(get("#stLkInfo").textContent, STOFF_LK_GLEICH, "applyStoff führt die Zeile nach");
+    assert.ok(!get("#pStoff").innerHTML.includes("stSuggest"));
+    // Häkchen weg: gespeichert, Zeile K2, kein Neuaufbau
+    const html = get("#pStoff").innerHTML;
+    get("#pStoff").on.change({ target: { type: "checkbox", dataset: { stId: "intervall-2" }, checked: false } });
+    assert.equal(saves, 1);
+    assert.deepEqual(stoffOf(state, PACKS), ["noten-3", "dreiklang-4"]);
+    assert.equal(get("#stLkInfo").textContent, stoffLkAnders(3));
+    assert.equal(get("#pStoff").innerHTML, html, "nach einem Häkchen nicht neu aufgebaut");
+    // „alle“ in Noten an: Obermenge, weiter K2
+    get("#pStoff").on.change({ target: { type: "checkbox", dataset: { stAll: "noten" }, checked: true } });
+    assert.equal(get("#stLkInfo").textContent, stoffLkAnders(3));
+    // zurückholen: Auswahl = Vorschlag, gespeichert, neu aufgebaut mit K1, Fokus auf #stLk
+    doc.activeElement = null;
+    get("#pStoff").on.click({ target: { closest: (sel) => (sel === "#stLk" ? get("#stLk") : null) } });
+    assert.deepEqual(stoffOf(state, PACKS), ["noten-3", "intervall-2", "dreiklang-4"]);
+    assert.equal(saves, 3);
+    assert.ok(get("#pStoff").innerHTML.includes(`id="stLkInfo" aria-live="polite">${STOFF_LK_GLEICH}</p>`));
+    assert.equal(get("#stLkInfo").textContent, STOFF_LK_GLEICH);
+    assert.equal(doc.activeElement, get("#stLk"));
+    // ein Klick daneben tut nichts
+    get("#pStoff").on.click({ target: { closest: () => null } });
+    assert.equal(saves, 3);
+  });
+});
+
+test("Welle 15 E (Quelltext): #stLk über stoffLkHolen, speichern, neu aufbauen, Fokus; Zeile nach jedem Häkchen", () => {
+  const src = stoffSrc();
+  assert.match(src, /if \(e\.target\.closest\("#stLk"\)\) \{\s*stoffLkHolen\(ctx\.state, ctx\.packs\);\s*ctx\.save\(\);\s*showStoffCard\(\);\s*const f = \$\("#stLk"\);\s*if \(f\) f\.focus\(\);\s*return;\s*\}/);
+  assert.match(src, /const info = model\.lk \? \$\("#stLkInfo"\) : null;\s*if \(info\) info\.textContent = stoffLkInfo\(model\.lk\);/);
+  // gelesen nur über repeat (kein direkter Zugriff auf klasse.stoff in der Ansicht)
+  assert.ok(!/klasse\s*\??\.\s*stoff/.test(src));
+});

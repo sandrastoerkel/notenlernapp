@@ -4,7 +4,8 @@ import * as engine from "../engine.js";
 import * as audio from "../audio.js";
 import { needsOf, skillOf, basicsPlan, basicsOffer, afterBasics, afterBasicsLevels, gapsOf, RUNDE_GRUNDLAGEN,
   reviewPlan, applyReview, afterRound, dueText, inBox, withGuess, due, isHearLevel, RUNDE_WIEDERHOLEN, MAX_STUFEN,
-  stoffOf, setStoff, stoffPlan, afterStoffLevels, stoffSuggest, practiced, afterMixedAnswer } from "../repeat.js";
+  stoffOf, setStoff, stoffPlan, afterStoffLevels, stoffSuggest, practiced, afterMixedAnswer,
+  stoffLkOf, stoffLkGleich, stoffLkHolen } from "../repeat.js";
 import { packShort, lockText, AGAIN_TEXT, HEAR_WAIT_TEXT, HEAR_NONE_TEXT } from "./home.js";
 
 const $ = (s) => document.querySelector(s);
@@ -505,6 +506,19 @@ export function stoffMarks(state, id, dueSet = new Set()) {
   return out;
 }
 
+/* Vorschlag der Lehrkraft (Welle 15 E, AP 3; PLAN Welle 15 E, Abschnitte 3.4, 4 und 5 – Texte K1–K5, Entwurf, nach
+   Rückkehr von Sandra prüfen). Gelesen nur über repeat.stoffLkOf (bereinigt) und repeat.stoffLkGleich. */
+export const STOFF_LK_GLEICH = "Angehakt ist der Vorschlag deiner Lehrkraft.";
+export const stoffLkAnders = (n) => `Deine Lehrkraft schlägt ${n} ${n === 1 ? "Stufe" : "Stufen"} vor. Angehakt ist gerade eine andere Auswahl.`;
+export const stoffLkZu = (n) => (n === 1 ? "Eine davon ist bei dir noch nicht offen. Sie kommt in die Runde, sobald sie offen ist."
+  : `${n} davon sind bei dir noch nicht offen. Sie kommen in die Runde, sobald sie offen sind.`);
+export const STOFF_LK_HOLEN = "Vorschlag deiner Lehrkraft zurückholen";
+export const STOFF_LK_MARK = "Vorschlag";
+// Zeile #stLkInfo (rein, getestet): K1, wenn die Auswahl der Vorschlag ist, sonst K2; dazu K3, wenn vorgeschlagene und
+// angehakte Stufen hier noch gesperrt sind (zu > 0). lk aus stoffModel.
+export const stoffLkInfo = (lk) => [lk.gleich ? STOFF_LK_GLEICH : stoffLkAnders(lk.n), lk.zu > 0 ? stoffLkZu(lk.zu) : ""]
+  .filter(Boolean).join(" ");
+
 // Inhalt der Auswahlkarte (rein, getestet): je Paket mit Stufen ohne Hilfen (repeat.inBox) eine Gruppe
 // { id, title, open, count, all, some, allOff, levels: [{ id, label, checked, locked, lock, marks }] }.
 // - checked: gemerkte Auswahl (repeat.stoffOf; gesperrte bleiben gemerkt und stehen als gesperrt da)
@@ -513,17 +527,23 @@ export function stoffMarks(state, id, dueSet = new Set()) {
 //   die Runde und zählt deshalb nicht mit); „alle“ an, wenn alle offenen Stufen gewählt sind (some: nur ein Teil);
 //   allOff: keine offene Stufe im Paket; open: aufgeklappt, wenn im Paket etwas gewählt ist (auch eine gemerkte
 //   gesperrte Stufe – so sieht man sie und kann sie abwählen, siehe stoffCardHtml)
+// Mit Vorschlag der Lehrkraft (repeat.stoffLkOf nicht leer, Welle 15 E): lk = { ids, n, gleich, zu } (n = Zahl der
+// vorgeschlagenen Stufen, bereinigt; gleich = repeat.stoffLkGleich; zu = vorgeschlagen ∩ angehakt ∩ gesperrt), suggest
+// ist dann null (F6), und jede offene vorgeschlagene Stufe trägt als letzte Marke { k: "lk", text: "Vorschlag" }. Ohne
+// Vorschlag fehlt lk (das Modell ist dann genau wie vor Welle 15 E).
 // Dazu: suggest ({ label, ids } mit Jahrgang und nicht leerem repeat.stoffSuggest, sonst null), canStart (mindestens
 // eine offene Stufe gewählt), hear (Zeile bei gewählten offenen Hörstufen ohne Ton: HEAR_NONE_TEXT ohne Web Audio,
 // HEAR_WAIT_TEXT bei Ton aus, sonst "").
 export function stoffModel(state, packs, heute, { available = true } = {}) {
   const chosen = new Set(stoffOf(state, packs));
   const dueSet = new Set(due(state, packs, heute));
+  const lkIds = stoffLkOf(state, packs), lkSet = new Set(lkIds);
+  const lkMark = (id) => (lkSet.has(id) ? [{ k: "lk", text: STOFF_LK_MARK }] : []);
   const groups = packs.map((pack) => {
     const levels = pack.levels.filter(inBox).map((l) => {
       const open = isUnlocked(state, pack, l.id);
       return { id: l.id, label: stoffLabel(l), checked: chosen.has(l.id), locked: !open, lock: open ? "" : lockText(pack, l),
-        marks: open ? stoffMarks(state, l.id, dueSet) : [], hear: isHearLevel(l) };
+        marks: open ? [...stoffMarks(state, l.id, dueSet), ...lkMark(l.id)] : [], hear: isHearLevel(l) };
     });
     const offen = levels.filter((l) => !l.locked);
     const count = offen.filter((l) => l.checked).length;
@@ -533,10 +553,13 @@ export function stoffModel(state, packs, heute, { available = true } = {}) {
   const picked = groups.flatMap((g) => g.levels.filter((l) => l.checked && !l.locked));
   const ids = stoffSuggest(state, packs);
   const k = state && state.klasse;
-  const suggest = ids.length && k ? { label: suggestLabel(k.jahrgang), ids } : null;
+  const suggest = ids.length && k && !lkIds.length ? { label: suggestLabel(k.jahrgang), ids } : null;
   const hearPicked = picked.some((l) => l.hear);
   const hear = !hearPicked ? "" : !available ? HEAR_NONE_TEXT : state && state.muted ? HEAR_WAIT_TEXT : "";
-  return { groups, suggest, canStart: picked.length > 0, hear };
+  if (!lkIds.length) return { groups, suggest, canStart: picked.length > 0, hear };
+  const zu = groups.flatMap((g) => g.levels).filter((l) => l.locked && l.checked && lkSet.has(l.id)).length;
+  const lk = { ids: lkIds, n: lkIds.length, gleich: stoffLkGleich(state, packs), zu };
+  return { groups, suggest, canStart: picked.length > 0, hear, lk };
 }
 
 // Neue Auswahl nach einem Häkchen (rein, getestet): { id, on } eine Stufe (an nur, wenn sie offen ist; aus immer, auch
@@ -571,6 +594,7 @@ export function stoffDone(done, plan) {
 const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const markHtml = (m) => (m.k === "due"
   ? `<span class="st-again"><span aria-hidden="true">↻</span>\u00a0${m.text}</span>`
+  : m.k === "lk" ? `<span class="st-mark st-lk-mark">${m.text}</span>`
   : `<span class="st-mark">${m.text}</span>`);
 
 // Auswahlkarte als HTML (rein, getestet; nur eigene Texte). Echte Häkchen mit <label>; „alle“ steht im Kopf des Pakets
@@ -578,6 +602,9 @@ const markHtml = (m) => (m.k === "due"
 // zum Aufklappen gibt. Gesperrte Stufen sind nicht wählbar (disabled); eine gemerkte gesperrte Stufe bleibt bedienbar,
 // damit man sie abwählen kann (Korrektur C2; stoffToggle nimmt sie nicht wieder dazu, applyStoff lässt disabled
 // stehen, damit der Fokus nicht verloren geht – erst der nächste Aufbau sperrt das Häkchen).
+// Zeile und Knopf zum Vorschlag der Lehrkraft (nur mit model.lk; steht dann an der Stelle von #stSuggest)
+const stoffLkHtml = (lk) => `<p class="st-lk-info" id="stLkInfo" aria-live="polite">${stoffLkInfo(lk)}</p>
+    <button class="btn ghost st-suggest" id="stLk">${STOFF_LK_HOLEN}</button>`;
 export function stoffCardHtml(model) {
   const level = (l) => `<label class="st-level${l.locked ? " st-locked" : ""}">
           <input type="checkbox" data-st-id="${l.id}"${l.checked ? " checked" : ""}${l.locked && !l.checked ? " disabled" : ""}>
@@ -596,7 +623,7 @@ export function stoffCardHtml(model) {
     </div>`;
   return `<h2 class="st-title">${MIXED_HEAD.stoff}</h2>
     <p class="muted st-intro">${STOFF_INTRO}</p>
-    ${model.suggest ? `<button class="btn ghost st-suggest" id="stSuggest">${model.suggest.label}</button>` : ""}
+    ${model.lk ? stoffLkHtml(model.lk) : model.suggest ? `<button class="btn ghost st-suggest" id="stSuggest">${model.suggest.label}</button>` : ""}
     <div class="st-packs">
     ${model.groups.map(group).join("")}
     </div>
@@ -632,6 +659,8 @@ function applyStoff(model) {
       if (c) c.checked = l.checked;
     }
   }
+  const info = model.lk ? $("#stLkInfo") : null;
+  if (info) info.textContent = stoffLkInfo(model.lk);
   $("#stHear").textContent = model.hear; $("#stHear").hidden = !model.hear;
   $("#stNone").hidden = model.canStart;
   $("#stStart").disabled = !model.canStart;
@@ -647,6 +676,15 @@ function onStoffChange(e) {
 }
 
 function onStoffClick(e) {
+  // „Vorschlag deiner Lehrkraft zurückholen“ (Welle 15 E): Auswahl = Vorschlag, speichern, neu aufbauen, Fokus zurück
+  if (e.target.closest("#stLk")) {
+    stoffLkHolen(ctx.state, ctx.packs);
+    ctx.save();
+    showStoffCard();
+    const f = $("#stLk");
+    if (f) f.focus();
+    return;
+  }
   if (e.target.closest("#stSuggest")) {
     const m = stoffNow();
     if (m.suggest) { setStoff(ctx.state, ctx.packs, m.suggest.ids); ctx.save(); }

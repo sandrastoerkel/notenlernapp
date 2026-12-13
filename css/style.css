@@ -865,6 +865,8 @@ svg.ok .beam { fill: var(--ok); } svg.bad .beam { fill: var(--bad); }
 .st-title { margin: 0; }
 .st-intro { margin: 0; }
 .st-suggest { justify-self: start; }
+/* Vorschlag der Lehrkraft (Welle 15 E, AP 3): Zeile #stLkInfo über dem Knopf #stLk (Klasse wie #stSuggest) */
+.st-lk-info { margin: 0; overflow-wrap: anywhere; }
 .st-packs { display: grid; gap: 8px; }
 .st-pack { position: relative; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); min-width: 0; }
 .st-details > summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px;

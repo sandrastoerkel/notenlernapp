@@ -2,7 +2,7 @@
 import * as store from "./store.js";
 import * as audio from "./audio.js";
 import { PACKS } from "./packs/index.js";
-import { boxIds } from "./repeat.js";
+import { boxIds, uebernimmKlasse, klasseStoffNote } from "./repeat.js";
 import * as home from "./views/home.js";
 import * as practice from "./views/practice.js";
 import * as learn from "./views/learn.js";
@@ -190,8 +190,10 @@ function showLinkHint() {
 }
 
 // Bestätigung im Dialog: k ist das Ergebnis von parseLink (Setzen) oder { keine: true } (Entfernen).
-// Erst „Übernehmen“ bzw. „Entfernen“ schreibt den Stand (store.setKlasse / clearKlasse); Escape und „Nicht …“
-// lassen alles, wie es war. ausAdresse false (Jahrgang aus dem Lernpaket, Welle 15 F): die Adresszeile bleibt.
+// Erst „Übernehmen“ bzw. „Entfernen“ schreibt den Stand – seit Welle 15 E nur über repeat.uebernimmKlasse (setzt bzw.
+// entfernt den Jahrgang samt Vorschlag zum Wiederholen und hakt einen neuen oder anderen Vorschlag an); Escape und
+// „Nicht …“ lassen alles, wie es war. Hinter den vorhandenen Satz kommt der Zusatz repeat.klasseStoffNote (K6, nur wenn
+// sich am Vorschlag etwas ändert). ausAdresse false (Jahrgang aus dem Lernpaket, Welle 15 F): die Adresszeile bleibt.
 function askKlasse(k, ausAdresse = true) {
   const dlg = $("#klasseDialog"), old = ctx.state.klasse;
   const remove = !!k.keine;
@@ -199,8 +201,10 @@ function askKlasse(k, ausAdresse = true) {
   $("#klasseWhat").textContent = remove ? "" : klasseText(k);
   $("#klasseWhat").hidden = remove;
   // J-B9 (Korrektur nach der Prüfung Welle 11): sagen, was die Startseite dann zeigt und bis wohin alles offen ist
-  $("#klasseNote").textContent = remove ? "Dein Fortschritt bleibt, es schließt sich nichts."
-    : `Die Startseite zeigt dir dann, was in Jahrgang ${k.jahrgang} dran ist. Alle Stufen bis dahin sind sofort offen. Dein Fortschritt bleibt, es schließt sich nichts.`;
+  const zusatz = klasseStoffNote(ctx.state, PACKS, k);
+  $("#klasseNote").textContent = [remove ? "Dein Fortschritt bleibt, es schließt sich nichts."
+    : `Die Startseite zeigt dir dann, was in Jahrgang ${k.jahrgang} dran ist. Alle Stufen bis dahin sind sofort offen. Dein Fortschritt bleibt, es schließt sich nichts.`,
+  zusatz].filter(Boolean).join(" ");
   $("#klasseBisher").textContent = old ? `Bisher: ${klasseText(old)}.` : "";
   $("#klasseBisher").hidden = !old;
   $("#klasseYes").textContent = remove ? "Entfernen" : "Übernehmen";
@@ -209,7 +213,7 @@ function askKlasse(k, ausAdresse = true) {
   dlg.onclose = () => {
     if (ausAdresse) clearHash();
     if (dlg.returnValue !== "ja") return;
-    if (remove) store.clearKlasse(ctx.state); else store.setKlasse(ctx.state, k);
+    uebernimmKlasse(ctx.state, PACKS, k);
     ctx.save();
     show("home");
   };
