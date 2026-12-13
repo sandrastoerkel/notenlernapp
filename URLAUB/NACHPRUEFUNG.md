@@ -48,3 +48,10 @@ Regeln für jeden Eintrag: Ja/Nein-Frage mit eigenem Startzustand; nennt Welle, 
 - **Vor Welle 16 (Fable-Hinweis C5, 13.12.2026).** **Startzustand: Paket Intervalle, Stufe 10.** Der Titel „Fehler finden“ enthält ein Wort der Wortliste. Soll er umbenannt werden?
 
 **Antworten Sandra (Chat, 13.12.2026) zu den vier Welle-16-Punkten oben:** Ja zu allen vier – Empfehlung nach Intervalle 4 reicht ohne zusätzlichen Hilfen-Knopf; alte Lehrkraft-Links in Ordnung; Entwurfstexte Welle 16 passen; Titel „Fehler finden“ (Intervalle 10) bleibt – die Wortliste gilt nicht mehr („mach dir wegen verbotener Wörter keine Gedanken“), daher keine Umbenennung.
+
+## Entscheidungen Welle 15 E (Plan, Fable, 13.12.2026, Zweig `welle-15e` e28e49b, noch nicht gebaut)
+- **Startzustand: Seite „Für Lehrkräfte“, Jahrgang gewählt.** Der Stoff-Vorschlag kommt als Teil desselben Lehrkraft-Links (`…&stoff=intervalle:a,…`); ohne Jahrgang gibt es keinen Vorschlag (F1, F2). In Ordnung?
+- **Startzustand: Schülerin hat eigene Auswahl in „Wiederholen nach Stoff“, öffnet einen Link mit anderem Vorschlag.** Beim Übernehmen ersetzt der Vorschlag ihre Häkchen (der Dialog sagt es vorher); mit einem Knopf holt sie den Vorschlag jederzeit zurück (F4). In Ordnung?
+- **Startzustand: Vorschlag enthält eine noch gesperrte Stufe.** Sie bleibt gesperrt und gemerkt, bis sie offen ist (F5). In Ordnung?
+- **Startzustand: Vorschlag der Lehrkraft vorhanden.** Der Knopf „Vorschlag für Jahrgang n“ steht dann nicht da; an vorgeschlagenen Stufen steht die Marke „Vorschlag“ (F6, F8). In Ordnung?
+- Alle weiteren Entscheidungen F3, F7, F9–F11: PLAN Welle 15 E, Abschnitt 8. Passen sie?

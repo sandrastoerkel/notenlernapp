@@ -1,11 +1,11 @@
 # Notenheld – Status Urlaubs-Lauf
 
 ## Sperre
-Lauf 2026-12-13 04:20 UTC (12:20 KL), Cloud, Opus – Welle 15 E Plan
+frei
 
 ## Jetzt dran (höchstens 5 Zeilen)
-- **Live: `main` cd64699 = Welle 16** (Cache -25, Pages success, live `sw.js` -25 geprüft); Zweig `welle-16` = `main`
-- Nächstes Arbeitspaket: **Welle 15 E** Lehrkraft-Link für „Wiederholen nach Stoff“ – Plan (Fable) in `docs/PLAN.md` + Planprüfung, neuer Zweig `welle-15e` ab `origin/main`
+- **Live: `main` cd64699 = Welle 16** (Cache -25). Arbeitszweig **`welle-15e`** e28e49b (gepusht): Plan Welle 15 E fertig (PLAN Z. 8975–9403, Fable; Planprüfung Opus A0 B3 C8, eingearbeitet)
+- Nächstes Arbeitspaket: **Welle 15 E AP 1 Kern** (`klasse.js` `stoff=`-Link, `store.setKlasse`, `repeat.stoffLkOf`, `sicherung.js` `klasseOk` + `SICHERUNG_FORMAT` 3, Testerwartungen laut PLAN AP 1); danach AP 2 ∥ AP 3, AP 4 (Cache -26)
 - Browser: WebKit/Firefox fehlen im frischen Container → `npx playwright install webkit firefox` (ging); `ueberlauf.mjs` 320/420 parallel je ~15 min
 - [OFFEN] Zweig `welle-15g` löschen: push --delete „Everything up-to-date“ (Zweig bleibt), API-DELETE 403 (Proxy); C-Befunde Welle 16 auf NACHPRUEFUNG
 
@@ -26,3 +26,5 @@ Lauf 2026-12-13 04:20 UTC (12:20 KL), Cloud, Opus – Welle 15 E Plan
 **Lauf 2026-12-13 00:20 – 2026-12-13 01:25 KL (Cloud, Opus koordiniert) – Welle 16 AP 3 Skripte/Vergleich/Doku** – Opus-Bau 73808e6, 9a4e76b, 2b7b94d; PLAN 15cb281; gepusht. `npm test` 1209/0, 49 Dateien einzeln 0 rot. `vergleich.mjs ce18ffd` 80 Unterschiede (nur Tonleitern), `--umbenannt` 0. ueberlauf 420 0/0/0, 320 0/0 im 2. Lauf (1. Lauf Zeitlimit, wacklig [OFFEN]); mebis 3 Motoren je 103/0; pruefung 1230 Bilder. Gegenproben 18/18. Fable: A0 B0 C5. Bericht `berichte/2026-12-13_Lauf_Welle16_AP3.md`.
 
 **Lauf 2026-12-13 06:20 – 2026-12-13 07:10 KL (Cloud, Opus koordiniert) – Welle 16 geprüft und live** – Opus-Nacharbeit C1–C3, C5: cb9eba5, 00fd8ab, 385aee6; Fable-Gesamtprüfung (3 Perspektiven) push-bereit A0 B0 C5, 36/36 Mutationen rot; Doku cd64699. `npm test` 1210/0, 49 Dateien einzeln 0 rot; `vergleich --umbenannt` 592/0; ueberlauf 320/420 je 0/0/0; mebis 3 Motoren je 103/0. `main` ce18ffd..cd64699 FF, Pages success, live -25. Rückblick: gut – Mutationen; Zeitfresser – Browser-Installation. Bericht `berichte/2026-12-13_Lauf_Welle16_live.md`.
+
+**Lauf 2026-12-13 12:20 – 2026-12-13 12:43 KL (Cloud, Opus koordiniert) – Welle 15 E Plan (AP 0)** – Zweig `welle-15e` ab cd64699. Fable-Plan 2a5bb1c (Link `stoff=<paket>:<hex>` im Lehrkraft-Link, `klasse.stoff`, `SICHERUNG_FORMAT` 3, 4 AP, F1–F11 entschieden). Planprüfung unabhängiger Opus: bestanden mit Hinweisen A0 B3 C8, Zahlen nachgemessen; B1–B3 + 7 C von Fable eingearbeitet e28e49b; gepusht. `npm test` 1210/0 (nur Doku). Browser-Läufe nicht nötig. Bericht `berichte/2026-12-13_Lauf_Welle15E_Plan.md`.
