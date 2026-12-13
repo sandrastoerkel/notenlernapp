@@ -9571,8 +9571,41 @@ Auswahl der Stufen und die Auswahl der Tonarten …“ – mit T1 nachziehen. `u
 nur zugeklappt ohne Häkchen (Zustände „alle Pakete auf, alle 37 Häkchen“ und „kein Code“ sind AP 4).
 
 Läufe (14.12.2026): `npm test` 1248 Tests, 1248 grün, 0 rot (vorher 1237). Jede Testdatei einzeln mit `timeout 300`:
-49 Dateien, 0 rot. Weitere Zahlen (`vergleich.mjs`, `ueberlauf.mjs`, Gegenproben, Bilder): [OFFEN – folgt im
-nächsten Commit].
+49 Dateien, 0 rot. Nach dem Commit aus den Gegenproben (558d8b1): `npm test` 1249/1249, 49 Dateien einzeln 0 rot.
+`node docs/screens/vergleich.mjs cd64699`: 592 Runden, 25218 Zustände, „kein Unterschied“.
+
+`ueberlauf.mjs` (Chromium, `python3 -m http.server 8080`, beide Breiten parallel im Hintergrund, Selbsttest jeweils
+„in Ordnung“): **420 px: 0 Treffer (davon 0 Überlappung), 0 Konsolenfehler.** **320 px:** erster Lauf brach ab
+(`page.click("#klasseBarClose")`: Hinweis „Dieser Link funktioniert hier nicht.“ nach `#klasse=99` nicht sichtbar,
+Zeitlimit 30 s, `ueberlauf.mjs:743`) – gleichzeitig liefen der 420-Lauf und die Gegenproben (CPU-Last), die Stelle
+hängt nicht an AP 2 (`app.js` unverändert); **zweiter Lauf: 0 Treffer (davon 0 Überlappung), 0 Konsolenfehler**.
+Als **unsicherer Lauf (flaky)** vermerkt: `ueberlauf.mjs`, Abschnitt Jahrgangs-Links, `#klasse=99` mit 400 ms
+Wartezeit unter Last. Das Skript besucht die Seite „Für Lehrkräfte“ (Textlink der Statistik, Zustände Voreinstellung,
+Jahrgang 13 MuG, eigene Auswahl, alle Tonarten, QR groß) – die neue Karte dabei nur zugeklappt ohne Häkchen (AP 4).
+
+Eigene Browser-Messung (einmaliges Skript, Chromium, 320 × 640, 420 × 800, 1280 × 720): Karte zugeklappt; alle Pakete
+aufgeklappt mit allen 37 Häkchen („37 Stufen im Vorschlag“, `#tWhat` „Jahrgang 5, Vorschlag zum Wiederholen: 37
+Stufen“); eine Stufe weg („alle“ teilweise, 36); Jahrgang 5 + MuG (Vorschlag bleibt, 37); Fall „kein Code“ (alle
+Pakete abweichend, Tonarten 2: `QR_TOO_LONG` steht da); „Vorschlag leeren“ (Fokus auf „Noten lesen: alle“, Knopf
+gesperrt) – je Zustand nichts über den rechten Rand, keine Seite breiter als das Fenster, jede Zeile mit Häkchen,
+„alle“ und Paket-Kopf mindestens 44 px hoch, 0 Konsolenfehler. Bilder bei 320 und 1280 px angesehen: Häkchen,
+„alle“, Aufklapp-Dreiecke und der (gesperrte bzw. freie) Knopf sind als Bedienelemente erkennbar; die Karte sieht aus
+wie die Auswahlkarte der Schülerin. Mit allen Paketen offen ist die Karte bei 320 px lang (Bild etwa 3700 px hoch
+für die ganze Karte) – [OFFEN Sandra] ob das stört (Pakete sind anfangs zu).
+
+Gegenproben (Kopie des Repos ohne `.git` im Scratch-Ordner, je Lauf eine ganze Code-Stelle in `lehrkraft.js` bzw.
+`index.html`, erst `test/views/lehrkraft.test.js`, bei grün alle Tests): 45 Veränderungen, darunter Z5 (fremde Angabe
+im Link, `ctx.state` gelesen), Z8 (`klasseOf` ohne `stoff`), 21 („alle“ nimmt Stufen mit Hilfen), 22
+(Jahrgangswechsel löscht `form.stoff`, ebenso MuG und „Voreinstellung“). Erster Lauf: 41 rot, 4 grün – „alle“ mit
+Hilfen (21) und „Stufe an ohne Prüfung“ (das Ergebnis wurde zum Schluss noch einmal nach „ohne Hilfen“ gefiltert →
+Code geändert: die Regel steht nur noch auf den beiden Wegen „an“), „Paket ohne Stufe ohne Hilfen nicht
+herausgefiltert“ (in `PACKS` gibt es kein solches Paket → neuer Test mit Probe-Paketen, auch `level.no` ≠ Index),
+„`mitStoff` ohne Kopie“. Zweiter Lauf (Stand 558d8b1): **44 von 45 rot**; grün bleibt nur „`mitStoff` ohne Kopie“ –
+gleichwertig, weil `form.stoff` nie an Ort und Stelle geändert, sondern immer neu zugewiesen wird (kein Test möglich).
+
+Wortliste (Nachhilfe, Therapie, Held außer „Notenheld“, Champion, mühelos, revolutionieren, Begabung, Fehler,
+falsch, tutoring, wrong, mistake, fail, hero, effortless, streak) über die neuen Zeilen in `src/` und `index.html`:
+kein Treffer.
 
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 

@@ -4,6 +4,7 @@
 Während Sandras Urlaub (bis 26.12.2026) arbeitet der Urlaubs-Lauf in der Cloud nach `URLAUB/AUFTRAG.md` auf dem Zweig `urlaub`; Pfade wie `~/Documents/Sandra-Cowork/…` gibt es dort nicht – die Kopien der Unterlagen liegen in `URLAUB/unterlagen/` (Zweig `urlaub`), Status in `URLAUB/STATUS.md`.
 
 ## Stand (13.12.2026)
+- **Welle 15 E in Arbeit (Zweig `welle-15e`, 14.12.2026, Urlaubs-Lauf):** AP 1 Kern gebaut und geprüft (Fable A0 B1 C6, B1 behoben); **AP 2 Seite „Für Lehrkräfte“ gebaut** (Karte „Vorschlag zum Wiederholen“, Texte T1–T9 als Entwurf; PLAN „Umgesetzt AP 2“; kein CSS nötig), noch nicht geprüft. Offen: AP 3 (Karte der Schülerin, Dialog), AP 4 (Skripte, Doku, `README.md:76` Satz T1, Cache -26). Nicht live.
 - **Welle 16 live (13.12.2026, Urlaubs-Lauf):** Prüfung der ganzen Welle aus drei Perspektiven (Fable) push-bereit A0 B0 C5 (PLAN „Geprüft Welle 16“); C1–C3, C5 aus AP 3 behoben (cb9eba5, 00fd8ab, 385aee6); Push `welle-16` → `main` als Fast-Forward von ce18ffd, Cache -25. Die folgenden Zeilen beschreiben den Stand davor. **Als Nächstes: Welle 15 E** (Plan).
 - Live: `main` ce18ffd = Welle 15 G Reiter „Sichern“ (Cache `notenheld-v0.2.0-24`, 1171 Tests). Push im Urlaubs-Lauf am 12.12.2026, 00:25 Uhr Kuala Lumpur (Fast-Forward ae17ffc..ce18ffd), Pages-Lauf erfolgreich, live `sw.js` = -24 (Quelle: `URLAUB/STATUS.md`). Davor live: 15 F (ae17ffc, -23), Korrektur iPhone (f7f8060, -22).
 - Zweig `welle-15g` ist vollständig in `main` enthalten (darf nach dem Auftrag gelöscht werden).
