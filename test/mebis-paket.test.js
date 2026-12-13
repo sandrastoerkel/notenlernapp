@@ -167,3 +167,35 @@ test("baueMebisPaket: eine Datei fehlt oder fetch scheitert → Error (kein halb
   const { name } = await baueMebisPaket({ packs: PACKS, holen: holeAusRepo() });
   assert.equal(name, "notenheld-mebis.zip");
 });
+
+/* ---------- Welle 15 E, Z8: das Lernpaket trägt den Vorschlag (PLAN Welle 15 E, Abschnitt 3.4) ---------- */
+
+import { buildLink } from "../src/klasse.js";
+
+test("Welle 15 E, Z8: klasseWert mit Vorschlag – Rundlauf über data-klasse und parseLink; Paketname eigene-auswahl", () => {
+  const faelle = [
+    { jahrgang: 7, zweig: null, dran: dranFor(7), stoff: ["intervall-2", "intervall-4", "dreiklang-2", "dreiklang-4", "dreiklang-6", "dreiklang-8"] },
+    { jahrgang: 6, zweig: "mug", dran: { ...dranFor(6, "mug"), noten: 3 }, vz: 6, stoff: ["noten-3", "hoeren-10"] },
+    { jahrgang: 13, zweig: null, dran: dranFor(13), stoff: PACKS.flatMap((p) => p.levels.filter((l) => !(Array.isArray(l.helps) && l.helps.length)).map((l) => l.id)) },
+  ];
+  assert.equal(faelle[2].stoff.length, 37);
+  for (const k of faelle) {
+    const wert = klasseWert(k, PACKS);
+    assert.ok(/&stoff=[a-z]+:[0-9a-f]+(,[a-z]+:[0-9a-f]+)*$/.test(wert), wert);
+    assert.equal(`#${wert}`, buildLink("", k, PACKS));
+    const html = paketIndexHtml(INDEX, wert);
+    assert.ok(!/data-klasse="[^"]*&(?!amp;)/.test(html), "& escaped");
+    const gelesen = datenKlasse(html);
+    assert.equal(gelesen, wert);
+    assert.deepEqual(parseLink(gelesen, PACKS), k, wert);
+    // so gewollt (PLAN 3.4): ein Paket mit Vorschlag heißt „eigene-auswahl“
+    assert.equal(paketName(k, PACKS), "notenheld-mebis-eigene-auswahl.zip");
+    // ohne Vorschlag wie bisher
+    const { stoff, ...ohne } = k;
+    assert.equal(klasseWert({ ...k, stoff: [] }, PACKS), klasseWert(ohne, PACKS));
+    assert.ok(wert.startsWith(klasseWert(ohne, PACKS) + "&stoff="), wert);
+  }
+  assert.equal(paketName({ jahrgang: 7, zweig: null, dran: dranFor(7), stoff: [] }, PACKS), "notenheld-mebis-jahrgang-7.zip");
+  // ungültiger Vorschlag: der Paketbauer wirft (kein Paket mit kaputter Einstellung)
+  assert.throws(() => klasseWert({ jahrgang: 7, zweig: null, dran: dranFor(7), stoff: ["noten-1"] }, PACKS), /Ungültiger Vorschlag/);
+});

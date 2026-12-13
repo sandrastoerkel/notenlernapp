@@ -3,6 +3,7 @@
 // - gespielt(): ein Stand, der nur über die echten Schreibwege der App entsteht (store, repeat, sprueche) – muss laden.
 // - boeseStaende(): je Feld des Stands (Object.keys(fresh()) plus stoff und geuebt) HTML, falsche Typen und Werte
 //   außerhalb der Grenzen, dazu verbotene und fremde Schlüssel – jeder Fall muss als „keine Sicherung“ abgelehnt werden.
+//   Seit Welle 15 E auch böse Werte für klasse.stoff (Vorschlag der Lehrkraft).
 //   Seit der Folgekorrektur C-N1 auch Werte über ZAEHLER_MAX, SEK_MAX und ZEIT_DECKEL, correct > answered, timed > ok.
 // - alleSchreibwege() (Folgekorrektur C-N2): gespielt() und dazu jeder weitere Schreibweg aus store, repeat, sprueche und
 //   engine.countAnswer – Grundlage für den Test, der STAND_FELDER aus den Schreibwegen ableitet.
@@ -130,6 +131,10 @@ const GENAU = {
       .map((v) => ({ jahrgang: 6, zweig: null, dran: v })),
     ...[1, 8, 4.5, "4", HTML].map((v) => ({ jahrgang: 6, zweig: null, dran: { noten: 3 }, vz: v })),
     { jahrgang: 6, zweig: null }, { zweig: null, dran: {} }, { jahrgang: 6, zweig: null, dran: {}, fremd: 1 }, mitProto({ jahrgang: 6, dran: {} }, {}),
+    // Welle 15 E: Vorschlag klasse.stoff – nur eine nicht leere Liste von Stufen-IDs (wie store.setKlasse schreibt)
+    ...[[], null, "noten-3", 3, true, {}, { 0: "noten-3" }, [HTML], ["noten-3", HTML], ["noten-3", 5], [null], [["noten-3"]],
+      ["Noten-3"], ["noten"], ["noten-3 "], [`noten-3${HTML}`], ["__proto__"], [{}], HTML]
+      .map((v) => ({ jahrgang: 6, zweig: null, dran: { noten: 3 }, stoff: v })),
   ],
   klasseOffen: [{ noten: -1 }, { noten: 1.5 }, { noten: "3" }, { noten: HTML }, { [HTML]: 1 }, { "noten-1": 1 }, mitProto({}, 1)],
   basics: [{ "noten-1": HTML }, { "noten-1": null }, { "noten-1": "9.12.2026" }, { [HTML]: "2026-12-01" }, mitProto({}, "2026-12-01")],

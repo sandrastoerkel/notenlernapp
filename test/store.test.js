@@ -1104,3 +1104,75 @@ test("useStorage: load und save ohne Speicher-Argument nehmen den Adapter, useSt
     if (vorher) Object.defineProperty(globalThis, "localStorage", vorher); else delete globalThis.localStorage;
   }
 });
+
+/* ---------- Welle 15 E: klasse.stoff in setKlasse (PLAN Welle 15 E, Abschnitt 3.2; Z1, Z6) ---------- */
+
+import { setKlasse as setK, clearKlasse as clearK } from "../src/store.js";
+import { JAHRGAENGE as JG, dranFor as dranF, sections as sectionsOf, parseLink as parseL } from "../src/klasse.js";
+
+const VORSCHLAG = ["noten-3", "intervall-2", "dreiklang-16", "hoeren-10"];
+const offenAlle = (s) => PACKS.flatMap((p) => p.levels.map((l) => `${l.id}:${isUnlocked(s, p, l.id)}`));
+// Stände: frisch, etwas gespielt, unlockAll
+const W15E_STAENDE = (() => {
+  const a = fresh();
+  const b = fresh(); recordRound(b, "noten-1", 9); recordRound(b, "noten-2", 8); recordRound(b, "intervall-1", 10);
+  const c = fresh(); c.unlockAll = true;
+  return [a, b, c];
+})();
+
+test("Welle 15 E: setKlasse schreibt klasse.stoff nur mit Vorschlag (eigene Kopie), clearKlasse entfernt ihn, reset behält ihn", () => {
+  const k = { jahrgang: 7, zweig: null, dran: dranF(7) };
+  const ids = [...VORSCHLAG];
+  const s = setK(fresh(), { ...k, stoff: ids });
+  assert.deepEqual(s.klasse, { ...k, stoff: VORSCHLAG });
+  ids.push("noten-5");
+  assert.deepEqual(s.klasse.stoff, VORSCHLAG, "eigene Kopie");
+  for (const stoff of [undefined, null]) assert.deepEqual(setK(fresh(), { ...k, stoff }).klasse, k, String(stoff));
+  assert.equal("stoff" in setK(fresh(), k).klasse, false);
+  // reset behält die Einstellung samt Vorschlag (Einstellung, kein Fortschritt)
+  assert.deepEqual(reset(s).klasse, { ...k, stoff: VORSCHLAG });
+  // ein neuer Link ohne Vorschlag nimmt ihn weg, clearKlasse ebenso
+  assert.deepEqual(setK(JSON.parse(JSON.stringify(s)), k).klasse, k);
+  assert.equal(clearK(s).klasse, null);
+  // mit vz: beide Felder
+  assert.deepEqual(setK(fresh(), { ...k, vz: 6, stoff: ["noten-3"] }).klasse, { ...k, vz: 6, stoff: ["noten-3"] });
+});
+
+test("Welle 15 E: setKlasse weist einen unbrauchbaren Vorschlag ab (leer, kein Array, falsche Form, HTML); Stand bleibt", () => {
+  const k = { jahrgang: 7, zweig: null, dran: dranF(7) };
+  const HTML = '<img src=x onerror="alert(1)">';
+  for (const stoff of [[], "noten-3", 5, {}, { 0: "noten-3" }, [5], [null], ["noten-3", 5], ["Noten-3"], ["noten"], ["noten-"],
+    ["noten-3 "], [HTML], [`noten-3${HTML}`], [["noten-3"]], true]) {
+    const s = setK(fresh(), { ...k, stoff: ["noten-5"] });
+    const vorher = JSON.stringify(s);
+    assert.throws(() => setK(s, { ...k, stoff }), /Ungültige Einstellung/, JSON.stringify(stoff));
+    assert.equal(JSON.stringify(s), vorher, JSON.stringify(stoff));
+  }
+});
+
+test("Welle 15 E, Z1: setKlasse(k) gegen setKlasse({ …k, stoff }) – Marke, Abschnitte, offene Stufen, Fortschritt gleich (alle Jahrgänge × Zweig)", () => {
+  for (const j of JG) for (const zweig of [null, "mug"]) for (const s0 of W15E_STAENDE) for (const vorher of [null, 5, 13]) {
+    const k = { jahrgang: j, zweig, dran: dranF(j, zweig) };
+    const ohne = JSON.parse(JSON.stringify(s0));
+    const mit = JSON.parse(JSON.stringify(s0));
+    if (vorher) { setK(ohne, { jahrgang: vorher, zweig: null, dran: dranF(vorher) }); setK(mit, { jahrgang: vorher, zweig: null, dran: dranF(vorher), stoff: ["dreiklang-16"] }); }
+    setK(ohne, k);
+    setK(mit, { ...k, stoff: VORSCHLAG });
+    const tag = `${j} ${zweig} ${vorher}`;
+    assert.deepEqual(mit.klasse.stoff, VORSCHLAG, tag);
+    const { stoff, ...klasse } = mit.klasse;
+    assert.deepEqual({ ...mit, klasse }, ohne, tag);
+    assert.deepEqual(offenAlle(mit), offenAlle(ohne), tag);
+    assert.deepEqual(sectionsOf(mit, PACKS), sectionsOf(ohne, PACKS), tag);
+    // Entfernen: dieselbe Marke, nichts schließt sich
+    clearK(mit); clearK(ohne);
+    assert.deepEqual(mit, ohne, tag);
+  }
+});
+
+test("Welle 15 E: setKlasse mit dem Ergebnis von parseLink – der Link mit Vorschlag landet genau so im Stand", () => {
+  const k = parseL("#klasse=7&zweig=mug&vz=5&stoff=noten:4,intervalle:a,hoeren:200", PACKS);
+  const s = setK(fresh(), k);
+  assert.deepEqual(s.klasse, k);
+  assert.deepEqual(s.klasse.stoff, ["noten-3", "intervall-2", "intervall-4", "hoeren-10"]);
+});

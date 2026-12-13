@@ -962,3 +962,80 @@ test("Welle 16, Zusage 6: 17 alte Stände (test/sicherung-alt.json) × Format 1,
   }
   assert.equal(alteDateien, 15, "15 v2-Stände, 2 v1-Stände");
 });
+
+/* ---------- Welle 15 E, Z9: Vorschlag der Lehrkraft in der Sicherung (PLAN Welle 15 E, Abschnitt 3.2) ---------- */
+
+import { setKlasse } from "../src/store.js";
+import { parseLink } from "../src/klasse.js";
+import { uebernimmKlasse, stoffLkOf, stoffOf } from "../src/repeat.js";
+
+const W15E_LINK = "#klasse=7&zweig=mug&vz=6&stoff=noten:4004,intervalle:a,dreiklang:8000,hoeren:200";
+// Stand mit Vorschlag über den echten Weg (Link → parseLink → uebernimmKlasse), dazu Fortschritt aus gespielt()
+const mitVorschlag = () => {
+  const s = gespielt();
+  uebernimmKlasse(s, PACKS, parseLink(W15E_LINK, PACKS));
+  return s;
+};
+
+test("Welle 15 E, Z9: Stand mit Vorschlag – Rundlauf über backupText/readBackup, eigenes Format 3, Format 1 und 2 laden gleich", () => {
+  const now = new KLDate("2026-12-13T08:00:00Z");
+  const s = mitVorschlag();
+  assert.deepEqual(s.klasse.stoff, ["noten-3", "noten-15", "intervall-2", "intervall-4", "dreiklang-16", "hoeren-10"]);
+  assert.deepEqual(stoffOf(s, PACKS), stoffLkOf(s, PACKS));
+  const datei = JSON.parse(backupText(s, now));
+  assert.equal(datei.format, SICHERUNG_FORMAT);
+  assert.equal(SICHERUNG_FORMAT, 3);
+  const r = readBackup(JSON.stringify(datei), BOX, now);
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.stand, snap(s));
+  assert.deepEqual(r.stand.klasse.stoff, s.klasse.stoff);
+  assert.equal(standOk(s), true);
+  // neuer Fall (keine geänderte Erwartung): Format 2 und Format 1 mit klasse.stoff laden in dieser App denselben Stand
+  for (const format of [1, 2]) assert.deepEqual(readBackup(JSON.stringify({ ...datei, format }), BOX, now).stand, snap(s), `Format ${format}`);
+  // eine neuere Datei: neuer
+  assert.deepEqual(readBackup(JSON.stringify({ ...datei, format: SICHERUNG_FORMAT + 1 }), BOX, now), { ok: false, grund: "neuer" });
+  // der Stand nach dem Laden kennt den Vorschlag wie vorher (bereinigt)
+  assert.deepEqual(stoffLkOf(r.stand, PACKS), stoffLkOf(s, PACKS));
+  // ohne Vorschlag: das Feld fehlt in der Datei
+  const ohne = gespielt();
+  setKlasse(ohne, parseLink("#klasse=7", PACKS));
+  assert.equal("stoff" in JSON.parse(backupText(ohne, now)).stand.klasse, false);
+});
+
+test("Welle 15 E, Z9: FELD_OK.klasse – nur eine nicht leere Liste von Stufen-IDs; böse Werte über den echten Weg → keine Sicherung", () => {
+  const now = new KLDate("2026-12-13T08:00:00Z");
+  const k = { jahrgang: 6, zweig: null, dran: { noten: 3 } };
+  for (const stoff of [["noten-3"], ["tonleitern-12"], ["noten-1"], ["noten-3", "noten-3"]]) {
+    assert.equal(FELD_OK.klasse({ ...k, stoff }), true, JSON.stringify(stoff));
+  }
+  const boese = boeseStaende(fresh()).filter(([was]) => was.startsWith("klasse = ") && was.includes('"stoff"'));
+  assert.ok(boese.length >= 19, String(boese.length));
+  for (const [was, stand] of boese) {
+    assert.equal(FELD_OK.klasse(stand.klasse), false, was);
+    assert.deepEqual(readBackup(als(rahmen({ stand })), BOX, now), { ok: false, grund: "keine" }, was);
+    // auch in einer Datei mit Format 1 oder 2
+    for (const format of [1, 2]) assert.deepEqual(readBackup(als(rahmen({ format, stand: { ...stand, migrated: fresh().migrated } })), BOX, now), { ok: false, grund: "keine" }, `${was}, Format ${format}`);
+  }
+  // ein Gegenstück mit gültigem Vorschlag lädt (die Fälle treffen nur das eine Unterfeld)
+  assert.equal(readBackup(als(rahmen({ stand: { ...fresh(), klasse: { ...k, stoff: ["noten-3"] } } })), BOX, now).ok, true);
+});
+
+test("Welle 15 E, Z9: mergeImport – der Vorschlag des Geräts bleibt, die Auswahl kommt aus der Datei; ohne Jahrgang der der Datei", () => {
+  const geraet = mitVorschlag();
+  const datei = gespielt();
+  setKlasse(datei, parseLink("#klasse=6&stoff=notenwerte:4", PACKS));
+  datei.stoff = ["noten-5"];
+  const neu = mergeImport(geraet, datei);
+  assert.deepEqual(neu.klasse, geraet.klasse);
+  assert.deepEqual(neu.stoff, ["noten-5"]);
+  assert.deepEqual(stoffLkOf(neu, PACKS), stoffLkOf(geraet, PACKS));
+  const ohne = fresh();
+  const n2 = mergeImport(ohne, datei);
+  assert.deepEqual(n2.klasse.stoff, ["notenwerte-3"]);
+  // Gerät mit Jahrgang ohne Vorschlag: es bleibt ohne Vorschlag (die Einstellung des Geräts als Ganzes)
+  const g3 = fresh();
+  setKlasse(g3, parseLink("#klasse=7", PACKS));
+  assert.equal("stoff" in mergeImport(g3, datei).klasse, false);
+  // reset nach mergeImport behält ihn
+  assert.deepEqual(reset(neu).klasse.stoff, geraet.klasse.stoff);
+});

@@ -578,3 +578,202 @@ test("Welle 16: buildLink nennt schritte und tonleitern nur bei Abweichung; Link
   assert.equal(parseLink("#klasse=5&dran=schritte:4", PACKS), null);
   assert.throws(() => buildLink(BASE, { jahrgang: 6, zweig: null, dran: { ...dranFor(6), tonleitern: 11 } }, PACKS));
 });
+
+/* ---------- Welle 15 E: Vorschlag zum Wiederholen im Link (PLAN Welle 15 E, Abschnitte 2 und 3.1; Z5, Z7) ---------- */
+
+import { STOFF_HEX_MAX, STOFF_STUFEN_MAX, stoffWaehlbar, stoffVon, vorschlagText } from "../src/klasse.js";
+import { inBox } from "../src/repeat.js";
+
+// Fester Zufall (mulberry32)
+const zufall = (seed) => () => {
+  seed = (seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+// Stufen ohne Hilfen je Paket, unabhängig von klasse.js aus repeat.inBox abgeleitet: [{ id, no }]
+const W = Object.fromEntries(PACKS.map((p) => [p.id, p.levels.map((l, i) => ({ l, no: l.no ?? i + 1 }))
+  .filter((x) => inBox(x.l)).map((x) => ({ id: x.l.id, no: x.no }))]));
+const WAEHLBAR = PACKS.flatMap((p) => W[p.id].map((w) => w.id));
+// Maske nach 3.1 von Hand: Bit n − 1 = Stufe n, Hex in Kleinbuchstaben
+const maskeVon = (nos) => nos.reduce((m, no) => m + 2 ** (no - 1), 0).toString(16);
+// Kanonisches Muster jedes Links (Z5: nur Jahrgang, Zweig, Auswahl der Stufen, Tonarten, Vorschlag)
+const MUSTER = /^#klasse=(?:[5-9]|1[0-3])(?:&zweig=mug)?(?:&dran=[a-z]+:\d+(?:,[a-z]+:\d+)*)?(?:&vz=[2-7])?(?:&stoff=[a-z]+:[1-9a-f][0-9a-f]{0,6}(?:,[a-z]+:[1-9a-f][0-9a-f]{0,6})*)?$/;
+
+test("Welle 15 E: klasse.js-Regel „ohne Hilfen“ = repeat.inBox für jede Stufe aller PACKS (und für Grenzfälle)", () => {
+  let n = 0;
+  for (const p of PACKS) {
+    assert.deepEqual(stoffWaehlbar(p), W[p.id], p.id);
+    for (const l of p.levels) { assert.equal(stoffWaehlbar({ levels: [l] }).length === 1, inBox(l), l.id); n++; }
+  }
+  assert.equal(n, PACKS.reduce((a, p) => a + p.levels.length, 0));
+  // Grenzfälle der Regel: leere Hilfen, keine Liste, fehlt
+  for (const l of [{ id: "x-1" }, { id: "x-1", helps: [] }, { id: "x-1", helps: ["h"] }, { id: "x-1", helps: "h" }, { id: "x-1", helps: null }]) {
+    assert.equal(stoffWaehlbar({ levels: [l] }).length === 1, inBox(l), JSON.stringify(l));
+  }
+  // 37 Stufen ohne Hilfen in sieben Paketen (gemessen 13.12.2026, PLAN Welle 15 E, Abschnitt 1)
+  assert.equal(WAEHLBAR.length, 37);
+  assert.deepEqual(stoffWaehlbar(null), []);
+});
+
+test("Welle 15 E: jedes Paket höchstens 28 Stufen (Maske mit höchstens 7 Hexziffern), Nummern 1 … Stufenzahl", () => {
+  assert.equal(STOFF_HEX_MAX, 7);
+  assert.equal(STOFF_STUFEN_MAX, 28);
+  for (const p of PACKS) {
+    assert.ok(p.levels.length <= STOFF_STUFEN_MAX, `${p.id}: ${p.levels.length} Stufen`);
+    p.levels.forEach((l, i) => {
+      const no = l.no ?? i + 1;
+      assert.ok(Number.isInteger(no) && no >= 1 && no <= STOFF_STUFEN_MAX, l.id);
+    });
+    assert.equal(new Set(p.levels.map((l, i) => l.no ?? i + 1)).size, p.levels.length, `${p.id}: Nummern eindeutig`);
+  }
+});
+
+test("Welle 15 E, Z7: Beispiel aus dem Plan und Rundlauf für jede Teilmenge je Paket (vollständig)", () => {
+  const k7 = { jahrgang: 7, zweig: null, dran: dranFor(7) };
+  assert.equal(buildLink(BASE, { ...k7, stoff: ["intervall-2", "intervall-4", "dreiklang-2", "dreiklang-4", "dreiklang-6", "dreiklang-8"] }, PACKS),
+    BASE + "#klasse=7&stoff=intervalle:a,dreiklang:aa");
+  assert.deepEqual(parseLink("#klasse=7&stoff=intervalle:a,dreiklang:aa", PACKS),
+    { ...k7, stoff: ["intervall-2", "intervall-4", "dreiklang-2", "dreiklang-4", "dreiklang-6", "dreiklang-8"] });
+  let faelle = 0;
+  for (const p of PACKS) {
+    const w = W[p.id];
+    assert.ok(w.length <= 8, `${p.id}: höchstens 2^8 Teilmengen`);
+    for (let bits = 1; bits < 2 ** w.length; bits++) {
+      const sub = w.filter((_, i) => (bits >> i) & 1);
+      const k = { ...k7, stoff: sub.map((x) => x.id) };
+      const link = buildLink(BASE, k, PACKS);
+      assert.equal(link, `${BASE}#klasse=7&stoff=${p.id}:${maskeVon(sub.map((x) => x.no))}`);
+      assert.match(link.slice(BASE.length), MUSTER);
+      assert.deepEqual(parseLink(link, PACKS), k, link);
+      faelle++;
+    }
+  }
+  // Summe 2^w − 1 je Paket (7 Pakete)
+  assert.equal(faelle, PACKS.reduce((a, p) => a + 2 ** W[p.id].length - 1, 0));
+});
+
+test("Welle 15 E, Z7/Z5: Zufallsmengen über alle Pakete mit Jahrgang, Zweig, dran, vz – Rundlauf, Muster, Reihenfolge", () => {
+  const rnd = zufall(1513);
+  for (let i = 0; i < 3000; i++) {
+    const jahrgang = JAHRGAENGE[Math.floor(rnd() * JAHRGAENGE.length)];
+    const zweig = rnd() < 0.5 ? null : "mug";
+    const dran = dranFor(jahrgang, zweig);
+    if (rnd() < 0.5) for (const p of PACKS) if (rnd() < 0.3) dran[p.id] = Math.floor(rnd() * (p.levels.length + 1));
+    const vz = 2 + Math.floor(rnd() * 6);
+    // Auswahl in zufälliger Reihenfolge, mit Doppelten; erwartet wird die Reihenfolge der Pakete ohne Doppelte
+    const roh = WAEHLBAR.filter(() => rnd() < 0.3);
+    if (!roh.length) roh.push(WAEHLBAR[Math.floor(rnd() * WAEHLBAR.length)]);
+    const gemischt = [...roh, ...roh.filter(() => rnd() < 0.2)].sort(() => rnd() - 0.5);
+    const k = { jahrgang, zweig, dran, ...(vz !== 4 ? { vz } : {}), stoff: WAEHLBAR.filter((id) => roh.includes(id)) };
+    const link = buildLink(BASE, { ...k, stoff: gemischt }, PACKS);
+    assert.match(link.slice(BASE.length), MUSTER, link);
+    // stoff ist die letzte Angabe; ohne Vorschlag ist der Link Zeichen für Zeichen der bisherige
+    const ohne = buildLink(BASE, { jahrgang, zweig, dran, ...(vz !== 4 ? { vz } : {}) }, PACKS);
+    assert.ok(link.startsWith(ohne + "&stoff="), link);
+    assert.equal(buildLink(BASE, { jahrgang, zweig, dran, ...(vz !== 4 ? { vz } : {}), stoff: [] }, PACKS), ohne);
+    assert.deepEqual(parseLink(link, PACKS), k, link);
+    // Pakete im Link in der Reihenfolge der Pakete, jedes höchstens einmal
+    const teile = link.split("&stoff=")[1].split(",").map((t) => t.split(":")[0]);
+    assert.deepEqual(teile, PACKS.map((p) => p.id).filter((id) => teile.includes(id)));
+    // Reihenfolge der Angaben und der Pakete im Link beliebig
+    const umgedreht = `#${link.split("#")[1].split("&").reverse().join("&")}`;
+    assert.deepEqual(parseLink(umgedreht, PACKS), k, umgedreht);
+    const stoffDreh = link.replace(/stoff=(.*)$/, (_, v) => `stoff=${v.split(",").reverse().join(",")}`);
+    assert.deepEqual(parseLink(stoffDreh, PACKS), k, stoffDreh);
+  }
+});
+
+test("Welle 15 E, Z7: jeder nicht kanonische oder fremde Wert von stoff verwirft den ganzen Link (auch HTML)", () => {
+  // noten: Stufen ohne Hilfen 3 5 8 10 12 14 15 → alle: 0x6a94; Stufe 1 und 2 haben Hilfen
+  assert.equal(maskeVon(W.noten.map((x) => x.no)), "6a94");
+  assert.deepEqual(parseLink("#klasse=7&stoff=noten:6a94", PACKS).stoff, W.noten.map((x) => x.id));
+  const BAD = [
+    // stoff ohne klasse, mit klasse=keine
+    "#stoff=noten:4", "#zweig=mug&stoff=noten:4", "#klasse=keine&stoff=noten:4", "#stoff=noten:4&klasse=keine",
+    // leer, ohne Maske, doppelt, Großschreibung des Namens
+    "#klasse=7&stoff=", "#klasse=7&stoff", "#klasse=7&stoff=noten", "#klasse=7&stoff=noten:", "#klasse=7&stoff=:4",
+    "#klasse=7&stoff=noten:4&stoff=noten:4", "#klasse=7&Stoff=noten:4", "#klasse=7&STOFF=noten:4",
+    // unbekanntes, altes, doppeltes Paket; Großschreibung der Paket-ID
+    "#klasse=7&stoff=foo:4", "#klasse=7&stoff=akkorde:2", "#klasse=7&stoff=noten:4,noten:10", "#klasse=7&stoff=Noten:4",
+    "#klasse=7&stoff=intervall:2", "#klasse=7&stoff=__proto__:4", "#klasse=7&stoff=constructor:4", "#klasse=7&stoff=hasOwnProperty:4",
+    // Maske: Großbuchstaben, führende Null, 0, mehr als 7 Ziffern, andere Zeichen
+    "#klasse=7&stoff=noten:6A94", "#klasse=7&stoff=noten:014", "#klasse=7&stoff=noten:0", "#klasse=7&stoff=noten:00",
+    "#klasse=7&stoff=noten:10000000", "#klasse=7&stoff=noten:0x14", "#klasse=7&stoff=noten:+14", "#klasse=7&stoff=noten:-14",
+    "#klasse=7&stoff=noten: 14", "#klasse=7&stoff=noten:14 ", "#klasse=7&stoff=noten:1g", "#klasse=7&stoff=noten:1.4",
+    "#klasse=7&stoff=noten:14;intervalle:2", "#klasse=7&stoff=noten:4,", "#klasse=7&stoff=,noten:4", "#klasse=7&stoff=noten:4,,intervalle:2",
+    "#klasse=7&stoff=noten:4:4", "#klasse=7&stoff=noten=4",
+    // gesetztes Bit ohne Stufe (noten 16, schritte 4, dreiklang 17, Bit 28) oder auf einer Stufe mit Hilfen
+    "#klasse=7&stoff=noten:8000", "#klasse=7&stoff=schritte:8", "#klasse=7&stoff=dreiklang:10000", "#klasse=7&stoff=noten:8000000",
+    "#klasse=7&stoff=noten:1", "#klasse=7&stoff=noten:6a95", "#klasse=7&stoff=noten:2", "#klasse=7&stoff=intervalle:1",
+    "#klasse=7&stoff=dreiklang:1aaaa", "#klasse=7&stoff=hoeren:3", "#klasse=7&stoff=tonleitern:3ff",
+    // HTML und Skript, auch prozentkodiert
+    '#klasse=7&stoff=<img src=x onerror="alert(1)">', "#klasse=7&stoff=noten:4<script>", "#klasse=7&stoff=%3Cimg%20src%3Dx%3E",
+    "#klasse=7&stoff=noten:4%26klasse%3D8", "#klasse=7&stoff=noten%3A4%2C%3Cb%3E",
+  ];
+  for (const h of BAD) assert.equal(parseLink(h, PACKS), null, h);
+  // gültig bleibt: prozentkodiert (manche Programme kodieren : und ,)
+  assert.deepEqual(parseLink("#klasse=7&stoff=intervalle%3Aa%2Cdreiklang%3Aaa", PACKS), parseLink("#klasse=7&stoff=intervalle:a,dreiklang:aa", PACKS));
+});
+
+test("Welle 15 E: isKlasseLink erkennt stoff (auch allein und falsch geschrieben), sonst wie bisher", () => {
+  for (const h of ["#stoff=noten:4", "#Stoff=x", "#stoff", BASE + "#klasse=7&stoff=noten:4"]) assert.ok(isKlasseLink(h), h);
+  for (const h of ["#stoffe=1", "#lernen", "#xstoff=1"]) assert.ok(!isKlasseLink(h), h);
+});
+
+test("Welle 15 E: buildLink wirft bei ungültigem Vorschlag; stoff steht nach vz; ohne Vorschlag kein Teil", () => {
+  const k = { jahrgang: 7, zweig: "mug", dran: { ...dranFor(7, "mug"), noten: 3 }, vz: 6 };
+  assert.equal(buildLink(BASE, { ...k, stoff: ["noten-15", "noten-3"] }, PACKS), `${BASE}#klasse=7&zweig=mug&dran=noten:3&vz=6&stoff=noten:4004`);
+  for (const stoff of [["noten-1"], ["gibt-es-nicht"], ["noten-3", "noten-2"], ["noten-3", 5], "noten-3", { 0: "noten-3" }, [null], ["<b>"], 7]) {
+    assert.throws(() => buildLink(BASE, { ...k, stoff }, PACKS), /Ungültiger Vorschlag/, JSON.stringify(stoff));
+  }
+  for (const stoff of [undefined, null, []]) assert.equal(buildLink(BASE, { ...k, stoff }, PACKS), buildLink(BASE, k, PACKS));
+  // ein Paket mit Stufe über 28 lässt sich nicht als Maske schreiben
+  const gross = [{ id: "gross", levels: Array.from({ length: 30 }, (_, i) => ({ id: `gross-${i + 1}`, no: i + 1 })) }];
+  assert.equal(buildLink(BASE, { jahrgang: 9, zweig: null, dran: {}, stoff: ["gross-28"] }, gross), `${BASE}#klasse=9&stoff=gross:8000000`);
+  assert.throws(() => buildLink(BASE, { jahrgang: 9, zweig: null, dran: {}, stoff: ["gross-29"] }, gross), /Ungültiger Vorschlag/);
+});
+
+test("Welle 15 E: stoffVon liest roh (nur Zeichenketten), sameKlasse vergleicht die Menge (fehlt = leer)", () => {
+  assert.deepEqual(stoffVon(null), []);
+  assert.deepEqual(stoffVon({ jahrgang: 7 }), []);
+  assert.deepEqual(stoffVon({ stoff: "noten-3" }), []);
+  assert.deepEqual(stoffVon({ stoff: ["noten-3", 5, null, "gibt-es-nicht"] }), ["noten-3", "gibt-es-nicht"]);
+  const k = parseLink("#klasse=7", PACKS);
+  const a = parseLink("#klasse=7&stoff=intervalle:a", PACKS);
+  assert.ok(!sameKlasse(k, a) && !sameKlasse(a, k), "nur der Vorschlag anders: fragt");
+  assert.ok(sameKlasse(a, { ...k, stoff: ["intervall-4", "intervall-2", "intervall-2"] }), "Menge, nicht Reihenfolge");
+  assert.ok(sameKlasse(k, { ...k, stoff: [] }) && sameKlasse({ ...k, stoff: null }, k));
+  assert.ok(!sameKlasse(a, parseLink("#klasse=7&stoff=intervalle:2", PACKS)));
+  assert.ok(!sameKlasse(a, parseLink("#klasse=7&stoff=intervalle:a,dreiklang:2", PACKS)));
+  // roh: eine nicht mehr vorhandene ID zählt mit
+  assert.ok(!sameKlasse(a, { ...a, stoff: [...a.stoff, "tonleitern-12"] }));
+  assert.ok(!sameKlasse(a, parseLink("#klasse=8&stoff=intervalle:a", PACKS)));
+});
+
+test("Welle 15 E: klasseText hängt „Vorschlag zum Wiederholen: n Stufen“ zuletzt an (T8), nur mit Vorschlag; ohne HTML", () => {
+  assert.equal(vorschlagText(1), "Vorschlag zum Wiederholen: 1 Stufe");
+  assert.equal(vorschlagText(6), "Vorschlag zum Wiederholen: 6 Stufen");
+  assert.equal(klasseText(parseLink("#klasse=7&stoff=intervalle:a,dreiklang:aa", PACKS)), "Jahrgang 7, Vorschlag zum Wiederholen: 6 Stufen");
+  assert.equal(klasseText(parseLink("#klasse=7&stoff=noten:4", PACKS)), "Jahrgang 7, Vorschlag zum Wiederholen: 1 Stufe");
+  assert.equal(klasseText(parseLink("#klasse=6&zweig=mug&dran=dreiklang:2&vz=3&stoff=noten:4", PACKS)),
+    "Jahrgang 6, Musisches Gymnasium, eigene Auswahl, Tonarten bis 3 Vorzeichen, Vorschlag zum Wiederholen: 1 Stufe");
+  // ohne Vorschlag wie bisher (für jede Einstellung)
+  for (const k of EINSTELLUNGEN) assert.equal(klasseText({ ...k, stoff: [] }), klasseText(k));
+  // doppelte IDs zählen einmal; ein Stand mit HTML im Vorschlag zeigt nur die Zahl
+  assert.equal(klasseText({ jahrgang: 7, zweig: null, dran: dranFor(7), stoff: ["noten-3", "noten-3"] }), "Jahrgang 7, Vorschlag zum Wiederholen: 1 Stufe");
+  assert.ok(!/[<>]/.test(klasseText({ jahrgang: 7, zweig: null, dran: dranFor(7), stoff: ['<img src=x onerror="alert(1)">'] })));
+  // alle 37 Stufen
+  assert.equal(klasseText({ jahrgang: 7, zweig: null, dran: dranFor(7), stoff: WAEHLBAR }), "Jahrgang 7, Vorschlag zum Wiederholen: 37 Stufen");
+});
+
+test("Welle 15 E, Z1 (Link): parseLink mit und ohne stoff liefert dieselbe Einstellung bis auf stoff; Abschnitte gleich", () => {
+  for (const k of EINSTELLUNGEN) {
+    const link = buildLink(BASE, k, PACKS);
+    const mit = parseLink(`${link}&stoff=noten:4,dreiklang:8000,hoeren:200`, PACKS);
+    assert.deepEqual(mit.stoff, ["noten-3", "dreiklang-16", "hoeren-10"]);
+    const { stoff, ...rest } = mit;
+    assert.deepEqual(rest, parseLink(link, PACKS));
+    for (const s0 of STAENDE) assert.deepEqual(sections({ ...s0, klasse: mit }, PACKS), sections({ ...s0, klasse: rest }, PACKS));
+  }
+});
