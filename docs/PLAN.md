@@ -9637,6 +9637,86 @@ mit Code, 213 Zeichen). Browser 1280/320: 0 Konsolenfehler, `localStorage` vor u
 - Läufe nach der Behebung (14.12.2026): `npm test` 1249 Tests, 1249 grün, 0 rot (Zahl gleich: der Test „Z8 und F7“ wurde
   ergänzt, kein neuer Test); jede Testdatei einzeln mit `timeout 300`: 49 Dateien, 0 rot.
 
+### Umgesetzt AP 3 „Karte der Schülerin und Dialog“ (Opus, 14.12.2026, Urlaubs-Lauf)
+
+Zweig `welle-15e`. Commit be93979 (Karte, Dialog, CSS, Tests), dazu der Commit mit diesem Eintrag und ein Commit mit den
+Zahlen der langen Läufe. Dateien: `src/views/practice.js`, `src/app.js` (`askKlasse` und – nötig – die Importzeile von
+`repeat.js`, `:5`), `css/style.css` (eine Regel im Abschnitt „Wiederholen nach Stoff“), `test/views/practice.test.js`,
+`test/mebis-modus.test.js`, `test/css.test.js`, **neu** `test/views/stoff-karte-cd64699.js` (kein Test, nur
+Vergleichsstand: `stoffModel`/`stoffCardHtml` samt Texten wörtlich aus `git show cd64699:src/views/practice.js`, damit
+der Vergleich auch in einer Kopie ohne `.git` läuft); dazu `docs/PLAN.md`, `HANDOFF.md` „Stand“.
+
+Gebaut wie 3.4 und 4:
+- `src/views/practice.js`: Texte K1–K5 als `STOFF_LK_GLEICH`, `stoffLkAnders(n)`, `stoffLkZu(n)`, `STOFF_LK_HOLEN`,
+  `STOFF_LK_MARK` (wörtlich aus Abschnitt 5, Entwurf), Zeile `stoffLkInfo(lk)`. `stoffModel` bekommt `lk = { ids, n,
+  gleich, zu }` nur, wenn `repeat.stoffLkOf` nicht leer ist (sonst fehlt das Feld, Modell und Karte wie cd64699);
+  mit `lk` ist `suggest` `null` (F6), jede **offene** vorgeschlagene Stufe trägt als letzte Marke `{ k: "lk", text:
+  "Vorschlag" }` (HTML `<span class="st-mark st-lk-mark">`, die Klasse `st-lk-mark` nur als Anker für AP 4, ohne CSS).
+  `stoffCardHtml`: an der Stelle von `#stSuggest` die Zeile `<p class="st-lk-info" id="stLkInfo" aria-live="polite">`
+  und der Knopf `#stLk` (`btn ghost st-suggest`). `applyStoff` führt `#stLkInfo` nach jedem Häkchen nach; Klick auf
+  `#stLk` → `stoffLkHolen`, speichern, Karte neu aufbauen, Fokus auf `#stLk`. Die Ansicht liest `klasse.stoff` nie
+  direkt (Quelltext-Test).
+- `src/app.js` (`askKlasse`): Zusatz `klasseStoffNote(ctx.state, PACKS, k)` hinter dem vorhandenen Satz (der bleibt
+  wörtlich, auch für „Jahrgang entfernen?“); „Übernehmen“/„Entfernen“ rufen nur noch `uebernimmKlasse(ctx.state, PACKS,
+  k)` – `setKlasse`/`clearKlasse` kommen in `app.js` nicht mehr vor (Quelltext-Test).
+- `css/style.css`: `.st-lk-info { margin: 0; overflow-wrap: anywhere; }` (sonst hätte das `<p>` den Außenabstand des
+  Browsers; der Knopf nutzt `.st-suggest`).
+
+**C3 (Prüfung AP 1) – zwei Zählweisen, entschieden:** `klasseText` (Dialog, Startseite, Statistik, Lehrkraft-Seite) und
+`STOFF_NOTE_ENTFAELLT` lesen den Vorschlag **roh** (`klasse.stoffVon`, `klasse.js` kennt beim Text keine Pakete), die
+Karte zählt **bereinigt** (`stoffLkOf`, die Stufen, die der Knopf zurückholt). Beide Zahlen sind gleich für jeden
+Vorschlag, der über einen Link kommt (`parseLink` nimmt nur vorhandene Stufen ohne Hilfen): geprüft im Folgen-Test der
+Karte nach jedem Schritt (Zahl in `klasseText` = `lk.n`) und für 300 Zufallsvorschläge. Verschieden nur bei einem Stand
+mit einer ID, die es nicht mehr gibt (von Hand gebaute Sicherung; künftige Umbenennung ohne Umstellung, Risiko 5): dann
+nennt `klasseText` die Zahl des Links, die Karte die Zahl der Stufen, die es noch gibt – als Test festgehalten (Stand mit
+`noten-3`, `noten-99`: Text 2, Karte 1). Nicht angeglichen, weil `klasse.js` dafür Pakete bräuchte und der Fall über
+die App nicht entsteht. **Für AP 4 (ARCHITEKTUR):** „Vorschlag zählen: roh in `klasseText`/`STOFF_NOTE_ENTFAELLT`
+(was die Lehrkraft geschickt hat), bereinigt auf der Karte (`stoffLkOf`); gleich, solange Umbenennungen `klasse.stoff`
+mitnehmen.“
+
+**Neue Tests** (keine vorhandene Erwartung geändert):
+- `test/views/practice.test.js`: K1–K5 wörtlich gegen Abschnitt 5 und ohne Wortliste; Vergleichsstand = Karte von
+  cd64699 auf frischem Stand; **Folgen-Test der Karte (Z10)**: 12 Startstände aus `fresh()` × {ohne, 5, 7, 7 MuG} ×
+  {nichts, Teil, `unlockAll`}, je 400 Schritte mit festem Samen (Häkchen, alle, Vorschlag für Jahrgang n,
+  zurückholen, Link mit/ohne/gleichem Vorschlag, entfernen, `reset`, Sicherung, `mergeImport`, Runde, `unlockAll`, Ton),
+  nach jedem Schritt mit und ohne Web Audio: ohne Vorschlag kein Feld `lk`, Modell `deepEqual` und HTML **Zeichen für
+  Zeichen** wie cd64699; mit Vorschlag `lk` unabhängig nachgerechnet, K1 genau bei gleicher Menge, K2 mit n sonst, K3
+  genau bei `zu` > 0, Marke genau an offenen vorgeschlagenen Stufen als letzte, kein `#stSuggest`, übrige Karte wie
+  cd64699, C3-Zahl; jede Lage mindestens 10-mal, auch K2 nach `reset` und nach `mergeImport`. Dazu feste Fälle, C3,
+  Ablauf im Ersatz-DOM (K1 → Häkchen → K2 ohne Neuaufbau → `#stLk` → K1, gespeichert, Fokus) und Quelltext.
+- `test/mebis-modus.test.js`: Quelltext-Test (`app.js` ohne `setKlasse(`/`clearKlasse(`, genau ein `uebernimmKlasse`
+  nach „ja“, Zusatz hinter dem Satz); **mebis-Fall** `klasse=7&stoff=intervalle:a,dreiklang:aa` (Dialog „Jahrgang 7,
+  Vorschlag zum Wiederholen: 6 Stufen“ + K6; „Übernehmen“ hakt an, Karte K1; **C5: Rundlauf über
+  `cmi.suspend_data`** – `klasse.stoff` und Auswahl zurückgelesen, nächstes Öffnen fragt nicht, Häkchen weg → K2 bleibt
+  über das nächste Speichern; „Nicht übernehmen“ mit eigener Auswahl: K6 mit „wird ersetzt“, nichts geschrieben;
+  „Übernehmen“ ersetzt; Paket ohne Vorschlag nach einem mit: „entfällt“, Auswahl bleibt); Web: „Jahrgang entfernen?“
+  mit/ohne Vorschlag; **T3-Bindung (Prüfung AP 2, B1)**: Link aus `linkFor` der Lehrkraft-Seite (zwei Formulare, eines
+  mit eigener Auswahl, anderem Jahrgang, MuG und gesperrten Stufen) → die ganze App im Ersatz-DOM → „Übernehmen“ →
+  `stoffOf` (aus `localStorage`) = Vorschlag; Häkchen weg → `#stLk` da → Klick → `stoffOf` = Vorschlag; Gegenstück
+  ohne Vorschlag. Der Test steht in `test/mebis-modus.test.js`, weil nur dort `app.js` als Ganzes läuft.
+- `test/css.test.js`: Regel `.st-lk-info` im Abschnitt „Wiederholen nach Stoff“.
+
+**Abweichungen vom Plan:** Importzeile `app.js:5` außerhalb von `askKlasse` geändert (nötig für `uebernimmKlasse`,
+`klasseStoffNote`); neue Hilfsdatei `test/views/stoff-karte-cd64699.js` (siehe oben); CSS-Regel nötig (eine Zeile).
+Keine neuen Texte.
+
+Läufe (14.12.2026): `npm test` 1261 Tests, 1261 grün, 0 rot (vorher 1249). Jede Testdatei einzeln mit `timeout 300`:
+49 Dateien, 0 rot. `node docs/screens/vergleich.mjs cd64699`: 592 Runden, kein Unterschied.
+
+Gegenproben (Kopie ohne `.git` unter `/tmp/claude-0/mut-ap3/`, je Lauf eine Stelle, erst die drei Testdateien von AP 3,
+bei grün alle): 34 Veränderungen, darunter Abschnitt 6 Nr. 18 (`suggest` trotz `lk`), 19 (Marke an jeder Stufe), 20
+(„wird ersetzt“ ohne eigene Auswahl), 23 (bereinigt statt roh verglichen), 15 (`stoffLkOf` ohne `cleanIds`), Z10
+(Vergleich nur über die Länge – in der Karte und in `stoffLkGleich`; K2 erst nach Neuaufbau), T3 (`app.js` wieder mit
+`store.setKlasse`, „Übernehmen“ ohne Speichern, „Nicht übernehmen“ schreibt), Karte ohne Vorschlag um ein Leerzeichen
+geändert. **34 von 34 rot**, 0 grün. T3-Gegenproben einzeln nachgesehen: rot im Verhaltenstest, nicht nur im
+Quelltext-Test.
+
+Eigene Bilder (einmaliges Skript, Chromium, 320 × 640 und 1280 × 720, frischer Kontext über den echten Link
+`#klasse=6&stoff=noten:4,intervalle:a,dreiklang:aa,hoeren:202` bzw. `#klasse=5&stoff=noten:4,dreiklang:aa`): Dialog
+mit T8 und K6 passt bei 320 × 640 ohne Rollen (Knöpfe sichtbar); Karte mit K1, K2, K2 + K3; Knopf `#stLk` als
+Knopf erkennbar (68 px hoch bei 320, zweizeilig), Marke „Vorschlag“ hinter „noch nie geübt“; nichts über den rechten
+Rand, Seite nicht breiter, 0 Konsolenfehler; nach `#stLk` K1 und Fokus auf `#stLk`.
+
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
 - **Kollegentest in einem echten mebis-Kurs (Lehrkraft-Check)** – erst wenn die App fertig entwickelt ist, nicht nach 15 F. [OFFEN Sandra]
