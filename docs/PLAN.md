@@ -8986,6 +8986,24 @@ soll). Nach „Übernehmen“ steht der Vorschlag im Spielstand (`klasse.stoff`)
 angehakt. Die Schülerin ändert die Häkchen wie bisher; ein Knopf holt den Vorschlag zurück. Der Vorschlag öffnet und
 sperrt keine Stufe. Kein neues Paket, keine neue Stufe, keine Änderung an Engine oder Aufgaben.
 
+### Planprüfung (unabhängiger Opus, 13.12.2026): A0 B3 C8, eingearbeitet
+
+Bericht: `URLAUB/berichte/2026-12-13_Planpruefung_Welle15E.md` (Zweig `urlaub`), Urteil „bestanden mit Hinweisen“ zum
+Plan-Commit 2a5bb1c. Eingearbeitet im Commit „Welle 15 E: Planprüfung eingearbeitet (B1–B3, C1–C3, C5–C8)“:
+- **B1** Liste der geänderten Erwartungen zu Format 3 vollständig (AP 1: `test/sicherung.test.js:908-913`, `:938`,
+  `:941`, `test/scorm.test.js:787`, `:796-797` dazu), wo möglich als `SICHERUNG_FORMAT` bzw. `SICHERUNG_FORMAT + 1`
+  statt fester Zahl; neuer Fall „Format 2 mit `klasse.stoff` lädt“; `src/scorm.js` (nur Kopfkommentar `:3-6`) in AP 1.
+- **B2** K2 neutral („Angehakt ist gerade eine andere Auswahl.“ statt „Du hast die Auswahl geändert.“); Z10 prüft K2.
+- **B3** neue Zusage **Z11** mit Folgen-Test zu K3/T4 (Ausnahme Hörstufen ohne Ton genannt); Gegenprobe 23.
+- **C1** AP 2: in `index.html` für die neue Karte nur Klassen aus der Liste von `test/views/lehrkraft.test.js:221`.
+- **C2** Grenze „ab wie vielen Paketen kein Code“ in 3.5 eingetragen (nicht mehr [OFFEN]).
+- **C3** `uebernimmKlasse` und `klasseStoffNote` vergleichen wie `sameKlasse` über `stoffVon` (3.3); Z4 mit
+  veralteter ID.
+- **C5, C7** Sätze in Risiko 6. **C6** als Frage an Sandra in Abschnitt 9. **C8** Satz in AP 3 (`st-lk-…`).
+- Planprüfung C4: nicht übernommen, weil die Form von `klasse.stoff` für alle Formate gelten soll (B1, neuer Fall
+  „Format 2 mit `klasse.stoff` lädt“), echte Dateien mit Format 1 oder 2 das Feld nie tragen und `stoffLkOf` jede ID
+  verwirft, die keine Stufe ohne Hilfen mehr ist; der Fall steht als Satz in Risiko 5.
+
 ### 1. Abgleich mit dem Code (cd64699)
 
 **Lehrkraft-Link heute**
@@ -9060,13 +9078,14 @@ Nach jeder Aktion werden alle Zusagen geprüft.
 | Z1 | Der Vorschlag öffnet und sperrt nichts: `isUnlocked` jeder Stufe, `klasse.sections`, `state.levels`, `state.rep`, `state.klasseOffen` sind mit und ohne `stoff` in der Einstellung gleich | Folgen-Test: derselbe Lauf doppelt (Links mit bzw. ohne `&stoff=…`), Vergleich nach jedem Schritt; dazu für alle Jahrgänge × Zweig: `setKlasse(k)` gegen `setKlasse({ …k, stoff })` | `raiseKlasseOffen` in `setKlasse` auch aus `k.stoff` speisen |
 | Z2 | Die Schülerin kann den Vorschlag ändern: Nach dem Übernehmen wirkt jedes Häkchen genau wie ohne Vorschlag; `klasse.stoff` ändert sich durch kein Häkchen, kein „alle“, keinen Start einer Runde | Folgen-Test: `klasse.stoff` vor/nach jeder Aktion, die kein Link ist, gleich; `stoffOf` nach dem Häkchen = Erwartung aus `stoffToggle` | in `onStoffChange`/`setStoff` auch `klasse.stoff` schreiben (Quelltext-Test: `klasse.stoff` wird nur in `store.setKlasse` geschrieben) |
 | Z3 | Ein Knopf holt den Vorschlag zurück: Aus jedem Zustand der Auswahl (leer, eigene, Obermenge, Teilmenge, mit gemerkter gesperrter Stufe) ist nach `stoffLkHolen` `stoffOf` = `stoffLkOf` | Folgen-Test nach jeder Aktion „zurückholen“; dazu einzeln alle fünf Ausgangslagen | `stoffLkHolen` nimmt nur offene Stufen bzw. vereinigt mit der alten Auswahl |
-| Z4 | Übernehmen ersetzt die Auswahl nur, wenn der Vorschlag neu oder anders ist; derselbe Vorschlag mit anderem Jahrgang, ein Link ohne Vorschlag und `#klasse=keine` lassen `state.stoff` wie es ist; „Nicht übernehmen“ ändert nichts | Tabelle aller 3 × 3 Paare (bisher: kein Vorschlag, A, B · neu: kein Vorschlag, A, B) × {Auswahl leer, = A, eigene}; Folgen-Test | `uebernimmKlasse` ruft `setStoff` immer |
+| Z4 | Übernehmen ersetzt die Auswahl nur, wenn der Vorschlag neu oder anders ist; derselbe Vorschlag mit anderem Jahrgang, ein Link ohne Vorschlag und `#klasse=keine` lassen `state.stoff` wie es ist; „Nicht übernehmen“ ändert nichts | Tabelle aller 3 × 3 Paare (bisher: kein Vorschlag, A, B · neu: kein Vorschlag, A, B) × {Auswahl leer, = A, eigene}; dazu ein Stand, dessen `klasse.stoff` eine nicht mehr vorhandene ID trägt (Vergleich über `stoffVon`, 3.3); Folgen-Test | `uebernimmKlasse` ruft `setStoff` immer |
 | Z5 | „Der Link enthält nur den Jahrgang, die Auswahl der Stufen, die Auswahl der Tonarten und Ihren Vorschlag zum Wiederholen – keine Namen, keine Ergebnisse.“ | `test/klasse.test.js`: jeder Link aus `buildLink` passt auf ein festes Muster (Abschnitt 3); `test/views/lehrkraft.test.js`: Link aus dem Formular hängt nur vom Formular ab; der vorhandene Test `:111-114` (kein Spielstand im Modul) bleibt | `klasseOf` hängt ein weiteres Feld an; `lehrkraft.js` liest `ctx.state` |
 | Z6 | Entfernen: `#klasse=keine` nimmt den Vorschlag mit dem Jahrgang; die Auswahl der Schülerin bleibt, der Fortschritt bleibt, es schließt sich nichts (wie bisher) | Folgen-Test nach `clearKlasse`: `stoffLkOf` leer, `stoffOf`, `levels`, `rep` unverändert, `isUnlocked` nie von offen auf gesperrt | `clearKlasse` löscht `state.stoff` |
 | Z7 | Rundlauf: `parseLink(buildLink(k))` ergibt `k`, für jede Teilmenge der Stufen ohne Hilfen je Paket (vollständig: höchstens 2^8 je Paket) und für Zufallsmengen über alle Pakete; jeder nicht kanonische oder fremde Wert → `null` (Liste in Abschnitt 3) | `test/klasse.test.js` | Maske um ein Bit verschoben; führende Null erlaubt; Stufe mit Hilfen angenommen |
 | Z8 | „Das Paket enthält die Einstellung oben.“ (`MEBIS_TEXT`, `lehrkraft.js:84`) gilt auch für den Vorschlag | `test/views/lehrkraft.test.js` (bei `:543-557`, derselbe Test um Häkchen erweitert – neuer Fall, Erwartungen bleiben), `test/mebis-paket.test.js`: `parseLink(klasseWert(k))` mit `stoff` | `mebisKlasse` ohne `stoff` |
 | Z9 | Sicherung: Ein Stand mit Vorschlag liest sich zurück; Dateien im Format 1 und 2 laden wie bisher; `mergeImport`: Vorschlag des Geräts bleibt | `test/sicherung.test.js`, `test/sicherung-faelle.js` (böse Werte für `klasse.stoff`) | `klasseOk` ohne `stoff` (Rundlauf rot); `stoff: jeder` (böse Fälle rot) |
-| Z10 | Karte der Schülerin sagt die Wahrheit: „Angehakt ist der Vorschlag deiner Lehrkraft.“ steht genau dann da, wenn `stoffOf` = `stoffLkOf`; die Zahl „noch nicht offen“ = vorgeschlagen ∩ angehakt ∩ gesperrt | `test/views/practice.test.js`: `stoffModel` über die Stände des Folgen-Tests | Vergleich nur über die Länge der Listen |
+| Z10 | Karte der Schülerin sagt die Wahrheit: K1 „Angehakt ist der Vorschlag deiner Lehrkraft.“ steht genau dann da, wenn es einen Vorschlag gibt und `stoffOf` = `stoffLkOf`; K2 „… Angehakt ist gerade eine andere Auswahl.“ genau dann, wenn es einen Vorschlag gibt und `stoffOf` ≠ `stoffLkOf` (auch nach `reset` und `mergeImport`, ohne dass die Schülerin etwas geändert hat – deshalb sagt K2 nicht „du hast geändert“); die Zahl „noch nicht offen“ = vorgeschlagen ∩ angehakt ∩ gesperrt | `test/views/practice.test.js`: `stoffModel` und der Text von `#stLkInfo` über die Stände des Folgen-Tests (darunter nach `reset` und `mergeImport`) | Vergleich nur über die Länge der Listen; K2 nur nach einem Häkchen |
+| Z11 | K3/T4 „kommt in die Runde, sobald sie offen ist“: Jede angehakte Stufe, die offen ist, steht nach höchstens ⌈Zahl der angehakten offenen Stufen / `MAX_STUFEN`⌉ Aufrufen von `stoffPlan` mit fortgeschriebenem `done` (`stoffDone`, „Noch eine Runde“) einmal im Plan; eine gesperrte nie; wird sie geöffnet (Jahrgang-Link, 8 von 10, `unlockAll`), gilt für sie dasselbe. **Ausnahme, ausdrücklich:** Hörstufen ohne Ton, solange andere Stufen da sind (`repeat.js:513-516`) – das sagt die Karte schon mit `HEAR_WAIT_TEXT`/`HEAR_NONE_TEXT` | Folgen-Test in `test/repeat.test.js`: nach jedem Schritt Runden bis zur Grenze planen (mit und ohne Ton), dazu die Fälle „eben geöffnet“ | `stoffPlan` lässt Stufen aus `stoffLkOf` weg; `stoffLkHolen` verwirft gesperrte Stufen |
 
 „Nichts verlässt das Gerät“ bleibt unverändert wahr (kein neuer Netzweg; vorhandene Tests). Der Vorschlag ist **kein
 Schutz und keine Pflicht**: Kein Text nennt ihn „Aufgabe“, „Pflicht“ oder „Hausaufgabe“.
@@ -9122,6 +9141,9 @@ Schutz und keine Pflicht**: Kein Text nennt ihn „Aufgabe“, „Pflicht“ ode
 - `uebernimmKlasse(state, packs, k)` → der einzige Weg, den `app.js` nach „Übernehmen“/„Entfernen“ geht:
   `k.keine` → `clearKlasse`; sonst `setKlasse`, und wenn der neue Vorschlag nicht leer ist und sich vom bisherigen
   unterscheidet, `setStoff(state, packs, neu)`. Rückgabe `{ ersetzt: true | false }`.
+  „Unterscheidet“ heißt hier und in `klasseStoffNote` dasselbe wie in `sameKlasse`: andere **rohe** Menge aus
+  `klasse.stoffVon` (eine Lesefunktion für die Frage „anderer Vorschlag?“, Planprüfung C3); angehakt wird die
+  bereinigte Liste (`stoffLkOf`). `stoffLkGleich` (Karte) vergleicht bereinigt mit `stoffOf`.
 - `klasseStoffNote(state, packs, k)` → Zusatzsatz für den Dialog (Abschnitt 5, K6), `""` wenn sich am Vorschlag
   nichts ändert. `app.js:202-203` hängt ihn **hinter** die vorhandene Zeichenkette (die bleibt wörtlich stehen:
   `test/views/lehrkraft.test.js:132` sucht sie samt Backticks im Quelltext, `test/mebis-modus.test.js:346` vergleicht
@@ -9156,8 +9178,9 @@ Folge: Mit der Voreinstellung bei „Was ist dran?“ passt jeder Vorschlag in d
 der Voreinstellung abweicht **und** viele Pakete vorschlägt, bekommt den vorhandenen Hinweis `QR_TOO_LONG` und gibt
 den Link als Text weiter (der Link selbst funktioniert). Die lesbare Form (`noten:3.5.8…`) wurde verworfen: alle 37
 = 157 Zeichen Zusatz, mit Jahrgang 6 schon 212 Zeichen (Version 10), mit dem nächsten Paket kein Code mehr.
-[OFFEN bis AP 2] ab wie vielen Paketen im Vorschlag der längste `dran`-Link nicht mehr passt (Rest heute: 213 − 159
-= 54 Zeichen).
+Grenze beim längsten `dran`-Link (159 Zeichen) mit den breitesten Masken (Planprüfung C2, gemessen vom Prüfer,
+nachgerechnet): Vorschlag aus 1 Paket 180 Zeichen (Version 9), aus 2 Paketen 195 (Version 10), aus 3 Paketen 210
+(Version 10), **ab 4 Paketen (225) kein Code**. AP 2 schreibt diese Zahlen als Test fest.
 
 ### 4. Seite „Für Lehrkräfte“ und Karte der Schülerin
 
@@ -9214,7 +9237,9 @@ Seite „Für Lehrkräfte“:
 
 Karte „Wiederholen nach Stoff“ und Dialog (Kinder):
 - K1 „Angehakt ist der Vorschlag deiner Lehrkraft.“
-- K2 „Deine Lehrkraft schlägt n Stufen vor. Du hast die Auswahl geändert.“ („… schlägt 1 Stufe vor. …“)
+- K2 „Deine Lehrkraft schlägt n Stufen vor. Angehakt ist gerade eine andere Auswahl.“ („… schlägt 1 Stufe vor. …“) –
+  bewusst nicht „Du hast … geändert“: Nach „Zurücksetzen“ oder „Sicherung laden“ weicht die Auswahl ab, ohne dass
+  die Schülerin sie geändert hat (Planprüfung B2).
 - K3 „n davon sind bei dir noch nicht offen. Sie kommen in die Runde, sobald sie offen sind.“ / „Eine davon ist bei
   dir noch nicht offen. Sie kommt in die Runde, sobald sie offen ist.“
 - K4 Knopf „Vorschlag deiner Lehrkraft zurückholen“
@@ -9236,13 +9261,29 @@ ergänzt es).
 
 **AP 1 Kern: Link, Spielstand, Sicherung**
 - Dateien: `src/klasse.js`, `src/store.js` (nur `setKlasse`, `:663-675`, und Kommentare), `src/repeat.js` (3.3),
-  `src/sicherung.js` (`:19`, `:152-157`); Tests: `test/klasse.test.js`, `test/store.test.js`, `test/repeat.test.js`,
+  `src/sicherung.js` (`:19`, `:152-157`), `src/scorm.js` (nur der Kopfkommentar `:3-6`: Format 3 seit Welle 15 E,
+  Unterfeld `klasse.stoff`); Tests: `test/klasse.test.js`, `test/store.test.js`, `test/repeat.test.js`,
   `test/sicherung.test.js`, `test/sicherung-faelle.js`, `test/scorm.test.js`, `test/mebis-paket.test.js`.
-- **Geänderte Erwartungen (Welle 15 E), sonst keine:** `test/sicherung.test.js:72-73` (`b.format`,
-  `SICHERUNG_FORMAT` 2 → 3) und `:899`; `test/scorm.test.js:128` (2 → 3). Grund: Format 3 (3.2). Jede weitere rote
-  Stelle wird vor dem Ändern gemeldet. Der Prüfer sucht am Anfang nach weiteren festen „2“ zum Format
-  (`grep -rn "format" test/`, auch `test/sicherung-alt.json` bleibt Format 1 und muss weiter laden).
-- Akzeptanz: Z1–Z4, Z6, Z7, Z9 als Tests; Z8 in `test/mebis-paket.test.js` (`klasseWert` mit `stoff`, Rundlauf);
+- **Geänderte Erwartungen (Welle 15 E), sonst keine** – Grund überall: Format 3 (3.2). Vollständige Liste nach der
+  Planprüfung (B1; dort in einer Kopie mit `SICHERUNG_FORMAT = 3` gemessen: 6 von 1210 Tests rot). Jede Stelle trägt
+  den Kommentar „geändert (Welle 15 E)“; wo es geht, steht danach `SICHERUNG_FORMAT` statt einer festen Zahl, damit
+  die nächste Formatstufe dieselben Stellen nicht wieder anfasst:
+  - `test/sicherung.test.js:72-73`: `b.format` und `SICHERUNG_FORMAT` 2 → 3 (die eine Stelle mit fester Zahl).
+  - `test/sicherung.test.js:899`: `SICHERUNG_FORMAT` 2 → 3; `:900` (`MARKER_AB_FORMAT` `{ 2: … }`) bleibt.
+  - `test/sicherung.test.js:908-913`: Schleife über `[1, 2, 3, SICHERUNG_FORMAT + 1]`; „neuer“ gilt für
+    `format > SICHERUNG_FORMAT` (vorher `format === 3`); Format 3 verhält sich wie Format 2 (mit allen Markern laden,
+    ohne `schritte-neu` bzw. ohne `migrated` „keine“) – Bedingung `:914` von `format === 2` auf `format >= 2`.
+  - `test/sicherung.test.js:938`: `eigen.format` = `SICHERUNG_FORMAT` (vorher 2).
+  - `test/sicherung.test.js:941`: `{ …eigen, format: SICHERUNG_FORMAT + 1 }` → „neuer“ (vorher `format: 3`); dazu
+    neu: dieselbe Datei mit `format: 2` lädt denselben Stand.
+  - `test/scorm.test.js:128`: 2 → 3 (Text der Meldung nachziehen).
+  - `test/scorm.test.js:787`: `neu.format` = `SICHERUNG_FORMAT` (vorher 2).
+  - `test/scorm.test.js:796-797`: `echt.format` = `SICHERUNG_FORMAT` und `echt.format > 1` mit nachgezogenem Text.
+  - Neuer Fall (keine geänderte Erwartung): eine Datei mit Format 2 **und** `klasse.stoff` lädt in dieser App (die
+    Form gilt für alle Formate).
+  Jede weitere rote Stelle wird vor dem Ändern gemeldet. Der Prüfer sucht am Anfang noch einmal nach festen Zahlen
+  zum Format (`grep -rn "format" test/`); `test/sicherung-alt.json` bleibt Format 1 und muss weiter laden.
+- Akzeptanz: Z1–Z4, Z6, Z7, Z9, Z11 als Tests; Z8 in `test/mebis-paket.test.js` (`klasseWert` mit `stoff`, Rundlauf);
   Test „`klasse.js`-Regel = `repeat.inBox` für jede Stufe“; Test „jedes Paket höchstens 28 Stufen“; alle vorhandenen
   Tests in `test/klasse.test.js`, `test/hoeren-jahrgang.test.js`, `test/qr.test.js`, `test/packs/hoeren.test.js`
   unverändert grün; `npm test` und jede Testdatei einzeln mit `timeout`.
@@ -9253,17 +9294,24 @@ ergänzt es).
   `#tStoffZahl`, `#tStoffLeer` kennen muss).
 - **Geänderte Erwartung:** `test/views/lehrkraft.test.js:217-218` (Satz T1; der alte Wortlaut kommt in die Zeile
   „nicht mehr“). Sucht ein Test den Absatz `index.html:261` wörtlich: melden (am 13.12. kein Treffer mit `grep`).
+- Die neue Karte liegt in `index.html` zwischen `<h3>Was ist dran?</h3>` und `<h3>Link für die Klasse</h3>` und fällt
+  damit in die Ausschnitte von `test/views/lehrkraft.test.js:150` und `:211` (Planprüfung C1): Im statischen HTML
+  der Karte stehen deshalb nur Klassen aus der Liste von `:221` (`card`, `stack`, `row`, `btn`, `ghost`, `small`,
+  `muted`, `dran-row`, `dran-pack`, `lk-vz-…`) und kein „du/dein“ (`:152`); die `st-*`-Klassen kommen erst über
+  `stoffFormHtml` in `#tStoff`. Beide Tests bleiben unverändert.
 - Akzeptanz: Z5 und Z8 (Formular → Link, Formular → Paket nach jeder Änderung); reine Bausteine getestet (alle
   Stufen ohne Hilfen aus `PACKS` abgeleitet, nie aufgezählt); „alle“ an/aus; Jahrgangswechsel und „Voreinstellung“
   lassen den Vorschlag stehen; `isPreset`/`presetForm`-Tests unverändert; neuer Messtest „längster Link mit
-  Vorschlag“ mit den Zahlen aus 3.5 (Länge, Version, Rücklesen mit `test/qrleser.js`; der Fall „kein Code“ zeigt
-  `QR_TOO_LONG`); die Tests `test/views/lehrkraft.test.js:196-208` und `test/packs/hoeren.test.js:877-894` bleiben
+  Vorschlag“ mit den Zahlen aus 3.5 (Länge, Version, Rücklesen mit `test/qrleser.js`; Grenze 1/2/3 Pakete mit Code,
+  ab 4 Paketen beim längsten `dran`-Link `QR_TOO_LONG`); die Tests `test/views/lehrkraft.test.js:196-208` und `test/packs/hoeren.test.js:877-894` bleiben
   unverändert (159 Zeichen, Version 9); `:111-114` grün (kein Spielstand, kein `store.js`).
 
 **AP 3 Karte der Schülerin und Dialog** (nach AP 1, parallel zu AP 2)
 - Dateien: `src/views/practice.js`, `src/app.js` (nur `askKlasse`, `:195-220`), `css/style.css` (nur falls nötig, ein
   Block bei `:867-887`), `test/views/practice.test.js`, `test/mebis-modus.test.js`, `test/css.test.js` (nur bei neuem
   CSS).
+- Neues CSS (falls nötig) steht im Abschnitt „Wiederholen nach Stoff“ und heißt `st-lk-…`: `test/css.test.js:252-276`
+  verlangt dort den Vorsatz `st-` und eine feste Reihenfolge der Abschnitte (Planprüfung C8) – kein neuer Abschnitt.
 - Akzeptanz: Z10; `stoffModel` ohne Vorschlag unverändert (kein Feld `lk`; `test/views/practice.test.js:860-874`
   bleibt); `stoffCardHtml` ohne Vorschlag Zeichen für Zeichen wie vorher (Test gegen den Stand cd64699 über die Stände
   des Folgen-Tests); mit Vorschlag `#stLkInfo`, `#stLk`, Marken, kein `#stSuggest`; `test/mebis-modus.test.js`: neuer
@@ -9294,12 +9342,13 @@ ergänzt es).
   Karte), README (Lehrkraft-Link, Cache), HANDOFF, CLAUDE „Stand“.
 
 **Gegenproben** (Prüfer, in einer Kopie des Repos; jede muss mindestens einen Test rot machen, sonst wird sie zum
-Test): die zehn aus der Tabelle in Abschnitt 2, dazu: (11) `sameKlasse` ohne `stoff`; (12) `klasseText` ohne
+Test): die elf Zeilen der Tabelle in Abschnitt 2, dazu: (11) `sameKlasse` ohne `stoff`; (12) `klasseText` ohne
 Vorschlag-Teil; (13) `parseLink` nimmt `stoff` mit `klasse=keine`; (14) `buildLink` setzt `stoff` vor `vz`;
 (15) `stoffLkOf` ohne `cleanIds`; (16) `store.reset` verliert `klasse.stoff`; (17) `SICHERUNG_FORMAT` bleibt 2;
 (18) `stoffModel` zeigt `suggest` trotz `lk`; (19) Marke „Vorschlag“ auch an nicht vorgeschlagenen Stufen;
 (20) `klasseStoffNote` nennt „wird ersetzt“ auch ohne eigene Auswahl; (21) `stoffFormToggle` „alle“ nimmt Stufen mit
-Hilfen; (22) Jahrgangswechsel auf der Lehrkraft-Seite löscht `form.stoff`.
+Hilfen; (22) Jahrgangswechsel auf der Lehrkraft-Seite löscht `form.stoff`; (23) `uebernimmKlasse` vergleicht bereinigt
+statt über `stoffVon` (Stand mit veralteter ID); (24) `readBackup` meldet erst ab Format 4 „neuer“.
 
 ### 7. Risiken
 
@@ -9311,10 +9360,15 @@ Hilfen; (22) Jahrgangswechsel auf der Lehrkraft-Seite löscht `form.stoff`.
 4. **Hex-Maske ist nicht lesbar** – die Seite zeigt daneben `klasseText` („… 6 Stufen“); [OFFEN Sandra] ob das reicht.
 5. **Spätere Umbenennungen** von Stufen müssen `klasse.stoff` mitnehmen, und alte Links nennen dann alte Nummern
    (wie `dran`, Welle 16, C3) – Kommentar und ARCHITEKTUR; künftige Wellen (Kadenz, Hören 2) hängen Pakete hinten an
-   und ändern die Masken nicht.
+   und ändern die Masken nicht. Eine von Hand gebaute Datei mit Format 1 ohne Marker **und** `klasse.stoff` würde
+   von `migrateSchritte` nicht mit umbenannt (Planprüfung C4); echte Dateien dieser Formate tragen das Feld nie.
 6. **Format 3:** Ein Lernpaket oder Gerät mit älterer App liest neue Sicherungen als „neuere Version“ – gewollt.
+   Das gilt für jede Sicherung und jedes `cmi.suspend_data` ab dieser Welle, auch ohne Vorschlag (dieselbe Abwägung
+   wie in Welle 16; Planprüfung C7). **Ältere App und neuer Link:** Ein Gerät mit altem Stand der App (Cache bis -25,
+   ohne Netz) liest `…&stoff=…` als ungültig, zeigt „Dieser Link funktioniert hier nicht.“ und übernimmt auch den
+   Jahrgang nicht – gewollt streng wie bei `vz` in Welle 13 (Planprüfung C5); nach dem nächsten Laden mit Netz geht es.
 
-### 8. Fragen – mit Voreinstellung entschieden (für „Entschieden ohne Sandra“)
+### 8. Entschieden ohne Sandra (Fragen F1–F11, Voreinstellung fett, je ein Grund – zum Kopieren nach `URLAUB/NACHPRUEFUNG.md`)
 
 - **F1 Ein Link oder zwei?** a) **Teil des Lehrkraft-Links** (`#klasse=N&…&stoff=…`) · b) eigener Link `#stoff=…`.
   Grund: ein Code an der Tafel, ein Dialog, Entfernen über den vorhandenen Link, das mebis-Lernpaket trägt den
@@ -9342,7 +9396,9 @@ Hilfen; (22) Jahrgangswechsel auf der Lehrkraft-Seite löscht `form.stoff`.
 ### 9. [OFFEN]
 
 - Alle Maße bei 320/420 px (Dialog, Karte mit Marken, Startseite, Statistik, Lehrkraft-Karte) – erst nach dem Bau.
-- Die Zahlen aus 3.5 nach dem Bau mit echtem `buildLink` (AP 2) und die Grenze „ab wie vielen Paketen kein Code“.
+- Die Zahlen aus 3.5 nach dem Bau mit echtem `buildLink` bestätigen (AP 2).
+- [OFFEN Sandra] Name des Lernpakets mit Vorschlag: heute ohne Codeänderung `notenheld-mebis-eigene-auswahl.zip`,
+  obwohl die Seite nicht „eigene Auswahl“ sagt (Planprüfung C6); Alternative `…-jahrgang-7-vorschlag.zip`.
 - [OFFEN Sandra] Texte T1–T9, K1–K6; Risiko 3 (Kennzeichnung über „dran“) und 4 (Lesbarkeit des Links); F1–F11.
 - [OFFEN] Test mit einer echten Klasse bzw. Lehrkraft (wie „Test mit einem Kind“).
 
