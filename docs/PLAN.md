@@ -9722,6 +9722,50 @@ Hintergrund, sonst kein Lauf; Selbsttest jeweils „in Ordnung“): **320 px: 0 
 Konsolenfehler; 420 px: 0 Treffer (davon 0 Überlappung), 0 Konsolenfehler** – je ein Lauf, kein Abbruch bei
 `ueberlauf.mjs:743`. Das Skript misst die Karte noch ohne Vorschlag (Zustände mit Vorschlag sind AP 4).
 
+### Geprüft AP 3 (Fable, 14.12.2026): A0 B1 C8, B1 behoben
+
+Bericht im Scratch-Ordner der Sitzung (`2026-12-14_Pruefung_Fable_Welle15E_AP3.md`), Urteil „bestanden mit Hinweisen“
+zu c4d6bcc. Fable-Läufe: `npm test` 1261/1261; 49 Dateien einzeln, 0 rot; `vergleich.mjs cd64699` kein Unterschied;
+eigene Gegenproben 31, **30 rot, 1 grün** (M03 → B1); keine vorhandene Erwartung geändert; Browser 320 × 640 und
+1280 × 720 ohne Konsolenfehler. Bedingung „AP 2 nicht ohne AP 3 auf `main`“ erfüllt (beide nur auf `welle-15e`).
+- **B1 behoben** (Commits ee8e360, 11faa58): Die Zahl in K3 (vorgeschlagen ∩ angehakt ∩ gesperrt) war nicht über alle
+  Zustandswechsel gebunden – ohne „vorgeschlagen“ (M03) blieben alle Tests grün; erreichbar über „Alle Stufen öffnen
+  (Demo)“, eigene Stufen anhaken, „Demo-Freischaltung aufheben“. Der Folgen-Test der Karte schaltet `unlockAll` jetzt
+  in beide Richtungen, dazu die Aktion „demoHaken“ (an, ein bis zwei Stufen anhaken – meist ohne Demo gesperrte –, aus)
+  und der Zähler „angehakt ∩ gesperrt ∩ nicht vorgeschlagen bei vorhandenem Vorschlag“ (mindestens 10; im Lauf 18).
+  Dafür im selben Test geändert (eigener Test aus AP 3, keine ältere Erwartung): Anteile der Aktionen („runde“ 6 statt
+  10 %, „unlockAll“ 6 statt 2 %, „ton“ 3 statt 5 %, neu „demoHaken“ 3 %) und die Jahrgänge bei „Link mit Vorschlag“
+  `[5, 5, 5, 6, 7, 8, 10]` statt `[5, 6, 7, 8, 10]` – sonst öffnen Jahrgang 8/10 und Runden fast alles, und die Lage
+  bleibt selten (erst 0, dann 2). Fester Fall in „Karte mit Vorschlag – feste Fälle“: Vorschlag `noten-3`
+  (Jahrgang 5), Demo an, `dreiklang-4` und `intervall-4` anhaken, Demo aus → `lk.zu` 0, Zeile K2 ohne „noch nicht
+  offen“. **M03 in einer Kopie ohne `.git` wiederholt: rot** (Folgen-Test und fester Fall).
+  - Folgen-Test in `test/repeat.test.js` hatte denselben einseitigen Schalter → **geändert**: `s.unlockAll =
+    !s.unlockAll`. **Geänderte Erwartung** dort: Die Prüfung „keine Aktion außer `reset`/`merge` schließt eine offene
+    Stufe“ (Z6/Leitsatz) nimmt jetzt auch das Aufheben der Demo-Freischaltung aus – Grund: der Schalter schließt
+    gewollt, was nur die Demo geöffnet hat (App-Verhalten seit jeher, unabhängig vom Vorschlag); Z1 (Lauf mit und ohne
+    Vorschlag gleich offen) gilt weiter nach jedem Schritt. Die übrigen Zähler (jede Aktion mindestens 100-mal) bleiben.
+- **C2 behoben:** SHA-256 von `test/views/stoff-karte-cd64699.js` im Test „Vergleichsstand cd64699 …“ festgehalten; der
+  Kopf der Datei sagt, dass sie nur bei einer gewollten Änderung der Karte neu eingefroren wird (Gegenprobe: ein
+  geänderter Text in der Datei → rot).
+- **C3 behoben:** Verhaltenstest – Vorschlag mit gesperrter Stufe (`dreiklang-16`), abgewählt, Karte neu geöffnet
+  (Häkchen gesperrt), `#stLk` → Auswahl = Vorschlag, die Stufe angehakt und **nicht** gesperrt. M31 (`#stLk` ohne
+  Neuaufbau, nur `applyStoff`) jetzt **rot im Verhalten**, nicht nur im Quelltext-Test.
+- **Offen** (je eine Zeile):
+  - C1 K2 bei leerer Auswahl („Angehakt ist gerade eine andere Auswahl.“, obwohl nichts angehakt ist) – Text für die
+    Nachprüfung Sandra (z. B. „Angehakt ist gerade nichts.“); auf `URLAUB/NACHPRUEFUNG.md`.
+  - C4 K3 „davon“ zählt nur angehakte gesperrte vorgeschlagene Stufen; eine abgewählte gesperrte vorgeschlagene Stufe
+    trägt keine Marke „Vorschlag“ (Marke nur an offenen) – so gewollt (Z10), Texte zur Nachprüfung.
+  - C5 `aria-live`: `applyStoff` schreibt `#stLkInfo` auch bei gleichem Text (nur bei Änderung schreiben); nach `#stLk`
+    neue Live-Region, K1 vermutlich nicht angesagt – mit VoiceOver prüfen (AP 4 / Sandra).
+  - C6 Bereinigt leerer, roh nicht leerer Vorschlag (nur veraltete IDs): Startseite/Dialog nennen „Vorschlag zum
+    Wiederholen: n Stufen“, die Karte nichts – über die App nicht erreichbar; zum C3-Satz in ARCHITEKTUR (AP 4).
+  - C7 `ueberlauf.mjs` misst die Karte mit Vorschlag noch nicht (AP 4); Fable bei 320 px: K2 + K3 116 px, Knopf 68 px.
+  - C8 Wortlisten-Prüfung im Test „Texte K1–K5“ ohne englische Wörter und ohne `STOFF_NOTE_*` (K6) – ergänzen.
+- Läufe nach der Behebung (14.12.2026): `npm test` **1262 Tests, 1262 grün**, 0 rot (+1: C3); jede Testdatei einzeln
+  mit `timeout 300`: 49 Dateien, 0 rot; `node docs/screens/vergleich.mjs cd64699`: 592 Runden, kein Unterschied.
+  Gegenproben nach der Behebung in einer Kopie ohne `.git`: M03, M31, „Vergleichsstand still geändert“ – **3 von 3
+  rot**. Kein Eingriff in `src/` oder CSS, deshalb kein neuer `ueberlauf.mjs`-Lauf.
+
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
 - **Kollegentest in einem echten mebis-Kurs (Lehrkraft-Check)** – erst wenn die App fertig entwickelt ist, nicht nach 15 F. [OFFEN Sandra]
