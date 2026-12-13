@@ -712,6 +712,10 @@ test("Welle 15 E, Z7: jeder nicht kanonische oder fremde Wert von stoff verwirft
     "#klasse=7&stoff=noten:4%26klasse%3D8", "#klasse=7&stoff=noten%3A4%2C%3Cb%3E",
   ];
   for (const h of BAD) assert.equal(parseLink(h, PACKS), null, h);
+  // die alte Paket-ID akkorde ist auch dann ungültig, wenn es ein Paket dieses Namens gäbe (wie in alten Links)
+  const mitAkkorde = [...PACKS, { id: "akkorde", levels: [{ id: "akkorde-1" }, { id: "akkorde-2" }] }];
+  assert.equal(parseLink("#klasse=7&stoff=akkorde:2", mitAkkorde), null);
+  assert.deepEqual(parseLink("#klasse=7&stoff=noten:4", mitAkkorde).stoff, ["noten-3"]);
   // gültig bleibt: prozentkodiert (manche Programme kodieren : und ,)
   assert.deepEqual(parseLink("#klasse=7&stoff=intervalle%3Aa%2Cdreiklang%3Aaa", PACKS), parseLink("#klasse=7&stoff=intervalle:a,dreiklang:aa", PACKS));
 });

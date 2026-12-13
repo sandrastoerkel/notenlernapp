@@ -1615,7 +1615,8 @@ test("Welle 15 E, Z4: uebernimmKlasse – Tabelle bisher × neu × Auswahl; erse
     assert.equal(klasseStoffNote(s, PACKS, { keine: true }), "", "ohne Vorschlag kein Zusatz");
   }
   // unbrauchbare Einstellung: wirft, nichts geschrieben
-  for (const k of [null, { jahrgang: 4, zweig: null, dran: {} }, { jahrgang: 7, zweig: null, dran: {}, stoff: ["<b>"] }, { jahrgang: 7, zweig: null, dran: {}, stoff: [] }]) {
+  for (const k of [null, { jahrgang: 4, zweig: null, dran: {} }, { jahrgang: 7, zweig: null, dran: {}, stoff: ["<b>"] }, { jahrgang: 7, zweig: null, dran: {}, stoff: [] },
+    { jahrgang: 4, zweig: null, dran: {}, stoff: [...LK_A] }, { jahrgang: 7, zweig: null, dran: { noten: -1 }, stoff: [...LK_A] }]) {
     const s = setKlasse(fresh(), lkLink(7, null, LK_B));
     s.stoff = ["noten-5"];
     const vorher = JSON.stringify(s);
@@ -1640,6 +1641,20 @@ test("Welle 15 E, Z4/C3: Vergleich „anderer Vorschlag?“ roh über stoffVon �
   t.stoff = ["noten-5"];
   assert.deepEqual(uebernimmKlasse(t, PACKS, { ...lkLink(9, "mug", null), stoff: [...LK_A].reverse() }), { ersetzt: false });
   assert.deepEqual(t.stoff, ["noten-5"]);
+});
+
+test("Welle 15 E: Vorschlag ohne eine vorhandene Stufe (nur veraltete IDs) – nichts wird angehakt, die Auswahl bleibt", () => {
+  // über parseLink nicht erreichbar, aber eine Einstellung dieser Form nimmt setKlasse an (Form „paket-n“)
+  for (const auswahl of [undefined, ["noten-5"]]) {
+    const s = fresh();
+    if (auswahl) s.stoff = [...auswahl];
+    const k = { ...lkLink(7, null, null), stoff: ["tonleitern-12", "akkorde-3"] };
+    assert.equal(klasseStoffNote(s, PACKS, k), "");
+    assert.deepEqual(uebernimmKlasse(s, PACKS, k), { ersetzt: false });
+    assert.deepEqual(s.stoff, auswahl);
+    assert.deepEqual(s.klasse.stoff, ["tonleitern-12", "akkorde-3"]);
+    assert.deepEqual(stoffLkOf(s, PACKS), []);
+  }
 });
 
 test("Welle 15 E: klasseStoffNote – Wortlaut K6 und „wird ersetzt“ nur mit eigener, anderer Auswahl", () => {
