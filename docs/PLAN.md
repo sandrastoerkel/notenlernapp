@@ -9506,6 +9506,74 @@ Bericht `/tmp/claude-0/pruefung_ap1.md` (Stand 7c45fc8), Urteil „bestanden mit
   - C6 (AP 4, Kleinigkeiten): doppelte Prüfung `m[1] === ALTE_PAKET_ID` in `parseStoff` (schadet nicht); Titel des
     Tests `test/scorm.test.js` „… als Format 2 geschrieben“.
 
+### Umgesetzt AP 2 „Seite Für Lehrkräfte“ (Opus, 14.12.2026, Urlaubs-Lauf)
+
+Zweig `welle-15e`. Commit 2fab7f8 (Seite, HTML, Tests), dazu der Commit mit diesem Eintrag und ein Commit mit den
+Zahlen der langen Läufe. Nur die Dateien aus der Liste von AP 2: `src/views/lehrkraft.js`, `index.html` (nur
+`#view-lehrkraft`), `test/views/lehrkraft.test.js` (dazu `docs/PLAN.md`, `HANDOFF.md` „Stand“). **Kein CSS nötig**:
+die Karte nutzt die vorhandenen Klassen `st-*` der Auswahlkarte der Schülerin unverändert (AP 4 muss für AP 2 nichts
+ergänzen; Maße bei 320/420 px siehe unten).
+
+Gebaut wie 3.4 und 4:
+- `src/views/lehrkraft.js`: Formularfeld `form.stoff` (Liste von IDs, fehlt = kein Vorschlag); `klasseOf` hängt `stoff`
+  an, wenn nicht leer (damit auch `qrLabel`, `#tWhat`, `#qrBigTitle` und `mebisKlasse`). Reine Bausteine
+  `stoffGruppen(packs, chosen)`, `stoffFormHtml(packs, chosen)`, `stoffFormToggle(packs, chosen, { id | pack, on })`,
+  `stoffZahlText(n)`, dazu `stoffFormApply(box, packs, chosen)` (Häkchen, „alle“ samt `indeterminate`, Zähler nachführen,
+  ohne Neuaufbau), `stoffGewaehlt(n)`, `stoffStufeLabel`; Texte als Konstanten `STOFF_TITEL`, `STOFF_TEXT`,
+  `STOFF_HINWEIS`, `STOFF_LEEREN`. Regel „ohne Hilfen“ nur über `klasse.stoffWaehlbar`, kein Import aus `practice.js`
+  oder `repeat.js`. Häkchen über ein Ereignis `change` an `#tStoff`; Jahrgang, Zweig und „Voreinstellung für
+  Jahrgang n“ lassen den Vorschlag stehen (F7, `mitStoff`); „Was ist dran?“ und Tonarten ändern ihn nicht; jedes
+  Öffnen (`render`) baut `#tStoff` neu auf, ohne Vorschlag, alles zugeklappt.
+- `index.html` (nur `#view-lehrkraft`): Kopfsatz T1; neue Karte „Vorschlag zum Wiederholen“ zwischen „Was ist dran?“
+  und „Link für die Klasse“ (`#tStoffTitel`, `#tStoffText` T3, `#tStoffHinweis` T4 klein/grau, `#tStoff`, `#tStoffZahl`
+  mit `aria-live="polite"`, Knopf `#tStoffLeer` anfangs gesperrt) – im statischen HTML nur Klassen aus der Liste von
+  „Was ist dran?“ (Planprüfung C1); Satz T9 an den Absatz von „Jahrgang wieder entfernen“ angehängt.
+
+**Entschieden ohne Sandra (für `URLAUB/NACHPRUEFUNG.md`):**
+- Nach „Vorschlag leeren“ ist der Knopf gesperrt; damit der Fokus nicht auf `<body>` fällt, geht er auf das erste
+  „alle“ der Karte (Paket „Noten lesen“). Der Plan sagte dazu nichts.
+- Häkchen einer Stufe: „Stufe&nbsp;n · {Titel}“ mit geschütztem Leerzeichen nach „Stufe“ wie auf der Karte der
+  Schülerin (`practice.stoffLabel`), Titel aus `level.title` (wie `optionsFor`, nicht `skillOf`).
+- Z8 (Plan: „derselbe Test um Häkchen erweitert“): Der vorhandene Test „Das Paket enthält die Einstellung oben“ bleibt
+  Zeichen für Zeichen; die Häkchen stehen in einem **neuen** Test mit denselben Aktionen plus Häkchen, „alle“,
+  „Vorschlag leeren“ (so bleibt die Zufallsfolge des alten Tests gleich).
+
+**Geänderte Erwartung (Welle 15 E), sonst keine:** `test/views/lehrkraft.test.js`, Test „Seite „Für Lehrkräfte“:
+Auswahl #tVz … nennt die Tonarten“: der erwartete Satz ist jetzt T1 („… die Auswahl der Tonarten und Ihren Vorschlag
+zum Wiederholen – keine Namen, keine Ergebnisse.“), Grund: neue Angabe `stoff` im Link; der Wortlaut bis Welle 16
+steht jetzt als dritte Zeile „nicht mehr“ (die vorhandene Zeile „nicht mehr“ bleibt). Kein Test suchte den Absatz von
+„Jahrgang wieder entfernen“ wörtlich (`grep`, 14.12.2026). Am Ersatz-DOM `seitenDom` (Hilfsfunktion, keine
+Erwartung): `#tStoff` setzt seine Kinder bei jeder Zuweisung an `innerHTML` neu und kennt `querySelector` für
+`[data-lk-…]` – ohne das scheiterten die vier vorhandenen `mitSeite`-Tests an `querySelector` (kein Erwartungswert
+geändert).
+
+**Neue Tests** (`test/views/lehrkraft.test.js`, alle Stufen ohne Hilfen unabhängig über `repeat.inBox` aus `PACKS`
+abgeleitet): Texte T2–T7 wörtlich; Karte in `index.html` (Lage, Texte = Konstanten, Klassen, kein „du“, Knopf
+gesperrt); T9; `stoffGruppen` (je Stufe einzeln, alle, Stufen mit Hilfen ändern nichts); `stoffFormToggle` (jede Stufe,
+jedes Paket an/aus, nie Hilfen – Gegenprobe 21 –, 3000 Schritte gegen ein Modell); `stoffFormHtml` (42 Auswahlen);
+`stoffFormApply`; **Z5** (600 Zufallsformulare: `parseLink(linkFor)` = genau das Formular, nur die fünf Angaben, `stoff`
+zuletzt, ohne Vorschlag Zeichen für Zeichen wie vorher); `presetForm`/`isPreset` mit `stoff`, `qrLabel`,
+`mebisKlasse` (Kopie); **Messtest 3.5**; **Z8 + F7** über die ganze Seite mit Ersatz-DOM (Häkchen, „alle“, Jahrgang,
+MuG, „Was ist dran?“, Tonarten, „Voreinstellung“, „Vorschlag leeren“ mit Fokus, 40 Zufallsschritte, nach jedem Schritt
+Link, `#tWhat`, QR-Beschriftung, Zähler, Knopf, kein Neuaufbau und ein echtes Lernpaket mit `pruefePaket`; neu
+geöffnet ohne Vorschlag – Gegenprobe 22).
+
+**Zahlen aus 3.5 mit echtem `buildLink` bestätigt** (Test „Vorschlag: Länge und QR-Code …“, Lesen mit
+`test/qrleser.js`): Beispiel 87 Zeichen / Version 6; Jahrgang 6 + alle 37 154 / 9 (`&stoff=…` 99 Zeichen); längster
+Link mit Voreinstellung + alle 37 170 / 9; längster `dran`-Link 159 / 9, mit allen 37 258 / kein Code; Grenze mit den
+breitesten Masken 1 Paket 180 / 9, 2 195 / 10, 3 210 / 10, ab 4 (225) kein Code – **alle gleich wie im Plan**.
+Zusätzlich gemessen (nicht im Plan): mit den **schmalsten** ganzen Paketen (Noten, Tonschritte, Hören, Dreiklänge)
+passen beim längsten `dran`-Link noch **vier** Pakete in den Code (213 Zeichen = Kapazität von Version 10), erst fünf
+(228) nicht – „ab 4 Paketen kein Code“ gilt also nur für die breitesten Masken; als Test festgehalten.
+
+**Für AP 4 (nicht in AP 2 geändert):** `README.md:76` nennt noch den alten Satz „Der Link enthält nur den Jahrgang, die
+Auswahl der Stufen und die Auswahl der Tonarten …“ – mit T1 nachziehen. `ueberlauf.mjs` misst die neue Karte bisher
+nur zugeklappt ohne Häkchen (Zustände „alle Pakete auf, alle 37 Häkchen“ und „kein Code“ sind AP 4).
+
+Läufe (14.12.2026): `npm test` 1248 Tests, 1248 grün, 0 rot (vorher 1237). Jede Testdatei einzeln mit `timeout 300`:
+49 Dateien, 0 rot. Weitere Zahlen (`vergleich.mjs`, `ueberlauf.mjs`, Gegenproben, Bilder): [OFFEN – folgt im
+nächsten Commit].
+
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
 - **Kollegentest in einem echten mebis-Kurs (Lehrkraft-Check)** – erst wenn die App fertig entwickelt ist, nicht nach 15 F. [OFFEN Sandra]
