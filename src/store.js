@@ -40,7 +40,8 @@ export const fresh = () => ({
   // Wiederholung über Tage (Welle 11, repeat.js): je Stufe ohne Hilfen { fach: 1…5, faellig, zuletzt } ("JJJJ-MM-TT",
   // örtliches Datum). Fortschritt: wird beim Zurücksetzen gelöscht.
   rep: {},
-  // Jahrgang über den Lehrkraft-Link (Welle 11, Schritt 11): null oder { jahrgang, zweig, dran }. Einstellung der
+  // Jahrgang über den Lehrkraft-Link (Welle 11, Schritt 11): null oder { jahrgang, zweig, dran }, dazu vz (Welle 13)
+  // und stoff (Welle 15 E, Vorschlag zum Wiederholen), beide nur, wenn gesetzt (setKlasse). Einstellung der
   // Lehrkraft, kein Fortschritt: bleibt beim Zurücksetzen erhalten.
   klasse: null,
   // Hochwassermarke zum Jahrgang (Korrektur nach der Prüfung, W-A1): je Paket das höchste „dran bis Stufe n“, das je
@@ -660,17 +661,28 @@ function raiseKlasseOffen(s, dran) {
 // abweicht (kanonische Form wie klasse.parseLink; klasse.vzOf liest ein fehlendes Feld als 4). Sie braucht keine
 // Hochwassermarke: Sie ändert nur, aus welchen Tonarten Aufgaben kommen, und öffnet oder schließt keine Stufe.
 // clearKlasse entfernt sie mit dem Jahrgang.
+// Vorschlag zum Wiederholen (Welle 15 E, PLAN Welle 15 E, Abschnitt 3.2; k.stoff, Liste von Stufen-IDs): wird als
+// klasse.stoff mit gespeichert, nur wenn er nicht leer ist (sonst fehlt das Feld). Geprüft wird hier ohne Pakete: fehlt
+// bzw. null oder eine nicht leere Liste von Zeichenketten der Form „paket-n“, sonst wirft es wie bisher. Der Vorschlag
+// hebt keine Marke und öffnet nichts (er ist keine Zeile von dran); gelesen wird er nur über repeat.stoffLkOf
+// (bereinigt) und klasse.stoffVon (roh), angehakt über repeat.uebernimmKlasse. clearKlasse entfernt ihn mit dem
+// Jahrgang, store.reset behält ihn (Teil von klasse). Wer Stufen-IDs umbenennt (migrate*), benennt auch klasse.stoff
+// um – wie state.stoff in migrateSchritte.
 export function setKlasse(s, k) {
   const ok = k && Number.isInteger(k.jahrgang) && k.jahrgang >= 5 && k.jahrgang <= 13
     && (k.zweig === null || k.zweig === undefined || k.zweig === "mug")
     && k.dran && typeof k.dran === "object" && !Array.isArray(k.dran)
     && Object.values(k.dran).every((n) => Number.isInteger(n) && n >= 0)
-    && (k.vz === undefined || k.vz === null || (Number.isInteger(k.vz) && k.vz >= VZ_MIN && k.vz <= VZ_MAX));
+    && (k.vz === undefined || k.vz === null || (Number.isInteger(k.vz) && k.vz >= VZ_MIN && k.vz <= VZ_MAX))
+    && (k.stoff === undefined || k.stoff === null
+      || (Array.isArray(k.stoff) && k.stoff.length > 0 && k.stoff.every((id) => typeof id === "string" && /^[a-z]+-\d+$/.test(id))));
   if (!ok) throw new Error("Ungültige Einstellung für den Jahrgang");
   if (s.klasse && s.klasse.dran && typeof s.klasse.dran === "object") raiseKlasseOffen(s, dranMitNeuen(s.klasse));
   raiseKlasseOffen(s, dranMitNeuen(k));
   const vz = k.vz ?? VZ_STANDARD;
-  s.klasse = { jahrgang: k.jahrgang, zweig: k.zweig ?? null, dran: { ...k.dran }, ...(vz !== VZ_STANDARD ? { vz } : {}) };
+  const stoff = Array.isArray(k.stoff) ? k.stoff : [];
+  s.klasse = { jahrgang: k.jahrgang, zweig: k.zweig ?? null, dran: { ...k.dran }, ...(vz !== VZ_STANDARD ? { vz } : {}),
+    ...(stoff.length ? { stoff: [...stoff] } : {}) };
   return s;
 }
 

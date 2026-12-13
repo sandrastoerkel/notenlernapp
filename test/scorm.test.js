@@ -125,7 +125,8 @@ test("Konstanten: Status, Grenze, Zeitlimit, Entprellung", () => {
   assert.equal(SUCHTIEFE, 10);
   // geändert (Welle 16, C5): vorher „ein Format: SICHERUNG_FORMAT bleibt 1“. cmi.suspend_data nutzt das Format der
   // Sicherung (seit Welle 16: 2); alte mebis-Stände (Format 1) und neuere (Format 3) prüfen die Tests „Welle 16“ unten
-  assert.equal(SICHERUNG_FORMAT, 2, "suspend_data nutzt SICHERUNG_FORMAT (seit Welle 16: 2)");
+  // geändert (Welle 15 E): 2 → 3 (Unterfeld klasse.stoff; PLAN Welle 15 E, Abschnitt 3.2)
+  assert.equal(SICHERUNG_FORMAT, 3, "suspend_data nutzt SICHERUNG_FORMAT (seit Welle 15 E: 3)");
   assert.equal(JSON.parse(backupText(fresh(), JETZT)).format, SICHERUNG_FORMAT);
 });
 
@@ -784,7 +785,8 @@ test("Welle 16, C5: mebis-Stand mit Format 1 (altes Paket, alte Tonleitern-IDs) 
   assert.equal(m.schreibe().length, 1);
   const roh = m.persistiert["cmi.suspend_data"];
   const neu = JSON.parse(roh.startsWith(Z1) ? await entpacke(roh) : roh);
-  assert.equal(neu.format, 2);
+  // geändert (Welle 15 E): neu.format = SICHERUNG_FORMAT (vorher 2)
+  assert.equal(neu.format, SICHERUNG_FORMAT);
   assert.deepEqual(neu.stand, sitzung.stand);
   sitzung.beenden();
 });
@@ -793,8 +795,9 @@ test("Welle 16, C5: ein Stand im Format nach dem eigenen (so sieht das Paket vor
   // Das Paket vor Welle 16 hat SICHERUNG_FORMAT 1 und liest Format 2 als „neuer“ (readBackup: format > SICHERUNG_FORMAT).
   // Hier dieselbe Lage eine Stufe weiter: ein echter Stand dieser Version mit SICHERUNG_FORMAT + 1.
   const echt = JSON.parse(backupText(gespielt(), JETZT));
-  assert.equal(echt.format, 2);
-  assert.ok(echt.format > 1, "Format 2 ist für ein Paket mit Format 1 neuer");
+  // geändert (Welle 15 E): echt.format = SICHERUNG_FORMAT (vorher 2), Text nachgezogen
+  assert.equal(echt.format, SICHERUNG_FORMAT);
+  assert.ok(echt.format > 1, "das eigene Format ist für ein Paket mit Format 1 neuer");
   const wert = JSON.stringify({ ...echt, format: SICHERUNG_FORMAT + 1 });
   const m = moodle({ suspend: wert });
   const sitzung = await starte(m);

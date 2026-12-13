@@ -84,22 +84,73 @@ const levelCount = (pack) => pack.levels.length;
 // Zahl ohne führende Null, nur Ziffern („0“, „7“, „12“); sonst NaN
 const strictInt = (t) => (/^(0|[1-9][0-9]?)$/.test(t) ? Number(t) : NaN);
 
+/* ---------- Vorschlag zum Wiederholen (Welle 15 E, PLAN Welle 15 E, Abschnitt 3.1) ----------
+Fünfte Angabe des Lehrkraft-Links, immer zusammen mit klasse=N: stoff=<paket>:<maske>(,<paket>:<maske>)*. Die Maske
+ist eine Hexzahl in Kleinbuchstaben ohne führende Null, größer 0, höchstens STOFF_HEX_MAX Ziffern; Bit n − 1 steht für
+Stufe n des Pakets (level.no ?? i + 1). Wählbar sind nur Stufen ohne Hilfen (dieselbe Regel wie repeat.inBox; klasse.js
+bindet nichts ein, ein Test verlangt die Gleichheit für jede Stufe aller PACKS). Im Ergebnis von parseLink und im
+Spielstand (klasse.stoff, geschrieben nur in store.setKlasse) ist der Vorschlag eine Liste von Stufen-IDs in der
+Reihenfolge der Pakete, mindestens eine; ohne Vorschlag fehlt das Feld (kanonisch wie vz). Der Vorschlag öffnet und
+sperrt nichts. Gelesen wird k.stoff in diesem Modul nur über stoffVon. Wer Stufen-IDs umbenennt, benennt auch
+klasse.stoff um (wie state.stoff); alte Links nennen dann alte Nummern (wie dran). */
+export const STOFF_HEX_MAX = 7;
+// Höchste Stufennummer, die eine Maske tragen kann (7 Hexziffern = 28 Bit)
+export const STOFF_STUFEN_MAX = STOFF_HEX_MAX * 4;
+// Maske: Kleinbuchstaben-Hex ohne führende Null (damit nicht 0), 1 bis STOFF_HEX_MAX Ziffern
+const STOFF_MASKE = new RegExp(`^[1-9a-f][0-9a-f]{0,${STOFF_HEX_MAX - 1}}$`);
+// Stufe ohne Hilfen (Regel wie repeat.inBox)
+const ohneHilfen = (level) => !!level && !(Array.isArray(level.helps) && level.helps.length > 0);
+// Stufen eines Pakets, die in einen Vorschlag dürfen: [{ id, no }] in der Reihenfolge des Pakets
+export const stoffWaehlbar = (pack) => (pack && Array.isArray(pack.levels) ? pack.levels : [])
+  .map((l, i) => ({ l, no: l.no ?? i + 1 })).filter((x) => ohneHilfen(x.l)).map((x) => ({ id: x.l.id, no: x.no }));
+// Vorschlag einer Einstellung: die Zeichenketten aus k.stoff (roh, ohne Abgleich mit den Paketen), sonst []
+export const stoffVon = (k) => (k && Array.isArray(k.stoff) ? k.stoff.filter((id) => typeof id === "string") : []);
+const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+const gleicheMenge = (a, b) => {
+  const x = new Set(a), y = new Set(b);
+  return x.size === y.size && [...x].every((id) => y.has(id));
+};
+
+// Angabe stoff=… lesen: Liste der Stufen-IDs in der Reihenfolge der Pakete oder null (streng: unbekanntes, altes oder
+// doppeltes Paket, Maske nicht kanonisch, gesetztes Bit ohne Stufe oder auf einer Stufe mit Hilfen)
+function parseStoff(wert, packs) {
+  const masken = {};
+  for (const item of wert.split(",")) {
+    const m = /^([a-z]+):(.*)$/.exec(item);
+    if (!m || m[1] === ALTE_PAKET_ID || own(masken, m[1]) || !STOFF_MASKE.test(m[2])) return null;
+    const pack = packs.find((p) => p.id === m[1]);
+    if (!pack) return null;
+    const maske = parseInt(m[2], 16);
+    const waehlbar = stoffWaehlbar(pack);
+    const ids = [];
+    for (let bit = 0; bit < STOFF_STUFEN_MAX; bit++) {
+      if (!(Math.floor(maske / 2 ** bit) % 2)) continue;
+      const w = waehlbar.find((x) => x.no === bit + 1);
+      if (!w) return null;
+      ids.push(w.id);
+    }
+    masken[m[1]] = new Set(ids);
+  }
+  return packs.flatMap((p) => (masken[p.id] ? p.levels.filter((l) => masken[p.id].has(l.id)).map((l) => l.id) : []));
+}
+
 // Ist die Adresse eine Jahrgangs-Angabe (dann prüft app.js sie und zeigt bei Fehlern den Hinweis)? Gilt für jede
-// Angabe mit klasse, zweig, dran oder vz, auch in falscher Schreibweise (#Klasse=6), damit ein verunglückter Link nicht
-// stillschweigend übergangen wird.
+// Angabe mit klasse, zweig, dran, vz oder stoff, auch in falscher Schreibweise (#Klasse=6), damit ein verunglückter Link
+// nicht stillschweigend übergangen wird.
 export function isKlasseLink(hash) {
   const h = String(hash || "").replace(/^[^#]*#/, "");
-  return h.split("&").some((p) => /^(klasse|zweig|dran|vz)(=|$)/i.test(p));
+  return h.split("&").some((p) => /^(klasse|zweig|dran|vz|stoff)(=|$)/i.test(p));
 }
 
 // Adresse (ganzer Link oder nur "#…") lesen. Ergebnis { jahrgang, zweig, dran } (dran vollständig je Paket), dazu vz,
-// wenn die Tonarten-Auswahl von 4 abweicht (sonst fehlt das Feld, siehe VZ_STANDARD), { keine: true } oder null.
+// wenn die Tonarten-Auswahl von 4 abweicht (sonst fehlt das Feld, siehe VZ_STANDARD), und stoff, wenn der Link einen
+// Vorschlag zum Wiederholen trägt (Welle 15 E; sonst fehlt das Feld), { keine: true } oder null.
 // Streng: nur die Formen
 //   klasse=N · klasse=N&zweig=mug · klasse=N&dran=<paket>:<n>,… · klasse=N&zweig=mug&dran=… · klasse=keine,
-//   jede der ersten vier auch mit &vz=n (n von 2 bis 7)
+//   jede der ersten vier auch mit &vz=n (n von 2 bis 7) und/oder &stoff=<paket>:<maske>,… (parseStoff)
 // (Reihenfolge der Angaben beliebig). Null bei leerem Wert, unbekannter oder doppelter Angabe, unbekanntem oder
 // doppeltem Paket, Zahl außerhalb 0 … Stufenzahl, Jahrgang außerhalb 5 … 13, vz außerhalb 2 … 7 oder mit führender
-// Null, vz zusammen mit klasse=keine und bei Großschreibung.
+// Null, vz oder stoff zusammen mit klasse=keine, ungültigem Vorschlag und bei Großschreibung.
 export function parseLink(hash, packs) {
   let h = String(hash || "");
   const at = h.indexOf("#");
@@ -109,7 +160,7 @@ export function parseLink(hash, packs) {
   const params = {};
   for (const part of h.split("&")) {
     const m = /^([a-z]+)=(.*)$/.exec(part);
-    if (!m || !["klasse", "zweig", "dran", "vz"].includes(m[1]) || m[1] in params || m[2] === "") return null;
+    if (!m || !["klasse", "zweig", "dran", "vz", "stoff"].includes(m[1]) || m[1] in params || m[2] === "") return null;
     params[m[1]] = m[2];
   }
   if (!("klasse" in params)) return null;
@@ -146,16 +197,27 @@ export function parseLink(hash, packs) {
   // nur Pakete, die es gibt (die Tabelle nennt alle sieben); die Voreinstellung der Pakete aus NEU_SEIT_W14 bleibt
   // auch ohne das Paket stehen (so ist das Ergebnis vor und nach dem Eintragen des Pakets „Hören“ dasselbe)
   for (const id of Object.keys(dran)) if (!packs.some((p) => p.id === id) && !NEU_SEIT_W14.includes(id)) delete dran[id];
-  if (!("vz" in params)) return { jahrgang, zweig, dran };
-  const vz = strictInt(params.vz);
-  if (!validVz(vz)) return null;
-  return vz === VZ_STANDARD ? { jahrgang, zweig, dran } : { jahrgang, zweig, dran, vz };
+  const out = { jahrgang, zweig, dran };
+  if ("vz" in params) {
+    const vz = strictInt(params.vz);
+    if (!validVz(vz)) return null;
+    if (vz !== VZ_STANDARD) out.vz = vz;
+  }
+  if ("stoff" in params) {
+    const stoff = parseStoff(params.stoff, packs);
+    if (!stoff) return null;
+    out.stoff = stoff;
+  }
+  return out;
 }
 
 // Link für die Klasse: base + "#klasse=…". k = null oder { keine: true } → "#klasse=keine". Genannt wird nur,
 // was von der Voreinstellung abweicht (zweig=mug, dran nur für abweichende Pakete, in der Reihenfolge der Pakete,
-// vz nur, wenn es nicht 4 ist; Reihenfolge klasse, zweig, dran, vz).
-// parseLink(buildLink(base, k, packs), packs) ergibt wieder k (mit vollständigem dran; vz: 4 fällt weg).
+// vz nur, wenn es nicht 4 ist, stoff nur mit Vorschlag; Reihenfolge klasse, zweig, dran, vz, stoff). stoff nennt nur
+// Pakete mit mindestens einer vorgeschlagenen Stufe, in der Reihenfolge der Pakete (Welle 15 E); jeder Link ohne
+// Vorschlag bleibt Zeichen für Zeichen wie vorher.
+// parseLink(buildLink(base, k, packs), packs) ergibt wieder k (mit vollständigem dran; vz: 4 fällt weg; stoff in der
+// Reihenfolge der Pakete, ein leerer Vorschlag fällt weg).
 export function buildLink(base, k, packs) {
   const b = String(base || "").replace(/#.*$/, "");
   if (!k || k.keine) return `${b}#klasse=keine`;
@@ -171,8 +233,27 @@ export function buildLink(base, k, packs) {
       if (!Number.isInteger(n) || n < 0 || n > levelCount(p)) throw new Error(`Ungültige Stufe für ${p.id}`);
       return `${p.id}:${n}`;
     });
+  const stoff = stoffTeil(k, packs);
   return `${b}#klasse=${k.jahrgang}${zweig ? `&zweig=${zweig}` : ""}${diff.length ? `&dran=${diff.join(",")}` : ""}`
-    + (vz !== VZ_STANDARD ? `&vz=${vz}` : "");
+    + (vz !== VZ_STANDARD ? `&vz=${vz}` : "") + (stoff ? `&stoff=${stoff}` : "");
+}
+
+// Wert der Angabe stoff für buildLink ("" ohne Vorschlag). Wirft bei einem Vorschlag, der keine Liste von Stufen-IDs
+// ist, und bei einer ID, die keine Stufe ohne Hilfen der Pakete ist („Ungültiger Vorschlag“).
+function stoffTeil(k, packs) {
+  if (k.stoff === undefined || k.stoff === null) return "";
+  if (!Array.isArray(k.stoff) || !k.stoff.every((id) => typeof id === "string")) throw new Error("Ungültiger Vorschlag");
+  // je Paket die Nummern der vorgeschlagenen Stufen (doppelte IDs zählen einmal)
+  const nummern = new Map();
+  for (const id of k.stoff) {
+    const pack = packs.find((p) => stoffWaehlbar(p).some((w) => w.id === id));
+    const w = pack && stoffWaehlbar(pack).find((x) => x.id === id);
+    if (!w || !Number.isInteger(w.no) || w.no < 1 || w.no > STOFF_STUFEN_MAX) throw new Error("Ungültiger Vorschlag");
+    if (!nummern.has(pack.id)) nummern.set(pack.id, new Set());
+    nummern.get(pack.id).add(w.no);
+  }
+  const maske = (nos) => [...nos].reduce((m, no) => m + 2 ** (no - 1), 0);
+  return packs.filter((p) => nummern.has(p.id)).map((p) => `${p.id}:${maske(nummern.get(p.id)).toString(16)}`).join(",");
 }
 
 // Pakete, die nach dem Start der Jahrgänge dazukamen (Welle 14, PLAN Abschnitt 9). Fehlt ihr Schlüssel in einem
@@ -201,11 +282,14 @@ export function dranBis(k, packId) {
 const dranIds = (...ks) => new Set(ks.flatMap((k) => Object.keys((k && k.dran) || {})));
 
 // Gleiche Einstellung? (null bzw. undefined gelten als „keine“; ein fehlendes vz zählt als 4; ein fehlendes
-// dran.hoeren zählt als Voreinstellung, dranBis – ein schon bestätigter Link von vor Welle 14 fragt nicht noch einmal)
+// dran.hoeren zählt als Voreinstellung, dranBis – ein schon bestätigter Link von vor Welle 14 fragt nicht noch einmal;
+// Welle 15 E: gleiche Menge stoff über stoffVon, ein fehlender Vorschlag zählt als leer – ein Link, der nur den Vorschlag
+// ändert, fragt)
 export function sameKlasse(a, b) {
   if (!a || !b) return !a && !b;
   if (a.jahrgang !== b.jahrgang || (a.zweig ?? null) !== (b.zweig ?? null)) return false;
   if (vzVon(a) !== vzVon(b)) return false;
+  if (!gleicheMenge(stoffVon(a), stoffVon(b))) return false;
   return [...dranIds(a, b)].every((id) => dranBis(a, id) === dranBis(b, id));
 }
 
@@ -216,13 +300,16 @@ const eigen = (k) => {
 };
 
 // „Jahrgang 6“ / „Jahrgang 6, Musisches Gymnasium“ / „Jahrgang 6, eigene Auswahl“ (beides: „…, Musisches
-// Gymnasium, eigene Auswahl“), bei einer Tonarten-Auswahl ungleich 4 zuletzt „Tonarten bis 3 Vorzeichen“; "" ohne
-// Einstellung
+// Gymnasium, eigene Auswahl“), bei einer Tonarten-Auswahl ungleich 4 danach „Tonarten bis 3 Vorzeichen“, mit Vorschlag
+// zum Wiederholen (Welle 15 E, Text T8) zuletzt „Vorschlag zum Wiederholen: 1 Stufe“ / „… n Stufen“ (n = Zahl der
+// verschiedenen IDs aus stoffVon); "" ohne Einstellung
+export const vorschlagText = (n) => `Vorschlag zum Wiederholen: ${n} ${n === 1 ? "Stufe" : "Stufen"}`;
 export function klasseText(k) {
   if (!k || !validJahrgang(k.jahrgang)) return "";
   const vz = vzVon(k);
+  const n = new Set(stoffVon(k)).size;
   return [`Jahrgang ${k.jahrgang}`, k.zweig === "mug" ? "Musisches Gymnasium" : "", eigen(k) ? "eigene Auswahl" : "",
-    vz !== VZ_STANDARD ? `Tonarten bis ${vz} Vorzeichen` : ""]
+    vz !== VZ_STANDARD ? `Tonarten bis ${vz} Vorzeichen` : "", n ? vorschlagText(n) : ""]
     .filter(Boolean).join(", ");
 }
 

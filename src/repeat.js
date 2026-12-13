@@ -2,9 +2,9 @@
 // Reines Modul ohne DOM und ohne Speicher: Die Funktionen lesen den übergebenen Zustand (state.rep) und die
 // übergebenen Pakete; nur enter, applyReview und afterRound verändern state.rep. Tage sind Texte "JJJJ-MM-TT"
 // (örtliches Datum, store.today). Nichts hier sperrt eine Stufe (Leitsatz: nichts Gelerntes wird je gesperrt).
-import { addDays, dayDiff, isUnlocked } from "./store.js";
+import { addDays, dayDiff, isUnlocked, setKlasse, clearKlasse } from "./store.js";
 // klasse.js bindet nichts ein (kein Kreis über store.js)
-import { sections } from "./klasse.js";
+import { sections, stoffVon } from "./klasse.js";
 
 // Abstände je Fach in Tagen (Sandra, 24.11.2026): Fach 1 nach 1 Tag, … Fach 5 nach 30 Tagen
 export const ABSTAENDE = [1, 3, 7, 14, 30];
@@ -562,4 +562,83 @@ export function stoffSuggest(state, packs) {
   if (!sec) return [];
   const want = sec.jetzt.flatMap((id) => needsOf(packs, id));
   return cleanIds(want, packs).filter((id) => openLevel(state, packs, id));
+}
+
+/* ---------- Vorschlag der Lehrkraft zum Wiederholen (Welle 15 E, PLAN Welle 15 E, Abschnitte 2 und 3.3) ----------
+Der Lehrkraft-Link kann einen Vorschlag tragen (klasse.parseLink: k.stoff); nach „Übernehmen“ steht er im Spielstand als
+state.klasse.stoff (geschrieben nur in store.setKlasse) und ist bei „Wiederholen nach Stoff“ angehakt (state.stoff über
+setStoff). Die Schülerin ändert die Häkchen wie bisher; stoffLkHolen holt den Vorschlag zurück. Der Vorschlag öffnet und
+sperrt keine Stufe (Leitsatz 15 C: isUnlocked, sections, levels, rep bleiben); gesperrte vorgeschlagene Stufen bleiben
+gemerkt und kommen in die Runde, sobald sie offen sind (stoffPlan filtert beim Start). Zwei Lesungen:
+- roh (klasse.stoffVon): für die Frage „anderer Vorschlag?“ – wie sameKlasse (uebernimmKlasse, klasseStoffNote);
+- bereinigt (stoffLkOf, wie stoffOf: nur vorhandene Stufen ohne Hilfen, Reihenfolge der Pakete): für das Anhaken, die
+  Karte (stoffLkGleich) und den Knopf (stoffLkHolen). */
+
+// Vorschlag der Lehrkraft aus dem Spielstand, bereinigt wie stoffOf (einziger Leseweg für state.klasse.stoff in den
+// Ansichten); ohne Jahrgang oder ohne Vorschlag []. Liest nur.
+export const stoffLkOf = (state, packs) => cleanIds(stoffVon(state && state.klasse), packs);
+
+// Gibt es einen Vorschlag, und ist die Auswahl der Schülerin (stoffOf) dieselbe Menge? (K1 auf der Karte)
+export function stoffLkGleich(state, packs) {
+  const lk = stoffLkOf(state, packs);
+  const mine = stoffOf(state, packs);
+  return lk.length > 0 && lk.length === mine.length && lk.every((id, i) => id === mine[i]);
+}
+
+// Knopf „Vorschlag deiner Lehrkraft zurückholen“: die Auswahl wird genau der Vorschlag (alle vorgeschlagenen Stufen,
+// auch auf diesem Gerät gesperrte – sie bleiben gemerkt wie bisher). Ohne Vorschlag ändert es nichts. Gibt die
+// gespeicherte Auswahl zurück.
+export function stoffLkHolen(state, packs) {
+  const lk = stoffLkOf(state, packs);
+  return lk.length ? setStoff(state, packs, lk) : stoffOf(state, packs);
+}
+
+const gleicheMenge = (a, b) => {
+  const x = new Set(a), y = new Set(b);
+  return x.size === y.size && [...x].every((id) => y.has(id));
+};
+// Liste, die nach dem Übernehmen von k angehakt wird, oder null (kein neuer oder anderer Vorschlag): k bringt einen
+// Vorschlag, der roh (stoffVon) eine andere Menge ist als der bisherige, und bereinigt nicht leer ist (sonst bliebe die
+// Auswahl der Schülerin leer zurück). Gemeinsam für uebernimmKlasse und klasseStoffNote (der Dialog sagt, was geschieht).
+function neuerVorschlag(state, packs, k) {
+  if (!k || k.keine) return null;
+  const neu = stoffVon(k);
+  if (!neu.length || gleicheMenge(neu, stoffVon(state && state.klasse))) return null;
+  const clean = cleanIds(neu, packs);
+  return clean.length ? clean : null;
+}
+
+// Nach „Übernehmen“ bzw. „Entfernen“ im Dialog (der einzige Weg von app.js, Welle 15 E): k = Ergebnis von
+// klasse.parseLink. { keine: true } → store.clearKlasse (der Vorschlag entfällt mit dem Jahrgang, die Auswahl bleibt);
+// sonst store.setKlasse und, wenn der Vorschlag neu oder anders ist (neuerVorschlag), setStoff mit dem bereinigten
+// Vorschlag. Derselbe Vorschlag (auch mit anderem Jahrgang) und ein Link ohne Vorschlag lassen state.stoff, wie es ist.
+// Eine unbrauchbare Einstellung wirft (aus setKlasse), bevor etwas geschrieben ist. Rückgabe { ersetzt }.
+export function uebernimmKlasse(state, packs, k) {
+  if (k && k.keine) {
+    clearKlasse(state);
+    return { ersetzt: false };
+  }
+  const neu = neuerVorschlag(state, packs, k);
+  setKlasse(state, k);
+  if (!neu) return { ersetzt: false };
+  setStoff(state, packs, neu);
+  return { ersetzt: true };
+}
+
+// Zusatz im Dialog „Einstellung deiner Lehrkraft übernehmen?“ bzw. „Jahrgang entfernen?“ (Text K6, Entwurf; hinter dem
+// vorhandenen Satz): neuer oder anderer Vorschlag → STOFF_NOTE_NEU, dazu STOFF_NOTE_ERSETZT, wenn die Schülerin schon
+// eine eigene, andere Auswahl hat; bisher ein Vorschlag (roh) und der neue Link ohne (auch „Jahrgang entfernen“) →
+// STOFF_NOTE_ENTFAELLT; sonst "". Liest nur.
+export const STOFF_NOTE_NEU = "Bei „Wiederholen nach Stoff“ sind dann die Stufen angehakt, die deine Lehrkraft vorschlägt. Du kannst die Auswahl jederzeit ändern.";
+export const STOFF_NOTE_ERSETZT = "Deine bisherige Auswahl dort wird ersetzt.";
+export const STOFF_NOTE_ENTFAELLT = "Der Vorschlag deiner Lehrkraft zum Wiederholen entfällt. Deine Auswahl bleibt.";
+export function klasseStoffNote(state, packs, k) {
+  if (!k) return "";
+  const neu = neuerVorschlag(state, packs, k);
+  if (neu) {
+    const mine = stoffOf(state, packs);
+    return mine.length && !gleicheMenge(mine, neu) ? `${STOFF_NOTE_NEU} ${STOFF_NOTE_ERSETZT}` : STOFF_NOTE_NEU;
+  }
+  const alt = stoffVon(state && state.klasse);
+  return alt.length && (k.keine || !stoffVon(k).length) ? STOFF_NOTE_ENTFAELLT : "";
 }

@@ -1,7 +1,8 @@
 // Sicherungsdatei (Welle 15 D, F10 a): Fortschritt als Datei speichern und wieder laden, Hinweis „Zum Home-Bildschirm“
 // auf iPhone/iPad, einmal je Sitzung dauerhaften Speicher anfragen. Rein bis auf saveFile und askPersist, die navigator
 // und document übergeben bekommen; nur store.load/store.save greifen auf localStorage zu (bleibt so). Die Datei verlässt
-// das Gerät nur, wenn die Schülerin sie selbst speichert oder teilt. Kein neues Spielstand-Feld (Welle 16: neuer Marker „schritte-neu“, Format 2).
+// das Gerät nur, wenn die Schülerin sie selbst speichert oder teilt. Kein neues Spielstand-Feld oben im Stand (Welle 16:
+// neuer Marker „schritte-neu“, Format 2; Welle 15 E: Unterfeld klasse.stoff, Format 3).
 import {
   today, fromSaved, fresh, MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_NOTEN,
   MIGRATION_DREIKLANG, MIGRATION_SCHRITTE, MIGRATION_WIEDERHOLEN, ZAEHLER_MAX, SEK_MAX,
@@ -14,9 +15,13 @@ import { SPRUCH_MAX } from "./sprueche.js";
 // Format 2 seit Welle 16 (neuer Marker "schritte-neu", neue Bedeutung der Tonleitern-IDs): Eine App vor Welle 16 meldet
 // bei einer Datei mit Format 2 „neuere Version“ (statt „keine Sicherung“ wegen des unbekannten Markers oder, ohne
 // Marker, einer falschen Umstellung der Tonleitern-IDs). Dateien mit Format 1 lädt diese App weiter.
+// Format 3 seit Welle 15 E (Unterfeld klasse.stoff, Vorschlag der Lehrkraft zum Wiederholen; PLAN Welle 15 E, 3.2): Eine
+// App mit Format 2 lehnt klasse.stoff als „keine Sicherung“ ab; mit Format 3 meldet sie „neuere Version“. Kein neuer
+// Marker (MARKER_AB_FORMAT bleibt). Dateien mit Format 1 und 2 lädt diese App weiter; die Form von klasse.stoff gilt für
+// alle Formate (eine Datei mit Format 2 und klasse.stoff lädt).
 export const SICHERUNG_APP = "notenheld";
 export const SICHERUNG_ART = "sicherung";
-export const SICHERUNG_FORMAT = 2;
+export const SICHERUNG_FORMAT = 3;
 // Ab welchem Format ein Marker im Stand stehen muss (Welle 16, C4): Eine App mit Format 2 schreibt nur umgestellte
 // Stände (fresh() trägt den Marker). Fehlt er in einer Datei mit Format ≥ 2, ist sie keine Sicherung dieser App
 // (sonst würde fromSaved schon neu nummerierte IDs ein zweites Mal verschieben).
@@ -148,12 +153,14 @@ const repOk = (e) => form(e, {
 // Merkspruch (sprueche.js waehle, setzeEigen): genau { wahl: n } oder { eigen: "…" } mit höchstens SPRUCH_MAX Zeichen
 const spruchOk = (e) => isPlain(e) && Object.keys(e).length === 1
   && form(e, { wahl: zahl, eigen: (t) => typeof t === "string" && t.length <= SPRUCH_MAX });
-// Jahrgang (wie store.setKlasse ihn prüft und schreibt): null oder { jahrgang, zweig, dran, vz? }
+// Jahrgang (wie store.setKlasse ihn prüft und schreibt): null oder { jahrgang, zweig, dran, vz?, stoff? }; stoff
+// (Welle 15 E): nicht leere Liste von Stufen-IDs (setKlasse schreibt das Feld nur mit Vorschlag)
 const klasseOk = (k) => k === null || form(k, {
   jahrgang: (j) => Number.isSafeInteger(j) && j >= 5 && j <= 13,
   zweig: (z) => z === null || z === "mug",
   dran: (d) => map(d, (id) => PAKET.test(id), zahl),
   vz: (v) => v === null || (Number.isSafeInteger(v) && v >= VZ_MIN && v <= VZ_MAX),
+  stoff: (a) => Array.isArray(a) && a.length > 0 && a.every((id) => typeof id === "string" && STUFE.test(id)),
 }, ["jahrgang", "dran"]);
 
 // Form je Feld des Stands (exportiert nur für den Test C-N2: jedes Feld mit Schreibstelle hat hier einen Eintrag)

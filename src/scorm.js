@@ -2,8 +2,9 @@
 // Speicher-Adapter für store.useStorage. Im mebis-Modus liegt der Spielstand nicht in localStorage, sondern in
 // cmi.suspend_data, im Sicherungsformat aus Welle 15 D (ein Format, eine Prüfung: gelesen über
 // sicherung.readBackup, geschrieben über sicherung.backupText; das Format ist sicherung.SICHERUNG_FORMAT – seit Welle 16
-// Format 2: ein mebis-Stand mit Format 1 lädt weiter, ein Stand mit Format 2 in einem älteren Paket ergibt „neuer“ und
-// wird nicht überschrieben; kein neues Spielstand-Feld).
+// Format 2, seit Welle 15 E Format 3 (Unterfeld klasse.stoff, Vorschlag der Lehrkraft zum Wiederholen): ein mebis-Stand
+// mit Format 1 oder 2 lädt weiter, ein Stand mit einem neueren Format in einem älteren Paket ergibt „neuer“ und wird
+// nicht überschrieben; kein neues Feld oben im Spielstand).
 // Genutzt werden nur cmi.suspend_data, cmi.exit und cmi.completion_status – keine Bewertung, keine Punkte, keine Zeit
 // an mebis (PLAN Welle 15 F, F12). Nie überschreiben, was sich nicht lesen lässt: geschrieben wird nur bei Status
 // „ok“ oder „leer“. Verdrahtet wird das Modul erst in AP 3 (app.js); ohne mebis-Modus lädt es niemand.
