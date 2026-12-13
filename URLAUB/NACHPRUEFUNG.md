@@ -60,3 +60,9 @@ Regeln für jeden Eintrag: Ja/Nein-Frage mit eigenem Startzustand; nennt Welle, 
 - **Startzustand: Lehrkraft-Vorschlag mit zwei oder mehr Ratestufen (`schritte-3`, `dreiklang-2`, `hoeren-2`, `hoeren-10`), Runde „Wiederholen nach Stoff“.** Alle vorgeschlagenen Stufen kommen innerhalb von ⌈n/2⌉ Runden dran statt ⌈n/3⌉ (Ratestufen-Regel aus Welle 15 C: je Runde nur zwei Stufen; Opus-Bau, Fable bestätigt). In Ordnung?
 - **Startzustand: gespeicherter Vorschlag besteht nur aus Stufen, die es nicht mehr gibt, Schülerin hat eigene Häkchen.** Beim Übernehmen bleiben ihre Häkchen stehen (nichts wird angehakt, nichts gelöscht; Opus-Bau, Fable geprüft). In Ordnung?
 
+## Welle 15 E AP 2 (Zweig `welle-15e` 8e847cd, 14.12.2026, nicht live; Opus-Bau, Fable A0 B2 C7)
+- **Startzustand: Seite „Für Lehrkräfte“, Jahrgang gewählt, Karte „Vorschlag zum Wiederholen“ aufgeklappt.** Texte T1–T9 (Wortlaut PLAN Welle 15 E §5 und „Umgesetzt AP 2“: Überschrift „Vorschlag zum Wiederholen“, Erklärsätze, „Kein Vorschlag“ / „n Stufen im Vorschlag“, „Vorschlag leeren“, „alle“, „Stufe n · Titel“). Sind die Texte für dich in Ordnung?
+- **Startzustand: Seite „Für Lehrkräfte“, Jahrgang gewählt, Vorschlag mit einigen Stufen, dann „Vorschlag leeren“.** Der Fokus springt auf das erste „Noten lesen: alle“. In Ordnung?
+- **Startzustand: Seite „Für Lehrkräfte“, bei 320 px alle Pakete aufgeklappt.** Die Karte wird sehr lang; anfangs sind alle Pakete zugeklappt. In Ordnung?
+- **Startzustand: Seite „Für Lehrkräfte“, Vorschlag mit 4 ganzen Paketen.** Bei manchen Kombinationen gibt es noch einen QR-Code (bis 213 Zeichen), ab 5 Paketen keinen mehr (gemessen; der Plan schrieb „ab 4“). In Ordnung?
+
