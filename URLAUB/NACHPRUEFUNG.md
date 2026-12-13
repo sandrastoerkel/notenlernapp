@@ -66,3 +66,10 @@ Regeln für jeden Eintrag: Ja/Nein-Frage mit eigenem Startzustand; nennt Welle, 
 - **Startzustand: Seite „Für Lehrkräfte“, bei 320 px alle Pakete aufgeklappt.** Die Karte wird sehr lang; anfangs sind alle Pakete zugeklappt. In Ordnung?
 - **Startzustand: Seite „Für Lehrkräfte“, Vorschlag mit 4 ganzen Paketen.** Bei manchen Kombinationen gibt es noch einen QR-Code (bis 213 Zeichen), ab 5 Paketen keinen mehr (gemessen; der Plan schrieb „ab 4“). In Ordnung?
 
+
+## Welle 15 E AP 3 (Zweig `welle-15e` 0f48583, 14.12.2026, nicht live; Opus-Bau, Fable A0 B1 C8 → A0 B0)
+- **Startzustand: Lehrkraft-Link mit Vorschlag geöffnet, Schülerin hat schon eine eigene Auswahl.** Der Dialog nennt nach dem vorhandenen Satz den Zusatz K6 (Vorschlag ersetzt die Häkchen bzw. entfällt). Bei 320 px passt der Dialog ohne Rollen (Opus und Fable im Bild). Ist der Dialog so in Ordnung?
+- **Startzustand: Vorschlag übernommen, in „Wiederholen nach Stoff“ ein Häkchen entfernt.** Die Karte zeigt „Deine Lehrkraft schlägt n Stufen vor. Angehakt ist gerade eine andere Auswahl.“ (K2), bei gesperrten Stufen dazu K3, und den Knopf „Vorschlag deiner Lehrkraft zurückholen“; bei 320 px vier Zeilen Text. Ist das so in Ordnung?
+- **Startzustand: Vorschlag übernommen, dann „Zurücksetzen“ (nichts angehakt).** K2 sagt trotzdem „Angehakt ist gerade eine andere Auswahl.“ (Fable C1). In Ordnung?
+- **Startzustand: Vorschlag vorhanden, eine vorgeschlagene Stufe noch gesperrt.** Die Marke „Vorschlag“ steht nur an offenen vorgeschlagenen Stufen; K3 nennt die Zahl der gesperrten (Fable C4). In Ordnung?
+- **Startzustand: Lehrkraft-Link mit Vorschlag, eine ID im Vorschlag gibt es nicht mehr.** Startseite zählt roh, die Karte zählt bereinigt (Entscheidung C3 aus AP 1; über die App nicht erreichbar). In Ordnung?
