@@ -1,13 +1,13 @@
 # Notenheld – Status Urlaubs-Lauf
 
 ## Sperre
-Lauf 2026-12-14 10:20 UTC (18:20 KL), Cloud, Opus koordiniert – Gesamtprüfung Welle 15 E
+frei
 
 ## Jetzt dran (höchstens 5 Zeilen)
-- **Live: `main` cd64699 = Welle 16** (Cache -25). Arbeitszweig **`welle-15e`** 85cd496 (gepusht): AP 1–4 gebaut und je geprüft; AP 4 Skripte/Doku/Cache -26 fertig (Fable A0 B1 C8 → A0 B0)
-- Nächstes Arbeitspaket: **Gesamtprüfung Welle 15 E aus drei Perspektiven** (Fable; Zusagen Z1–Z11 gegen Code, Texte im Browser, offene C aus AP 1–4 in PLAN „Geprüft“), Nacharbeit; bei A0 B0 und grünen Läufen Push `welle-15e` → `main` (FF von cd64699), Pages + live `sw.js` -26 prüfen, Rückblick
-- Browser: WebKit/Firefox fehlen im frischen Container → `npx playwright install webkit firefox`; `ueberlauf.mjs` 320/420 je ~17–18 min (Wartefix :743 drin, Abbruch nicht mehr aufgetreten)
-- [OFFEN] WebKit: Seite „Für Lehrkräfte“ 414 px breit bei 320/375/390 px (`#tDran .dran-row`, live seit cd64699) → eigenes kleines CSS-Paket nach 15 E; Zweig `welle-15g` löschen (push --delete wirkungslos, API 403)
+- **Live: `main` 1d9a3c3 = Welle 15 E** (Cache -26, Pages success, live `sw.js` -26). Zweig `welle-15e` = `main`
+- Nächstes Arbeitspaket: **kleines CSS-Paket WebKit-Breite Seite „Für Lehrkräfte“** (`#tDran .dran-row`, 320/375/390 px 414 px breit; neuer Zweig ab `origin/main`), dabei Fable-C2 (Dialog-Knöpfe bei 320 × 568) prüfen; danach Welle **Kadenz + Akkordsymbole** (Plan)
+- Browser: WebKit/Firefox fehlen im frischen Container → `node $(npm root -g)/playwright/cli.js install webkit firefox`; `ueberlauf.mjs` 320/420 je ~17–20 min (nacheinander auf 2 Kernen)
+- Offene C aus 15 E (C1–C7 + 18 ältere) in PLAN „Geprüft Welle 15 E gesamt“; [OFFEN] Zweige `welle-15g`, `welle-16`, `welle-15e` löschen (API 403)
 
 ## Einträge (ein Eintrag je Lauf, höchstens ca. 500 Zeichen)
 
@@ -36,3 +36,5 @@ Lauf 2026-12-14 10:20 UTC (18:20 KL), Cloud, Opus koordiniert – Gesamtprüfung
 **Lauf 2026-12-14 06:20 – 2026-12-14 07:26 KL (Cloud, Opus koordiniert) – Welle 15 E AP 3 Karte der Schülerin und Dialog** – Opus-Bau be93979, 27a6dfc, 8dcda22, c4d6bcc (K1–K3, `#stLk`, Marke, Dialog K6 über `uebernimmKlasse`, T3-Bindungstest, C3/C5 aus AP 1). Fable: A0 B1 C8 → Nacharbeit ee8e360, 11faa58, 0f48583 (B1 Zahl K3, C2, C3; 1 Erwartung `repeat.test.js` berichtigt), Nachprüfung A0 B0; gepusht. `npm test` 1262/0, 49 Dateien einzeln 0 rot; `vergleich cd64699` 592/0; ueberlauf 320/420 je 0/0/0. Gegenproben 34/34, Fable 30/31 → 8/8 rot. Bericht `berichte/2026-12-14_Lauf_Welle15E_AP3.md`.
 
 **Lauf 2026-12-14 12:20 – 2026-12-14 13:52 KL (Cloud, Opus koordiniert) – Welle 15 E AP 4 Skripte, Läufe, Doku, Cache** – Opus-Bau fdb012f, 11127d2, 721b5b9, 9e060f6, 925e240, 490e1d6, f45a81b, 25eef45 (Cache -26, Wartefix `ueberlauf.mjs:743`, neue Zustände, `vorschlag.mjs`, Doku). Fable A0 B1 C8 → b513e70, 85cd496; Nachprüfung A0 B0; gepusht. `npm test` 1268/0, 49 Dateien einzeln 0 rot; `vergleich cd64699` 592/0; ueberlauf 320/420 je 0/0/0; vorschlag 6/0; mebis 3 × 105/0; pruefung 1254 Bilder. Gegenproben 27/27 + 8/8, Fable 11/19 → B1 3/3 rot. Neu [OFFEN]: WebKit-Breite Lehrkraft-Seite. Berichte `berichte/2026-12-14_*Welle15E_AP4.md`.
+
+**Lauf 2026-12-14 18:20 – 2026-12-14 19:30 KL (Cloud, Opus koordiniert) – Welle 15 E geprüft und live** – Fable-Gesamtprüfung (3 Perspektiven) push-bereit A0 B0 C7, 47/49 Mutationen rot (2 gleichwertig). Opus-Doku cb2bcce, 428e05c, 025bed1, 879b054, 48ff3b2 + 1d9a3c3 (PLAN „Geprüft Welle 15 E gesamt“, README C1/C4, CLAUDE „Stand“, HANDOFF, LESSONS-Rückblick). `npm test` 1268/0; 49 Dateien einzeln 0 rot; `vergleich cd64699` 592/0; ueberlauf 320/420 je 0/0/0; vorschlag 3 Motoren × 2 Breiten 0. `main` cd64699..1d9a3c3 FF, Pages success, live -26. Rückblick: gut – Prüfung parallel zu Läufen; Zeitfresser – Fable 43 min; Fehler – 7 C, kein A/B. Bericht `berichte/2026-12-14_Lauf_Welle15E_live.md`.
