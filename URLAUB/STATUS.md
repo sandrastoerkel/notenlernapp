@@ -1,7 +1,7 @@
 # Notenheld – Status Urlaubs-Lauf
 
 ## Sperre
-frei
+Lauf seit 2026-12-14 04:20 UTC (12:20 KL), Welle 15 E AP 4
 
 ## Jetzt dran (höchstens 5 Zeilen)
 - **Live: `main` cd64699 = Welle 16** (Cache -25). Arbeitszweig **`welle-15e`** 0f48583 (gepusht): Plan, AP 1, AP 2, **AP 3 Karte der Schülerin und Dialog fertig** (Fable A0 B1 C8 → nach Nacharbeit A0 B0 C7+C9); Bedingung „AP 2 nicht ohne AP 3“ erfüllt
