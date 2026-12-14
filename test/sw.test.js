@@ -207,3 +207,10 @@ test("Cache-Version seit Welle 16 (Paket „Ganz- und Halbtonschritte“) mindes
   assert.ok(list.includes("./src/packs/schritte.js"));
   assert.ok(list.indexOf("./src/packs/schritte.js") === list.indexOf("./src/packs/notenwerte.js") + 1, "nach notenwerte.js");
 });
+
+test("Cache-Version seit Welle 15 E (Vorschlag der Lehrkraft zum Wiederholen) mindestens -26", () => {
+  // klasse.js, store.js, repeat.js, sicherung.js, practice.js, lehrkraft.js, app.js, index.html und style.css geändert
+  // (Link-Angabe stoff, Karte „Vorschlag zum Wiederholen“, Knopf #stLk): installierte Geräte müssen neu laden
+  const n = +sw.match(/^const CACHE = "notenheld-v[\d.]+-(\d+)";$/m)[1];
+  assert.ok(n >= 26, String(n));
+});
