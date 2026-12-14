@@ -1198,8 +1198,9 @@ Adress-Angaben (seit Welle 11, in `app.js`; gelesen beim Start und bei `hashchan
 - `#lehrkraft` öffnet die Seite „Für Lehrkräfte“ (`views/lehrkraft.js`, kein Reiter in der unteren Leiste;
   erreichbar auch über den Textlink am Ende der Statistik). Jeder andere Ansichtswechsel nimmt `#lehrkraft` aus
   der Adresszeile (`history.replaceState`); verschwindet die Angabe (Zurück im Browser), geht es zur Startseite.
-- `#klasse=…` (Formen und Prüfung in `klasse.js`, siehe unten): `readKlasseLink` prüft jede Angabe mit
-  `klasse`, `zweig` oder `dran` (`isKlasseLink`, auch in falscher Schreibweise). Passt der Link nicht
+- `#klasse=…` (Formen und Prüfung in `klasse.js`, siehe unten; seit Welle 13 auch `&vz=…`, seit Welle 15 E auch
+  `&stoff=…`, z. B. `#klasse=7&stoff=intervalle:a,dreiklang:aa`): `readKlasseLink` prüft jede Angabe mit
+  `klasse`, `zweig`, `dran`, `vz` oder `stoff` (`isKlasseLink`, auch in falscher Schreibweise). Passt der Link nicht
   (`parseLink` → `null`), erscheint über der unteren Leiste der Hinweis `#klasseBar` „**Dieser Link funktioniert
   hier nicht.** Er ist unvollständig oder passt nicht zu dieser Version der App. Frag deine Lehrkraft nach einem
   neuen Link. Dein Fortschritt bleibt.“ (Korrektur J-B10/W-C8), der Spielstand bleibt unberührt. Ist dieselbe Einstellung schon gesetzt (bzw. es gibt
@@ -1207,7 +1208,12 @@ Adress-Angaben (seit Welle 11, in `app.js`; gelesen beim Start und bei `hashchan
   (`showModal`): „Einstellung deiner Lehrkraft übernehmen?“ mit `klasseText`, „Die Startseite zeigt dir dann,
   was in Jahrgang 6 dran ist. Alle Stufen bis dahin sind sofort offen. Dein Fortschritt bleibt, es schließt sich
   nichts.“ (J-B9) und „Bisher: …“, bzw. „Jahrgang entfernen?“ mit „Dein Fortschritt bleibt, es schließt sich
-  nichts.“ – beides stimmt seit der Hochwassermarke (`store.klasseOffen`, W-A1). Erst „Übernehmen“ bzw. „Entfernen“ ruft `store.setKlasse` bzw. `store.clearKlasse`, speichert und
+  nichts.“ – beides stimmt seit der Hochwassermarke (`store.klasseOffen`, W-A1). Seit Welle 15 E (AP 3) steht hinter
+  diesem Satz der Zusatz `repeat.klasseStoffNote` (K6: „Bei „Wiederholen nach Stoff“ sind dann die Stufen angehakt, …“,
+  dazu „Deine bisherige Auswahl dort wird ersetzt.“ bzw. „Der Vorschlag deiner Lehrkraft zum Wiederholen entfällt.
+  Deine Auswahl bleibt.“), nur wenn sich am Vorschlag etwas ändert. Erst „Übernehmen“ bzw. „Entfernen“ schreibt – seit
+  Welle 15 E nur über `repeat.uebernimmKlasse` (ruft `store.setKlasse` bzw. `store.clearKlasse` und hakt einen neuen
+  oder anderen Vorschlag an; `app.js` ruft `setKlasse`/`clearKlasse` nicht mehr direkt, Quelltext-Test) –, speichert und
   zeigt die Startseite; Escape und „Nicht übernehmen“ ändern nichts. In jedem Fall verschwindet die Angabe danach
   aus der Adresszeile (`history.replaceState`, kein neuer Eintrag im Verlauf), damit ein Neuladen nicht noch
   einmal fragt. Kommt bei offener Frage ein zweiter Link, wechselt nur der Inhalt (kein `close()`). In der App
@@ -1315,6 +1321,21 @@ Startseite (`src/views/home.js`, seit Welle 11, Schritt 8 und 12; reine Teile ge
   `MIXED_HEAD.stoff`, Titel `reviewTitle`; danach `repeat.afterStoffLevels` und die Karte „Stoff wiederholt“
   (`stoffResultPlan`: Zeilen wie „Grundlagen wiederholt“, ohne hervorgehobenen Knopf darin) mit „Noch eine Runde“
   (Hauptknopf, `done` über `stoffDone`), „Auswahl ändern“, „Übersicht“.
+  Mit Vorschlag der Lehrkraft (seit Welle 15 E, AP 3; nur wenn `repeat.stoffLkOf` nicht leer ist): `stoffModel`
+  bekommt `lk = { ids, n, gleich, zu }` (`n` bereinigt gezählt, `gleich` = `repeat.stoffLkGleich`, `zu` = vorgeschlagen ∩
+  angehakt ∩ gesperrt; ohne Vorschlag fehlt `lk`, Modell und Karte wie vor 15 E – Vergleichsstand
+  `test/views/stoff-karte-cd64699.js`), `suggest` ist dann `null` (F6: kein „Vorschlag für Jahrgang n“), jede **offene**
+  vorgeschlagene Stufe trägt zuletzt die Marke „Vorschlag“ (`STOFF_LK_MARK`, Klasse `st-lk-mark`). An der Stelle von
+  `#stSuggest` stehen die Zeile `#stLkInfo` (`aria-live="polite"`, `stoffLkInfo(lk)`: K1 `STOFF_LK_GLEICH` bzw. K2
+  `stoffLkAnders(n)`, dazu K3 `stoffLkZu(zu)`) und der Knopf `#stLk` „Vorschlag deiner Lehrkraft zurückholen“
+  (`repeat.stoffLkHolen`, speichern, Karte neu aufbauen, Fokus zurück auf `#stLk`); `applyStoff` führt `#stLkInfo` nach
+  jedem Häkchen nach. Die Ansicht liest `klasse.stoff` nie direkt. **Zählweise (Prüfung AP 1, C3, entschieden in AP 3):**
+  Vorschlag zählen roh in `klasseText`/`STOFF_NOTE_ENTFAELLT` (was die Lehrkraft geschickt hat: `klasse.stoffVon`),
+  bereinigt auf der Karte (`stoffLkOf`: die Stufen, die der Knopf zurückholt); gleich, solange Umbenennungen
+  `klasse.stoff` mitnehmen und der Vorschlag über einen Link kommt. **Grenzfall (Prüfung AP 3, C6):** Trägt ein Stand nur
+  noch veraltete IDs (roh nicht leer, bereinigt leer – über die App nicht erreichbar, nur aus einer von Hand gebauten
+  Sicherung oder nach einer Umbenennung ohne Umstellung), nennen Startseite, Statistik und Dialog „Vorschlag zum
+  Wiederholen: n Stufen“, die Karte zeigt keinen Vorschlag (kein `lk`, kein `#stLk`).
 - `open(arg)` (für die Konsole und `docs/screens/ueberlauf.mjs`) = `ctx.show("practice", arg)`.
 
 Lernen (`src/views/learn.js`, seit Welle 11, Schritt 2, W3; reine Teile getestet in `test/views/learn.test.js`):
@@ -1355,6 +1376,19 @@ Beschriftung für Screenreader `qrLabel(form)` („QR-Code für Jahrgang 6“) b
 zeigen“ öffnet `<dialog id="qrBig">` (füllt die Breite; Esc oder „Schließen“, Fokus zurück auf den Knopf).
 „Zurück zur App“ führt zur Startseite. Farben des Codes über die Tokens `--qr-dark`/`--qr-light` (hell und
 dunkel gleich: schwarz auf weiß, Test in `test/css.test.js`).
+Karte „Vorschlag zum Wiederholen“ (seit Welle 15 E, AP 2; zwischen „Was ist dran?“ und „Link für die Klasse“): Formular-
+feld `form.stoff` (Liste von Stufen-IDs, fehlt = kein Vorschlag; `klasseOf` hängt es an, damit auch Link, `#tWhat`,
+QR-Beschriftung und Lernpaket). `#tStoff` aus reinen Bausteinen – `stoffGruppen(packs, chosen)`, `stoffFormHtml`
+(je Paket mit Stufen ohne Hilfen ein aufklappbarer Block in den Klassen der Auswahlkarte der Schülerin `st-*`, Daten-
+attribute `data-lk-pack`, `data-lk-all`, `data-lk-id`, `data-lk-count`; je Stufe „Stufe n · {Titel}“),
+`stoffFormToggle` (Häkchen bzw. „alle“; „an“ nur über `klasse.stoffWaehlbar`, kein Import aus `practice.js` oder
+`repeat.js`), `stoffFormApply` (nachführen ohne Neuaufbau) –, Zeile `#tStoffZahl` (`stoffZahlText`: „Kein Vorschlag“,
+„1 Stufe im Vorschlag“, „n Stufen im Vorschlag“), Knopf `#tStoffLeer` „Vorschlag leeren“ (gesperrt ohne Vorschlag;
+danach Fokus auf das erste „alle“). Jahrgang, Zweig und „Voreinstellung für Jahrgang n“ lassen den Vorschlag stehen
+(F7, `mitStoff`); jedes Öffnen beginnt ohne Vorschlag, alles zugeklappt. Mit allen Paketen weit weg von der
+Voreinstellung **und** vielen vorgeschlagenen Paketen passt der Link nicht mehr in einen Code (`QR_TOO_LONG`, Zahlen
+in PLAN Welle 15 E, 3.5); der Link selbst funktioniert. Kopfsatz T1: „Der Link enthält nur den Jahrgang, die Auswahl
+der Stufen, die Auswahl der Tonarten und Ihren Vorschlag zum Wiederholen – keine Namen, keine Ergebnisse.“
 
 Statistik (`src/views/stats.js`, seit Paket F) exportiert reine Hilfsfunktionen
 (getestet in `test/views/stats.test.js`):
@@ -1798,7 +1832,7 @@ hell).
 erscheinen), jeder Eintrag als Datei existiert und die Cache-Version seit Welle 11 mindestens
 `notenheld-v0.2.0-14` ist, seit Welle 13 mindestens `-16`, seit Welle 14 mindestens `-17`, seit Welle 15 C `-19`, seit Welle 15 D `-20` mit
 `src/sicherung.js`, seit der Folgekorrektur C-N1 bis C-N3 `-21`, seit der Korrektur iPhone (10.12.2026) `-22`, seit Welle 15 F `-23` mit `src/zip.js`, `src/scorm.js`
-und `src/mebis-paket.js` (Stand: `notenheld-v0.2.0-23`; seit Welle 14 mit den vier Dateien des Pakets „Hören“; seit Welle 13 mit
+und `src/mebis-paket.js`, seit Welle 15 G `-24`, seit Welle 16 `-25`, seit Welle 15 E `-26` (Stand: `notenheld-v0.2.0-26`; seit Welle 14 mit den vier Dateien des Pakets „Hören“; seit Welle 13 mit
 `src/chord.js` und den vier Dateien des Pakets „Dreiklänge“, ohne `src/packs/akkorde.js`; seit Welle 12 mit
 `src/packs/noten-lage.js`, `noten-hilfen.js` und `noten-demo.js`). Beim Aktivieren löscht der Worker alte Caches
 der App und übernimmt die offenen Seiten (`clients.claim`). Im mebis-Modus registriert `app.js` keinen Worker (das
@@ -2162,7 +2196,8 @@ in `npm test`; Aufruf bei laufendem Server, Adresse über `BASE=…`, eigener Br
   Aufgaben), vorbereitete Spielstände mit erfundenen Zahlen (Fälligkeit erfundener Kasten-Einträge höchstens im
   Abstand des Fachs, `kommt(fach, n)`; vor dem Lauf mit `due`/`reviewPlan` der App geprüft, nach jeder Runde
   „Wiederholen“ die gesehenen Stufen gegen den Plan; ein doppelter Bildname ist ein Fehler). Ausgabe nach `OUT`
-  (Vorgabe seit Welle 16 `/tmp/notenheld-pruefung-w16/`, von Welle 14 bis 15 G `-w14`, nicht im Repo; seit Welle 16
+  (Vorgabe seit Welle 15 E `/tmp/notenheld-pruefung-w15e/`, in Welle 16 `-w16`, von Welle 14 bis 15 G `-w14`, nicht im
+  Repo; seit Welle 15 E die Szene „vorschlag“ am Ende; seit Welle 16
   Probe-Stände und Startkarten mit Tonleitern-Stufen früherer Bedeutung über `renamed(…, RENAMED_SCHRITTE, …)`; seit Welle 14 mit Hörprobe und den Szenen
   „hoeren“, „hoeren-ohne-ton“, „notenwerte-grundschlag“; Hörstufen starten über „Ton einschalten und starten“; Szenen „dreiklaenge“, „dreiklaenge-vz“
   (Stufen 9 bis 16 mit vz 2, 4, 7), „umstellung-dreiklang“, „jahrgang-7-hinaus“, „lehrkraft-vz“) mit `index.md` (Commit, Nummer, Name und Inhalt jedes Bildes);
@@ -2212,6 +2247,21 @@ in `npm test`; Aufruf bei laufendem Server, Adresse über `BASE=…`, eigener Br
   „Sichern“): Ansicht ohne Meldung, Meldungen „erstellt“,
   „keine“, „neuer“, Dialog mit großen Zahlen (dazu: keine Zahl in einer anderen Zeile als ihr Wort), „geladen“.
   `pruefung.mjs`: Szene „sicherung“ (sieben Bilder je Ordner).
+- Vorschlag der Lehrkraft in den Skripten (seit Welle 15 E, AP 4): Bausteine in `spiel.mjs` – `STOFF_EXPECT` mit `lk`
+  (`stoffLkOf`, `stoffLkGleich`, `zu`, Text über `practice.stoffLkInfo`), `STOFF_CARD` liest `#stLkInfo`, `#stLk` und je
+  Stufe die Marke `.st-lk-mark` (und ob sie zuletzt steht), `stoffCardDiff` prüft damit Zeile, Knopf, F6 und Marken (nur
+  wenn die Erwartung `lk` trägt); `vorschlagProbe(base, heute)` (alle Stände aus `fresh()`, Einstellung über
+  `repeat.uebernimmKlasse`, jede Einstellung = `parseLink(buildLink(…))`; vorher geprüft: längster `klasseText` über
+  alle Jahrgänge × Zweig × Auswahl × Tonarten, kein QR-Code, jeder Zusatz K6 = `klasseStoffNote`, jeder Link fragt),
+  `eigenDran`, `KLASSE_DIALOG`, `klasseDialogDiff`, `MISS` (Überlauf-Messung ohne Überlappung, für alle Motoren); die
+  reinen in `test/screens.test.js` getestet (die Karte auch gegen `stoffCardHtml` im Ersatz-DOM). `ueberlauf.mjs`
+  (`vorschlagStates` je Breite, `NUR_VORSCHLAG=1`): Lehrkraft-Seite mit allen 37 Häkchen und „kein Code“, Dialog mit
+  jedem Zusatz K6 und dem längsten `klasseText`, Auswahlkarte gleich / geändert / zurückgeholt / mit gesperrten
+  (K1 + K3, K2 + K3), Startseite und Statistik mit dem längsten `klasseText`; nach `#klasse=99` wartet es auf die
+  Leiste (bis 15 s) statt fester 400 ms. `vorschlag.mjs`: der Weg Lehrkraft → Link → Dialog → Karte → Häkchen → `#stLk`,
+  „Nicht übernehmen“, `#klasse=keine` in Chromium, WebKit und Firefox bei 320 × 640 und 420 × 800 (`ENGINE`,
+  `BREITEN`; Code 1 bei Abweichung). `mebis.mjs` legt seit 15 E ein Paket mit Vorschlag an. `pruefung.mjs`: Szene
+  „vorschlag“.
 - `mebis.mjs` (seit Welle 15 F, AP 4): der ganze Weg des Lernpakets in jedem Motor, den Playwright hat (`ENGINE`,
   Voreinstellung `chromium,webkit,firefox`; ein fehlender Motor wird als „nicht installiert“ genannt): Seite „Für
   Lehrkräfte“ (Jahrgang 6 + MuG) → Download-Ereignis → `python3 -m zipfile -t` → entpacken (Dateien gegen
