@@ -9368,9 +9368,12 @@ statt über `stoffVon` (Stand mit veralteter ID); (24) `readBackup` meldet erst 
    von `migrateSchritte` nicht mit umbenannt (Planprüfung C4); echte Dateien dieser Formate tragen das Feld nie.
 6. **Format 3:** Ein Lernpaket oder Gerät mit älterer App liest neue Sicherungen als „neuere Version“ – gewollt.
    Das gilt für jede Sicherung und jedes `cmi.suspend_data` ab dieser Welle, auch ohne Vorschlag (dieselbe Abwägung
-   wie in Welle 16; Planprüfung C7). **Ältere App und neuer Link:** Ein Gerät mit altem Stand der App (Cache bis -25,
-   ohne Netz) liest `…&stoff=…` als ungültig, zeigt „Dieser Link funktioniert hier nicht.“ und übernimmt auch den
-   Jahrgang nicht – gewollt streng wie bei `vz` in Welle 13 (Planprüfung C5); nach dem nächsten Laden mit Netz geht es.
+   wie in Welle 16; Planprüfung C7). **Ältere App und neuer Link:** Ein Gerät mit altem Stand der App (Cache bis -25)
+   liest `…&stoff=…` als ungültig, zeigt „Dieser Link funktioniert hier nicht.“ und übernimmt auch den Jahrgang
+   nicht – gewollt streng wie bei `vz` in Welle 13 (Planprüfung C5). Das gilt **auch mit Netz**: `sw.js` antwortet aus
+   dem Cache zuerst, das Update wartet, bis „Neu laden“ getippt ist; danach muss der Link noch einmal geöffnet werden
+   (die Raute ist dann gelöscht). Kein Datenverlust. (Berichtigt nach Prüfung Welle 15 E gesamt, C1: von Fable aus
+   dem Code abgeleitet, nicht im Browser nachgestellt.)
 
 ### 8. Entschieden ohne Sandra (Fragen F1–F11, Voreinstellung fett, je ein Grund – zum Kopieren nach `URLAUB/NACHPRUEFUNG.md`)
 
@@ -9880,6 +9883,41 @@ WebKit bei 320 px 0 Abweichungen. Eigene Gegenproben 17 (Node) **9 rot, 8 grün*
   - C4 ARCHITEKTUR und Kopfkommentar von `vorschlagStates` nennen Karte „teil“ und den Vergleich mit Node nicht; „6 Karten“ hingeschrieben.
   - C5 README/KONZEPT „Nach dem Bestätigen sind diese Stufen … angehakt“ gilt nur bei neuem oder geändertem Vorschlag (wie C4 aus AP 1) – Doku-Satz und Nachprüfung Sandra.
   - C6 hingeschriebene Zahlen/Texte im neuen Test (`stoffZahlText(37)`, `37`, Tonarten `[2, 4, 7]`) und in den Beschreibungen von `pruefung.mjs` („Jahrgang 5“, „Jahrgang 13, MuG“, Knopftext) – aus `STOFF_IDS.length`, `VZ_WERTE`, `P.fuenf`/`P.lang` und der Konstante der App.
+
+### Geprüft Welle 15 E gesamt (Fable, 14.12.2026): A0 B0 C7, push-bereit
+
+Bericht `/tmp/claude-0/run/fable_gesamt_w15e.md`, Stand 85cd496 (30 Commits ab `origin/main` cd64699), Arbeitsbaum nur
+gelesen, Gegenproben in einer Kopie ohne `.git`. Live auf `main` (Cache `notenheld-v0.2.0-26`; Push im Urlaubs-Lauf am
+14.12.2026, Fast-Forward von cd64699).
+- **Logik und Zusagen:** Z1–Z11 und T1/T9 am Code und mit eigenen Node-Läufen geprüft (u. a. alle Jahrgänge 5–13 ×
+  Zweig mit Vorschlag aller 37 Stufen: 0 Unterschiede in `isUnlocked`/`klasseOffen`); alte Links ohne Vorschlag Zeichen
+  für Zeichen wie vorher, alte Stände ohne Umstellung, Sicherung Format 3 mit bösen Fällen. Kein A, kein B.
+- **Texte:** im Browser bei 320 × 640 und 420 × 800 gelesen; Lehrkräfte „Sie“, Kinder „du“, keine Wörter der Wortliste
+  in neuen Zeilen, kein „Pflicht“/„Hausaufgabe“, keine Bewertung, keine Rückstandsanzeige.
+- **Tests:** 49 Veränderungen am echten Quelltext je gegen 18 Testdateien: **47 rot, 2 grün** (M41 fast gleichwertig →
+  C6; M51 gleichwertig, weil `suggest` mit `lk` immer `null` ist).
+- **Zahlen:** `npm test` 1268/1268 (Fable); `vergleich.mjs cd64699` 592 Runden / 25218 Zustände / kein Unterschied;
+  `ueberlauf.mjs` 320 px 0 Treffer / 0 Überlappung / 0 Konsolenfehler (Chromium, Code 0), 420 px [Zahl folgt]; Fable
+  im Browser Chromium/WebKit/Firefox bei 320 × 568, 320 × 640, 420 × 800: 0 Fehler, Seite nie breiter als das Fenster.
+  [OFFEN] echtes Safari/iPhone, echtes mebis, Android.
+- **Neu C1–C7** (je eine Zeile; C1, C2, C3, C7 auf NACHPRUEFUNG):
+  - C1 (auf NACHPRUEFUNG) `sw.js:96-110`, `src/app.js:229`: Gerät mit Cache -25 zeigt bei einem Link mit `&stoff=` „Dieser Link funktioniert hier nicht“ bis „Neu laden“, auch mit Netz (aus dem Code abgeleitet, nicht nachgestellt) – Satz in README „Für Lehrkräfte“ ergänzt, Risiko 6 oben berichtigt; später: Raute behalten, solange ein Update wartet.
+  - C2 (auf NACHPRUEFUNG) `css/style.css:697-700`: Dialog rollt bei 320 × 640 im längsten Fall (641 in 600 px) und bei 320 × 568 schon beim Wochenwechsel; beide Knöpfe erreichbar – `.klasse-actions` unten festhalten (`position: sticky`) oder „Bisher“ kürzen.
+  - C3 (auf NACHPRUEFUNG) `src/views/practice.js:716-717`: K3 „Eine davon …“ ohne klaren Bezug nach K2 – „Eine vorgeschlagene Stufe ist bei dir noch nicht offen. …“ (zu AP 3 C4).
+  - C4 `README.md:51` „wiederholen“ → „zurückholen“; README/CLAUDE/HANDOFF beim Push auf „live“ – mit diesem Doku-Commit erledigt.
+  - C5 `src/sicherung.js:163`: `klasse.stoff` ohne Obergrenze (5000 gleiche IDs laden, durch `MAX_BYTES` begrenzt, harmlos) – keine Doppelten bzw. höchstens so viele wie Stufen, böser Fall in `test/sicherung-faelle.js`.
+  - C6 `src/views/lehrkraft.js:363`: „Jedes Öffnen beginnt … alles zugeklappt“ ungebunden (M41 grün) – im Test „Z8 und F7“ aufklappen, neu öffnen, `details[open]` = 0 erwarten.
+  - C7 (auf NACHPRUEFUNG) `src/repeat.js:637-640`: „Deine bisherige Auswahl dort wird ersetzt.“ steht auch, wenn die Auswahl der unveränderte alte Vorschlag ist – Satz nur bei abweichender Auswahl (kürzt auch C2).
+- **Alte C geschlossen** (laut Fable): AP 1 C2, C3, C5 · AP 3 C2, C3, C6, C7 · AP 4 C3.
+- **Alte C weiter offen (18):** AP 1 C1, C4, C6 · AP 2 C1–C7 · AP 3 C1, C4, C5, C8 · AP 4 C1, C2, C4, C5, C6, C7 (Rest:
+  feste Wartezeiten), C8 (WebKit-Breite „Für Lehrkräfte“). Keiner blockiert den Push.
+- **Texte, die Fable für gut hält** (für Sandras Nachprüfung): Lehrkraft T1 (Zweig fehlt, AP 2 C7), T2–T4, T5 „Kein
+  Vorschlag“ / „1 Stufe im Vorschlag“ / „n Stufen im Vorschlag“, T6 „Vorschlag leeren“, T7 „alle“ / „n gewählt“ /
+  „Stufe n · Titel“, T8 „Vorschlag zum Wiederholen: n Stufen“, T9 „Auch Ihr Vorschlag zum Wiederholen entfällt; die
+  Auswahl der Schülerinnen und Schüler bleibt.“, README-Absatz „Seit Welle 15 E können Sie außerdem …“; Schülerin K1,
+  K2 (Sonderfall leere Auswahl AP 3 C1), K4 „Vorschlag deiner Lehrkraft zurückholen“, K5 Marke „Vorschlag“, K6, „Deine
+  bisherige Auswahl dort wird ersetzt.“ (siehe C7), „Der Vorschlag deiner Lehrkraft zum Wiederholen entfällt. Deine
+  Auswahl bleibt.“ Mit Änderungswunsch: K3 (C3).
 
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
