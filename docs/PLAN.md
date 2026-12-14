@@ -9857,6 +9857,30 @@ Läufe (14.12.2026):
   ersetzt“, lange Zeile „Bisher“) ist bei 320 px 688 px hoch: in einem 640 px hohen Fenster muss man rollen (Risiko 2;
   Rückfall wäre K6 kürzen).
 
+### Geprüft AP 4 (Fable, 14.12.2026): A0 B1 C8
+
+Bericht `/tmp/notenheld-ap4-pruefung-fable.md` (Stand 25eef45), Urteil „bestanden mit Hinweisen“. Fable-Läufe: `npm test`
+1268/1268; `vergleich.mjs cd64699` kein Unterschied; `ueberlauf.mjs --selftest` in Ordnung; `vorschlag.mjs` Chromium und
+WebKit bei 320 px 0 Abweichungen. Eigene Gegenproben 17 (Node) **9 rot, 8 grün**, Browser 2 von 2 gefunden.
+- **B1 behoben** (b513e70): M4 – Karte „gleich“ ohne `s.rep` blieb grün; jetzt bricht `vorschlagProbe` ab, wenn nicht
+  jede der 37 Stufen genau die Marken `best`, `due`, `lk` trägt (`vorschlagDreiMarken`, aus `stoffModel` gezählt,
+  `MARKEN_GLEICH`), und `test/screens.test.js` verlangt dasselbe (dazu: ohne Kasten 0). M7 – der Test hielt nur das
+  `if` nach `#klasse=99` fest; jetzt auch das `errs.push("Hinweis bei falschem Link fehlt …")`. In einer Kopie ohne
+  `.git` wiederholt: **M4 rot, M4 mit abgeschalteter Prüfung in `vorschlagProbe` rot (Test), M7 rot – 3 von 3**.
+- **C3 behoben** (Doku-Commit): README `pruefung.mjs` nach `-w15e`; Dauer von `ueberlauf.mjs` wie gemessen (320 px etwa
+  17 Min., 420 px etwa 18 Min. neben anderen Läufen; Zeitstempel der Protokolle).
+- **C7 zum Teil behoben** (b513e70): weiches Trennzeichen in `vorschlag.mjs` (`norm`) als `\u00ad` statt unsichtbar im
+  Quelltext (gleiches Verhalten). Offen: feste Wartezeiten in `vorschlagStates` (500 ms nach dem Neuladen, 200–250 ms
+  nach Klicks) auf das Warten auf Elemente umstellen.
+- **C8 in HANDOFF ergänzt:** WebKit, Seite „Für Lehrkräfte“ 414 px breit auch bei 375 und 390 px (Fable gemessen), nicht
+  nur 320; [OFFEN] echtes Safari am iPhone; eigenes kleines CSS-Paket; blockiert 15 E nicht.
+- **Offen** (je eine Zeile):
+  - C1 `lkLast` in `STOFF_CARD` nicht festgehalten (Ersatz-DOM beantwortet auch eine nicht letzte Marke mit „da“) – Fall mit umgestellter Marke im Test.
+  - C2 Node-Tests binden die Browser-Skripte nur über einzelne Muster (M9 `bad += r.errs.length`, M13 `l.lk !== mark[l.id]`, M16 `stoffCardDiff` in der Szene, M17 `MIT.at(-1)`, M14) – vier Muster mehr.
+  - C4 ARCHITEKTUR und Kopfkommentar von `vorschlagStates` nennen Karte „teil“ und den Vergleich mit Node nicht; „6 Karten“ hingeschrieben.
+  - C5 README/KONZEPT „Nach dem Bestätigen sind diese Stufen … angehakt“ gilt nur bei neuem oder geändertem Vorschlag (wie C4 aus AP 1) – Doku-Satz und Nachprüfung Sandra.
+  - C6 hingeschriebene Zahlen/Texte im neuen Test (`stoffZahlText(37)`, `37`, Tonarten `[2, 4, 7]`) und in den Beschreibungen von `pruefung.mjs` („Jahrgang 5“, „Jahrgang 13, MuG“, Knopftext) – aus `STOFF_IDS.length`, `VZ_WERTE`, `P.fuenf`/`P.lang` und der Konstante der App.
+
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
 - **Kollegentest in einem echten mebis-Kurs (Lehrkraft-Check)** – erst wenn die App fertig entwickelt ist, nicht nach 15 F. [OFFEN Sandra]
