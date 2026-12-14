@@ -1,7 +1,7 @@
 # Notenheld – Status Urlaubs-Lauf
 
 ## Sperre
-frei
+Lauf 2026-12-14 18:20 UTC (= 2026-12-15 02:20 KL), Cloud, Opus koordiniert – CSS-Paket WebKit-Breite Seite „Für Lehrkräfte“
 
 ## Jetzt dran (höchstens 5 Zeilen)
 - **Live: `main` 1d9a3c3 = Welle 15 E** (Cache -26, Pages success, live `sw.js` -26). Zweig `welle-15e` = `main`
