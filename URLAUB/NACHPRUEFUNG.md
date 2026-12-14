@@ -84,3 +84,9 @@ Regeln für jeden Eintrag: Ja/Nein-Frage mit eigenem Startzustand; nennt Welle, 
 - **Startzustand: Vorschlag übernommen, eine vorgeschlagene Stufe noch gesperrt.** K3 beginnt mit „Eine davon …“ – nach K1/K2 ohne klaren Bezug (Fable C3; Vorschlag: „Eine vorgeschlagene Stufe ist bei dir noch nicht offen. …“). Soll der Satz so geändert werden?
 - **Startzustand: Vorschlag übernommen und nicht verändert, neuer Lehrkraft-Link mit anderem Vorschlag.** Der Dialog sagt „Deine bisherige Auswahl dort wird ersetzt.“, obwohl die Auswahl nur der alte Vorschlag war (Fable C7). Soll der Satz nur bei abweichender eigener Auswahl stehen?
 - **Startzustand: Welle 15 E live, Texte T1–T9 (Seite „Für Lehrkräfte“) und K1, K2, K4, K5, K6 (Karte und Dialog der Schülerin).** Fable hält alle für gut (K3 siehe oben); live als Entwurf. Sind die Texte so in Ordnung?
+
+## Welle 15 H CSS-Paket (Zweig `welle-15h-css` 10054b4, 15.12.2026, nicht live; Opus-Bau, Prüfung Opus ersatzweise A0 B0 C5 – **Fable prüft nach**)
+- **Startzustand: Seite „Für Lehrkräfte“ auf einem echten iPhone (Safari), Hochformat.** Lässt sich die Seite noch seitlich schieben? (In Playwright-WebKit bei 320–414 px behoben, `contain: paint` an den Auswahlfeldern; lange Beschriftungen werden im Feld abgeschnitten.) Ist das so in Ordnung?
+- **Startzustand: Lehrkraft-Link mit Vorschlag, Schülerin hat eine eigene Auswahl, Fenster 320 × 568.** Die Knöpfe „Übernehmen“ und „Nicht übernehmen“ stehen jetzt fest unten im Dialog, der Text rollt darunter; es gibt keinen Strich oder Schatten als Hinweis auf mehr Text (Prüfer-C1). Ist das für Kinder verständlich?
+- **Startzustand: Datei „Sicherung laden“ gewählt, Fenster 320 × 568.** Der Dialog „Sicherung laden?“ hat dieselbe feste Knopfzeile (nur von Hand mit langen Texten geprüft). In Ordnung?
+
