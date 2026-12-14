@@ -9766,6 +9766,70 @@ eigene Gegenproben 31, **30 rot, 1 grün** (M03 → B1); keine vorhandene Erwart
   Gegenproben nach der Behebung in einer Kopie ohne `.git`: M03, M31, „Vergleichsstand still geändert“ – **3 von 3
   rot**. Kein Eingriff in `src/` oder CSS, deshalb kein neuer `ueberlauf.mjs`-Lauf.
 
+### Umgesetzt AP 4 „Skripte, Läufe, Doku, Cache“ (Opus, 14.12.2026, Urlaubs-Lauf)
+
+Zweig `welle-15e`. Commits fdb012f (Cache), 11127d2 (Skripte und Tests), dazu dieser Eintrag, die Doku und ein Commit mit
+den Zahlen der langen Läufe.
+
+Gebaut wie Abschnitt 6, AP 4:
+- `sw.js`: `notenheld-v0.2.0-26`. Kein Test hielt die Zahl genau fest (alle „mindestens“); neu der Test „Cache-Version
+  seit Welle 15 E … mindestens -26“ in `test/sw.test.js` (**Abweichung:** die Datei steht in keiner Dateiliste von
+  15 E; Muster jeder Welle seit Welle 9).
+- `docs/screens/ueberlauf.mjs`: **zuerst der wacklige Lauf** (HANDOFF [OFFEN], zweimal unter Last bei
+  `ueberlauf.mjs:743` abgebrochen): nach `#klasse=99` wartet das Skript auf `#klasseBarClose` (sichtbar, bis 15 s)
+  statt fester 400 ms; ebenso wartet `dlg()` und die Schleife über Jahrgang 5/7/9 auf `#klasseDialog`. Kommt die
+  Leiste nicht, ist das ein Fehler im Ergebnis (kein Abbruch durch `page.click`). Neu `vorschlagStates` (je Breite ein
+  eigener Kontext): Lehrkraft-Seite mit allen Paketen aufgeklappt und allen 37 Häkchen (Häkchen, `#tStoffZahl`, Link,
+  `#tWhat` gegen die App), Fall „kein Code“ (Jahrgang 13, MuG, eigene Auswahl in allen Paketen, Tonarten bis 7, alle
+  37 → `QR_TOO_LONG`, kein SVG; der Stand im Speicher bleibt gleich); Dialog mit jedem Zusatz K6 (neu + „wird ersetzt“
+  mit dem längsten `klasseText` und der längsten Zeile „Bisher“, neu ohne eigene Auswahl, „entfällt“ über einen Link
+  ohne Vorschlag und über `#klasse=keine`; Escape ändert nichts); Auswahlkarte gleich (alle offen, an allen 37 „beste
+  Runde“, „↻ wieder dran“ und zuletzt „Vorschlag“), geändert (K2), zurückgeholt (`#stLk`, K1, Fokus), mit 18
+  gesperrten (Jahrgang 5: K1 + K3), geändert mit gesperrten (K2 + K3, längste Zeile); Startseite und Statistik mit dem
+  längsten `klasseText`. `NUR_VORSCHLAG=1` nur diese Zustände. In der Ausgabe die Höhe der Dialoge und von
+  `#stLkInfo`/`#stLk` (Prüfung AP 3, **C7**).
+- `docs/screens/spiel.mjs`: `STOFF_EXPECT` mit `lk` (`stoffLkOf`, `stoffLkGleich`, `zu` aus offen/gewählt gezählt, Text
+  über `practice.stoffLkInfo`); `STOFF_CARD` liest `#stLkInfo`, `#stLk` und je Stufe die Marke `.st-lk-mark` (und ob sie
+  die letzte ist); `stoffCardDiff` prüft mit `lk` (nur wenn die Erwartung `lk` trägt – vorhandene Aufrufe unverändert):
+  Zeile genau, Knopf da, kein `#stSuggest` (F6), Marke genau an offenen vorgeschlagenen Stufen als letzte; ohne
+  Vorschlag weder Zeile noch Knopf noch Marke. Neu `vorschlagProbe` (alle Stände aus `fresh()`, Einstellung über
+  `uebernimmKlasse`, jede Einstellung = `parseLink(buildLink(…))`; vorher geprüft: längster `klasseText` über alle
+  Jahrgänge × Zweig × Auswahl × Tonarten, kein QR-Code, jeder Zusatz K6 = `klasseStoffNote`, jeder Link fragt,
+  „gleich“ alle offen, „mit gesperrten“ mindestens 2 gesperrt und 1 offen), `eigenDran`, `KLASSE_DIALOG`,
+  `klasseDialogDiff`, `MISS` (Überlauf-Messung ohne `OVERLAP` für alle drei Motoren).
+- neu `docs/screens/vorschlag.mjs` (Ablauf wie Abschnitt 6; Erwartungen vorher in Node aus `fresh()` über
+  `uebernimmKlasse`, `stoffModel`, `stoffLkInfo`, dazu `stoffCardDiff` in der Seite; je Schritt `MISS`; Code 1 bei
+  Abweichung). Fenster 320 × 640 und 420 × 800; die Ausgabe nennt, ob „Übernehmen“ ohne Rollen zu sehen ist.
+- `docs/screens/pruefung.mjs`: Ziel `/tmp/notenheld-pruefung-w15e/`, neue Szene „vorschlag“ am Ende (12 Ansichten je
+  Breite; Beschreibungen aus den vorher geprüften Texten).
+- `docs/screens/mebis.mjs` (**Abweichung:** nicht in der Dateiliste von AP 4, aber Abschnitt 6 verlangt den Lauf „Paket
+  mit Vorschlag“): auf der Lehrkraft-Seite zusätzlich „alle“ im ersten Paket mit Stufen ohne Hilfen (aus `PACKS`); zwei
+  neue Prüfungen (Vorschlag im Link; nach „Übernehmen“ in `cmi.suspend_data` angehakt) → 105 statt 103 Prüfungen je
+  Motor. Der Paketname ist jetzt `notenheld-mebis-eigene-auswahl.zip` (über `paketName`, wie 3.4 gewollt).
+- `test/screens.test.js`: `vorschlag.mjs` in `SCRIPTS`; neue Tests ohne Browser: `vorschlagProbe`, `stoffCardDiff` mit
+  Vorschlag (jede einzelne Abweichung gemeldet), `STOFF_CARD` gegen die echte Karte (`stoffCardHtml`) im Ersatz-DOM mit
+  und ohne Vorschlag, `klasseDialogDiff`, Aufbau der Skripte (Wartezeit nach `#klasse=99`, drei Motoren, Code 1,
+  Szene „vorschlag“, keine hingeschriebenen Stufen-IDs, mebis mit Vorschlag).
+
+**Geänderte Erwartung (Welle 15 E), sonst keine:** `test/screens.test.js`, Test „Skripte: keine hingeschriebene ID von
+„Dreiklänge“ …“: Zielordner von `pruefung.mjs` `-w16` → `-w15e` und Titel des Index „(Welle 15 E)“ – Grund: PLAN AP 4
+verlangt das Ziel `/tmp/notenheld-pruefung-w15e/`.
+
+**Neuer Befund (nicht aus 15 E, [OFFEN]):** In WebKit bei 320 px ist die Seite „Für Lehrkräfte“ schon auf cd64699 (live)
+414 px breit statt 320 – die Auswahlfelder in „Was ist dran?“ (`#tDran .dran-row`, `scrollWidth` 381 bei 254 px Breite)
+schieben die Seite; Chromium und Firefox nicht. Gemessen mit einem einmaligen Skript gegen `git archive cd64699` und
+gegen diesen Stand (gleich). CSS gehört nicht zu AP 4; `vorschlag.mjs` prüft dort deshalb „nicht breiter als vor den
+Häkchen“ und nennt die Breite in der Ausgabe. Korrektur in einem eigenen Paket (CSS `.dran-row select`).
+
+**Offen geblieben aus den Prüfungen:** C8 aus AP 3 (Wortliste im Test „Texte K1–K5“ auch englisch und mit
+`STOFF_NOTE_*`) – der Test steht in `test/views/practice.test.js` (Datei von AP 3), nicht in AP 4: offen für die
+nächste Gelegenheit; eine Prüfung über dieselben Texte steht jetzt im Bericht (siehe Läufe). C1 aus AP 1 (Probe-Paket mit
+`level.no` ≠ Index durch `parseLink`/`buildLink`) – `test/klasse.test.js` gehört zu AP 1: offen. C6 aus AP 1
+(`parseStoff`, Testtitel in `test/scorm.test.js`): Dateien von AP 1, offen. C5 aus AP 3 (`aria-live`, VoiceOver):
+[OFFEN Sandra].
+
+Läufe: [OFFEN – folgen im nächsten Commit]
+
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
 - **Kollegentest in einem echten mebis-Kurs (Lehrkraft-Check)** – erst wenn die App fertig entwickelt ist, nicht nach 15 F. [OFFEN Sandra]
