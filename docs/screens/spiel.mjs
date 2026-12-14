@@ -28,6 +28,7 @@ import { optionsFor, stoffZahlText, QR_TOO_LONG } from "../../src/views/lehrkraf
 import { klasseHint } from "../../src/views/home.js";
 import { klasseNote } from "../../src/views/stats.js";
 import { qrSvg } from "../../src/qr.js";
+import { stoffModel } from "../../src/views/practice.js";
 
 export function loadPlaywright() {
   const require = createRequire(import.meta.url);
@@ -719,6 +720,9 @@ export function vorschlagProbe(base = BASE, heute = today()) {
   const zu = alle.length - offenIds(gesperrt).length;
   if (!stoffLkGleich(gesperrt, PACKS) || zu < 2 || !offenIds(gesperrt).length) throw new Error(`vorschlagProbe: Karte „mit gesperrten“ – ${zu} gesperrt, ${offenIds(gesperrt).length} offen`);
   if (offenIds(gleich).length !== alle.length) throw new Error("vorschlagProbe: Karte „gleich“ – nicht alle Stufen offen");
+  // „gleich“: je Stufe drei Marken – beste Runde, ↻ wieder dran, zuletzt Vorschlag (Prüfung AP 4, B1/M4), aus stoffModel
+  const drei = vorschlagDreiMarken(gleich, heute);
+  if (drei !== alle.length) throw new Error(`vorschlagProbe: Karte „gleich“ – nur ${drei} von ${alle.length} Stufen mit drei Marken (beste Runde, wieder dran, Vorschlag)`);
   // „teil“: alle offen, jede zweite Stufe vorgeschlagen – offene Stufen ohne Vorschlag tragen keine Marke (Gegenprobe B1)
   const teil = mit(haelfte, (s) => ({ ...s, unlockAll: true }));
   if (!stoffLkGleich(teil, PACKS) || offenIds(teil).length !== alle.length || stoffLkOf(teil, PACKS).length * 2 > alle.length + 1) throw new Error("vorschlagProbe: Karte „teil“ passt nicht");
@@ -729,6 +733,14 @@ export function vorschlagProbe(base = BASE, heute = today()) {
     startseite: { s: mit(lang), hint: klasseHint(lang), note: klasseNote(lang) },
     lehrkraft: { alle: stoffZahlText(alle.length), langText: klasseText(lang), qrTooLong: QR_TOO_LONG },
   };
+}
+
+// Zahl der Stufen der Auswahlkarte, die genau die Marken „beste Runde“, „↻ wieder dran“ und zuletzt „Vorschlag“ tragen
+// (Arten aus practice.stoffMarks und stoffModel: best, due, lk) – für die Karte „gleich“ (rein, getestet)
+export const MARKEN_GLEICH = ["best", "due", "lk"];
+export function vorschlagDreiMarken(s, heute = today()) {
+  return stoffModel(s, PACKS, heute, { available: true }).groups.flatMap((g) => g.levels)
+    .filter((l) => l.marks.map((m) => m.k).join() === MARKEN_GLEICH.join()).length;
 }
 
 // läuft in der Seite: Texte des Dialogs zum Link der Lehrkraft

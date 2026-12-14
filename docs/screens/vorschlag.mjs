@@ -36,7 +36,7 @@ const LETZTE_STUFE = stoffWaehlbar(LETZTES).at(-1).id;
 const WAHL = [...stoffWaehlbar(ERSTES).map((x) => x.id), LETZTE_STUFE];
 if (ERSTES === LETZTES || WAHL.length < 3) throw new Error(`vorschlag.mjs: Wahl passt nicht (${WAHL.join(", ")})`);
 
-const norm = (t) => String(t || "").replace(/­/g, "").replace(/\s+/g, " ").trim();
+const norm = (t) => String(t || "").replace(/\u00ad/g, "").replace(/\s+/g, " ").trim();
 // Zeile #stLkInfo, wie die App sie für den Stand s rechnet (Node)
 const lkText = (s) => { const m = stoffModel(s, PACKS, today(), { available: true }); return m.lk ? stoffLkInfo(m.lk) : null; };
 

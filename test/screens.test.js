@@ -602,7 +602,7 @@ test("mebis.mjs: ohne localStorage-Helfer, alle drei Motoren, Erwartungen aus de
 });
 
 /* ---------- Welle 15 E, AP 4: Vorschlag der Lehrkraft in ueberlauf.mjs, vorschlag.mjs und pruefung.mjs ---------- */
-import { vorschlagProbe, eigenDran, klasseDialogDiff } from "../docs/screens/spiel.mjs";
+import { vorschlagProbe, eigenDran, klasseDialogDiff, vorschlagDreiMarken, MARKEN_GLEICH } from "../docs/screens/spiel.mjs";
 import { stoffLkOf, stoffLkGleich, uebernimmKlasse, klasseStoffNote, STOFF_NOTE_NEU, STOFF_NOTE_ERSETZT, STOFF_NOTE_ENTFAELLT } from "../src/repeat.js";
 import { parseLink, buildLink, klasseText, dranFor, JAHRGAENGE, sameKlasse } from "../src/klasse.js";
 import { stoffLkInfo } from "../src/views/practice.js";
@@ -669,6 +669,12 @@ test("Vorschlag: vorschlagProbe – Stände aus fresh() über uebernimmKlasse, E
   const g = P.karten.gleich, eg = stoffExpLk(g);
   vollstaendig(g);
   assert.ok(eg.levels.every((l) => l.open) && eg.lk.gleich && eg.lk.zu === 0 && eg.chosen.join() === STOFF_IDS.join());
+  // je Stufe drei Marken (Prüfung AP 4, B1/M4): beste Runde, ↻ wieder dran, zuletzt Vorschlag – aus stoffModel gezählt
+  assert.equal(vorschlagDreiMarken(g, heute), STOFF_IDS.length);
+  const mk = stoffModel(g, PACKS, heute, { available: true }).groups.flatMap((x) => x.levels).map((l) => l.marks.map((m) => m.k).join());
+  assert.deepEqual([...new Set(mk)], [MARKEN_GLEICH.join()]);
+  const ohneRep = structuredClone(g); ohneRep.rep = {};
+  assert.equal(vorschlagDreiMarken(ohneRep, heute), 0, "ohne Kasten kein „wieder dran“");
   // „teil“: alle offen, jede zweite Stufe vorgeschlagen und angehakt, offene Stufen ohne Vorschlag gibt es (Gegenprobe B1)
   const eT = stoffExpLk(P.karten.teil);
   assert.ok(eT.levels.every((l) => l.open) && eT.lk.gleich && eT.lk.ids.length < STOFF_IDS.length && eT.lk.ids.length > 1);
@@ -784,7 +790,7 @@ test("Skripte: Vorschlag in ueberlauf (vorschlagStates je Breite), vorschlag.mjs
   assert.match(u, /stoffModel\(Object\.assign\(fresh\(\), JSON\.parse\(roh/);
   assert.match(u, /klasseDialogDiff\(d, await pg\.evaluate\(KLASSE_DIALOG\)\)/);
   // Prüfung AP 2, HANDOFF [OFFEN]: nach #klasse=99 auf die Leiste warten, nicht fest 400 ms
-  assert.match(u, /pg\.goto\(BASE \+ "#klasse=99"\);\s*if \(!\(await appear\("#klasseBarClose"\)\)\)/);
+  assert.match(u, /pg\.goto\(BASE \+ "#klasse=99"\);\s*if \(!\(await appear\("#klasseBarClose"\)\)\) errs\.push\("Hinweis bei falschem Link fehlt/);
   assert.doesNotMatch(u, /#klasse=99"\); await pg\.waitForTimeout/);
   assert.match(v, /process\.env\.ENGINE \|\| "chromium,webkit,firefox"/);
   assert.match(v, /process\.exit\(bad \? 1 : 0\)/);
