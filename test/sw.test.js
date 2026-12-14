@@ -214,3 +214,10 @@ test("Cache-Version seit Welle 15 E (Vorschlag der Lehrkraft zum Wiederholen) mi
   const n = +sw.match(/^const CACHE = "notenheld-v[\d.]+-(\d+)";$/m)[1];
   assert.ok(n >= 26, String(n));
 });
+
+test("Cache-Version seit Welle 15 H (CSS „Für Lehrkräfte“ in WebKit, Knopfzeile im Dialog) mindestens -27", () => {
+  // nur css/style.css geändert (Cache zuerst: ohne neue Version behielten installierte Geräte das alte CSS)
+  const n = +sw.match(/^const CACHE = "notenheld-v[\d.]+-(\d+)";$/m)[1];
+  assert.ok(n >= 27, String(n));
+  assert.ok(list.includes("./css/style.css"));
+});

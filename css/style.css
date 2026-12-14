@@ -704,6 +704,10 @@ svg.ok .beam { fill: var(--ok); } svg.bad .beam { fill: var(--bad); }
 .klasse-what { font-family: var(--display); font-weight: 700; font-size: 1.1rem; }
 .klasse-what[hidden], .klasse-dialog p[hidden] { display: none; }
 .klasse-actions .btn { flex: 1 1 auto; }
+/* Welle 15 H (Fable C2): bei kleinem Fenster rollt der Text, die Knopfzeile bleibt unten im Dialog stehen. Ränder und
+   Polster heben sich auf (oben 8 px, unten das Polster des Dialogs, 20 px) – ohne Rollen sieht der Dialog aus wie vorher;
+   gerollter Text verschwindet unter der Fläche der Zeile. Gilt auch für #sicherungDialog. */
+.klasse-dialog .klasse-actions { position: sticky; bottom: -20px; margin: -8px 0 -20px; padding: 8px 0 20px; background: var(--surface); }
 
 /* Fortschritt sichern (Statistik, src/views/stats.js, Welle 15 D): Knöpfe teilen sich die Zeile und brechen bei 320 px
    um; Meldung mit Dateinamen und Tipp brechen an jeder Stelle (der Dateiname hat keine Leerzeichen). Der Dialog
@@ -719,7 +723,9 @@ svg.ok .beam { fill: var(--ok); } svg.bad .beam { fill: var(--bad); }
 #view-lehrkraft select { font: inherit; color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
   padding: 8px 10px; min-height: 44px; max-width: 100%; min-width: 0; }
 .dran-row { display: grid; gap: 4px; min-width: 0; }
-.dran-row select { width: 100%; }
+.dran-row select { width: 100%; contain: paint; }
+/* contain: paint (Welle 15 H, AP 4 C8): WebKit gab die längste Beschriftung eines Auswahlfelds im Gitter als rollbaren
+   Überlauf an die Zeile weiter – die Seite war bei 320 bis 390 px 414 px breit. Lage und Größe der Felder bleiben. */
 .dran-pack { font-weight: 700; }
 /* Link als Text: vollständig sichtbar, markierbar, Umbruch an jeder Stelle */
 .link-text { margin: 0; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line);

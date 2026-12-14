@@ -315,3 +315,32 @@ test("Welle 15 E: .st-lk-info im Abschnitt „Wiederholen nach Stoff“ ohne Au�
   assert.ok(head >= 0 && i > head && i < plain.indexOf(".st-locked .st-name"), "im Abschnitt");
   assert.equal((plain.match(/\.st-lk-info \{/g) || []).length, 1);
 });
+
+/* ---------- Welle 15 H: Seite „Für Lehrkräfte“ in WebKit (AP 4 C8) und Knopfzeile im Dialog (Fable C2) ---------- */
+// Die Wirkung beweist docs/screens/vorschlag.mjs im Browser (Chromium, WebKit, Firefox); hier nur, dass die Regeln da sind.
+const regel = (sel) => { const m = plain.match(new RegExp(`(?:^|\\})\\s*${sel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\{([^}]*)\\}`)); return m ? m[1] : null; };
+
+test("Welle 15 H: Auswahlfelder in .dran-row mit contain: paint (WebKit gibt ihren Überlauf sonst an die Zeile weiter)", () => {
+  const r = regel(".dran-row select");
+  assert.ok(r, "Regel .dran-row select");
+  assert.match(r, /width: 100%;/);
+  assert.match(r, /contain: paint;/);
+  // die Zeilen bleiben ein Gitter (Lage der Felder unverändert)
+  assert.match(regel(".dran-row") || "", /display: grid;/);
+});
+
+test("Welle 15 H: Knopfzeile im Dialog bleibt unten stehen – sticky, Polster des Dialogs aufgehoben, Fläche in var(--surface)", () => {
+  const r = regel(".klasse-dialog .klasse-actions");
+  assert.ok(r, "Regel .klasse-dialog .klasse-actions");
+  const pad = +(regel(".klasse-dialog") || "").match(/padding: (\d+)px;/)[1];
+  assert.match(r, /position: sticky;/);
+  assert.match(r, new RegExp(`bottom: -${pad}px;`), "bottom = −Polster des Dialogs");
+  // Rand und Polster heben sich auf: ohne Rollen gleiche Lage wie vorher
+  const [, mt, mb] = r.match(/margin: -(\d+)px 0 -(\d+)px;/) || [];
+  const [, pt, pb] = r.match(/padding: (\d+)px 0 (\d+)px;/) || [];
+  assert.ok(mt && mt === pt && mb === pb && +pb === pad, `margin −${mt}/−${mb}, padding ${pt}/${pb}, Polster ${pad}`);
+  assert.match(r, /background: var\(--surface\);/);
+  // beide Dialoge mit Knopfzeile nutzen .klasse-dialog
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  for (const id of ["klasseDialog", "sicherungDialog"]) assert.match(html, new RegExp(`<dialog class="klasse-dialog" id="${id}"[\\s\\S]*?<div class="row klasse-actions">`), id);
+});

@@ -1832,7 +1832,7 @@ hell).
 erscheinen), jeder Eintrag als Datei existiert und die Cache-Version seit Welle 11 mindestens
 `notenheld-v0.2.0-14` ist, seit Welle 13 mindestens `-16`, seit Welle 14 mindestens `-17`, seit Welle 15 C `-19`, seit Welle 15 D `-20` mit
 `src/sicherung.js`, seit der Folgekorrektur C-N1 bis C-N3 `-21`, seit der Korrektur iPhone (10.12.2026) `-22`, seit Welle 15 F `-23` mit `src/zip.js`, `src/scorm.js`
-und `src/mebis-paket.js`, seit Welle 15 G `-24`, seit Welle 16 `-25`, seit Welle 15 E `-26` (Stand: `notenheld-v0.2.0-26`; seit Welle 14 mit den vier Dateien des Pakets „Hören“; seit Welle 13 mit
+und `src/mebis-paket.js`, seit Welle 15 G `-24`, seit Welle 16 `-25`, seit Welle 15 E `-26`, seit Welle 15 H `-27` (Stand: `notenheld-v0.2.0-27`; seit Welle 14 mit den vier Dateien des Pakets „Hören“; seit Welle 13 mit
 `src/chord.js` und den vier Dateien des Pakets „Dreiklänge“, ohne `src/packs/akkorde.js`; seit Welle 12 mit
 `src/packs/noten-lage.js`, `noten-hilfen.js` und `noten-demo.js`). Beim Aktivieren löscht der Worker alte Caches
 der App und übernimmt die offenen Seiten (`clients.claim`). Im mebis-Modus registriert `app.js` keinen Worker (das
@@ -2174,7 +2174,7 @@ in `npm test`; Aufruf bei laufendem Server, Adresse über `BASE=…`, eigener Br
   Code 1 bei Treffern oder Konsolenfehlern; seit Welle 14 mit 74 Stufen, Hörprobe (unten, `spiel.mjs`), einer
   vierten Runde „Wiederholen“ mit zwei Hörstufen und einer Stufe mit Grundschlag, der Messung jedes Eintrags
   „(gehört)“ in „Schwache Stellen“ und `NUR=<RegExp>` für begrenzte Läufe; seit Welle 13 mit den Stufen 9 bis 16 von „Dreiklänge“
-  zusätzlich mit vz 2 und 7 je Breite etwa 15 Minuten – beide Breiten als zwei Läufe nebeneinander (`BREITEN=320`
+  zusätzlich mit vz 2 und 7 (gemessen am 14.12.2026: 320 px etwa 17, 420 px etwa 18 Minuten neben anderen Läufen) – beide Breiten als zwei Läufe nebeneinander (`BREITEN=320`
   und `BREITEN=420`, im Hintergrund, Zeitlimit mindestens 30 Minuten). Seit Welle 13 auch: Dialoge mit `&vz=` und mit
   dem alten Link `dran=akkorde:1`, die Seite „Für Lehrkräfte“ mit jeder Tonarten-Auswahl und der Auswahl je Paket
   aus `optionsFor`, `START_CARDS` und `FIRST_SCREEN` aus dem Paket, Stufen früherer Bedeutung über
@@ -2260,8 +2260,12 @@ in `npm test`; Aufruf bei laufendem Server, Adresse über `BASE=…`, eigener Br
   (K1 + K3, K2 + K3), Startseite und Statistik mit dem längsten `klasseText`; nach `#klasse=99` wartet es auf die
   Leiste (bis 15 s) statt fester 400 ms. `vorschlag.mjs`: der Weg Lehrkraft → Link → Dialog → Karte → Häkchen → `#stLk`,
   „Nicht übernehmen“, `#klasse=keine` in Chromium, WebKit und Firefox bei 320 × 640 und 420 × 800 (`ENGINE`,
-  `BREITEN`; Code 1 bei Abweichung). `mebis.mjs` legt seit 15 E ein Paket mit Vorschlag an. `pruefung.mjs`: Szene
-  „vorschlag“.
+  `BREITEN`; Code 1 bei Abweichung). Seit Welle 15 H je Motor dazu: die Seite „Für Lehrkräfte“ bei 320, 360, 375,
+  390 und 414 px mit Voreinstellung und längster Auswahl je Paket (`eigenDran`) – nie breiter als das Fenster (eine
+  schon zu breite Seite ist seitdem eine Abweichung, kein Hinweis) –, und jeder Dialog aus `vorschlagProbe().dialoge`
+  bei 320 × 568 und 320 × 640: ohne Rollen beide Knöpfe ganz zu sehen, ganz gerollt kein Text unter der Knopfzeile
+  (`DIALOG_KNOEPFE`, `dialogKnoepfeDiff` in `spiel.mjs`; Abbruch, wenn bei 320 × 568 kein Probe-Dialog rollt).
+  `mebis.mjs` legt seit 15 E ein Paket mit Vorschlag an. `pruefung.mjs`: Szene „vorschlag“.
 - `mebis.mjs` (seit Welle 15 F, AP 4): der ganze Weg des Lernpakets in jedem Motor, den Playwright hat (`ENGINE`,
   Voreinstellung `chromium,webkit,firefox`; ein fehlender Motor wird als „nicht installiert“ genannt): Seite „Für
   Lehrkräfte“ (Jahrgang 6 + MuG) → Download-Ereignis → `python3 -m zipfile -t` → entpacken (Dateien gegen
