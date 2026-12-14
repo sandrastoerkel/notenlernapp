@@ -73,3 +73,7 @@ Regeln für jeden Eintrag: Ja/Nein-Frage mit eigenem Startzustand; nennt Welle, 
 - **Startzustand: Vorschlag übernommen, dann „Zurücksetzen“ (nichts angehakt).** K2 sagt trotzdem „Angehakt ist gerade eine andere Auswahl.“ (Fable C1). In Ordnung?
 - **Startzustand: Vorschlag vorhanden, eine vorgeschlagene Stufe noch gesperrt.** Die Marke „Vorschlag“ steht nur an offenen vorgeschlagenen Stufen; K3 nennt die Zahl der gesperrten (Fable C4). In Ordnung?
 - **Startzustand: Lehrkraft-Link mit Vorschlag, eine ID im Vorschlag gibt es nicht mehr.** Startseite zählt roh, die Karte zählt bereinigt (Entscheidung C3 aus AP 1; über die App nicht erreichbar). In Ordnung?
+
+## Welle 15 E AP 4 (Zweig `welle-15e` 85cd496, 14.12.2026, nicht live; Opus-Bau, Fable A0 B1 C8 → A0 B0)
+- **Startzustand: Lehrkraft-Link mit Vorschlag und längstem Jahrgangstext, Schülerin hat eine eigene Auswahl, Fenster 320 × 640.** Der Dialog ist mit allen längsten Texten 688 px hoch, man muss rollen; mit einem üblichen Link (8 Stufen) 476 px, „Übernehmen“ ohne Rollen sichtbar (gemessen in Chromium, WebKit, Firefox). In Ordnung?
+- **Startzustand: Seite „Für Lehrkräfte“ in WebKit (Safari-Motor) bei 320, 375 oder 390 px Breite.** Die Seite ist 414 px breit und lässt sich seitlich schieben; Ursache sind die Auswahlfelder in „Was ist dran?“ – schon live seit cd64699, nicht durch Welle 15 E. Auf einem echten iPhone ungeprüft [OFFEN]. Soll das als eigenes kleines CSS-Paket behoben werden?

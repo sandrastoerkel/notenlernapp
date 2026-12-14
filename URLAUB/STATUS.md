@@ -1,13 +1,13 @@
 # Notenheld – Status Urlaubs-Lauf
 
 ## Sperre
-Lauf seit 2026-12-14 04:20 UTC (12:20 KL), Welle 15 E AP 4
+frei
 
 ## Jetzt dran (höchstens 5 Zeilen)
-- **Live: `main` cd64699 = Welle 16** (Cache -25). Arbeitszweig **`welle-15e`** 0f48583 (gepusht): Plan, AP 1, AP 2, **AP 3 Karte der Schülerin und Dialog fertig** (Fable A0 B1 C8 → nach Nacharbeit A0 B0 C7+C9); Bedingung „AP 2 nicht ohne AP 3“ erfüllt
-- Nächstes Arbeitspaket: **Welle 15 E AP 4** „Skripte, Läufe, Doku, Cache“ (PLAN §6 AP 4: Cache -26, `vorschlag.mjs` 3 Motoren, `ueberlauf.mjs` Zustände mit Vorschlag + Ursache Abbruch `:743` (Warten auf `#klasseBar`), ARCHITEKTUR mit C3/C6, README T1); danach Gesamtprüfung Welle 15 E (3 Perspektiven) und Push auf `main`
-- Browser: WebKit/Firefox fehlen im frischen Container → `npx playwright install webkit firefox`; `ueberlauf.mjs` 320/420 je ~15 min
-- [OFFEN] `ueberlauf.mjs:743` Abbruch bei 320 px (2× unter Last; am 14.12. 06:20 nicht aufgetreten); Zweig `welle-15g` löschen (push --delete wirkungslos, API 403); C-Befunde AP 1–3 in PLAN „Geprüft“
+- **Live: `main` cd64699 = Welle 16** (Cache -25). Arbeitszweig **`welle-15e`** 85cd496 (gepusht): AP 1–4 gebaut und je geprüft; AP 4 Skripte/Doku/Cache -26 fertig (Fable A0 B1 C8 → A0 B0)
+- Nächstes Arbeitspaket: **Gesamtprüfung Welle 15 E aus drei Perspektiven** (Fable; Zusagen Z1–Z11 gegen Code, Texte im Browser, offene C aus AP 1–4 in PLAN „Geprüft“), Nacharbeit; bei A0 B0 und grünen Läufen Push `welle-15e` → `main` (FF von cd64699), Pages + live `sw.js` -26 prüfen, Rückblick
+- Browser: WebKit/Firefox fehlen im frischen Container → `npx playwright install webkit firefox`; `ueberlauf.mjs` 320/420 je ~17–18 min (Wartefix :743 drin, Abbruch nicht mehr aufgetreten)
+- [OFFEN] WebKit: Seite „Für Lehrkräfte“ 414 px breit bei 320/375/390 px (`#tDran .dran-row`, live seit cd64699) → eigenes kleines CSS-Paket nach 15 E; Zweig `welle-15g` löschen (push --delete wirkungslos, API 403)
 
 ## Einträge (ein Eintrag je Lauf, höchstens ca. 500 Zeichen)
 
@@ -34,3 +34,5 @@ Lauf seit 2026-12-14 04:20 UTC (12:20 KL), Welle 15 E AP 4
 **Lauf 2026-12-14 00:20 – 2026-12-14 01:27 KL (Cloud, Opus koordiniert) – Welle 15 E AP 2 Seite Für Lehrkräfte** – Opus-Bau 2fab7f8, 3de0b5b, 558d8b1, ffb899b (Karte „Vorschlag zum Wiederholen“, Texte T1–T9 Entwurf, kein CSS). Fable: bestanden mit Hinweisen A0 B2 C7 → 8e847cd (B2 großer QR-Code getestet; B1 Bedingung „nicht ohne AP 3“); gepusht. `npm test` 1249/0, 49 Dateien einzeln 0 rot; `vergleich cd64699` 592/0; ueberlauf 420 0/0/0, 320 0/0/0 im 2. Lauf (1. Abbruch :743, wacklig [OFFEN]). Gegenproben 44/45, Fable 39/44 → M39/M40 rot. Bericht `berichte/2026-12-14_Lauf_Welle15E_AP2.md`.
 
 **Lauf 2026-12-14 06:20 – 2026-12-14 07:26 KL (Cloud, Opus koordiniert) – Welle 15 E AP 3 Karte der Schülerin und Dialog** – Opus-Bau be93979, 27a6dfc, 8dcda22, c4d6bcc (K1–K3, `#stLk`, Marke, Dialog K6 über `uebernimmKlasse`, T3-Bindungstest, C3/C5 aus AP 1). Fable: A0 B1 C8 → Nacharbeit ee8e360, 11faa58, 0f48583 (B1 Zahl K3, C2, C3; 1 Erwartung `repeat.test.js` berichtigt), Nachprüfung A0 B0; gepusht. `npm test` 1262/0, 49 Dateien einzeln 0 rot; `vergleich cd64699` 592/0; ueberlauf 320/420 je 0/0/0. Gegenproben 34/34, Fable 30/31 → 8/8 rot. Bericht `berichte/2026-12-14_Lauf_Welle15E_AP3.md`.
+
+**Lauf 2026-12-14 12:20 – 2026-12-14 13:52 KL (Cloud, Opus koordiniert) – Welle 15 E AP 4 Skripte, Läufe, Doku, Cache** – Opus-Bau fdb012f, 11127d2, 721b5b9, 9e060f6, 925e240, 490e1d6, f45a81b, 25eef45 (Cache -26, Wartefix `ueberlauf.mjs:743`, neue Zustände, `vorschlag.mjs`, Doku). Fable A0 B1 C8 → b513e70, 85cd496; Nachprüfung A0 B0; gepusht. `npm test` 1268/0, 49 Dateien einzeln 0 rot; `vergleich cd64699` 592/0; ueberlauf 320/420 je 0/0/0; vorschlag 6/0; mebis 3 × 105/0; pruefung 1254 Bilder. Gegenproben 27/27 + 8/8, Fable 11/19 → B1 3/3 rot. Neu [OFFEN]: WebKit-Breite Lehrkraft-Seite. Berichte `berichte/2026-12-14_*Welle15E_AP4.md`.
