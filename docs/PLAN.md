@@ -9919,6 +9919,54 @@ gelesen, Gegenproben in einer Kopie ohne `.git`. Live auf `main` (Cache `notenhe
   bisherige Auswahl dort wird ersetzt.“ (siehe C7), „Der Vorschlag deiner Lehrkraft zum Wiederholen entfällt. Deine
   Auswahl bleibt.“ Mit Änderungswunsch: K3 (C3).
 
+## Welle 15 H: kleines CSS-Paket „Für Lehrkräfte“ in WebKit und Dialog bei 320 px
+
+Zweig `welle-15h-css` ab `origin/main` 1d9a3c3 (live, Cache -26). Plan von Opus (15.12.2026, Urlaubs-Lauf), ohne
+Textänderung. Behebt AP 4 C8 (WebKit-Breite der Seite „Für Lehrkräfte“) und Fable C2 aus „Geprüft Welle 15 E gesamt“
+(Dialog „Einstellung deiner Lehrkraft übernehmen?“ rollt bei 320 px). C7 (Satz „… wird ersetzt“ nur bei abweichender
+Auswahl) ist eine Textfrage und bleibt auf der Nachprüfung.
+
+**Ursache C8 (gemessen, Playwright WebKit 26.6, einmaliges Skript, Stand 1d9a3c3):** Seite bei 320, 375, 390 und 414 px
+je 414 px breit (`scrollWidth`). Die Auswahlfelder sind so breit wie ihre Zeile (254/309/324/348 px), ihr eigenes
+`scrollWidth` passt (252–347). Zu breit ist der **überlaufende Inhalt der Auswahlfelder** (die längste Beschriftung der
+`option`, im `select` in einer Zeile ohne Umbruch): WebKit gibt ihn aus einem `select`, das **Gitter-Element** ist
+(`.dran-row { display: grid }`), als rollbaren Überlauf an die Zeile weiter – `scrollWidth` der Zeilen 381/335/369/310 px,
+von dort an `#tDran`, die Karte (397 px) und die Seite. Gegenproben im Browser (je eine Regel dazu, 320/375/390/414 px):
+`select { contain: paint }` → Seite so breit wie das Fenster; `.dran-row { display: block }` → ebenso; `overflow: clip`
+an der Zeile → Seite passt, Zeile bleibt innen zu breit; `select { overflow: clip }`, `contain: inline-size` und
+`grid-template-columns: minmax(0, 1fr)` → keine Wirkung (414 px). Chromium und Firefox geben den Überlauf nicht weiter.
+
+**Ursache C2 (gemessen, Chromium/WebKit/Firefox gleich, Probe-Dialoge aus `vorschlagProbe`):** Der modale Dialog ist
+höchstens Fensterhöhe − 2 em − 6 px hoch (Voreinstellung des Browsers) und rollt (`overflow: auto`); die Knöpfe stehen am
+Ende des Inhalts. Bei 320 × 568 (528 px Platz) ragen sie im längsten Fall (686 px Inhalt) und schon beim neuen Vorschlag
+ohne eigene Auswahl (551 px) unter den Rand, bei 320 × 640 (600 px) im längsten Fall. Der Fokus auf „Übernehmen“ rollt den
+Dialog dann so weit, dass die Überschrift oben verschwindet.
+
+**Behebung (nur `css/style.css`, keine neuen Farben):**
+1. `.dran-row select { …; contain: paint; }` – der Inhalt des Auswahlfelds bleibt in seinem Rahmen (sichtbar war er dort
+   ohnehin abgeschnitten); Lage und Größe der Felder bleiben gleich. Gilt für alle Auswahlfelder in `.dran-row` (die
+   Pakete in `#tDran` und `#tVz`).
+2. `.klasse-dialog .klasse-actions { position: sticky; bottom: -20px; margin: -8px 0 -20px; padding: 8px 0 20px;
+   background: var(--surface); }` – die Knopfzeile bleibt unten im Dialog stehen, der Text darüber rollt unter ihr;
+   Ränder und Polster heben sich auf (−8/+8 oben, −20/+20 unten = Polster des Dialogs), ohne Rollen sieht der Dialog
+   genau aus wie vorher. Gilt auch für „Sicherung laden?“ (`#sicherungDialog` nutzt dieselben Klassen). Reihenfolge im
+   DOM, Tab-Reihenfolge und Fokus („Übernehmen“) bleiben.
+
+**Tests:**
+- `docs/screens/vorschlag.mjs`: (a) die Seite „Für Lehrkräfte“ darf nicht mehr breiter sein als das Fenster (bisher nur
+  Hinweis „schon vor den Häkchen … breit“ – die Erwartung wird **schärfer**); (b) neuer Teil je Motor: Seite „Für
+  Lehrkräfte“ bei mehreren Handy-Breiten mit der längsten Auswahl je Paket (`eigenDran`) – `scrollWidth` ≤ Fenster;
+  (c) neuer Teil je Motor: jeder Probe-Dialog aus `vorschlagProbe().dialoge` bei 320 × 568 und 320 × 640 – mit
+  `scrollTop` 0 beide Knöpfe ganz im sichtbaren Teil des Dialogs, Überschrift sichtbar; ganz gerollt verdeckt die
+  Knopfzeile keinen Text. Selbstprüfung: mindestens ein Fall muss wirklich rollen, sonst Abbruch.
+- Messfunktionen in `spiel.mjs` (`DIALOG_KNOEPFE` in der Seite, `dialogKnoepfeDiff` rein), ohne Browser getestet in
+  `test/screens.test.js`; `test/css.test.js` hält die zwei Regeln fest.
+- Gegenprobe: neue Prüfungen in einer Kopie des Repos mit dem CSS von 1d9a3c3 rot, mit der Behebung grün.
+- Cache `notenheld-v0.2.0-27` (Cache zuerst in `sw.js`: ohne neue Version behielten installierte Geräte das alte CSS),
+  Test „mindestens -27“ in `test/sw.test.js` nach dem Muster der Wellen davor.
+- Vorhandene Test-Erwartungen: keine geändert; in `vorschlag.mjs` wird die Toleranz für die schon breite Seite entfernt
+  (schärfer).
+
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
 - **Kollegentest in einem echten mebis-Kurs (Lehrkraft-Check)** – erst wenn die App fertig entwickelt ist, nicht nach 15 F. [OFFEN Sandra]
