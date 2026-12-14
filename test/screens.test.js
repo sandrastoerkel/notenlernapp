@@ -806,3 +806,46 @@ test("Skripte: Vorschlag in ueberlauf (vorschlagStates je Breite), vorschlag.mjs
   assert.match(m, /data-lk-all="\$\{VORSCHLAG_PAKET\.id\}"/);
   assert.match(m, /stoffOf\(r1\.stand, PACKS\)\.join\(\) === VORSCHLAG\.join\(\)/);
 });
+
+/* ---------- Welle 15 H: Lehrkraft-Seite und Knöpfe im Dialog in vorschlag.mjs (AP 4 C8, Fable C2) ---------- */
+import { dialogKnoepfeDiff, DIALOG_KNOEPFE } from "../docs/screens/spiel.mjs";
+
+test("Welle 15 H: dialogKnoepfeDiff – Knöpfe ohne Rollen ganz im Dialog und im Fenster, Überschrift zu sehen, ganz gerollt kein Text unter der Zeile", () => {
+  const k = (id, top) => ({ id, top, bottom: top + 45 });
+  const gut = { rollt: true, fenster: 568, oben: { oben: 20, unten: 548, titel: 40, knoepfe: [k("klasseYes", 428), k("klasseNo", 483)] }, ganz: { zeile: 420, text: 418 } };
+  assert.deepEqual(dialogKnoepfeDiff(gut), []);
+  assert.deepEqual(dialogKnoepfeDiff(null), ["Dialog nicht offen"]);
+  // ein Knopf unter dem Rand des Dialogs (so war es vor 15 H bei 320 × 568), über dem Rand, unter dem Fenster
+  const mit = (f) => { const m = structuredClone(gut); f(m); return dialogKnoepfeDiff(m); };
+  assert.match(mit((m) => { m.oben.knoepfe[1] = k("klasseNo", 641); }).join(), /#klasseNo ohne Rollen nicht ganz zu sehen \(641–686 px, sichtbar 20–548 px\)/);
+  assert.equal(mit((m) => { m.oben.knoepfe[0] = k("klasseYes", 10); }).length, 1);
+  assert.equal(mit((m) => { m.oben.unten = 900; m.oben.knoepfe[1] = k("klasseNo", 540); }).length, 1, "unter dem Fenster");
+  assert.equal(mit((m) => { m.oben.knoepfe[1] = k("klasseNo", 503); }).length, 0, "Unterkante genau am Rand");
+  assert.equal(mit((m) => { m.oben.knoepfe[1] = k("klasseNo", 504); }).length, 1, "1 px darunter");
+  assert.match(mit((m) => { m.oben.knoepfe.pop(); }).join(), /1 Knöpfe in \.klasse-actions statt 2/);
+  assert.match(mit((m) => { m.oben.titel = 5; }).join(), /Überschrift/);
+  assert.match(mit((m) => { m.oben.titel = null; }).join(), /Überschrift/);
+  assert.match(mit((m) => { m.ganz.text = 430; }).join(), /verdeckt die Knopfzeile Text \(Text bis 430 px, Zeile ab 420 px\)/);
+  assert.match(mit((m) => { m.ganz.zeile = null; }).join(), /keine Knopfzeile/);
+  assert.equal(typeof DIALOG_KNOEPFE, "function");
+});
+
+test("Welle 15 H: vorschlag.mjs prüft je Motor die Lehrkraft-Seite (Handy-Breiten, längste Auswahl) und die Probe-Dialoge bei 320 × 568/640", () => {
+  const v = code(src("vorschlag.mjs"));
+  // die schon zu breite Seite ist eine Abweichung, kein Hinweis mehr
+  assert.match(v, /if \(breit0 > width\) err\(/);
+  assert.doesNotMatch(v, /if \(breit0 > width\) info\.push/);
+  assert.match(v, /const LK_BREITEN = \[320, 360, 375, 390, 414\];/);
+  assert.match(v, /const DIALOG_FENSTER = \[\[320, 568\], \[320, 640\]\];/);
+  assert.match(v, /const lang = eigenDran\(13, "mug"\);/);
+  assert.match(v, /for \(const p of PACKS\) await t\.pg\.selectOption\(`#tDran select\[data-pack="\$\{p\.id\}"\]`, String\(lang\[p\.id\]\)\);/);
+  assert.match(v, /if \(b0\.sw > b0\.w\) err\(/);
+  assert.match(v, /if \(b1\.sw > b1\.w\) err\(/);
+  // Dialoge aus vorschlagProbe, Stand über SEED_STATE, Messung über DIALOG_KNOEPFE/dialogKnoepfeDiff, Selbstprüfung
+  assert.match(v, /const P = vorschlagProbe\(BASE\);/);
+  assert.match(v, /for \(const \[width, height\] of DIALOG_FENSTER\) for \(const d of P\.dialoge\)/);
+  assert.match(v, /addInitScript\(SEED_STATE, \{ key: KEY, state: JSON\.stringify\(state\) \}\)/);
+  assert.match(v, /dialogKnoepfeDiff\(m\)\.forEach\(\(x\) => err\(/);
+  assert.match(v, /kein Probe-Dialog rollt bei/);
+  assert.match(v, /const r = await lehrkraftUndDialoge\(name\);/);
+});

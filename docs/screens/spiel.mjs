@@ -763,6 +763,45 @@ export function klasseDialogDiff(want, view) {
   return errs;
 }
 
+/* ---------- Welle 15 H: Knöpfe im Dialog bei kleinem Fenster (Fable C2), Breite der Seite „Für Lehrkräfte“ (AP 4 C8) ---------- */
+
+// läuft in der Seite: der offene Dialog sel (Vorgabe #klasseDialog) einmal ganz oben (scrollTop 0) und einmal ganz
+// gerollt gemessen; danach wie vorher. oben: sichtbarer Teil des Dialogs (Polsterkante, ohne Rand), Lage der Knöpfe der
+// Knopfzeile .klasse-actions und Oberkante der Überschrift; ganz: Oberkante der Knopfzeile und Unterkante des tiefsten
+// sichtbaren Texts (h2, p). rollt: Inhalt höher als der Dialog.
+export const DIALOG_KNOEPFE = (sel = "#klasseDialog") => {
+  const d = document.querySelector(sel);
+  if (!d || !d.open) return null;
+  const r = (e) => e.getBoundingClientRect();
+  const sicht = () => { const b = r(d); return { oben: b.top + d.clientTop, unten: b.top + d.clientTop + d.clientHeight }; };
+  const zeile = d.querySelector(".klasse-actions");
+  const knoepfe = zeile ? [...zeile.querySelectorAll("button")] : [];
+  const texte = [...d.querySelectorAll("h2, p")].filter((e) => !e.hidden && r(e).height > 0);
+  const vorher = d.scrollTop;
+  d.scrollTop = 0;
+  const oben = { ...sicht(), knoepfe: knoepfe.map((k) => ({ id: k.id, top: r(k).top, bottom: r(k).bottom })), titel: texte.length ? r(texte[0]).top : null };
+  d.scrollTop = d.scrollHeight;
+  const ganz = { zeile: zeile ? r(zeile).top : null, text: Math.max(...texte.map((e) => r(e).bottom)) };
+  d.scrollTop = vorher;
+  return { rollt: d.scrollHeight > d.clientHeight + 1, fenster: innerHeight, oben, ganz };
+};
+
+// Messung aus DIALOG_KNOEPFE gegen die Erwartung (rein, getestet): ganz oben sind beide Knöpfe ganz im sichtbaren Teil
+// des Dialogs und im Fenster, die Überschrift ist zu sehen; ganz gerollt verdeckt die Knopfzeile keinen Text. Gibt
+// Fehlertexte zurück.
+export function dialogKnoepfeDiff(m) {
+  if (!m) return ["Dialog nicht offen"];
+  const errs = [], px = (x) => Math.round(x), o = m.oben;
+  if (o.knoepfe.length !== 2) errs.push(`${o.knoepfe.length} Knöpfe in .klasse-actions statt 2`);
+  for (const k of o.knoepfe) {
+    if (k.top < o.oben - 0.5 || k.bottom > Math.min(o.unten, m.fenster) + 0.5) errs.push(`#${k.id} ohne Rollen nicht ganz zu sehen (${px(k.top)}–${px(k.bottom)} px, sichtbar ${px(o.oben)}–${px(Math.min(o.unten, m.fenster))} px)`);
+  }
+  if (o.titel === null || o.titel < o.oben - 0.5) errs.push("Überschrift ohne Rollen nicht zu sehen");
+  if (m.ganz.zeile === null) errs.push("keine Knopfzeile .klasse-actions");
+  else if (m.ganz.text > m.ganz.zeile + 0.5) errs.push(`ganz gerollt verdeckt die Knopfzeile Text (Text bis ${px(m.ganz.text)} px, Zeile ab ${px(m.ganz.zeile)} px)`);
+  return errs;
+}
+
 // läuft in der Seite: misst die Elemente zu sel (und alles darin, sichtbar): ragt etwas über das Fenster oder über den
 // nächsten Rahmen (Karte, Dialog, Leiste) hinaus, ist die Seite breiter als das Fenster? Ergebnis { n, raus, breit,
 // hoehe } (hoehe: Höhe des ersten Elements in px). Für vorschlag.mjs in allen drei Motoren (ohne OVERLAP aus ueberlauf.mjs).

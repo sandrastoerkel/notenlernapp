@@ -15,11 +15,17 @@
 // Karte oder Dialog, Seite nicht breiter als das Fenster). In der Ausgabe je Lauf die Höhe des Dialogs und ob
 // „Übernehmen“ ohne Rollen zu sehen ist (Risiko 2).
 //   python3 -m http.server 8080 &  node docs/screens/vorschlag.mjs     (ENGINE=webkit, BREITEN=320, BASE=…)
+// Seit Welle 15 H je Motor zusätzlich (PLAN „Welle 15 H“): 5. die Seite „Für Lehrkräfte“ bei den Handy-Breiten
+// LK_BREITEN, mit der Voreinstellung und mit der längsten Auswahl je Paket (eigenDran) – nie breiter als das Fenster
+// (AP 4 C8: WebKit gab den Überlauf der Auswahlfelder weiter); 6. jeder Probe-Dialog aus vorschlagProbe().dialoge bei
+// 320 × 568 und 320 × 640 – ohne Rollen beide Knöpfe ganz zu sehen, ganz gerollt kein Text unter der Knopfzeile
+// (DIALOG_KNOEPFE, dialogKnoepfeDiff; Fable C2). Mindestens ein Probe-Dialog muss bei 320 × 568 rollen, sonst Abbruch.
 // Ende mit Code 1 bei einer Abweichung oder einem Konsolenfehler; ein nicht installierter Motor zählt als Abweichung.
-import { loadPlaywright, BASE, STOFF_EXPECT, STOFF_CARD, stoffCardDiff, openStoffCard, MISS, KLASSE_DIALOG, klasseDialogDiff } from "./spiel.mjs";
+import { loadPlaywright, BASE, KEY, SEED_STATE, STOFF_EXPECT, STOFF_CARD, stoffCardDiff, openStoffCard, MISS, KLASSE_DIALOG, klasseDialogDiff,
+  DIALOG_KNOEPFE, dialogKnoepfeDiff, vorschlagProbe, eigenDran } from "./spiel.mjs";
 import { PACKS } from "../../src/packs/index.js";
 import { fresh, today } from "../../src/store.js";
-import { parseLink, klasseText, stoffWaehlbar } from "../../src/klasse.js";
+import { parseLink, klasseText, stoffWaehlbar, VZ_WERTE } from "../../src/klasse.js";
 import { uebernimmKlasse, klasseStoffNote, setStoff, stoffOf, STOFF_NOTE_NEU, STOFF_NOTE_ENTFAELLT } from "../../src/repeat.js";
 import { stoffModel, stoffLkInfo, stoffToggle } from "../../src/views/practice.js";
 
@@ -27,6 +33,10 @@ const pw = loadPlaywright();
 const MOTOREN = (process.env.ENGINE || "chromium,webkit,firefox").split(",").map((m) => m.trim()).filter(Boolean);
 const FENSTER = { 320: 640, 420: 800 };
 const BREITEN = (process.env.BREITEN || "320,420").split(",").map(Number);
+// Welle 15 H: Handy-Breiten für die Seite „Für Lehrkräfte“ (C8 zeigte sich in WebKit bei 320, 375 und 390 px) und
+// Fenster für die Dialoge (C2: bei 320 × 568 und 320 × 640 rollte der Dialog)
+const LK_BREITEN = [320, 360, 375, 390, 414];
+const DIALOG_FENSTER = [[320, 568], [320, 640]];
 
 // Häkchen der Lehrkraft aus PACKS: alle Stufen ohne Hilfen des ersten Pakets, das welche hat, und die letzte Stufe ohne
 // Hilfen des letzten Pakets, das welche hat
@@ -53,9 +63,9 @@ async function lauf(name, width) {
     return { ctx, pg };
   };
   const appear = (pg, sel) => pg.waitForSelector(sel, { state: "visible", timeout: 15000 }).then(() => true, () => false);
-  // vorher: Breite der Seite vor dem ersten Eingriff (Seite „Für Lehrkräfte“: in WebKit bei 320 px ist sie schon auf
-  // cd64699 breiter als das Fenster – Auswahlfelder in „Was ist dran?“, #tDran .dran-row; nicht Teil von Welle 15 E,
-  // HANDOFF [OFFEN]). Dann zählt nur, wenn die neuen Elemente sie noch breiter machen; die Breite steht in der Ausgabe.
+  // vorher: Breite der Seite vor dem ersten Eingriff; zählt nur, wenn sie schon breiter war und die neuen Elemente sie
+  // nicht noch breiter machen. Seit Welle 15 H (AP 4 C8 behoben) ist eine schon zu breite Seite „Für Lehrkräfte“ selbst
+  // eine Abweichung (Teil 1), vorher war sie nur ein Hinweis.
   const miss = async (pg, sel, was, vorher = 0) => {
     const m = await pg.evaluate(MISS, sel);
     const sw = await pg.evaluate("document.documentElement.scrollWidth");
@@ -77,7 +87,7 @@ async function lauf(name, width) {
     await t.pg.goto(BASE + "#lehrkraft");
     if (!(await appear(t.pg, "#tStoff"))) throw new Error("Seite „Für Lehrkräfte“ ohne #tStoff");
     const breit0 = await t.pg.evaluate("document.documentElement.scrollWidth");
-    if (breit0 > width) info.push(`Seite „Für Lehrkräfte“ schon vor den Häkchen ${breit0} px breit (vorhanden seit cd64699, #tDran)`);
+    if (breit0 > width) err(`Seite „Für Lehrkräfte“ schon vor den Häkchen ${breit0} px breit (Fenster ${width} px)`);
     await t.pg.click(`#tStoff [data-lk-all="${ERSTES.id}"]`); await t.pg.waitForTimeout(100);
     const sum = `#tStoff [data-lk-pack="${LETZTES.id}"] .st-details`;
     if (!(await t.pg.locator(sum).evaluate((d) => d.open))) { await t.pg.click(`${sum} > summary`); await t.pg.waitForTimeout(100); }
@@ -162,6 +172,70 @@ async function lauf(name, width) {
   return { errs, info };
 }
 
+// Welle 15 H, Teil 5 und 6 (je Motor einmal): Breite der Seite „Für Lehrkräfte“ und Knöpfe der Probe-Dialoge
+async function lehrkraftUndDialoge(name) {
+  const errs = [], info = [];
+  const err = (x) => errs.push(`${name}: ${x}`);
+  let browser;
+  try { browser = await pw[name].launch(); } catch (e) { return { errs: [`${name}: Motor nicht startbar (${e.message.split("\n")[0]})`], info }; }
+  const neu = async (width, height, state) => {
+    const ctx = await browser.newContext({ viewport: { width, height }, serviceWorkers: "block" });
+    if (state) await ctx.addInitScript(SEED_STATE, { key: KEY, state: JSON.stringify(state) });
+    const pg = await ctx.newPage();
+    pg.on("pageerror", (e) => err(`${width} × ${height}: Seitenfehler: ${e}`));
+    pg.on("console", (m) => { if (m.type() === "error") err(`${width} × ${height}: Konsole: ${m.text()}`); });
+    return { ctx, pg };
+  };
+  const appear = (pg, sel) => pg.waitForSelector(sel, { state: "visible", timeout: 15000 }).then(() => true, () => false);
+  const breite = (pg) => pg.evaluate(() => ({ sw: document.documentElement.scrollWidth, w: innerWidth }));
+  try {
+    /* 5. Seite „Für Lehrkräfte“: Voreinstellung und längste Auswahl je Paket (Jahrgang 13, MuG, eigenDran, Tonarten bis
+       zum größten Wert) */
+    const lang = eigenDran(13, "mug");
+    const gemessen = [];
+    for (const width of LK_BREITEN) {
+      const t = await neu(width, 800);
+      await t.pg.goto(BASE); await t.pg.waitForTimeout(300);
+      await t.pg.goto(BASE + "#lehrkraft");
+      if (!(await appear(t.pg, "#tDran select[data-pack]"))) throw new Error(`${width} px: Seite „Für Lehrkräfte“ ohne Auswahlfelder`);
+      const b0 = await breite(t.pg);
+      if (b0.sw > b0.w) err(`Seite „Für Lehrkräfte“ ${width} px, Voreinstellung: ${b0.sw} px breit`);
+      await t.pg.selectOption("#tJahrgang", "13"); await t.pg.check("#tMug");
+      for (const p of PACKS) await t.pg.selectOption(`#tDran select[data-pack="${p.id}"]`, String(lang[p.id]));
+      await t.pg.selectOption("#tVz", String(VZ_WERTE.at(-1))); await t.pg.waitForTimeout(150);
+      const b1 = await breite(t.pg);
+      if (b1.sw > b1.w) err(`Seite „Für Lehrkräfte“ ${width} px, längste Auswahl: ${b1.sw} px breit`);
+      const m = await t.pg.evaluate(MISS, "#view-lehrkraft .card");
+      if (m.raus.length) err(`Seite „Für Lehrkräfte“ ${width} px: ragt hinaus – ${m.raus.slice(0, 5).join("; ")}`);
+      gemessen.push(`${width}→${b0.sw}/${b1.sw}`);
+      await t.ctx.close();
+    }
+    info.push(`Lehrkraft-Seite scrollWidth (Voreinstellung/längste Auswahl) ${gemessen.join(", ")}`);
+
+    /* 6. Probe-Dialoge bei kleinem Fenster */
+    const P = vorschlagProbe(BASE);
+    const rollen = [];
+    for (const [width, height] of DIALOG_FENSTER) for (const d of P.dialoge) {
+      const t = await neu(width, height, d.s);
+      await t.pg.goto(BASE + d.hash);
+      if (!(await appear(t.pg, "#klasseDialog"))) { err(`${width} × ${height}, Dialog „${d.name}“: nicht offen`); await t.ctx.close(); continue; }
+      klasseDialogDiff(d, await t.pg.evaluate(KLASSE_DIALOG)).forEach((x) => err(`${width} × ${height}, Dialog „${d.name}“: ${x}`));
+      const m = await t.pg.evaluate(DIALOG_KNOEPFE, "#klasseDialog");
+      dialogKnoepfeDiff(m).forEach((x) => err(`${width} × ${height}, Dialog „${d.name}“: ${x}`));
+      if (m && m.rollt) rollen.push(`${width} × ${height} „${d.name}“`);
+      await t.ctx.close();
+    }
+    // Selbstprüfung: die Prüfung zeigt nur etwas, wenn mindestens ein Probe-Dialog im kleinsten Fenster rollt
+    const [kw, kh] = DIALOG_FENSTER[0];
+    if (!rollen.some((x) => x.startsWith(`${kw} × ${kh} `))) throw new Error(`kein Probe-Dialog rollt bei ${kw} × ${kh} – die Prüfung der Knöpfe zeigt nichts`);
+    info.push(`${P.dialoge.length} Probe-Dialoge × ${DIALOG_FENSTER.length} Fenster, davon rollen ${rollen.length}: ${rollen.join("; ")}`);
+  } catch (e) {
+    err(`Abbruch: ${e.message.split("\n")[0]}`);
+  }
+  await browser.close();
+  return { errs, info };
+}
+
 let bad = 0;
 for (const name of MOTOREN) for (const w of BREITEN) {
   const r = await lauf(name, w);
@@ -169,5 +243,11 @@ for (const name of MOTOREN) for (const w of BREITEN) {
   r.errs.slice(0, 15).forEach((x) => console.log(`  Fehler: ${x}`));
   bad += r.errs.length;
 }
-console.log(`vorschlag.mjs: ${MOTOREN.length} Motoren × ${BREITEN.length} Breiten, ${bad} Abweichungen`);
+for (const name of MOTOREN) {
+  const r = await lehrkraftUndDialoge(name);
+  console.log(`${name} Lehrkraft-Seite ${LK_BREITEN.join("/")} px und Dialoge ${DIALOG_FENSTER.map((f) => f.join(" × ")).join(", ")}: ${r.errs.length ? `${r.errs.length} Abweichungen` : "in Ordnung"}${r.info.length ? ` – ${r.info.join("; ")}` : ""}`);
+  r.errs.slice(0, 20).forEach((x) => console.log(`  Fehler: ${x}`));
+  bad += r.errs.length;
+}
+console.log(`vorschlag.mjs: ${MOTOREN.length} Motoren × ${BREITEN.length} Breiten, dazu je Motor Lehrkraft-Seite und Dialoge (Welle 15 H), ${bad} Abweichungen`);
 process.exit(bad ? 1 : 0);
