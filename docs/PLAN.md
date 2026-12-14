@@ -9828,7 +9828,34 @@ nächste Gelegenheit; eine Prüfung über dieselben Texte steht jetzt im Bericht
 (`parseStoff`, Testtitel in `test/scorm.test.js`): Dateien von AP 1, offen. C5 aus AP 3 (`aria-live`, VoiceOver):
 [OFFEN Sandra].
 
-Läufe: [OFFEN – folgen im nächsten Commit]
+**Nachtrag aus den Gegenproben (f45a81b):** Die Browser-Gegenproben B1 (Marke „Vorschlag“ an jeder offenen Stufe) und B2
+(K1/K2 vertauscht) blieben in `ueberlauf.mjs` zuerst grün – alle Probe-Karten schlugen alle offenen Stufen vor, und die
+Erwartung der Zeile kam aus dem (veränderten) `stoffLkInfo` der Seite. Seitdem prüft `vorschlagStates` jede Karte
+zusätzlich gegen eine Rechnung in Node aus dem gespeicherten Stand (`stoffModel`, `stoffLkInfo` aus dem Arbeitsbaum),
+dazu die Karte „teil“ (alle offen, jede zweite Stufe vorgeschlagen; in `vorschlagProbe`). Gegenprobe M11 (Dialog 1 ohne
+eigene Auswahl) war gleichwertig grün → Test „eigene Auswahl ≠ bisheriger Vorschlag“.
+
+Läufe (14.12.2026):
+- `npm test` **1268 Tests, 1268 grün**, 0 rot (vorher 1262; +1 `sw.test.js`, +5 `screens.test.js`), nach f45a81b erneut
+  1268/1268. Jede Testdatei einzeln mit `timeout 300`: **49 Dateien, 0 rot**.
+- `node docs/screens/vergleich.mjs cd64699`: 592 Runden, 25218 Zustände, **kein Unterschied** (ohne `--umbenannt`).
+- `ueberlauf.mjs --selftest`: in Ordnung. **320 px: 0 Treffer (davon 0 Überlappung), 0 Konsolenfehler; 420 px: 0
+  Treffer (davon 0 Überlappung), 0 Konsolenfehler** – je ein Lauf, kein Abbruch bei `#klasse=99` (der 420-Lauf neben
+  Gegenproben, Testdateien und den Läufen in drei Motoren). Nach f45a81b `NUR_VORSCHLAG=1` je Breite 0/0/0.
+  Maße (Fenster 900 px): Dialog mit den längsten Texten 688 px (320) / 469 px (420); Karte K2 + K3 `#stLkInfo` 116 / 93
+  px, `#stLk` 68 / 45 px (C7).
+- `vorschlag.mjs`: Chromium, WebKit, Firefox je 320 × 640 und 420 × 800 – **6 Läufe, 0 Abweichungen**; Dialog mit einem
+  gewöhnlichen Link 476 px (320), „Übernehmen“ ohne Rollen sichtbar.
+- `mebis.mjs`: **chromium 105 ok / 0 Fehler, webkit 105 / 0, firefox 105 / 0**.
+- `pruefung.mjs`: **1254 Bilder (627 Ansichten × 2) und 434 Teilbilder** nach `/tmp/notenheld-pruefung-w15e/`, „Keine Fehler beim Erzeugen“ (1703 s; Stand 490e1d6 – die Szene „vorschlag“ nutzt die Karte „teil“ aus f45a81b nicht), davon 12 Ansichten je Breite in der Szene „vorschlag“.
+- Gegenproben (Kopie ohne `.git`): Node 27 Veränderungen an Skripten, `spiel.mjs` und `sw.js` – erster Lauf 26 rot,
+  M11 grün (→ Test), zweiter Lauf **27 von 27 rot**; Browser 4 Veränderungen an der App (B1–B4) gegen `ueberlauf.mjs`
+  `NUR_VORSCHLAG` und `vorschlag.mjs` – erster Lauf 6 von 8 rot (siehe Nachtrag), zweiter Lauf **8 von 8 rot**.
+- Wortliste (deutsch und englisch) über K1–K6, T2–T8 aus den Funktionen der App: 19 Texte, 0 Treffer (kein Test, C8
+  bleibt offen).
+- [OFFEN Sandra] Dialog mit allen längsten Texten (Jahrgang 13, MuG, eigene Auswahl, Tonarten bis 7, 37 Stufen, „wird
+  ersetzt“, lange Zeile „Bisher“) ist bei 320 px 688 px hoch: in einem 640 px hohen Fenster muss man rollen (Risiko 2;
+  Rückfall wäre K6 kürzen).
 
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
