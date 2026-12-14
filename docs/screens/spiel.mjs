@@ -663,7 +663,7 @@ export const eigenDran = (jahrgang, zweig = null) => Object.fromEntries(PACKS.ma
 //   „Bisher“), neuer Vorschlag ohne eigene Auswahl (STOFF_NOTE_NEU), Link ohne Vorschlag (STOFF_NOTE_ENTFAELLT),
 //   „Jahrgang entfernen“ mit Vorschlag (STOFF_NOTE_ENTFAELLT); jeder Link fragt (nicht sameKlasse)
 // - karten: „gleich“ (alle Stufen offen, alle 37 vorgeschlagen und angehakt, je Stufe die meisten Marken: beste Runde,
-//   ↻ wieder dran, Vorschlag) und „mit gesperrten“ (Jahrgang 5, alle 37 vorgeschlagen, ein Teil gesperrt, mindestens
+//   ↻ wieder dran, Vorschlag), „teil“ (alle offen, jede zweite Stufe vorgeschlagen) und „mit gesperrten“ (Jahrgang 5, alle 37 vorgeschlagen, ein Teil gesperrt, mindestens
 //   zwei – Mehrzahl in K3 –, mindestens eine offen)
 // - startseite: Stand mit dem längsten klasseText (Startseite klasseHint, Statistik klasseNote)
 export function vorschlagProbe(base = BASE, heute = today()) {
@@ -685,6 +685,7 @@ export function vorschlagProbe(base = BASE, heute = today()) {
   const alt = kanon({ jahrgang: 12, zweig: "mug", dran: eigenDran(12, "mug"), vz: VZ_WERTE[0], stoff: alle.slice(1) }, "alt");
   const ohne = kanon({ jahrgang: 7, zweig: null, dran: dranFor(7) }, "ohne Vorschlag");
   const fuenf = kanon({ jahrgang: 5, zweig: null, dran: dranFor(5), stoff: alle }, "Jahrgang 5 mit allen");
+  const haelfte = kanon({ jahrgang: 5, zweig: null, dran: dranFor(5), stoff: alle.filter((_, i) => i % 2 === 0) }, "Jahrgang 5 mit jeder zweiten");
   const mit = (k, more = (s) => s) => { const s = more(fresh()); uebernimmKlasse(s, PACKS, k); return s; };
 
   const dialog = (name, s, hash, zusatz) => {
@@ -718,10 +719,13 @@ export function vorschlagProbe(base = BASE, heute = today()) {
   const zu = alle.length - offenIds(gesperrt).length;
   if (!stoffLkGleich(gesperrt, PACKS) || zu < 2 || !offenIds(gesperrt).length) throw new Error(`vorschlagProbe: Karte „mit gesperrten“ – ${zu} gesperrt, ${offenIds(gesperrt).length} offen`);
   if (offenIds(gleich).length !== alle.length) throw new Error("vorschlagProbe: Karte „gleich“ – nicht alle Stufen offen");
+  // „teil“: alle offen, jede zweite Stufe vorgeschlagen – offene Stufen ohne Vorschlag tragen keine Marke (Gegenprobe B1)
+  const teil = mit(haelfte, (s) => ({ ...s, unlockAll: true }));
+  if (!stoffLkGleich(teil, PACKS) || offenIds(teil).length !== alle.length || stoffLkOf(teil, PACKS).length * 2 > alle.length + 1) throw new Error("vorschlagProbe: Karte „teil“ passt nicht");
 
   return {
     hashOf, lang, alt, ohne, fuenf, dialoge,
-    karten: { gleich, gesperrt, zu, offen: offenIds(gesperrt) },
+    karten: { gleich, gesperrt, teil, zu, offen: offenIds(gesperrt) },
     startseite: { s: mit(lang), hint: klasseHint(lang), note: klasseNote(lang) },
     lehrkraft: { alle: stoffZahlText(alle.length), langText: klasseText(lang), qrTooLong: QR_TOO_LONG },
   };

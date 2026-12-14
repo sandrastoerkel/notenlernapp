@@ -669,6 +669,10 @@ test("Vorschlag: vorschlagProbe – Stände aus fresh() über uebernimmKlasse, E
   const g = P.karten.gleich, eg = stoffExpLk(g);
   vollstaendig(g);
   assert.ok(eg.levels.every((l) => l.open) && eg.lk.gleich && eg.lk.zu === 0 && eg.chosen.join() === STOFF_IDS.join());
+  // „teil“: alle offen, jede zweite Stufe vorgeschlagen und angehakt, offene Stufen ohne Vorschlag gibt es (Gegenprobe B1)
+  const eT = stoffExpLk(P.karten.teil);
+  assert.ok(eT.levels.every((l) => l.open) && eT.lk.gleich && eT.lk.ids.length < STOFF_IDS.length && eT.lk.ids.length > 1);
+  assert.deepEqual(eT.lk.ids, STOFF_IDS.filter((_, i) => i % 2 === 0));
   const eG = stoffExpLk(P.karten.gesperrt);
   assert.equal(eG.lk.zu, P.karten.zu);
   assert.ok(P.karten.zu >= 2 && P.karten.offen.length >= 1);
@@ -683,7 +687,7 @@ test("Vorschlag: vorschlagProbe – Stände aus fresh() über uebernimmKlasse, E
 
 test("Vorschlag: stoffCardDiff mit Vorschlag – richtige Karte ohne Fehler; Zeile, Knopf, F6 und jede Marke einzeln gemeldet", () => {
   const P = vorschlagProbe(BASIS, "2026-12-14");
-  for (const s of [P.karten.gleich, P.karten.gesperrt]) {
+  for (const s of [P.karten.gleich, P.karten.gesperrt, P.karten.teil]) {
     const exp = stoffExpLk(s);
     assert.deepEqual(stoffCardDiff(exp, stoffCardLk(exp)), []);
     const card = stoffCardLk(exp);
@@ -738,7 +742,7 @@ test("Vorschlag: STOFF_CARD liest Zeile, Knopf und Marken der echten Karte (stof
   const P = vorschlagProbe(BASIS, "2026-12-14");
   const had = "document" in globalThis, old = globalThis.document;
   try {
-    for (const s of [P.karten.gleich, P.karten.gesperrt, fresh()]) {
+    for (const s of [P.karten.gleich, P.karten.gesperrt, P.karten.teil, fresh()]) {
       const exp = stoffExpLk(s);
       globalThis.document = stoffCardDomLk(stoffCardHtml(stoffModel(s, PACKS, "2026-12-14", { available: true })));
       const card = STOFF_CARD();
@@ -776,6 +780,8 @@ test("Skripte: Vorschlag in ueberlauf (vorschlagStates je Breite), vorschlag.mjs
   assert.match(u, /const vs = await vorschlagStates\(browser, width, scheme\);/);
   assert.match(u, /const P = vorschlagProbe\(BASE\);/);
   assert.match(u, /stoffCardDiff\(e, card\)/);
+  assert.match(u, /await setState\(P\.karten\.teil\);/);
+  assert.match(u, /stoffModel\(Object\.assign\(fresh\(\), JSON\.parse\(roh/);
   assert.match(u, /klasseDialogDiff\(d, await pg\.evaluate\(KLASSE_DIALOG\)\)/);
   // Prüfung AP 2, HANDOFF [OFFEN]: nach #klasse=99 auf die Leiste warten, nicht fest 400 ms
   assert.match(u, /pg\.goto\(BASE \+ "#klasse=99"\);\s*if \(!\(await appear\("#klasseBarClose"\)\)\)/);

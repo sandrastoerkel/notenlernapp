@@ -54,126 +54,8 @@
 // die Karte damit (stoffCardDiff). Dazu je Breite bei 640 px Höhe die Lage der vier Knöpfe der Karte „Heute“ und von
 // „Dieses Paket wiederholen“ im offenen Paket „Noten lesen“ (stoffMeasure, Ausgabe in Zeilen).
 //
-// Welle 15 E, AP 4: Vorschlag der Lehrkraft zum Wiederholen (vorschlagStates; Probe-Stände aus vorschlagProbe in
-// spiel.mjs: aus fresh(), Einstellung über uebernimmKlasse, Bedeutung vorher mit den Funktionen der App nachgerechnet):
-// Seite „Für Lehrkräfte“ mit allen Paketen der Karte „Vorschlag zum Wiederholen“ aufgeklappt und allen 37 Häkchen, dann
-// der Fall „kein Code“ (Jahrgang 13, MuG, eigene Auswahl in allen Paketen, Tonarten bis 7, alle 37: QR_TOO_LONG);
-// der Dialog mit dem längsten klasseText und jedem Zusatz K6 (neu + „wird ersetzt“ mit der längsten Zeile „Bisher“, neu,
-// „entfällt“ über einen Link ohne Vorschlag und über „Jahrgang entfernen“); die Auswahlkarte mit Vorschlag – gleich
-// (alle offen, Marke „Vorschlag“ an allen 37 hinter „beste Runde“ und „↻ wieder dran“), geändert (ein Häkchen weg,
-// K2), zurückgeholt (#stLk, K1, Fokus), mit gesperrten (Jahrgang 5: K1 + K3, dann ein Häkchen weg: K2 + K3, die
-// längste Zeile) – jeweils gegen STOFF_EXPECT (stoffCardDiff mit Vorschlag); Startseite und Statistik mit dem längsten
-// klasseText. Dazu Überlauf und Überlappung wie überall und in der Ausgabe die Höhe von #stLkInfo und #stLk (Prüfung
-// AP 3, C7). NUR_VORSCHLAG=1: nur diese Zustände.
-async function vorschlagStates(browser, width, scheme) {
-  const P = vorschlagProbe(BASE);
-  const hits = new Map(), errs = [], mass = [];
-  const ctx = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: scheme, serviceWorkers: "block" });
-  const pg = await ctx.newPage();
-  pg.on("console", (m) => { if (m.type() === "error") errs.push(m.text()); });
-  pg.on("pageerror", (e) => errs.push(String(e)));
-  const chk = async (where, rootSel) => {
-    const w = `Vorschlag: ${where}`;
-    await pg.waitForTimeout(60);
-    const hs = [...await pg.evaluate(FIND, rootSel), ...(rootSel ? await pg.evaluate(FIND) : []), ...await pg.evaluate(OVERLAP)];
-    if (await pg.evaluate("document.documentElement.scrollWidth > innerWidth")) hs.push({ el: "html", what: "Seite", frame: "Fenster", kind: "waagrechter Überlauf", links: 0, rechts: 0, text: "" });
-    for (const h of hs) {
-      const k = [h.el, h.frame, h.what, h.kind].join("|"), old = hits.get(k);
-      if (!old) hits.set(k, { ...h, wo: [w] }); else old.wo.push(w);
-    }
-  };
-  const appear = (sel) => pg.waitForSelector(sel, { state: "visible", timeout: 15000 }).then(() => true, () => false);
-  const setState = async (st) => { await pg.goto(BASE); await pg.evaluate(SET_STATE, [KEY, JSON.stringify(st)]); await pg.reload(); await pg.waitForTimeout(500); };
-  const stand = () => pg.evaluate("JSON.stringify(Object.fromEntries(Object.keys(localStorage).sort().map((k) => [k, localStorage.getItem(k)])))");
-  const text = (sel) => pg.evaluate((x) => { const e = document.querySelector(x); return e ? e.textContent.replace(/\u00ad/g, "").replace(/\s+/g, " ").trim() : null; }, sel);
-  const norm = (t) => String(t || "").replace(/\u00ad/g, "").replace(/\s+/g, " ").trim();
-  const cardCheck = async (where) => {
-    const e = await pg.evaluate(STOFF_EXPECT, {}), card = await pg.evaluate(STOFF_CARD);
-    stoffCardDiff(e, card).forEach((d) => errs.push(`Vorschlag ${width} px, ${where}: ${d}`));
-    await chk(where);
-    return { e, card };
-  };
-
-  // 1. Seite „Für Lehrkräfte“: alle Pakete der Karte auf, alle 37 Häkchen; dann „kein Code“. Nichts im Speicher ändert sich.
-  await pg.goto(BASE); await pg.waitForTimeout(400);
-  await pg.goto(BASE + "#lehrkraft"); await appear("#tStoff");
-  const vorher = await stand();
-  const packs = await pg.locator("#tStoff .st-details").count();
-  for (let i = 0; i < packs; i++) {
-    if (!(await pg.locator("#tStoff .st-details").nth(i).evaluate((d) => d.open))) { await pg.locator("#tStoff .st-details > summary").nth(i).click(); await pg.waitForTimeout(40); }
-  }
-  for (let i = 0; i < await pg.locator("#tStoff [data-lk-all]").count(); i++) {
-    const b = pg.locator("#tStoff [data-lk-all]").nth(i);
-    if (!(await b.isChecked())) { await b.click(); await pg.waitForTimeout(40); }
-  }
-  const ticks = await pg.evaluate("[...document.querySelectorAll('#tStoff [data-lk-id]')].filter((c) => c.checked).map((c) => c.dataset.lkId)");
-  if (ticks.join() !== STOFF_IDS.join()) errs.push(`Lehrkraft ${width} px: ${ticks.length} Häkchen statt ${STOFF_IDS.length}`);
-  const link1 = await text("#tLink"), k1 = parseLink(link1.slice(link1.indexOf("#")), PACKS);
-  if (!k1 || (k1.stoff || []).join() !== STOFF_IDS.join()) errs.push(`Lehrkraft ${width} px: Link ohne alle 37 Stufen (${link1})`);
-  if ((await text("#tStoffZahl")) !== P.lehrkraft.alle) errs.push(`Lehrkraft ${width} px: „${await text("#tStoffZahl")}“ statt „${P.lehrkraft.alle}“`);
-  if (k1 && (await text("#tWhat")) !== norm(klasseText(k1))) errs.push(`Lehrkraft ${width} px: #tWhat „${await text("#tWhat")}“`);
-  await chk("Lehrkraft-Seite, alle Pakete auf, alle 37 Häkchen");
-  await pg.selectOption("#tJahrgang", "13"); await pg.check("#tMug"); await pg.waitForTimeout(80);
-  const ed = eigenDran(13, "mug");
-  for (const p of PACKS) await pg.selectOption(`#tDran select[data-pack="${p.id}"]`, String(ed[p.id]));
-  await pg.selectOption("#tVz", String(VZ_WERTE.at(-1))); await pg.waitForTimeout(100);
-  const link2 = await text("#tLink"), k2 = parseLink(link2.slice(link2.indexOf("#")), PACKS);
-  if (!k2 || norm(klasseText(k2)) !== norm(P.lehrkraft.langText)) errs.push(`Lehrkraft ${width} px „kein Code“: Einstellung „${k2 && klasseText(k2)}“ statt „${P.lehrkraft.langText}“`);
-  if (!(await text("#tQr")).includes(P.lehrkraft.qrTooLong)) errs.push(`Lehrkraft ${width} px „kein Code“: Hinweis QR_TOO_LONG fehlt`);
-  if ((await pg.locator("#tQr svg").count()) !== 0) errs.push(`Lehrkraft ${width} px „kein Code“: trotzdem ein QR-Code`);
-  await chk("Lehrkraft-Seite, kein Code (längster Link, alle 37)");
-  if ((await stand()) !== vorher) errs.push(`Lehrkraft ${width} px: gespeicherter Stand hat sich geändert`);
-  mass.push(`Lehrkraft-Link ${link2.length} Zeichen (kein Code)`);
-
-  // 2. Dialog mit jedem Zusatz K6; „Nicht übernehmen“ (Escape) lässt den Stand, wie er war
-  for (const d of P.dialoge) {
-    await setState(d.s);
-    const before = await stand();
-    await pg.evaluate((h) => { location.hash = h; }, d.hash);
-    if (!(await appear("#klasseDialog"))) { errs.push(`Vorschlag ${width} px, Dialog ${d.name}: kein Dialog`); continue; }
-    klasseDialogDiff(d, await pg.evaluate(KLASSE_DIALOG)).forEach((x) => errs.push(`Vorschlag ${width} px, Dialog ${d.name}: ${x}`));
-    await chk(`Dialog ${d.name}`, "#klasseDialog");
-    const h = await pg.evaluate(() => { const r = document.querySelector("#klasseDialog").getBoundingClientRect(), y = document.querySelector("#klasseYes").getBoundingClientRect();
-      return { h: Math.round(r.height), ja: Math.round(y.bottom), vh: innerHeight }; });
-    mass.push(`Dialog „${d.name}“ ${h.h} px hoch (Knopf unten bei ${h.ja} von ${h.vh})`);
-    await pg.keyboard.press("Escape"); await pg.waitForTimeout(200);
-    if ((await stand()) !== before) errs.push(`Vorschlag ${width} px, Dialog ${d.name}: Escape hat den Stand geändert`);
-  }
-
-  // 3. Auswahlkarte mit Vorschlag
-  await setState(P.karten.gleich);
-  let c = (await openStoffCard(pg), await cardCheck("Karte gleich (K1), alle offen, Marke an allen 37"));
-  if (!c.e.lk || !c.e.lk.gleich || c.card.levels.filter((l) => l.lk).length !== STOFF_IDS.length) errs.push(`Vorschlag ${width} px: Karte „gleich“ – ${c.card.levels.filter((l) => l.lk).length} Marken`);
-  const weg = STOFF_IDS[1];
-  await pg.click(`#pStoff [data-st-id="${weg}"]`); await pg.waitForTimeout(200);
-  c = await cardCheck("Karte geändert (K2)");
-  if (!c.e.lk || c.e.lk.gleich || c.e.chosen.includes(weg)) errs.push(`Vorschlag ${width} px: nach dem Häkchen nicht K2`);
-  await pg.click("#stLk"); await pg.waitForTimeout(250);
-  c = await cardCheck("Karte zurückgeholt (K1)");
-  if (!c.e.lk || !c.e.lk.gleich) errs.push(`Vorschlag ${width} px: #stLk holt den Vorschlag nicht zurück`);
-  if ((await pg.evaluate("document.activeElement && document.activeElement.id")) !== "stLk") errs.push(`Vorschlag ${width} px: Fokus nach #stLk nicht auf dem Knopf`);
-  await setState(P.karten.gesperrt);
-  await openStoffCard(pg);
-  c = await cardCheck(`Karte mit ${P.karten.zu} gesperrten (K1 + K3)`);
-  if (!c.e.lk || c.e.lk.zu !== P.karten.zu) errs.push(`Vorschlag ${width} px: K3 zählt ${c.e.lk && c.e.lk.zu} statt ${P.karten.zu}`);
-  await pg.click(`#pStoff [data-st-id="${P.karten.offen[0]}"]`); await pg.waitForTimeout(200);
-  c = await cardCheck("Karte geändert mit gesperrten (K2 + K3, längste Zeile)");
-  if (!c.e.lk || c.e.lk.gleich || !c.e.lk.zu) errs.push(`Vorschlag ${width} px: nicht K2 + K3`);
-  const hk = await pg.evaluate(() => ["#stLkInfo", "#stLk"].map((x) => Math.round(document.querySelector(x).getBoundingClientRect().height)));
-  mass.push(`Karte K2 + K3: #stLkInfo ${hk[0]} px, #stLk ${hk[1]} px hoch`);
-
-  // 4. Startseite und Statistik mit dem längsten klasseText
-  await setState(P.startseite.s);
-  await pg.click('.tab[data-view="home"]'); await pg.waitForTimeout(250);
-  if ((await text("#levelList .klasse-hint")) !== norm(P.startseite.hint)) errs.push(`Vorschlag ${width} px, Startseite: „${await text("#levelList .klasse-hint")}“ statt „${norm(P.startseite.hint)}“`);
-  await chk("Startseite mit dem längsten klasseText");
-  await pg.click('.tab[data-view="stats"]'); await pg.waitForTimeout(300);
-  if ((await text("#sKlasse")) !== norm(P.startseite.note)) errs.push(`Vorschlag ${width} px, Statistik: „${await text("#sKlasse")}“ statt „${norm(P.startseite.note)}“`);
-  await chk("Statistik mit dem längsten klasseText");
-  await ctx.close();
-  return { hits: [...hits.values()], errs, lines: [`  Vorschlag ${width} px: 2 Zustände Lehrkraft-Seite, ${P.dialoge.length} Dialoge, 5 Karten, Startseite, Statistik; ${mass.join("; ")}`] };
-}
-
+// Welle 15 E, AP 4: Vorschlag der Lehrkraft zum Wiederholen (vorschlagStates, Beschreibung dort; NUR_VORSCHLAG=1).
+//
 // Welle 15 D, AP 3: Karte „Fortschritt sichern“ (seit Welle 15 G im Reiter „Sichern“; sicherungStates), je Breite einmal
 // ohne und einmal mit iPhone-userAgent (Tipp „Zum Home-Bildschirm“): Ansicht ohne Meldung, nach „Sicherung speichern“ (Download), mit einer
 // fremden Datei, mit einer Datei aus einer neueren Version (MSG_NEUER, die längste Meldung), der offene Dialog „Sicherung
@@ -197,6 +79,7 @@ import { inBox, needsOf } from "../../src/repeat.js";
 import { usesNames, hasHelps } from "../../src/engine.js";
 import { RENAMED_NOTEN, RENAMED_AKKORDE, RENAMED_SCHRITTE, fresh, setKlasse, isUnlocked, addDays, today } from "../../src/store.js";
 import { setStoff } from "../../src/repeat.js";
+import { stoffModel, stoffLkInfo } from "../../src/views/practice.js";
 import { VZ_WERTE, VZ_STANDARD, NEUE_PAKET_ID, dranFor, buildLink, parseLink, klasseText } from "../../src/klasse.js";
 import { STUFEN_MIT_VZ } from "../../src/packs/dreiklang-kern.js";
 import { optionsFor } from "../../src/views/lehrkraft.js";
@@ -1147,6 +1030,138 @@ async function weakKeys(browser, width, scheme) {
   }
   await ctx.close();
   return { errs, lines: [`  Schwache Stellen ${width} px, ${keys.length} Einträge „(gehört)“ einzeln (Breite des Namens, Zeilen): ${lines.join(" · ")}`] };
+}
+
+// Welle 15 E, AP 4: Vorschlag der Lehrkraft zum Wiederholen (vorschlagStates; Probe-Stände aus vorschlagProbe in
+// spiel.mjs: aus fresh(), Einstellung über uebernimmKlasse, Bedeutung vorher mit den Funktionen der App nachgerechnet):
+// Seite „Für Lehrkräfte“ mit allen Paketen der Karte „Vorschlag zum Wiederholen“ aufgeklappt und allen 37 Häkchen, dann
+// der Fall „kein Code“ (Jahrgang 13, MuG, eigene Auswahl in allen Paketen, Tonarten bis 7, alle 37: QR_TOO_LONG);
+// der Dialog mit dem längsten klasseText und jedem Zusatz K6 (neu + „wird ersetzt“ mit der längsten Zeile „Bisher“, neu,
+// „entfällt“ über einen Link ohne Vorschlag und über „Jahrgang entfernen“); die Auswahlkarte mit Vorschlag – gleich
+// (alle offen, Marke „Vorschlag“ an allen 37 hinter „beste Runde“ und „↻ wieder dran“), geändert (ein Häkchen weg,
+// K2), zurückgeholt (#stLk, K1, Fokus), mit gesperrten (Jahrgang 5: K1 + K3, dann ein Häkchen weg: K2 + K3, die
+// längste Zeile) – jeweils gegen STOFF_EXPECT (stoffCardDiff mit Vorschlag); Startseite und Statistik mit dem längsten
+// klasseText. Dazu Überlauf und Überlappung wie überall und in der Ausgabe die Höhe von #stLkInfo und #stLk (Prüfung
+// AP 3, C7). NUR_VORSCHLAG=1: nur diese Zustände.
+async function vorschlagStates(browser, width, scheme) {
+  const P = vorschlagProbe(BASE);
+  const hits = new Map(), errs = [], mass = [];
+  const ctx = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: scheme, serviceWorkers: "block" });
+  const pg = await ctx.newPage();
+  pg.on("console", (m) => { if (m.type() === "error") errs.push(m.text()); });
+  pg.on("pageerror", (e) => errs.push(String(e)));
+  const chk = async (where, rootSel) => {
+    const w = `Vorschlag: ${where}`;
+    await pg.waitForTimeout(60);
+    const hs = [...await pg.evaluate(FIND, rootSel), ...(rootSel ? await pg.evaluate(FIND) : []), ...await pg.evaluate(OVERLAP)];
+    if (await pg.evaluate("document.documentElement.scrollWidth > innerWidth")) hs.push({ el: "html", what: "Seite", frame: "Fenster", kind: "waagrechter Überlauf", links: 0, rechts: 0, text: "" });
+    for (const h of hs) {
+      const k = [h.el, h.frame, h.what, h.kind].join("|"), old = hits.get(k);
+      if (!old) hits.set(k, { ...h, wo: [w] }); else old.wo.push(w);
+    }
+  };
+  const appear = (sel) => pg.waitForSelector(sel, { state: "visible", timeout: 15000 }).then(() => true, () => false);
+  const setState = async (st) => { await pg.goto(BASE); await pg.evaluate(SET_STATE, [KEY, JSON.stringify(st)]); await pg.reload(); await pg.waitForTimeout(500); };
+  const stand = () => pg.evaluate("JSON.stringify(Object.fromEntries(Object.keys(localStorage).sort().map((k) => [k, localStorage.getItem(k)])))");
+  const text = (sel) => pg.evaluate((x) => { const e = document.querySelector(x); return e ? e.textContent.replace(/\u00ad/g, "").replace(/\s+/g, " ").trim() : null; }, sel);
+  const norm = (t) => String(t || "").replace(/\u00ad/g, "").replace(/\s+/g, " ").trim();
+  // Karte gegen STOFF_EXPECT (in der Seite) und zusätzlich gegen eine Rechnung in Node aus dem gespeicherten Stand
+  // (stoffModel, stoffLkInfo aus dem Arbeitsbaum): Zeile #stLkInfo und Marke „Vorschlag“ je Stufe (Gegenprobe B2: ein
+  // Fehler in practice.js stünde sonst in Erwartung und Karte gleich)
+  const cardCheck = async (where) => {
+    const e = await pg.evaluate(STOFF_EXPECT, {}), card = await pg.evaluate(STOFF_CARD);
+    stoffCardDiff(e, card).forEach((d) => errs.push(`Vorschlag ${width} px, ${where}: ${d}`));
+    const roh = await pg.evaluate((k) => localStorage.getItem(k), KEY);
+    const m = stoffModel(Object.assign(fresh(), JSON.parse(roh || "{}")), PACKS, today(), { available: true });
+    if (norm(card.lkInfo) !== norm(m.lk ? stoffLkInfo(m.lk) : "")) errs.push(`Vorschlag ${width} px, ${where}: Zeile „${norm(card.lkInfo)}“, in Node „${m.lk ? stoffLkInfo(m.lk) : ""}“`);
+    const mark = Object.fromEntries(m.groups.flatMap((g) => g.levels).map((l) => [l.id, l.marks.some((x) => x.k === "lk")]));
+    for (const l of card.levels) if (l.lk !== mark[l.id]) errs.push(`Vorschlag ${width} px, ${where}: ${l.id} Marke „Vorschlag“ ${l.lk ? "da" : "fehlt"}, in Node ${mark[l.id] ? "da" : "keine"}`);
+    await chk(where);
+    return { e, card };
+  };
+
+  // 1. Seite „Für Lehrkräfte“: alle Pakete der Karte auf, alle 37 Häkchen; dann „kein Code“. Nichts im Speicher ändert sich.
+  await pg.goto(BASE); await pg.waitForTimeout(400);
+  await pg.goto(BASE + "#lehrkraft"); await appear("#tStoff");
+  const vorher = await stand();
+  const packs = await pg.locator("#tStoff .st-details").count();
+  for (let i = 0; i < packs; i++) {
+    if (!(await pg.locator("#tStoff .st-details").nth(i).evaluate((d) => d.open))) { await pg.locator("#tStoff .st-details > summary").nth(i).click(); await pg.waitForTimeout(40); }
+  }
+  for (let i = 0; i < await pg.locator("#tStoff [data-lk-all]").count(); i++) {
+    const b = pg.locator("#tStoff [data-lk-all]").nth(i);
+    if (!(await b.isChecked())) { await b.click(); await pg.waitForTimeout(40); }
+  }
+  const ticks = await pg.evaluate("[...document.querySelectorAll('#tStoff [data-lk-id]')].filter((c) => c.checked).map((c) => c.dataset.lkId)");
+  if (ticks.join() !== STOFF_IDS.join()) errs.push(`Lehrkraft ${width} px: ${ticks.length} Häkchen statt ${STOFF_IDS.length}`);
+  const link1 = await text("#tLink"), k1 = parseLink(link1.slice(link1.indexOf("#")), PACKS);
+  if (!k1 || (k1.stoff || []).join() !== STOFF_IDS.join()) errs.push(`Lehrkraft ${width} px: Link ohne alle 37 Stufen (${link1})`);
+  if ((await text("#tStoffZahl")) !== P.lehrkraft.alle) errs.push(`Lehrkraft ${width} px: „${await text("#tStoffZahl")}“ statt „${P.lehrkraft.alle}“`);
+  if (k1 && (await text("#tWhat")) !== norm(klasseText(k1))) errs.push(`Lehrkraft ${width} px: #tWhat „${await text("#tWhat")}“`);
+  await chk("Lehrkraft-Seite, alle Pakete auf, alle 37 Häkchen");
+  await pg.selectOption("#tJahrgang", "13"); await pg.check("#tMug"); await pg.waitForTimeout(80);
+  const ed = eigenDran(13, "mug");
+  for (const p of PACKS) await pg.selectOption(`#tDran select[data-pack="${p.id}"]`, String(ed[p.id]));
+  await pg.selectOption("#tVz", String(VZ_WERTE.at(-1))); await pg.waitForTimeout(100);
+  const link2 = await text("#tLink"), k2 = parseLink(link2.slice(link2.indexOf("#")), PACKS);
+  if (!k2 || norm(klasseText(k2)) !== norm(P.lehrkraft.langText)) errs.push(`Lehrkraft ${width} px „kein Code“: Einstellung „${k2 && klasseText(k2)}“ statt „${P.lehrkraft.langText}“`);
+  if (!(await text("#tQr")).includes(P.lehrkraft.qrTooLong)) errs.push(`Lehrkraft ${width} px „kein Code“: Hinweis QR_TOO_LONG fehlt`);
+  if ((await pg.locator("#tQr svg").count()) !== 0) errs.push(`Lehrkraft ${width} px „kein Code“: trotzdem ein QR-Code`);
+  await chk("Lehrkraft-Seite, kein Code (längster Link, alle 37)");
+  if ((await stand()) !== vorher) errs.push(`Lehrkraft ${width} px: gespeicherter Stand hat sich geändert`);
+  mass.push(`Lehrkraft-Link ${link2.length} Zeichen (kein Code)`);
+
+  // 2. Dialog mit jedem Zusatz K6; „Nicht übernehmen“ (Escape) lässt den Stand, wie er war
+  for (const d of P.dialoge) {
+    await setState(d.s);
+    const before = await stand();
+    await pg.evaluate((h) => { location.hash = h; }, d.hash);
+    if (!(await appear("#klasseDialog"))) { errs.push(`Vorschlag ${width} px, Dialog ${d.name}: kein Dialog`); continue; }
+    klasseDialogDiff(d, await pg.evaluate(KLASSE_DIALOG)).forEach((x) => errs.push(`Vorschlag ${width} px, Dialog ${d.name}: ${x}`));
+    await chk(`Dialog ${d.name}`, "#klasseDialog");
+    const h = await pg.evaluate(() => { const r = document.querySelector("#klasseDialog").getBoundingClientRect(), y = document.querySelector("#klasseYes").getBoundingClientRect();
+      return { h: Math.round(r.height), ja: Math.round(y.bottom), vh: innerHeight }; });
+    mass.push(`Dialog „${d.name}“ ${h.h} px hoch (Knopf unten bei ${h.ja} von ${h.vh})`);
+    await pg.keyboard.press("Escape"); await pg.waitForTimeout(200);
+    if ((await stand()) !== before) errs.push(`Vorschlag ${width} px, Dialog ${d.name}: Escape hat den Stand geändert`);
+  }
+
+  // 3. Auswahlkarte mit Vorschlag
+  await setState(P.karten.gleich);
+  let c = (await openStoffCard(pg), await cardCheck("Karte gleich (K1), alle offen, Marke an allen 37"));
+  if (!c.e.lk || !c.e.lk.gleich || c.card.levels.filter((l) => l.lk).length !== STOFF_IDS.length) errs.push(`Vorschlag ${width} px: Karte „gleich“ – ${c.card.levels.filter((l) => l.lk).length} Marken`);
+  const weg = STOFF_IDS[1];
+  await pg.click(`#pStoff [data-st-id="${weg}"]`); await pg.waitForTimeout(200);
+  c = await cardCheck("Karte geändert (K2)");
+  if (!c.e.lk || c.e.lk.gleich || c.e.chosen.includes(weg)) errs.push(`Vorschlag ${width} px: nach dem Häkchen nicht K2`);
+  await pg.click("#stLk"); await pg.waitForTimeout(250);
+  c = await cardCheck("Karte zurückgeholt (K1)");
+  if (!c.e.lk || !c.e.lk.gleich) errs.push(`Vorschlag ${width} px: #stLk holt den Vorschlag nicht zurück`);
+  if ((await pg.evaluate("document.activeElement && document.activeElement.id")) !== "stLk") errs.push(`Vorschlag ${width} px: Fokus nach #stLk nicht auf dem Knopf`);
+  await setState(P.karten.teil);
+  await openStoffCard(pg);
+  c = await cardCheck("Karte teil (alle offen, jede zweite Stufe vorgeschlagen)");
+  if (c.card.levels.filter((l) => l.lk).length !== P.karten.teil.klasse.stoff.length) errs.push(`Vorschlag ${width} px: Karte „teil“ – ${c.card.levels.filter((l) => l.lk).length} Marken statt ${P.karten.teil.klasse.stoff.length}`);
+  await setState(P.karten.gesperrt);
+  await openStoffCard(pg);
+  c = await cardCheck(`Karte mit ${P.karten.zu} gesperrten (K1 + K3)`);
+  if (!c.e.lk || c.e.lk.zu !== P.karten.zu) errs.push(`Vorschlag ${width} px: K3 zählt ${c.e.lk && c.e.lk.zu} statt ${P.karten.zu}`);
+  await pg.click(`#pStoff [data-st-id="${P.karten.offen[0]}"]`); await pg.waitForTimeout(200);
+  c = await cardCheck("Karte geändert mit gesperrten (K2 + K3, längste Zeile)");
+  if (!c.e.lk || c.e.lk.gleich || !c.e.lk.zu) errs.push(`Vorschlag ${width} px: nicht K2 + K3`);
+  const hk = await pg.evaluate(() => ["#stLkInfo", "#stLk"].map((x) => Math.round(document.querySelector(x).getBoundingClientRect().height)));
+  mass.push(`Karte K2 + K3: #stLkInfo ${hk[0]} px, #stLk ${hk[1]} px hoch`);
+
+  // 4. Startseite und Statistik mit dem längsten klasseText
+  await setState(P.startseite.s);
+  await pg.click('.tab[data-view="home"]'); await pg.waitForTimeout(250);
+  if ((await text("#levelList .klasse-hint")) !== norm(P.startseite.hint)) errs.push(`Vorschlag ${width} px, Startseite: „${await text("#levelList .klasse-hint")}“ statt „${norm(P.startseite.hint)}“`);
+  await chk("Startseite mit dem längsten klasseText");
+  await pg.click('.tab[data-view="stats"]'); await pg.waitForTimeout(300);
+  if ((await text("#sKlasse")) !== norm(P.startseite.note)) errs.push(`Vorschlag ${width} px, Statistik: „${await text("#sKlasse")}“ statt „${norm(P.startseite.note)}“`);
+  await chk("Statistik mit dem längsten klasseText");
+  await ctx.close();
+  return { hits: [...hits.values()], errs, lines: [`  Vorschlag ${width} px: 2 Zustände Lehrkraft-Seite, ${P.dialoge.length} Dialoge, 6 Karten, Startseite, Statistik; ${mass.join("; ")}`] };
 }
 
 // Karte „Fortschritt sichern“ (Welle 15 D, AP 3; Beschreibung oben): je userAgent ein eigener Kontext mit dem Gerätestand
