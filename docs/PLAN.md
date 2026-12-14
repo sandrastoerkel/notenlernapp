@@ -9978,7 +9978,8 @@ Commits 51f90c6 (Plan), adbd754 (CSS, Cache -27, `test/css.test.js`, `test/sw.te
   M1 CSS von 1d9a3c3 → **25 Abweichungen, Code 1** (Chromium 5, WebKit 15 = Seite 320 px + 9 Breiten + 5 Dialoge,
   Firefox 5; `test/css.test.js` 2 rot); M2 nur `contain: paint` weg → **10, Code 1** (nur WebKit: Seite bei 320–414 px;
   Chromium und Firefox grün, wie erwartet); M3 nur die Knopfzeile weg → **15, Code 1** (je Motor 5 Dialog-Fehler);
-  M4 Knopfzeile ohne Fläche, M5 `bottom: 0` ohne Ausgleich: im Browser nicht sichtbar falsch, `test/css.test.js` je 1 rot.
+  M4 Knopfzeile ohne Fläche, M5 `bottom: 0` statt `-20px` und ohne die ausgleichenden Ränder/Polster: von `vorschlag.mjs`
+  nicht erfasst (es misst nur ganz oben und ganz unten gerollt), `test/css.test.js` je 1 rot.
 - **Zahlen (Stand 26aa56a):** `npm test` **1273 / 1273 grün, 0 rot** (vorher 1268 + 5 neue); 49 Testdateien einzeln mit
   `timeout 600`: **0 rot**; `vergleich.mjs 1d9a3c3`: **592 Runden, 25218 Zustände, kein Unterschied**;
   `ueberlauf.mjs --selftest` in Ordnung (Code 0); `ueberlauf.mjs` (nur Chromium – das Skript startet nur Chromium)
@@ -10030,3 +10031,17 @@ Branch paket-a und committe auf Deutsch. Erfinde keine Musiktheorie.
 
 Für Welle 2 danach je Paket eine eigene Session mit dem Prompt aus dem
 jeweiligen Abschnitt (B bis E), jeweils auf einem eigenen Branch.
+
+### Geprüft Welle 15 H (Opus ersatzweise, 15.12.2026, Urlaubs-Lauf; Fable im Limit bis 18.12., prüft nach)
+
+Unabhängiger Opus-Agent (Bau nicht gesehen), Diff 1d9a3c3..f28b155. **Urteil: push-bereit – A0 B0 C5.**
+- Eigene Läufe: `npm test` **1273 / 1273, 0 rot**; `vorschlag.mjs` `BREITEN=320` in Chromium, WebKit, Firefox **0
+  Abweichungen**; ohne Rollen gleiche Lage und Größe von Dialog und Knöpfen (WebKit 420 × 800, 4 Probe-Dialoge, CSS alt
+  gegen neu); „Sicherung laden?“ mit langen Texten in drei Motoren bei 320 × 568 von Hand: rollt, Knöpfe zu sehen.
+- Eigene Gegenproben (Kopie, BREITEN=320): MA `contain: paint` nur an der ersten Zeile → WebKit rot (10); MB Knopfzeile
+  ohne Fläche → Browser grün, `test/css.test.js` rot; MB' Fläche `--surface-2` → `css.test.js` rot; MC `bottom: 0` mit
+  Rändern/Polster → rot (16, „verdeckt Text ganz gerollt“); MD `position: static` → rot (10). 5 von 5 rot.
+- C1 Text endet hart an der Knopfzeile, kein Strich/Schatten als Hinweis auf mehr Text (`css/style.css:710`) – [OFFEN
+  Sandra], Nachprüf-Liste. C2 HANDOFF nannte „auch Sicherung laden?“ als gemessen – berichtigt. C3/C4 Wortlaut der
+  Gegenproben M4/M5 – berichtigt (oben). C5 beim Push „Stand“ in `CLAUDE.md` und `README.md:51` auf 15 H / -27 stellen.
+
