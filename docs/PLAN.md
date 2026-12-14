@@ -9886,7 +9886,7 @@ WebKit bei 320 px 0 Abweichungen. Eigene Gegenproben 17 (Node) **9 rot, 8 grün*
 
 ### Geprüft Welle 15 E gesamt (Fable, 14.12.2026): A0 B0 C7, push-bereit
 
-Bericht `/tmp/claude-0/run/fable_gesamt_w15e.md`, Stand 85cd496 (30 Commits ab `origin/main` cd64699), Arbeitsbaum nur
+Bericht `URLAUB/berichte/2026-12-14_Pruefung_Fable_Welle15E_gesamt.md` (Zweig `urlaub`), Stand 85cd496 (30 Commits ab `origin/main` cd64699), Arbeitsbaum nur
 gelesen, Gegenproben in einer Kopie ohne `.git`. Live auf `main` (Cache `notenheld-v0.2.0-26`; Push im Urlaubs-Lauf am
 14.12.2026, Fast-Forward von cd64699).
 - **Logik und Zusagen:** Z1–Z11 und T1/T9 am Code und mit eigenen Node-Läufen geprüft (u. a. alle Jahrgänge 5–13 ×
@@ -9897,7 +9897,7 @@ gelesen, Gegenproben in einer Kopie ohne `.git`. Live auf `main` (Cache `notenhe
 - **Tests:** 49 Veränderungen am echten Quelltext je gegen 18 Testdateien: **47 rot, 2 grün** (M41 fast gleichwertig →
   C6; M51 gleichwertig, weil `suggest` mit `lk` immer `null` ist).
 - **Zahlen:** `npm test` 1268/1268 (Fable); `vergleich.mjs cd64699` 592 Runden / 25218 Zustände / kein Unterschied;
-  `ueberlauf.mjs` 320 px 0 Treffer / 0 Überlappung / 0 Konsolenfehler (Chromium, Code 0), 420 px [Zahl folgt]; Fable
+  `ueberlauf.mjs` 320 px 0 Treffer / 0 Überlappung / 0 Konsolenfehler (Chromium, Code 0), 420 px 0 Treffer / 0 Überlappung / 0 Konsolenfehler (Chromium, Code 0); `vorschlag.mjs` 3 Motoren × 2 Breiten 0 Abweichungen; 49 Testdateien einzeln 0 rot; Fable
   im Browser Chromium/WebKit/Firefox bei 320 × 568, 320 × 640, 420 × 800: 0 Fehler, Seite nie breiter als das Fenster.
   [OFFEN] echtes Safari/iPhone, echtes mebis, Android.
 - **Neu C1–C7** (je eine Zeile; C1, C2, C3, C7 auf NACHPRUEFUNG):
