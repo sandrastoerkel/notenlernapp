@@ -662,6 +662,9 @@ test("Vorschlag: vorschlagProbe – Stände aus fresh() über uebernimmKlasse, E
   // der Stand mit eigener Auswahl: Einstellung über uebernimmKlasse (dieselbe wie bei einem frischen Stand)
   const ref = fresh(); uebernimmKlasse(ref, PACKS, P.alt);
   assert.deepEqual(P.dialoge[0].s.klasse, ref.klasse);
+  // „eigene Auswahl“ heißt: angehakt ist etwas anderes als der bisherige Vorschlag des Geräts (Gegenprobe M11)
+  assert.notDeepEqual(stoffOf(P.dialoge[0].s, PACKS), stoffLkOf(P.dialoge[0].s, PACKS));
+  assert.ok(stoffOf(P.dialoge[0].s, PACKS).length > 0);
   // Karten: „gleich“ (alle offen, alle 37 vorgeschlagen und angehakt, je Stufe drei Marken), „mit gesperrten“
   const g = P.karten.gleich, eg = stoffExpLk(g);
   vollstaendig(g);
