@@ -34,10 +34,10 @@ import { join, normalize, extname, relative } from "node:path";
 import { loadPlaywright, BASE, PICK, goOn, unguarded, vis } from "./spiel.mjs";
 import { PACKS } from "../../src/packs/index.js";
 import { fresh } from "../../src/store.js";
-import { boxIds } from "../../src/repeat.js";
+import { boxIds, stoffOf } from "../../src/repeat.js";
 import { backupText, SICHERUNG_FORMAT } from "../../src/sicherung.js";
 import { kodiere, liesWert, Z1, SUSPEND_MAX } from "../../src/scorm.js";
-import { parseLink, klasseText, sameKlasse } from "../../src/klasse.js";
+import { parseLink, klasseText, sameKlasse, stoffWaehlbar } from "../../src/klasse.js";
 import { PAKET_DATEIEN, imPaket, klasseWert, paketName, attr } from "../../src/mebis-paket.js";
 import { MEBIS_ERSTELLT } from "../../src/views/lehrkraft.js";
 import { SICHERN_TEXT_MEBIS } from "../../src/views/sichern.js";
@@ -47,6 +47,10 @@ const MOTOREN = (process.env.ENGINE || "chromium,webkit,firefox").split(",").map
 const BOX = boxIds(PACKS);
 const ELEMENTE = ["cmi.suspend_data", "cmi.exit", "cmi.completion_status"];
 const JAHRGANG = "6"; // mit Musischem Gymnasium: data-klasse enthält „&“ (Attribut-escaped im Paket)
+// Welle 15 E, AP 4 (PLAN Abschnitt 6: „mebis.mjs … Paket mit Vorschlag“): auf der Seite „Für Lehrkräfte“ dazu „alle“ im
+// ersten Paket mit Stufen ohne Hilfen (aus PACKS) – das Paket trägt den Vorschlag, nach „Übernehmen“ ist er angehakt
+const VORSCHLAG_PAKET = PACKS.find((p) => stoffWaehlbar(p).length);
+const VORSCHLAG = stoffWaehlbar(VORSCHLAG_PAKET).map((l) => l.id);
 
 /* ---------- Ersatz-Moodle-Rahmen ---------- */
 
@@ -268,9 +272,11 @@ async function motor(name) {
     await t.pg.goto(BASE + "#lehrkraft");
     await t.pg.waitForSelector("#tMebis");
     await t.pg.selectOption("#tJahrgang", JAHRGANG); await t.pg.check("#tMug"); await t.pg.waitForTimeout(200);
+    await t.pg.click(`#tStoff [data-lk-all="${VORSCHLAG_PAKET.id}"]`); await t.pg.waitForTimeout(200);
     const link = await t.pg.textContent("#tLink");
     const k = parseLink(link.slice(link.indexOf("#")), PACKS);
     ok(!!k && k.zweig === "mug" && String(k.jahrgang) === JAHRGANG, `Einstellung aus dem Link: ${klasseText(k)}`);
+    ok(!!k && (k.stoff || []).join() === VORSCHLAG.join(), `Vorschlag im Link: ${(k && k.stoff || []).length} Stufen aus „${VORSCHLAG_PAKET.title}“`);
     const [dl] = await Promise.all([t.pg.waitForEvent("download", { timeout: 20000 }), t.pg.click("#tMebis")]);
     const zipName = dl.suggestedFilename();
     ok(zipName === paketName(k, PACKS), `Download „${zipName}“ (erwartet „${paketName(k, PACKS)}“)`);
@@ -326,6 +332,7 @@ async function motor(name) {
     const r1 = await lies(w1);
     ok(r1.status === "ok" && !w1.startsWith(Z1) && r1.stand.xp === xp1 && r1.stand.answered === n1 && sameKlasse(r1.stand.klasse, k),
       `cmi.suspend_data im Sicherungsformat (${w1.length} Zeichen, ${r1.status}, ${r1.stand?.answered} Aufgaben, Jahrgang ${r1.stand?.klasse?.jahrgang})`);
+    ok(r1.status === "ok" && stoffOf(r1.stand, PACKS).join() === VORSCHLAG.join(), `nach „Übernehmen“ angehakt: ${r1.stand ? stoffOf(r1.stand, PACKS).length : 0} Stufen = Vorschlag des Pakets`);
     await schluss(a, "erster Start", f);
 
     /* 4. Zweites Gerät: Daten aus 3, 320 und 420 px ohne Überlauf */

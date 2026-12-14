@@ -20,7 +20,14 @@ import { addDays, fresh, today } from "../../src/store.js";
 import { backupText, backupName, readBackup, summary, dlgDatei, dlgGeraet, SICHERUNG_FORMAT, MSG_ERSTELLT, MSG_GELADEN,
   MSG_KEINE, MSG_NEUER, HOME_TIPP } from "../../src/sicherung.js";
 import { usesNames, hasHelps } from "../../src/engine.js";
-import { VZ_WERTE, VZ_STANDARD } from "../../src/klasse.js";
+import { VZ_WERTE, VZ_STANDARD, JAHRGAENGE, dranFor, buildLink, parseLink, klasseText, sameKlasse } from "../../src/klasse.js";
+import { setStoff, stoffOf, stoffLkOf, stoffLkGleich, uebernimmKlasse, klasseStoffNote, STOFF_NOTE_NEU, STOFF_NOTE_ERSETZT,
+  STOFF_NOTE_ENTFAELLT } from "../../src/repeat.js";
+import { isUnlocked } from "../../src/store.js";
+import { optionsFor, stoffZahlText, QR_TOO_LONG } from "../../src/views/lehrkraft.js";
+import { klasseHint } from "../../src/views/home.js";
+import { klasseNote } from "../../src/views/stats.js";
+import { qrSvg } from "../../src/qr.js";
 
 export function loadPlaywright() {
   const require = createRequire(import.meta.url);
@@ -409,7 +416,18 @@ export const STOFF_EXPECT = async (arg = {}) => {
   const s = Object.assign(st.fresh(), JSON.parse(localStorage.getItem(st.KEY_V2) || "{}"));   // lesen ohne zu speichern
   const heute = st.today();
   const levels = PACKS.flatMap((p) => p.levels.filter(r.inBox).map((l) => ({ id: l.id, open: st.isUnlocked(s, p, l.id), label: pr.stoffLabel(l) })));
-  return { heute, levels, chosen: r.stoffOf(s, PACKS), due: r.due(s, PACKS, heute), suggest: r.stoffSuggest(s, PACKS),
+  const chosen = r.stoffOf(s, PACKS);
+  // Vorschlag der Lehrkraft (Welle 15 E, AP 4): ids bereinigt (stoffLkOf), gleich (stoffLkGleich), zu = vorgeschlagen ∩
+  // angehakt ∩ gesperrt (hier aus levels und chosen gezählt), Text der Zeile #stLkInfo aus practice.stoffLkInfo; ohne
+  // Vorschlag null
+  const lkIds = r.stoffLkOf(s, PACKS);
+  let lk = null;
+  if (lkIds.length) {
+    const zu = levels.filter((l) => !l.open && chosen.includes(l.id) && lkIds.includes(l.id)).length;
+    const gleich = r.stoffLkGleich(s, PACKS);
+    lk = { ids: lkIds, n: lkIds.length, gleich, zu, text: pr.stoffLkInfo({ n: lkIds.length, gleich, zu }) };
+  }
+  return { heute, levels, chosen, due: r.due(s, PACKS, heute), suggest: r.stoffSuggest(s, PACKS), lk,
     plan: r.stoffPlan(s, PACKS, heute, { sound: au.available() }, { ids: arg.ids ?? null, done: arg.done || [] }) };
 };
 
@@ -419,11 +437,15 @@ export const STOFF_EXPECT = async (arg = {}) => {
 export const STOFF_CARD = () => {
   const box = document.querySelector("#pStoff");
   if (!box || box.hidden) return null;
+  // Welle 15 E, AP 4: je Stufe die Marke „Vorschlag“ (lk) und ob sie die letzte Marke ist (lkLast); Zeile #stLkInfo und
+  // Knopf #stLk
   const levels = [...box.querySelectorAll("[data-st-id]")].map((c) => ({ id: c.dataset.stId, checked: c.checked,
     locked: c.closest("label").classList.contains("st-locked"), disabled: c.disabled,
-    label: (c.closest("label").querySelector(".st-name") || {}).textContent || "" }));
+    label: (c.closest("label").querySelector(".st-name") || {}).textContent || "",
+    lk: !!c.closest("label").querySelector(".st-lk-mark"), lkLast: !!c.closest("label").querySelector(".st-marks > .st-lk-mark:last-child") }));
   const shown = (sel) => { const e = box.querySelector(sel); return !!e && !e.hidden; };
   return { levels, start: shown("#stStart") && !box.querySelector("#stStart").disabled, none: shown("#stNone"), suggest: shown("#stSuggest"),
+    lkInfo: shown("#stLkInfo") ? box.querySelector("#stLkInfo").textContent : null, lkBtn: shown("#stLk"),
     open: [...box.querySelectorAll(".st-details")].filter((d) => d.open).length, packs: box.querySelectorAll(".st-details").length };
 };
 
@@ -452,6 +474,33 @@ export function stoffCardDiff(exp, card) {
   const canStart = exp.levels.some((l) => l.open && chosen.has(l.id));
   if (card.start !== canStart) errs.push(`Startknopf ${card.start ? "frei" : "gesperrt"}, erwartet ${canStart ? "frei" : "gesperrt"}`);
   if (card.none === canStart) errs.push(`Satz „Wähle mindestens eine Stufe.“ ${card.none ? "sichtbar" : "fehlt"}`);
+  if ("lk" in exp) errs.push(...stoffLkDiff(exp, card));
+  return errs;
+}
+
+// Vorschlag der Lehrkraft auf der Auswahlkarte (Welle 15 E, AP 4; nur wenn exp.lk gerechnet ist – STOFF_EXPECT liefert
+// es immer, null ohne Vorschlag): mit Vorschlag steht #stLkInfo genau mit exp.lk.text da (K1 bzw. K2, dazu K3), der Knopf
+// #stLk ist sichtbar und „Vorschlag für Jahrgang n“ nicht (F6); ohne Vorschlag fehlen Zeile und Knopf. Die Marke
+// „Vorschlag“ steht genau an den offenen vorgeschlagenen Stufen, als letzte Marke (Felder lk/lkLast nur, wenn die Karte
+// sie liefert). Gibt Fehlertexte zurück.
+function stoffLkDiff(exp, card) {
+  const errs = [], lk = exp.lk;
+  if (lk) {
+    if (normText(card.lkInfo) !== normText(lk.text)) errs.push(`Zeile zum Vorschlag „${normText(card.lkInfo)}“ statt „${normText(lk.text)}“`);
+    if (card.lkBtn !== true) errs.push("Knopf „Vorschlag deiner Lehrkraft zurückholen“ fehlt");
+    if (card.suggest) errs.push("Knopf „Vorschlag für Jahrgang n“ steht neben dem Vorschlag der Lehrkraft (F6)");
+  } else {
+    if (card.lkInfo !== null && card.lkInfo !== undefined) errs.push(`Zeile zum Vorschlag ohne Vorschlag („${normText(card.lkInfo)}“)`);
+    if (card.lkBtn) errs.push("Knopf „Vorschlag deiner Lehrkraft zurückholen“ ohne Vorschlag");
+  }
+  const ids = new Set(lk ? lk.ids : []);
+  for (const l of exp.levels) {
+    const c = card.levels.find((x) => x.id === l.id);
+    if (!c || typeof c.lk !== "boolean") continue;
+    const want = l.open && ids.has(l.id);
+    if (c.lk !== want) errs.push(`${l.id}: Marke „Vorschlag“ ${c.lk ? "steht da" : "fehlt"}, erwartet ${want ? "da" : "keine"}`);
+    else if (want && c.lkLast === false) errs.push(`${l.id}: Marke „Vorschlag“ ist nicht die letzte Marke`);
+  }
   return errs;
 }
 
@@ -593,3 +642,126 @@ export async function sicherungSpeichern(pg) {
   const [dl] = await Promise.all([pg.waitForEvent("download", { timeout: 5000 }), pg.click("#sBackup")]);
   return dl.suggestedFilename();
 }
+
+/* ---------- Welle 15 E, AP 4: Vorschlag der Lehrkraft (ueberlauf.mjs, vorschlag.mjs, pruefung.mjs) ---------- */
+
+// Je Paket die Auswahl „bis Stufe n“ mit der längsten Beschriftung, die nicht die Voreinstellung des Jahrgangs ist
+// (wie in ueberlauf.mjs seit Welle 13; aus optionsFor) – „eigene Auswahl“ in allen Paketen
+export const eigenDran = (jahrgang, zweig = null) => Object.fromEntries(PACKS.map((p) => {
+  const pre = dranFor(jahrgang, zweig)[p.id] || 0;
+  return [p.id, optionsFor(p).filter((x) => x.value !== pre).sort((a, b) => b.label.length - a.label.length)[0].value];
+}));
+
+// Probe-Stände und Links für den Vorschlag (rein, getestet in test/screens.test.js). Jeder Stand kommt aus fresh() und
+// bekommt die Einstellung über repeat.uebernimmKlasse (den Weg von „Übernehmen“); jede Einstellung ist das Ergebnis von
+// parseLink(buildLink(…)) (kanonisch, so wie sie aus einem Link kommt). Was ein Stand bedeutet (Text im Dialog, Zusatz
+// K6, Zeile auf der Karte, gesperrte Stufen), rechnet die Probe mit den Funktionen der App nach und bricht ab, wenn der
+// Stand nicht ist, wofür er gebraucht wird:
+// - lang: der längste klasseText (geprüft gegen alle Jahrgänge × Zweig × Voreinstellung/eigene Auswahl × Tonarten mit
+//   allen 37 Stufen im Vorschlag); kein QR-Code (qrSvg null)
+// - dialoge: neuer Vorschlag mit eigener anderer Auswahl (STOFF_NOTE_NEU + STOFF_NOTE_ERSETZT, dazu die längste Zeile
+//   „Bisher“), neuer Vorschlag ohne eigene Auswahl (STOFF_NOTE_NEU), Link ohne Vorschlag (STOFF_NOTE_ENTFAELLT),
+//   „Jahrgang entfernen“ mit Vorschlag (STOFF_NOTE_ENTFAELLT); jeder Link fragt (nicht sameKlasse)
+// - karten: „gleich“ (alle Stufen offen, alle 37 vorgeschlagen und angehakt, je Stufe die meisten Marken: beste Runde,
+//   ↻ wieder dran, Vorschlag) und „mit gesperrten“ (Jahrgang 5, alle 37 vorgeschlagen, ein Teil gesperrt, mindestens
+//   zwei – Mehrzahl in K3 –, mindestens eine offen)
+// - startseite: Stand mit dem längsten klasseText (Startseite klasseHint, Statistik klasseNote)
+export function vorschlagProbe(base = BASE, heute = today()) {
+  const hashOf = (k) => buildLink(base, k, PACKS).slice(base.length);
+  const kanon = (raw, was) => {
+    const k = parseLink(hashOf(raw), PACKS);
+    if (!k || klasseText(k) !== klasseText(raw)) throw new Error(`vorschlagProbe: ${was} – Link liest sich nicht zurück (${hashOf(raw)})`);
+    return k;
+  };
+  const alle = STOFF_IDS;
+  // längster klasseText
+  const lang = kanon({ jahrgang: 13, zweig: "mug", dran: eigenDran(13, "mug"), vz: VZ_WERTE.at(-1), stoff: alle }, "lang");
+  let max = 0;
+  for (const j of JAHRGAENGE) for (const z of [null, "mug"]) for (const eigen of [false, true]) for (const vz of VZ_WERTE) {
+    max = Math.max(max, klasseText({ jahrgang: j, zweig: z, dran: eigen ? eigenDran(j, z) : dranFor(j, z), vz, stoff: alle }).length);
+  }
+  if (klasseText(lang).length !== max) throw new Error(`vorschlagProbe: „${klasseText(lang)}“ ist nicht der längste klasseText (${max})`);
+  if (qrSvg(buildLink(base, lang, PACKS), { scale: 8, label: "" }) !== null) throw new Error("vorschlagProbe: der längste Link passt noch in einen QR-Code");
+  const alt = kanon({ jahrgang: 12, zweig: "mug", dran: eigenDran(12, "mug"), vz: VZ_WERTE[0], stoff: alle.slice(1) }, "alt");
+  const ohne = kanon({ jahrgang: 7, zweig: null, dran: dranFor(7) }, "ohne Vorschlag");
+  const fuenf = kanon({ jahrgang: 5, zweig: null, dran: dranFor(5), stoff: alle }, "Jahrgang 5 mit allen");
+  const mit = (k, more = (s) => s) => { const s = more(fresh()); uebernimmKlasse(s, PACKS, k); return s; };
+
+  const dialog = (name, s, hash, zusatz) => {
+    const k = parseLink(hash, PACKS);
+    if (!k) throw new Error(`vorschlagProbe: ${name} – Link ungültig`);
+    if (k.keine ? !s.klasse : sameKlasse(k, s.klasse)) throw new Error(`vorschlagProbe: ${name} – der Link fragt nicht`);
+    const note = klasseStoffNote(s, PACKS, k);
+    if (note !== zusatz) throw new Error(`vorschlagProbe: ${name} – Zusatz „${note}“ statt „${zusatz}“`);
+    return { name, s, hash, k, what: k.keine ? "" : klasseText(k), zusatz: note, bisher: s.klasse ? klasseText(s.klasse) : "" };
+  };
+  const eigen = mit(alt, (s) => s);
+  setStoff(eigen, PACKS, [alle[0]]);
+  const dialoge = [
+    dialog("neuer Vorschlag, eigene Auswahl wird ersetzt (längste Texte)", eigen, hashOf(lang), `${STOFF_NOTE_NEU} ${STOFF_NOTE_ERSETZT}`),
+    dialog("neuer Vorschlag ohne eigene Auswahl", fresh(), hashOf(lang), STOFF_NOTE_NEU),
+    dialog("Link ohne Vorschlag, Vorschlag entfällt", mit(lang), hashOf(ohne), STOFF_NOTE_ENTFAELLT),
+    dialog("Jahrgang entfernen mit Vorschlag", mit(lang), "#klasse=keine", STOFF_NOTE_ENTFAELLT),
+  ];
+
+  const gleich = mit(fuenf, (s) => {
+    s.unlockAll = true;
+    for (const id of alle) {
+      s.levels[id] = { stars: 1, best: 7, played: 1, last: 7, day: addDays(heute, -4) };
+      s.rep[id] = { fach: 2, faellig: addDays(heute, -1), zuletzt: addDays(heute, -4) };
+    }
+    return s;
+  });
+  if (!stoffLkGleich(gleich, PACKS) || stoffOf(gleich, PACKS).join() !== alle.join()) throw new Error("vorschlagProbe: Karte „gleich“ – Auswahl ist nicht der Vorschlag");
+  const gesperrt = mit(fuenf);
+  const offenIds = (s) => alle.filter((id) => isUnlocked(s, PACK_OF[id], id));
+  const zu = alle.length - offenIds(gesperrt).length;
+  if (!stoffLkGleich(gesperrt, PACKS) || zu < 2 || !offenIds(gesperrt).length) throw new Error(`vorschlagProbe: Karte „mit gesperrten“ – ${zu} gesperrt, ${offenIds(gesperrt).length} offen`);
+  if (offenIds(gleich).length !== alle.length) throw new Error("vorschlagProbe: Karte „gleich“ – nicht alle Stufen offen");
+
+  return {
+    hashOf, lang, alt, ohne, fuenf, dialoge,
+    karten: { gleich, gesperrt, zu, offen: offenIds(gesperrt) },
+    startseite: { s: mit(lang), hint: klasseHint(lang), note: klasseNote(lang) },
+    lehrkraft: { alle: stoffZahlText(alle.length), langText: klasseText(lang), qrTooLong: QR_TOO_LONG },
+  };
+}
+
+// läuft in der Seite: Texte des Dialogs zum Link der Lehrkraft
+export const KLASSE_DIALOG = () => {
+  const t = (sel) => { const e = document.querySelector(sel); return e && !e.hidden ? e.textContent : ""; };
+  const d = document.querySelector("#klasseDialog");
+  return { open: !!(d && d.open), title: t("#klasseTitle"), what: t("#klasseWhat"), note: t("#klasseNote"), bisher: t("#klasseBisher") };
+};
+
+// Dialog gegen die Erwartung aus vorschlagProbe (rein, getestet): offen; „Was“ genau klasseText (beim Entfernen leer);
+// der Zusatz K6 steht genau einmal am Ende von #klasseNote (hinter dem vorhandenen Satz); „Bisher“ nennt klasseText der
+// bisherigen Einstellung. Gibt Fehlertexte zurück.
+export function klasseDialogDiff(want, view) {
+  if (!view || !view.open) return ["Dialog nicht offen"];
+  const errs = [], note = normText(view.note), z = normText(want.zusatz);
+  if (normText(view.what) !== normText(want.what)) errs.push(`„${normText(view.what)}“ statt „${normText(want.what)}“`);
+  if (z && (!note.endsWith(` ${z}`) || note.split(z).length !== 2)) errs.push(`Zusatz „${z}“ nicht genau einmal am Ende („${note}“)`);
+  if (!z && [STOFF_NOTE_NEU, STOFF_NOTE_ERSETZT, STOFF_NOTE_ENTFAELLT].some((x) => note.includes(normText(x)))) errs.push(`Zusatz ohne Änderung am Vorschlag („${note}“)`);
+  if (want.bisher ? !normText(view.bisher).includes(normText(want.bisher)) : view.bisher) errs.push(`Bisher „${normText(view.bisher)}“, erwartet ${want.bisher ? `„${normText(want.bisher)}“` : "nichts"}`);
+  return errs;
+}
+
+// läuft in der Seite: misst die Elemente zu sel (und alles darin, sichtbar): ragt etwas über das Fenster oder über den
+// nächsten Rahmen (Karte, Dialog, Leiste) hinaus, ist die Seite breiter als das Fenster? Ergebnis { n, raus, breit,
+// hoehe } (hoehe: Höhe des ersten Elements in px). Für vorschlag.mjs in allen drei Motoren (ohne OVERLAP aus ueberlauf.mjs).
+export const MISS = (sel) => {
+  const de = document.documentElement, raus = [];
+  const shown = (e) => { for (let a = e; a && a.nodeType === 1; a = a.parentElement) { const s = getComputedStyle(a);
+    if (s.display === "none" || s.visibility === "hidden" || a.hidden) return false; if (a.tagName === "DETAILS" && !a.open && a !== e && !e.closest("summary")) return false; }
+    const r = e.getBoundingClientRect(); return r.width > 0.5 && r.height > 0.5; };
+  const els = [...document.querySelectorAll(sel)];
+  for (const root of els) for (const e of [root, ...root.querySelectorAll("*")]) {
+    if (!shown(e) || e.closest(".sr-only")) continue;
+    const r = e.getBoundingClientRect(), f = (e.parentElement && e.parentElement.closest(".card, dialog, .update-bar")) || de;
+    const fr = f === de ? { left: 0, right: de.clientWidth } : f.getBoundingClientRect();
+    if (r.left < Math.max(0, fr.left) - 1 || r.right > Math.min(de.clientWidth, fr.right) + 1) raus.push(`${e.tagName.toLowerCase()}${e.id ? "#" + e.id : ""}.${[...e.classList].join(".")} „${(e.textContent || "").trim().slice(0, 30)}“`);
+  }
+  const h = els[0] ? Math.round(els[0].getBoundingClientRect().height) : 0;
+  return { n: els.length, raus: [...new Set(raus)], breit: de.scrollWidth > innerWidth + 0.5, hoehe: h };
+};

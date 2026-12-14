@@ -4,8 +4,8 @@
 // vorbereitete Spielstände über addInitScript. Nichts davon landet im Repo.
 //
 // Ergebnis: OUT/420-hell/NNN-name.png und OUT/320-dunkel/NNN-name.png (gleiche Nummern in beiden Ordnern) und
-// OUT/index.md mit Name und Inhalt jedes Bildes. OUT ist /tmp/notenheld-pruefung-w16/, wenn nicht anders gesetzt (seit Welle 16;
-// von Prüfung M3 der Welle 14 bis Welle 15 G -w14).
+// OUT/index.md mit Name und Inhalt jedes Bildes. OUT ist /tmp/notenheld-pruefung-w15e/, wenn nicht anders gesetzt (seit
+// Welle 15 E; in Welle 16 -w16, von Prüfung M3 der Welle 14 bis Welle 15 G -w14).
 // Welle 12: Die Stufen von „Noten lesen“ (15) kommen aus dem Paket (LESSONS: Abdeckung aus den Listen im Code) –
 // Spielstände, Runden „Wiederholen“, Grundlagen und die Szene „noten-lesen“ (jede Stufe mit Hilfen: Startkarte,
 // Frage mit Hilfen, jeder Schritt richtig und daneben, Vorführung Bild für Bild; jede Stufe ohne Hilfen: Startkarte
@@ -50,6 +50,7 @@ import { fileURLToPath } from "node:url";
 import { execSync } from "node:child_process";
 import { loadPlaywright, launch, BASE, KEY, SEED_STATE, SEED_RANDOM, HOLD_TIMERS, vis, CUR, answerQuestion, goOn, renamed, packById, openLevel as openLevelOn, VZ_PROBE, hoerprobe, hoerprobeText, HOERPROBE_STAND,
   STOFF_IDS, STOFF_EXPECT, STOFF_CARD, stoffCardDiff, openStoffCard,
+  vorschlagProbe, eigenDran, KLASSE_DIALOG, klasseDialogDiff,
   IPHONE_UA, sicherungProbe, SICHERUNG_VIEW, sicherungDiff, sicherungWaehlen, sicherungSpeichern } from "./spiel.mjs";
 import { HEAR_NEED, HEAR_ON_START, HEAR_NONE, STOFF_RESULT } from "../../src/views/practice.js";
 import { fresh, addDays, starsFor, isUnlocked, RENAMED_NOTEN, PAARE_NOTEN, RENAMED_AKKORDE, RENAMED_SCHRITTE, ENTFALLEN_AKKORDE, MIGRATION_DREIKLANG, ALTE_VOREINSTELLUNG_AKKORDE } from "../../src/store.js";
@@ -66,7 +67,7 @@ import { SICHERN_TEXT_MEBIS } from "../../src/views/sichern.js";
 import { backupText, summary, dlgMebis, DLG_ERSETZT_MEBIS, SICHERUNG_FORMAT } from "../../src/sicherung.js";
 
 const playwright = loadPlaywright();
-const OUT = process.env.OUT || "/tmp/notenheld-pruefung-w16/";
+const OUT = process.env.OUT || "/tmp/notenheld-pruefung-w15e/";
 const TZ = "Europe/Berlin";
 const HEUTE = "2026-11-26";
 const UHR = new Date("2026-11-26T10:00:00+01:00");
@@ -997,6 +998,66 @@ const SCENES = [
       }
     }
   }],
+  // Welle 15 E, AP 4: Vorschlag der Lehrkraft zum Wiederholen. Probe-Stände aus vorschlagProbe (fresh(), Einstellung über
+  // uebernimmKlasse, Bedeutung vorher nachgerechnet); jede Beschreibung nennt, was vorher auf der Seite geprüft wurde
+  // (Dialog über klasseDialogDiff, Karte über stoffCardDiff gegen STOFF_EXPECT, Texte aus den Funktionen der App)
+  ["vorschlag", async ({ page, shot, need }) => {
+    const P = vorschlagProbe(BASE, HEUTE);
+    const fail = (t) => errors.push(`vorschlag: ${t}`);
+        // Seite „Für Lehrkräfte“: alle Pakete der Karte auf, alle Häkchen; dann der Fall „kein Code“
+    let pg = await page(fort(), "#lehrkraft");
+    await need(pg, "#tStoff", "Karte „Vorschlag zum Wiederholen“");
+    for (let i = 0; i < await pg.locator("#tStoff .st-details").count(); i++) {
+      if (!(await pg.locator("#tStoff .st-details").nth(i).evaluate((x) => x.open))) await pg.locator("#tStoff .st-details > summary").nth(i).click();
+    }
+    for (let i = 0; i < await pg.locator("#tStoff [data-lk-all]").count(); i++) {
+      const b = pg.locator("#tStoff [data-lk-all]").nth(i);
+      if (!(await b.isChecked())) await b.click();
+    }
+    await pg.waitForTimeout(150);
+    if (norm(await pg.textContent("#tStoffZahl")) !== P.lehrkraft.alle) fail(`#tStoffZahl „${await pg.textContent("#tStoffZahl")}“`);
+    const w1 = norm(await pg.textContent("#tWhat"));
+    await shot(pg, "vorschlag-lehrkraft-alle", `Seite „Für Lehrkräfte“, Karte „Vorschlag zum Wiederholen“ mit allen Paketen aufgeklappt und allen ${STOFF_IDS.length} Häkchen: „${P.lehrkraft.alle}“, darunter „${w1}“, Link und QR-Code`);
+    await pg.selectOption("#tJahrgang", "13"); await pg.check("#tMug");
+    const ed = eigenDran(13, "mug");
+    for (const p of PACKS) await pg.selectOption(`#tDran select[data-pack="${p.id}"]`, String(ed[p.id]));
+    await pg.selectOption("#tVz", String(VZ_WERTE.at(-1))); await pg.waitForTimeout(150);
+    if (norm(await pg.textContent("#tWhat")) !== norm(P.lehrkraft.langText)) fail(`#tWhat „${await pg.textContent("#tWhat")}“`);
+    if (!norm(await pg.textContent("#tQr")).includes(norm(P.lehrkraft.qrTooLong))) fail("kein Hinweis QR_TOO_LONG");
+    await shot(pg, "vorschlag-lehrkraft-kein-code", `Seite „Für Lehrkräfte“: Jahrgang 13, MuG, eigene Auswahl in allen Paketen, Tonarten bis ${VZ_WERTE.at(-1)}, alle ${STOFF_IDS.length} Stufen – „${P.lehrkraft.langText}“, statt QR-Code „${P.lehrkraft.qrTooLong}“`);
+    // Dialog mit jedem Zusatz K6
+    for (const [i, d] of P.dialoge.entries()) {
+      pg = await page(d.s, d.hash);
+      if (!(await need(pg, "#klasseDialog", `Dialog ${d.name}`))) continue;
+      klasseDialogDiff(d, await pg.evaluate(KLASSE_DIALOG)).forEach((x) => fail(`Dialog ${d.name}: ${x}`));
+      await shot(pg, `vorschlag-dialog-${i + 1}`, `Dialog „${d.name}“: ${d.what ? `„${d.what}“, ` : ""}Zusatz „${d.zusatz}“${d.bisher ? `, „Bisher: ${d.bisher}.“` : ""}`);
+    }
+    // Auswahlkarte mit Vorschlag
+    const karte = async (was) => { const e = await pg.evaluate(STOFF_EXPECT, {}); stoffCardDiff(e, await pg.evaluate(STOFF_CARD)).forEach((x) => fail(`${was}: ${x}`)); return e; };
+    pg = await page(P.karten.gleich);
+    await openStoffCard(pg);
+    let e = await karte("Karte gleich");
+    await shot(pg, "vorschlag-karte-gleich", `Auswahlkarte mit Vorschlag (Jahrgang 5, alle Stufen offen): „${e.lk && e.lk.text}“, Knopf „Vorschlag deiner Lehrkraft zurückholen“, an allen ${STOFF_IDS.length} Stufen „beste Runde …“, „↻ wieder dran“ und zuletzt „Vorschlag“`);
+    await pg.click(`#pStoff [data-st-id="${STOFF_IDS[1]}"]`); await pg.waitForTimeout(200);
+    e = await karte("Karte geändert");
+    await shot(pg, "vorschlag-karte-geaendert", `Auswahlkarte nach einem Häkchen weg (${nameOf(STOFF_IDS[1])}): „${e.lk && e.lk.text}“, die Marke „Vorschlag“ bleibt an der Stufe`);
+    pg = await page(P.karten.gesperrt);
+    await openStoffCard(pg);
+    e = await karte("Karte mit gesperrten");
+    await shot(pg, "vorschlag-karte-gesperrt", `Auswahlkarte mit Vorschlag aller ${STOFF_IDS.length} Stufen in Jahrgang 5 (${P.karten.zu} gesperrt, grau): „${e.lk && e.lk.text}“, Marke „Vorschlag“ nur an offenen Stufen`);
+    await pg.click(`#pStoff [data-st-id="${P.karten.offen[0]}"]`); await pg.waitForTimeout(200);
+    e = await karte("Karte geändert mit gesperrten");
+    await shot(pg, "vorschlag-karte-gesperrt-geaendert", `dieselbe Karte nach einem Häkchen weg (${nameOf(P.karten.offen[0])}): „${e.lk && e.lk.text}“ (längste Zeile, K2 + K3)`);
+    // Startseite und Statistik mit dem längsten klasseText
+    pg = await page(P.startseite.s);
+    await home(pg);
+    if (norm(await pg.textContent("#levelList .klasse-hint")) !== norm(P.startseite.hint)) fail(`Startseite „${await pg.textContent("#levelList .klasse-hint")}“`);
+    await shot(pg, "vorschlag-startseite", `Startseite mit dem längsten Text zum Jahrgang: „${P.startseite.hint}“`);
+    await pg.click('.tab[data-view="stats"]'); await pg.waitForTimeout(400);
+    if (norm(await pg.textContent("#sKlasse")) !== norm(P.startseite.note)) fail(`Statistik „${await pg.textContent("#sKlasse")}“`);
+    await pg.locator("#sKlasse").scrollIntoViewIfNeeded();
+    await shot(pg, "vorschlag-statistik", `Statistik mit „${P.startseite.note}“ am Ende`);
+  }],
 ];
 
 // nur die eigenen Ordner leeren (OUT selbst kann ein anderer Ordner sein)
@@ -1018,7 +1079,7 @@ try {
 } catch { /* ohne git */ }
 const rows = [...names.entries()].map(([file, { no, desc }]) => `| ${String(no).padStart(3, "0")} | ${file} | ${desc} |`);
 writeFileSync(join(OUT, "index.md"), [
-  "# Notenheld – Bildschirmfotos für die Prüfung (Welle 16)",
+  "# Notenheld – Bildschirmfotos für die Prüfung (Welle 15 E)",
   "",
   `Stand: Commit ${commit}, erzeugt mit docs/screens/pruefung.mjs am ${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC.`,
   `Uhr der App: ${HEUTE}, 10:00 Uhr (${TZ}), fest. Zufall fest (SEED ${SEED}): beide Ordner zeigen dieselben Aufgaben.`,

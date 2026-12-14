@@ -11,7 +11,7 @@ import { VZ_WERTE, VZ_STANDARD } from "../src/klasse.js";
 import { inBox, needsOf } from "../src/repeat.js";
 import { usesNames, hasHelps } from "../src/engine.js";
 
-const SCRIPTS = ["ueberlauf.mjs", "pruefung.mjs", "uhr40.mjs", "screenshots.mjs", "spiel.mjs", "mebis.mjs"];
+const SCRIPTS = ["ueberlauf.mjs", "pruefung.mjs", "uhr40.mjs", "screenshots.mjs", "spiel.mjs", "mebis.mjs", "vorschlag.mjs"];
 const src = (f) => readFileSync(new URL(`../docs/screens/${f}`, import.meta.url), "utf8");
 // Quelltext ohne Kommentare (Zeilen ab „//“ außerhalb von Zeichenketten grob: nur ganze Kommentarzeilen und Reste nach
 // „ // “), damit Beispiele in Kommentaren erlaubt bleiben
@@ -104,10 +104,10 @@ test("Skripte: keine hingeschriebene ID von „Dreiklänge“; alte IDs von „a
   assert.match(u, /const DK = packById\(NEUE_PAKET_ID\);/);
   assert.match(u, /const START_CARDS = \[[^\]]*DK_CARD,\s*\.\.\.DK\.levels\.filter\(hasHelps\)\.map\(\(l\) => l\.id\)\];/);
   assert.match(u, /const FIRST_SCREEN = \[[^\]]*\.\.\.DK\.levels\.map\(\(l\) => l\.id\)\];/);
-  // pruefung.mjs schreibt nach /tmp/notenheld-pruefung-w16/ (geändert (Welle 16, PLAN AP 3): seit Prüfung M3 der
-  // Welle 14 bis Welle 15 G -w14, davor -w13)
-  assert.match(src("pruefung.mjs"), /process\.env\.OUT \|\| "\/tmp\/notenheld-pruefung-w16\/"/);
-  assert.match(src("pruefung.mjs"), /Bildschirmfotos für die Prüfung \(Welle 16\)/);
+  // pruefung.mjs schreibt nach /tmp/notenheld-pruefung-w15e/ (geändert (Welle 15 E, PLAN AP 4: Ziel -w15e); in Welle 16
+  // -w16, seit Prüfung M3 der Welle 14 bis Welle 15 G -w14, davor -w13)
+  assert.match(src("pruefung.mjs"), /process\.env\.OUT \|\| "\/tmp\/notenheld-pruefung-w15e\/"/);
+  assert.match(src("pruefung.mjs"), /Bildschirmfotos für die Prüfung \(Welle 15 E\)/);
 });
 
 // Welle 16, AP 3 (PLAN „Dateizuordnung“, AP 3; Regel in CLAUDE.md): Stufen von „Tonleitern“ und „Ganz- und
@@ -599,4 +599,195 @@ test("mebis.mjs: ohne localStorage-Helfer, alle drei Motoren, Erwartungen aus de
   assert.doesNotMatch(m, /localStorage\.(setItem|getItem|removeItem|clear)/);
   assert.match(m, /process\.env\.ENGINE \|\| "chromium,webkit,firefox"/);
   for (const n of ["MEBIS_ERSTELLT", "SICHERN_TEXT_MEBIS", "paketName", "PAKET_DATEIEN", "klasseWert", "kodiere", "liesWert", "MEBIS_LEISTE"]) assert.match(m, new RegExp(`\\b${n}\\b`), n);
+});
+
+/* ---------- Welle 15 E, AP 4: Vorschlag der Lehrkraft in ueberlauf.mjs, vorschlag.mjs und pruefung.mjs ---------- */
+import { vorschlagProbe, eigenDran, klasseDialogDiff } from "../docs/screens/spiel.mjs";
+import { stoffLkOf, stoffLkGleich, uebernimmKlasse, klasseStoffNote, STOFF_NOTE_NEU, STOFF_NOTE_ERSETZT, STOFF_NOTE_ENTFAELLT } from "../src/repeat.js";
+import { parseLink, buildLink, klasseText, dranFor, JAHRGAENGE, sameKlasse } from "../src/klasse.js";
+import { stoffLkInfo } from "../src/views/practice.js";
+import { optionsFor, stoffZahlText, QR_TOO_LONG } from "../src/views/lehrkraft.js";
+import { klasseHint } from "../src/views/home.js";
+import { klasseNote } from "../src/views/stats.js";
+import { qrSvg } from "../src/qr.js";
+
+// Erwartung wie STOFF_EXPECT in der Seite, mit Vorschlag (lk), hier mit denselben Funktionen der App gerechnet
+const stoffExpLk = (s) => {
+  const e = stoffExp(s), ids = stoffLkOf(s, PACKS);
+  if (!ids.length) return { ...e, lk: null };
+  const zu = e.levels.filter((l) => !l.open && e.chosen.includes(l.id) && ids.includes(l.id)).length, gleich = stoffLkGleich(s, PACKS);
+  return { ...e, lk: { ids, n: ids.length, gleich, zu, text: stoffLkInfo({ n: ids.length, gleich, zu }) } };
+};
+// Karte, wie sie die App mit Vorschlag zeigen soll (Marke an offenen vorgeschlagenen Stufen, als letzte)
+const stoffCardLk = (exp) => {
+  const c = stoffCardOf(exp), ids = new Set(exp.lk ? exp.lk.ids : []);
+  c.levels = c.levels.map((l, i) => ({ ...l, lk: exp.levels[i].open && ids.has(l.id), lkLast: exp.levels[i].open && ids.has(l.id) }));
+  return { ...c, suggest: false, lkInfo: exp.lk ? exp.lk.text : null, lkBtn: !!exp.lk };
+};
+const BASIS = "http://localhost:8080/";
+
+test("Vorschlag: vorschlagProbe – Stände aus fresh() über uebernimmKlasse, Einstellungen aus Links, Bedeutung mit den Funktionen der App", () => {
+  const heute = "2026-12-14";
+  const P = vorschlagProbe(BASIS, heute);
+  const vollstaendig = (s) => { for (const k of Object.keys(fresh())) assert.ok(k in s, k); };
+  // Einstellungen kanonisch (wie aus einem Link) und mit allen 37 Stufen bzw. ohne Vorschlag
+  for (const k of [P.lang, P.alt, P.ohne, P.fuenf]) assert.deepEqual(parseLink(P.hashOf(k), PACKS), k);
+  assert.deepEqual(P.lang.stoff, STOFF_IDS);
+  assert.deepEqual(P.fuenf.stoff, STOFF_IDS);
+  assert.ok(!("stoff" in P.ohne));
+  assert.deepEqual(P.lang.dran, eigenDran(13, "mug"));
+  // längster klasseText: kein Jahrgang × Zweig × Auswahl × Tonarten (mit allen 37) ergibt einen längeren
+  for (const j of JAHRGAENGE) for (const z of [null, "mug"]) for (const vz of [2, 4, 7]) {
+    for (const dran of [dranFor(j, z), eigenDran(j, z)]) assert.ok(klasseText({ jahrgang: j, zweig: z, dran, vz, stoff: STOFF_IDS }).length <= klasseText(P.lang).length);
+  }
+  assert.equal(qrSvg(buildLink(BASIS, P.lang, PACKS), { scale: 8, label: "" }), null, "längster Link: kein Code");
+  // eigenDran weicht in jedem Paket von der Voreinstellung ab und nimmt die längste Beschriftung
+  for (const p of PACKS) {
+    assert.notEqual(eigenDran(13, "mug")[p.id], dranFor(13, "mug")[p.id] || 0, p.id);
+    const opt = optionsFor(p).find((o) => o.value === eigenDran(13, "mug")[p.id]);
+    assert.ok(optionsFor(p).filter((o) => o.value !== (dranFor(13, "mug")[p.id] || 0)).every((o) => o.label.length <= opt.label.length), p.id);
+  }
+  // Dialoge: jeder Zusatz K6 genau wie klasseStoffNote; jeder Link fragt
+  assert.deepEqual(P.dialoge.map((d) => d.zusatz), [`${STOFF_NOTE_NEU} ${STOFF_NOTE_ERSETZT}`, STOFF_NOTE_NEU, STOFF_NOTE_ENTFAELLT, STOFF_NOTE_ENTFAELLT]);
+  for (const d of P.dialoge) {
+    vollstaendig(d.s);
+    assert.equal(klasseStoffNote(d.s, PACKS, d.k), d.zusatz, d.name);
+    assert.ok(d.k.keine ? !!d.s.klasse : !sameKlasse(d.k, d.s.klasse), d.name);
+    assert.equal(d.what, d.k.keine ? "" : klasseText(d.k));
+    assert.equal(d.bisher, d.s.klasse ? klasseText(d.s.klasse) : "");
+  }
+  assert.equal(P.dialoge[0].what, klasseText(P.lang));
+  assert.equal(P.dialoge[2].bisher, klasseText(P.lang), "längste Zeile „Bisher“");
+  assert.equal(P.dialoge[3].hash, "#klasse=keine");
+  // der Stand mit eigener Auswahl: Einstellung über uebernimmKlasse (dieselbe wie bei einem frischen Stand)
+  const ref = fresh(); uebernimmKlasse(ref, PACKS, P.alt);
+  assert.deepEqual(P.dialoge[0].s.klasse, ref.klasse);
+  // Karten: „gleich“ (alle offen, alle 37 vorgeschlagen und angehakt, je Stufe drei Marken), „mit gesperrten“
+  const g = P.karten.gleich, eg = stoffExpLk(g);
+  vollstaendig(g);
+  assert.ok(eg.levels.every((l) => l.open) && eg.lk.gleich && eg.lk.zu === 0 && eg.chosen.join() === STOFF_IDS.join());
+  const eG = stoffExpLk(P.karten.gesperrt);
+  assert.equal(eG.lk.zu, P.karten.zu);
+  assert.ok(P.karten.zu >= 2 && P.karten.offen.length >= 1);
+  assert.deepEqual(P.karten.offen, eG.levels.filter((l) => l.open).map((l) => l.id));
+  // Startseite und Statistik
+  assert.deepEqual(P.startseite.s.klasse.stoff, STOFF_IDS);
+  assert.equal(P.startseite.hint, klasseHint(P.lang));
+  assert.equal(P.startseite.note, klasseNote(P.lang));
+  assert.equal(P.lehrkraft.alle, stoffZahlText(37));
+  assert.equal(P.lehrkraft.qrTooLong, QR_TOO_LONG);
+});
+
+test("Vorschlag: stoffCardDiff mit Vorschlag – richtige Karte ohne Fehler; Zeile, Knopf, F6 und jede Marke einzeln gemeldet", () => {
+  const P = vorschlagProbe(BASIS, "2026-12-14");
+  for (const s of [P.karten.gleich, P.karten.gesperrt]) {
+    const exp = stoffExpLk(s);
+    assert.deepEqual(stoffCardDiff(exp, stoffCardLk(exp)), []);
+    const card = stoffCardLk(exp);
+    assert.match(stoffCardDiff(exp, { ...card, lkInfo: "Angehakt ist gerade eine andere Auswahl." }).join(), /Zeile zum Vorschlag/);
+    assert.match(stoffCardDiff(exp, { ...card, lkInfo: null }).join(), /Zeile zum Vorschlag/);
+    assert.match(stoffCardDiff(exp, { ...card, lkBtn: false }).join(), /zurückholen“ fehlt/);
+    assert.match(stoffCardDiff(exp, { ...card, suggest: true }).join(), /F6/);
+    for (const [i, l] of exp.levels.entries()) {
+      const c1 = stoffCardLk(exp); c1.levels[i] = { ...c1.levels[i], lk: !c1.levels[i].lk };
+      assert.ok(stoffCardDiff(exp, c1).some((e) => e.startsWith(`${l.id}: Marke`)), l.id);
+      if (stoffCardLk(exp).levels[i].lk) {
+        const c2 = stoffCardLk(exp); c2.levels[i] = { ...c2.levels[i], lkLast: false };
+        assert.match(stoffCardDiff(exp, c2).join(), new RegExp(`${l.id}: Marke „Vorschlag“ ist nicht die letzte`));
+      }
+    }
+  }
+  // ohne Vorschlag: Zeile, Knopf oder Marke sind ein Fehler; alte Karten ohne die Felder werden nicht geprüft
+  const t = fresh();
+  const exp0 = stoffExpLk(t);
+  assert.equal(exp0.lk, null);
+  const c0 = stoffCardLk(exp0);
+  assert.deepEqual(stoffCardDiff(exp0, c0), []);
+  assert.match(stoffCardDiff(exp0, { ...c0, lkInfo: "x" }).join(), /ohne Vorschlag/);
+  assert.match(stoffCardDiff(exp0, { ...c0, lkBtn: true }).join(), /ohne Vorschlag/);
+  const i0 = 0;   // ohne Vorschlag ist jede Marke „Vorschlag“ ein Fehler, offen oder nicht
+  const c3 = stoffCardLk(exp0); c3.levels[i0] = { ...c3.levels[i0], lk: true };
+  assert.match(stoffCardDiff(exp0, c3).join(), /Marke „Vorschlag“ steht da/);
+  assert.deepEqual(stoffCardDiff(stoffExp(t), stoffCardOf(stoffExp(t))), [], "ohne lk in der Erwartung wie bisher");
+});
+
+// Ersatz-DOM wie stoffCardDom, dazu die Marke „Vorschlag“ je Stufe (.st-lk-mark, als letzte Marke) und #stLkInfo/#stLk
+function stoffCardDomLk(html) {
+  const doc = stoffCardDom(html), box = doc.querySelector("#pStoff");
+  const marks = new Map([...html.matchAll(/data-st-id="([^"]+)"[\s\S]*?<\/label>/g)].map((m) => [m[1], m[0]]));
+  for (const c of box.querySelectorAll("[data-st-id]")) {
+    const l = c.closest("label"), part = marks.get(c.dataset.stId) || "", q = l.querySelector;
+    l.querySelector = (s) => (s === ".st-lk-mark" ? (/class="st-mark st-lk-mark"/.test(part) ? {} : null)
+      : s === ".st-marks > .st-lk-mark:last-child" ? (/class="st-mark st-lk-mark">[^<]*<\/span><\/span>/.test(part) ? {} : null) : q(s));
+    const lab = l; c.closest = (s) => (s === "label" ? lab : null);
+  }
+  const all = box.querySelectorAll.bind(box), labels = all("[data-st-id]");
+  box.querySelectorAll = (s) => (s === "[data-st-id]" ? labels : all(s));
+  const qs = box.querySelector;
+  box.querySelector = (s) => {
+    if (s === "#stLkInfo") { const m = html.match(/<p class="st-lk-info" id="stLkInfo"[^>]*>([^<]*)<\/p>/); return m ? { hidden: false, textContent: m[1] } : null; }
+    return qs(s);
+  };
+  return doc;
+}
+
+test("Vorschlag: STOFF_CARD liest Zeile, Knopf und Marken der echten Karte (stoffCardHtml) – mit und ohne Vorschlag", () => {
+  const P = vorschlagProbe(BASIS, "2026-12-14");
+  const had = "document" in globalThis, old = globalThis.document;
+  try {
+    for (const s of [P.karten.gleich, P.karten.gesperrt, fresh()]) {
+      const exp = stoffExpLk(s);
+      globalThis.document = stoffCardDomLk(stoffCardHtml(stoffModel(s, PACKS, "2026-12-14", { available: true })));
+      const card = STOFF_CARD();
+      assert.deepEqual(stoffCardDiff(exp, card), []);
+      assert.equal(card.lkInfo, exp.lk ? exp.lk.text : null);
+      assert.equal(card.lkBtn, !!exp.lk);
+      assert.equal(card.levels.filter((l) => l.lk).length, exp.lk ? exp.levels.filter((l) => l.open && exp.lk.ids.includes(l.id)).length : 0);
+      if (exp.lk) assert.ok(card.levels.filter((l) => l.lk).every((l) => l.lkLast));
+    }
+    assert.equal(stoffExpLk(P.karten.gleich).levels.length, 37);
+  } finally { if (had) globalThis.document = old; else delete globalThis.document; }
+});
+
+test("Vorschlag: klasseDialogDiff – richtiger Dialog ohne Fehler; Was, Zusatz (genau einmal am Ende), Bisher und offen einzeln gemeldet", () => {
+  const P = vorschlagProbe(BASIS, "2026-12-14");
+  for (const d of P.dialoge) {
+    const satz = d.k.keine ? "Dein Fortschritt bleibt, es schließt sich nichts." : `Die Startseite zeigt dir dann, was in Jahrgang ${d.k.jahrgang} dran ist.`;
+    const view = { open: true, title: "", what: d.what, note: `${satz} ${d.zusatz}`, bisher: d.bisher ? `Bisher: ${d.bisher}.` : "" };
+    assert.deepEqual(klasseDialogDiff(d, view), [], d.name);
+    assert.deepEqual(klasseDialogDiff(d, { ...view, open: false }), ["Dialog nicht offen"]);
+    assert.equal(klasseDialogDiff(d, { ...view, note: satz }).length, 1, `${d.name}: Zusatz fehlt`);
+    assert.equal(klasseDialogDiff(d, { ...view, note: `${d.zusatz} ${satz}` }).length, 1, `${d.name}: Zusatz vorn`);
+    assert.equal(klasseDialogDiff(d, { ...view, note: `${satz} ${d.zusatz} ${d.zusatz}` }).length, 1, `${d.name}: Zusatz doppelt`);
+    assert.equal(klasseDialogDiff(d, { ...view, what: `${d.what}x` }).length, 1, `${d.name}: Was`);
+    assert.equal(klasseDialogDiff(d, { ...view, bisher: d.bisher ? "Bisher: Jahrgang 5." : "Bisher: x." }).length, 1, `${d.name}: Bisher`);
+  }
+  // ohne Änderung am Vorschlag kein Zusatz
+  const ohne = { what: "Jahrgang 7", zusatz: "", bisher: "" };
+  assert.deepEqual(klasseDialogDiff(ohne, { open: true, what: "Jahrgang 7", note: "Die Startseite …", bisher: "" }), []);
+  assert.equal(klasseDialogDiff(ohne, { open: true, what: "Jahrgang 7", note: `Die Startseite … ${STOFF_NOTE_ENTFAELLT}`, bisher: "" }).length, 1);
+});
+
+test("Skripte: Vorschlag in ueberlauf (vorschlagStates je Breite), vorschlag.mjs (drei Motoren, Code 1) und pruefung (Szene „vorschlag“); Wartezeit nach #klasse=99", () => {
+  const u = code(src("ueberlauf.mjs")), v = code(src("vorschlag.mjs")), p = code(src("pruefung.mjs"));
+  assert.match(u, /const vs = await vorschlagStates\(browser, width, scheme\);/);
+  assert.match(u, /const P = vorschlagProbe\(BASE\);/);
+  assert.match(u, /stoffCardDiff\(e, card\)/);
+  assert.match(u, /klasseDialogDiff\(d, await pg\.evaluate\(KLASSE_DIALOG\)\)/);
+  // Prüfung AP 2, HANDOFF [OFFEN]: nach #klasse=99 auf die Leiste warten, nicht fest 400 ms
+  assert.match(u, /pg\.goto\(BASE \+ "#klasse=99"\);\s*if \(!\(await appear\("#klasseBarClose"\)\)\)/);
+  assert.doesNotMatch(u, /#klasse=99"\); await pg\.waitForTimeout/);
+  assert.match(v, /process\.env\.ENGINE \|\| "chromium,webkit,firefox"/);
+  assert.match(v, /process\.exit\(bad \? 1 : 0\)/);
+  for (const n of ["uebernimmKlasse", "klasseStoffNote", "stoffLkInfo", "stoffCardDiff", "klasseDialogDiff", "MISS", "stoffWaehlbar"]) assert.match(v, new RegExp(`\\b${n}\\b`), n);
+  assert.match(p, /\["vorschlag", async/);
+  assert.match(p, /vorschlagProbe\(/);
+  // Probe-Stände aus fresh() über uebernimmKlasse, nie mit hingeschriebenen Stufen-IDs
+  for (const c of [u, v, p, code(src("spiel.mjs"))]) assert.doesNotMatch(c, /stoff:\s*\[\s*["'`]/);
+  assert.match(code(src("spiel.mjs")), /uebernimmKlasse\(s, PACKS, k\)/);
+  // mebis.mjs: Paket mit Vorschlag („alle“ im ersten Paket mit Stufen ohne Hilfen, aus PACKS), nach „Übernehmen“ angehakt
+  const m = code(src("mebis.mjs"));
+  assert.match(m, /const VORSCHLAG_PAKET = PACKS\.find\(\(p\) => stoffWaehlbar\(p\)\.length\);/);
+  assert.match(m, /data-lk-all="\$\{VORSCHLAG_PAKET\.id\}"/);
+  assert.match(m, /stoffOf\(r1\.stand, PACKS\)\.join\(\) === VORSCHLAG\.join\(\)/);
 });
