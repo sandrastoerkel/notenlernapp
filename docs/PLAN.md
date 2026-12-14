@@ -9967,6 +9967,36 @@ Dialog dann so weit, dass die Überschrift oben verschwindet.
 - Vorhandene Test-Erwartungen: keine geändert; in `vorschlag.mjs` wird die Toleranz für die schon breite Seite entfernt
   (schärfer).
 
+### Umgesetzt (Opus, 15.12.2026, Urlaubs-Lauf)
+
+Commits 51f90c6 (Plan), adbd754 (CSS, Cache -27, `test/css.test.js`, `test/sw.test.js`, Doku), 26aa56a (`vorschlag.mjs`,
+`spiel.mjs`, `test/screens.test.js`). Behebung wie oben geplant, keine Abweichung vom Plan, kein Text geändert.
+- **Geänderte Test-Erwartungen:** keine vorhandene. `vorschlag.mjs`: eine schon zu breite Seite „Für Lehrkräfte“ ist
+  jetzt eine Abweichung statt eines Hinweises (schärfer). Neu: 2 Tests in `test/css.test.js`, 2 in
+  `test/screens.test.js`, 1 in `test/sw.test.js` („mindestens -27“).
+- **Gegenproben** (Kopien unter `/tmp/nl-mut/`, je eigener Server, `vorschlag.mjs` mit `BREITEN=320`, drei Motoren):
+  M1 CSS von 1d9a3c3 → **25 Abweichungen, Code 1** (Chromium 5, WebKit 15 = Seite 320 px + 9 Breiten + 5 Dialoge,
+  Firefox 5; `test/css.test.js` 2 rot); M2 nur `contain: paint` weg → **10, Code 1** (nur WebKit: Seite bei 320–414 px;
+  Chromium und Firefox grün, wie erwartet); M3 nur die Knopfzeile weg → **15, Code 1** (je Motor 5 Dialog-Fehler);
+  M4 Knopfzeile ohne Fläche, M5 `bottom: 0` ohne Ausgleich: im Browser nicht sichtbar falsch, `test/css.test.js` je 1 rot.
+- **Zahlen (Stand 26aa56a):** `npm test` **1273 / 1273 grün, 0 rot** (vorher 1268 + 5 neue); 49 Testdateien einzeln mit
+  `timeout 600`: **0 rot**; `vergleich.mjs 1d9a3c3`: **592 Runden, 25218 Zustände, kein Unterschied**;
+  `ueberlauf.mjs --selftest` in Ordnung (Code 0); `ueberlauf.mjs` (nur Chromium – das Skript startet nur Chromium)
+  `BREITEN=320`: **0 Treffer (davon 0 Überlappung), 0 Konsolenfehler, Code 0**; `BREITEN=420`: **0 Treffer (davon 0
+  Überlappung), 0 Konsolenfehler, Code 0** (beide nebeneinander, je etwa 17 Minuten, 02:31–02:48 Uhr);
+  `vorschlag.mjs` Chromium, WebKit, Firefox × 320/420: **0 Abweichungen, Code 0**; Lehrkraft-Seite in allen drei Motoren
+  bei 320/360/375/390/414 px mit Voreinstellung und längster Auswahl so breit wie das Fenster; 4 Probe-Dialoge × 2 Fenster
+  je Motor, davon rollen 3 (320 × 568 die zwei Fälle mit neuem Vorschlag, 320 × 640 der längste) – überall beide Knöpfe
+  ohne Rollen zu sehen.
+- **Bilder** (deviceScaleFactor 1, angesehen): WebKit 320 px „Was ist dran?“ hell/dunkel – Felder in der Karte, lange
+  Beschriftungen im Feld abgeschnitten, seitliches Schieben geht nicht mehr (`scrollTo(500)` → `scrollX` 0); Dialog
+  320 × 568 längster Fall (WebKit, Chromium, hell/dunkel) – Überschrift oben, Text endet unter der Knopfzeile, beide
+  Knöpfe ganz zu sehen, Fokusrahmen um „Übernehmen“; gerollt verschwindet der Text sauber unter der Zeile. Fokusrahmen
+  eines Auswahlfelds in WebKit mit `contain: paint` ganz zu sehen.
+- **[OFFEN]** `ueberlauf.mjs` in WebKit/Gecko (das Skript kennt nur Chromium); echtes Safari auf iPhone/iPad (C8 nur in
+  Playwright-WebKit gemessen); ob Kinder merken, dass unter der Knopfzeile noch Text steht (kein Rand, keine Andeutung –
+  Nachprüfung Sandra; C7 würde den häufigsten Fall kürzen).
+
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
 - **Kollegentest in einem echten mebis-Kurs (Lehrkraft-Check)** – erst wenn die App fertig entwickelt ist, nicht nach 15 F. [OFFEN Sandra]
