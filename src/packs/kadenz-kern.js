@@ -98,7 +98,7 @@ const POOLS = { 1: symbolPool, 2: symbolPool, 3: symbolPool, 4: symbolPool, 5: s
 const istStufe = (no) => Number.isInteger(no) && Object.hasOwn(POOLS, no);
 const cache = new Map();
 // Vorrat der Stufe no (1 bis 8) für die Tonarten-Auswahl vz (2 bis 7, sonst 4). Gemerkt: derselbe Aufruf liefert
-// dieselbe Liste (nicht verändern). Einträge (Abschnitt 6):
+// dieselbe Liste (eingefroren, siehe friere). Einträge (Abschnitt 6):
 //   1–4 { clef, type, root, notes, sym, key: "<clef>|<sym>", task: "<sym>" }
 //   5–6 { clef, k, deg, type, root, notes, sym, key: "<clef>|<k.sig>|<deg>", task: "<k.sig>|<deg>" }
 //   7–8 { clef, k, fehlt, chords, syms, key: "<clef>|<k.sig>|<fehlt>", task: "<k.sig>|<fehlt>" }
@@ -108,8 +108,20 @@ export function vorrat(no, vz = VZ_VOR) {
   if (!istStufe(no)) throw new Error("Keine Stufe " + no);
   const v = KADENZ_MIT_VZ.includes(no) ? vzGueltig(vz) : VZ_VOR;
   const id = `${no}|${v}`;
-  if (!cache.has(id)) cache.set(id, POOLS[no](v));
+  if (!cache.has(id)) cache.set(id, friere(POOLS[no](v)));
   return cache.get(id);
+}
+// Gemerkte Listen tief einfrieren (Prüfung AP 2, C2: in 7/8 teilen sich zwei Einträge ein chords-Array): Liste,
+// Einträge, Noten-Arrays, Noten (root ist notes[0]), Akkorde, Symbole – an Ort und Stelle. k bleibt das Objekt aus
+// MAJOR_KEYS (music.js).
+const frierNoten = (notes) => { notes.forEach((n) => Object.freeze(n)); return Object.freeze(notes); };
+function friere(items) {
+  for (const it of items) {
+    if (it.notes) frierNoten(it.notes);
+    if (it.chords) { it.chords.forEach(frierNoten); Object.freeze(it.chords); Object.freeze(it.syms); }
+    Object.freeze(it);
+  }
+  return Object.freeze(items);
 }
 
 /* ---------- Knöpfe (Abschnitt 3) ---------- */

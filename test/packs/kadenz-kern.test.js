@@ -156,6 +156,8 @@ test("Z3 Stufen 5–6: jede Stufe I–VI jeder Tonart in beiden Schlüsseln, Gru
       // die drei Töne sind die Stufen deg, deg + 2, deg + 4 der Tonleiter (Schreibweise der Tonart)
       [0, 2, 4].forEach((s, i) => assert.ok(gleich(it.notes[i], sc[(it.deg - 1 + s) % 7]), `${w} Ton ${i}`));
       assert.ok(gleich(it.root, stufenTon(it.k, it.deg)), w);
+      // Grundton mit Oktave = tiefster Ton der Säule (Prüfung AP 2, B1)
+      assert.deepEqual(it.root, it.notes[0], w);
       assert.equal(geschlecht(it.notes), [1, 4, 5].includes(it.deg) ? "dur" : "moll", w);
       assert.equal(it.type, geschlecht(it.notes), w);
       assert.equal(it.sym, symbolAus(it.notes), w);
@@ -181,8 +183,12 @@ test("Z4 Kadenz: in jeder Tonart I, IV, V, I aus der Tonleiter, alle Dur, Grunds
     });
     assert.deepEqual(chords[3], chords[0], `${w}: Schluss = Anfang`);
     assert.deepEqual(syms[3], syms[0]);
-    // ohne Vorzeichnung: Vorzeichen nur, wo die Tonart sie hat; mit Vorzeichnung keins (chordSvg)
-    for (const c of chords) assert.ok(!/class="acc"/.test(chordSvg(c, clef, 180, { keySig: k.sig })), `${w}: keine Vorzeichen`);
+    // ohne Vorzeichnung: ein Vorzeichen genau an jedem Ton mit ♯/♭; mit Vorzeichnung keins (chordSvg)
+    for (const c of chords) {
+      assert.ok(!/class="acc"/.test(chordSvg(c, clef, 180, { keySig: k.sig })), `${w}: keine Vorzeichen`);
+      const zahl = (chordSvg(c, clef, 180).match(/class="acc"/g) || []).length;
+      assert.equal(zahl, c.filter((n) => n.acc !== 0).length, `${w}: Vorzeichen ohne Vorzeichnung`);
+    }
   }
   // Beispiel aus dem Plan (Abschnitt 3, Startkarte 7): in C-Dur C – F – G – C
   assert.deepEqual(kadenzVon(MAJOR_KEYS.find((k) => k.sig === 0), "treble").syms, ["C", "F", "G", "C"]);
@@ -380,4 +386,22 @@ test("Reihenfolge der Vorräte: Schlüssel Violin, Bass; darin Tonarten wie tona
   assert.equal(vorrat(1, 4)[0].key, "treble|C");
   assert.equal(vorrat(5, 4)[0].key, "treble|0|1");
   assert.equal(vorrat(7, 4)[0].key, "treble|0|1");
+});
+
+test("Vorräte sind eingefroren: Liste, Einträge, Noten, Akkorde und Symbole (gemerkte Listen; Prüfung AP 2, C2)", () => {
+  for (const vz of VZS) for (const no of NOS) {
+    const items = vorrat(no, vz);
+    assert.ok(Object.isFrozen(items), `${no} ${vz}`);
+    for (const it of items) {
+      assert.ok(Object.isFrozen(it), `${no} ${vz} ${it.key}`);
+      for (const c of it.chords || [it.notes]) {
+        assert.ok(Object.isFrozen(c), `${no} ${vz} ${it.key}: Akkord`);
+        for (const n of c) assert.ok(Object.isFrozen(n), `${no} ${vz} ${it.key}: Note`);
+      }
+      if (it.syms) assert.ok(Object.isFrozen(it.syms));
+      if (it.root) assert.ok(Object.isFrozen(it.root));
+    }
+  }
+  assert.ok(Object.isFrozen(vorrat(7, 4)));
+  assert.throws(() => { vorrat(7, 4)[0].chords[0].push(null); }, TypeError);
 });
