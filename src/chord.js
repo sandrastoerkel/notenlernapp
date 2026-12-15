@@ -3,7 +3,7 @@
 // Schritt 6: Vierklang (Sekunde im Akkord, bis zu vier Vorzeichen in einer Säule) und Akkordsymbol über der Zeile
 // (symbolSvg). Die Signatur von chordSvg(notes, clef, x, opts) bleibt; Akkorde ohne Sekunde sehen aus wie vorher.
 import { N, dia, helm, staffPos } from "./music.js";
-import { noteSvg, BOTTOM, S, ACC_DY } from "./staff.js";
+import { noteSvg, TOP, BOTTOM, S, ACC_DY } from "./staff.js";
 
 const r2 = (v) => Math.round(v * 100) / 100;
 const yOf = (p) => BOTTOM - p * (S / 2);
@@ -274,4 +274,38 @@ export function placeLow(letter, acc, clef) {
     if (p >= -2 && p <= 4) return N(letter, o, acc);
   }
   return null;
+}
+
+/* ---------- Notenzeile mit mehreren Akkorden (Welle Kadenz, AP 1; PLAN Welle Kadenz, Abschnitt 5) ---------- */
+
+// Ganze Noten in einer Zeile, ein dünner Taktstrich nach jedem Akkord (der letzte am Ende der Linien), keine Taktangabe,
+// kein Schlussstrich. Feste Säulen und feste Breite für alle Tonarten (Platz für 7 Vorzeichen in der Vorzeichnung: das
+// letzte beginnt bei x 136 im Violin-, 139,5 im Bassschlüssel), damit die Zeile von Aufgabe zu Aufgabe gleich groß
+// bleibt. Taktstriche bei x + KADENZ_STEP / 2; der letzte = Ende der Linien bei KADENZ_W − 18 (staffSvg: W − X1).
+// Auf KADENZ_X, KADENZ_W und SYMBOL_Y verlassen sich Vorführung 7 und Lerntafel 3 (Marken und Stufen unter den Säulen
+// nur über KADENZ_X); wer die Werte nach einer Messung ändert, ändert nur diese Konstanten.
+// Gemessen am 15.12.2026 (PLAN Welle Kadenz, „Umgesetzt AP 1“): alle 90 Zeilen bei vz 7 (15 Tonarten × 2 Schlüssel ×
+// ganz / Lücke IV / Lücke V) in Chromium mit den Schriften der App, Tinte 4-fach.
+export const KADENZ_STEP = 56;
+export const KADENZ_X = Object.freeze([180, 236, 292, 348]);
+export const KADENZ_W = 394;
+// Taktstrich wie notenwerte.barlineSvg (1,8 stark, TOP bis BOTTOM; ein Test gleicht beide ab)
+export const barSvg = (x) => `<line class="staff-line barline" x1="${x}" x2="${x}" y1="${TOP}" y2="${BOTTOM}" style="stroke-width:1.8"/>`;
+// chords: Einträge { notes, symbol? } oder null (Lücke), höchstens KADENZ_X.length; opts { keySig, gap: "?" | "", bars }
+// (Voreinstellung gap "?", bars true). Jeder Akkord über chordSvg, jedes Symbol über symbolSvg (mit der Säule darunter);
+// die Lücke bekommt kein Akkord, sondern gap als <text class="kd-luecke"> an symbolX(x) und SYMBOL_Y. Rückgabe: der
+// Inhalt für staffSvg(clef, …, { keySig, width: KADENZ_W }).
+export function chordRowSvg(chords, clef, opts = {}) {
+  if (!Array.isArray(chords) || chords.length < 1 || chords.length > KADENZ_X.length) throw new Error("chordRowSvg: 1 bis " + KADENZ_X.length + " Akkorde");
+  const keySig = opts.keySig || 0, gap = opts.gap === undefined ? "?" : String(opts.gap), bars = opts.bars !== false;
+  let s = "";
+  chords.forEach((c, i) => {
+    const x = KADENZ_X[i];
+    if (c && Array.isArray(c.notes) && c.notes.length) {
+      s += chordSvg(c.notes, clef, x, { keySig });
+      if (c.symbol) s += symbolSvg(c.symbol, x, { notes: c.notes, clef, keySig });
+    } else if (gap) s += `<text class="kd-luecke" x="${symbolX(x)}" y="${SYMBOL_Y}">${esc(gap)}</text>`;
+    if (bars) s += barSvg(x + KADENZ_STEP / 2);
+  });
+  return s;
 }

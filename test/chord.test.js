@@ -480,3 +480,153 @@ test("Akkordsymbol rückt nach rechts, wenn ein Vorzeichen in sein Band und unte
   assert.equal(symbolSvg("Gis7", 170), '<text class="dk-satz-symbol" x="159.72" y="13.5">Gis7</text>');
   assert.equal(symbolSvg("C7", 170, { notes: [N("C", 4), N("E", 4), N("G", 4), N("B", 4)], clef: "treble" }), symbolSvg("C7", 170));
 });
+
+/* ---------- Welle Kadenz, AP 1: Notenzeile mit mehreren Akkorden (chordRowSvg; PLAN Welle Kadenz, Abschnitt 5) ---------- */
+import { chordRowSvg, barSvg, KADENZ_X, KADENZ_STEP, KADENZ_W, symbolX, SYMBOL_INK } from "../src/chord.js";
+import { barlineSvg } from "../src/packs/notenwerte.js";
+import { keySigPos, TOP, W as STAFF_W, X1 as STAFF_X1, H as STAFF_H } from "../src/staff.js";
+import { degreeTriad, gName } from "../src/music.js";
+import { tonarten } from "../src/packs/dreiklang-kern.js";
+
+// I – IV – V – I einer Tonart, jeder Akkord mit placeLow gesetzt (wie in Kadenz 7/8; der Rechenkern kommt in AP 2)
+const kdSetze = (notes, clef) => { const low = placeLow(notes[0].letter, notes[0].acc, clef); return notes.map((n) => N(n.letter, n.octave + low.octave - notes[0].octave, n.acc)); };
+const kdKadenz = (k, clef) => [1, 4, 5, 1].map((d) => kdSetze(degreeTriad(k.tonic, d), clef));
+const kdZeilen = () => {
+  const out = [];
+  for (const k of tonarten(7)) for (const clef of ["treble", "bass"]) for (const fehlt of [null, 1, 2]) {
+    const ch = kdKadenz(k, clef);
+    out.push({ k, clef, fehlt, ch, chords: ch.map((notes, i) => (i === fehlt ? null : { notes, symbol: gName(notes[0]) })) });
+  }
+  return out;
+};
+const chordGroups = (svg) => [...svg.matchAll(/<g class="chord">(?:(?!<g class="chord">)[\s\S])*?<\/g><\/g>/g)].map((m) => m[0]);
+const barXs = (svg) => [...svg.matchAll(/<line class="staff-line barline" x1="([-\d.]+)" x2="([-\d.]+)"/g)].map((m) => +m[1]);
+
+test("barSvg: Taktstrich mit denselben Werten wie notenwerte.barlineSvg", () => {
+  for (const x of [208, 264, 320, 376, 302, 100.5]) assert.equal(barSvg(x), barlineSvg(x));
+  assert.match(barSvg(208), /y1="34" y2="82" style="stroke-width:1.8"/);
+});
+
+test("Kadenz-Zeile: feste Säulen, Taktstriche bei x + KADENZ_STEP / 2, der letzte am Ende der Linien", () => {
+  assert.equal(KADENZ_STEP, 56);
+  assert.deepEqual([...KADENZ_X], [180, 236, 292, 348]);
+  assert.equal(KADENZ_W, 394);
+  assert.ok(Object.isFrozen(KADENZ_X));
+  KADENZ_X.forEach((x, i) => assert.equal(x, KADENZ_X[0] + i * KADENZ_STEP));
+  // Ende der Linien in staffSvg mit width: KADENZ_W − (W − X1)
+  assert.equal(KADENZ_X[3] + KADENZ_STEP / 2, KADENZ_W - (STAFF_W - STAFF_X1));
+  const svg = staffSvg("treble", chordRowSvg(kdZeilen()[0].chords, "treble"), { width: KADENZ_W });
+  assert.ok(svg.includes(`x2="${KADENZ_W - (STAFF_W - STAFF_X1)}" y1="${TOP}"`), "Linien enden am letzten Taktstrich");
+  assert.deepEqual(barXs(svg), KADENZ_X.map((x) => x + KADENZ_STEP / 2));
+});
+
+test("chordRowSvg: jeder Akkord über chordSvg, jedes Symbol über symbolSvg, Reihenfolge Akkord · Symbol · Taktstrich", () => {
+  let n = 0;
+  for (const z of kdZeilen()) {
+    const opts = { keySig: z.k.sig };
+    const row = chordRowSvg(z.chords, z.clef, opts);
+    let erwartet = "";
+    z.chords.forEach((c, i) => {
+      const x = KADENZ_X[i];
+      if (c) erwartet += chordSvg(c.notes, z.clef, x, opts) + symbolSvg(c.symbol, x, { notes: c.notes, clef: z.clef, keySig: z.k.sig });
+      else erwartet += `<text class="kd-luecke" x="${symbolX(x)}" y="${SYMBOL_Y}">?</text>`;
+      erwartet += barSvg(x + KADENZ_STEP / 2);
+    });
+    assert.equal(row, erwartet, `${z.k.name} ${z.clef} ${z.fehlt}`);
+    assert.equal(chordGroups(row).length, z.fehlt === null ? 4 : 3);
+    n++;
+  }
+  assert.equal(n, 90);
+  // Symbol fehlt → nur der Akkord
+  const ohne = chordRowSvg([{ notes: kdZeilen()[0].ch[0] }, { notes: kdZeilen()[0].ch[1] }], "treble");
+  assert.ok(!ohne.includes("dk-satz-symbol"));
+  assert.equal(chordGroups(ohne).length, 2);
+});
+
+test("chordRowSvg: Lücke mit „?“ an symbolX(x) in der Höhe der Symbole; gap \"\" ohne Text; bars false ohne Taktstriche", () => {
+  const [c, f, g] = kdKadenz(tonarten(7)[0], "treble");
+  const row = chordRowSvg([{ notes: c, symbol: "C" }, null, { notes: g, symbol: "G" }, { notes: c, symbol: "C" }], "treble");
+  const luecke = [...row.matchAll(/<text class="kd-luecke" x="([-\d.]+)" y="([-\d.]+)">([^<]*)<\/text>/g)];
+  assert.equal(luecke.length, 1);
+  assert.equal(+luecke[0][1], symbolX(KADENZ_X[1]));
+  assert.equal(+luecke[0][1], KADENZ_X[1] - 10.28, "linksbündig mit dem gedachten Kopf");
+  assert.equal(+luecke[0][2], SYMBOL_Y);
+  assert.equal(luecke[0][3], "?");
+  // kein Kopf in der Lücke
+  assert.ok(!chordGroups(row).some((gr) => gr.includes(`M${KADENZ_X[1] + 10.28} `)));
+  assert.equal(chordGroups(row).length, 3);
+  // ohne Text, ohne Taktstriche
+  assert.ok(!chordRowSvg([{ notes: c }, null], "treble", { gap: "" }).includes("kd-luecke"));
+  assert.equal(barXs(chordRowSvg([{ notes: c }, { notes: f }], "treble", { bars: false })).length, 0);
+  assert.equal(barXs(chordRowSvg([{ notes: c }, { notes: f }], "treble")).length, 2);
+  // maskiert
+  assert.ok(chordRowSvg([null], "treble", { gap: "<b>" }).includes(">&lt;b&gt;</text>"));
+  // ungültig
+  assert.throws(() => chordRowSvg([], "treble"));
+  assert.throws(() => chordRowSvg([null, null, null, null, null], "treble"));
+  assert.throws(() => chordRowSvg("C F G C", "treble"));
+});
+
+test("Kadenz-Zeile: mit Vorzeichnung kein Vorzeichen an einer Note (alle 15 Tonarten, beide Schlüssel); ohne Vorzeichnung schon", () => {
+  let mitAcc = 0;
+  for (const z of kdZeilen()) {
+    assert.ok(!chordRowSvg(z.chords, z.clef, { keySig: z.k.sig }).includes('class="acc"'), `${z.k.name} ${z.clef}`);
+    if (z.k.sig && z.fehlt === null) {
+      // Gegenprobe: dieselbe ganze Kadenz ohne Vorzeichnung trägt Vorzeichen an den Noten (I, IV, V enthalten alle
+      // sieben Töne der Tonleiter)
+      assert.ok(chordRowSvg(z.chords, z.clef).includes('class="acc"'), `${z.k.name} ${z.clef} ohne Vorzeichnung`);
+      mitAcc++;
+    }
+  }
+  assert.equal(mitAcc, 28);
+});
+
+// Messung vom 15.12.2026 (PLAN Welle Kadenz, „Umgesetzt AP 1“): Chromium 158, Schriften der App (Outfit, Noto Music),
+// Tinte 4-fach (Pixel heller als 250 zählen nicht), 90 Zeilen bei vz 7 je bei 288 und 388 px Breite; kleinster Abstand
+// der Tinte in Einheiten der viewBox. Breite der breitesten Symbol-Tinte („Ges“): 28,18.
+const KADENZ_GEMESSEN = Object.freeze({ vorzeichnungKopf: 17.77, symbolSymbol: 27.76, symbolTaktstrich: 21.69, kopfTaktstrich: 16.42, kopfSymbol: 12.65, ausserhalb: 0, symbolBreite: 28.18 });
+
+test("Kadenz-Zeile: Maße aus der Messung – je mindestens 3 frei, und die Konstanten passen noch zu den gemessenen Zahlen", () => {
+  Object.entries(KADENZ_GEMESSEN).forEach(([k, v]) => { if (k !== "ausserhalb" && k !== "symbolBreite") assert.ok(v >= 3, k); });
+  assert.equal(KADENZ_GEMESSEN.ausserhalb, 0);
+  // Ohne Browser, waagrecht (eine untere Schranke des Abstands der Tinte), über alle 90 Zeilen:
+  let kopfTakt = Infinity, vzKopf = Infinity, symSym = Infinity, n = 0;
+  for (const z of kdZeilen()) {
+    const svg = staffSvg(z.clef, chordRowSvg(z.chords, z.clef, { keySig: z.k.sig }), { keySig: z.k.sig, width: KADENZ_W });
+    const bars = barXs(svg);
+    const groups = chordGroups(svg);
+    const cols = groups.map((gr) => {
+      const heads = [...gr.matchAll(/<path class="notehead open" d="M([-\d.]+) ([-\d.]+)A10\.28/g)].map((m) => ({ r: +m[1], l: +m[1] - 20.56, y: +m[2] }));
+      const ledgers = [...gr.matchAll(/<line class="ledger" x1="([-\d.]+)" x2="([-\d.]+)" y1="([-\d.]+)"/g)].map((m) => ({ l: +m[1], r: +m[2], y: +m[3] }));
+      const all = [...heads, ...ledgers];
+      heads.forEach((h) => assert.ok(h.y >= 0 && h.y <= STAFF_H, "Kopf in der viewBox"));
+      return { l: Math.min(...all.map((e) => e.l)), r: Math.max(...all.map((e) => e.r)), hl: Math.min(...heads.map((e) => e.l)), hr: Math.max(...heads.map((e) => e.r)) };
+    });
+    // Köpfe ↔ jeder Taktstrich (1,8 stark); Hilfslinien liegen unter bzw. über dem Taktstrich, waagrecht trotzdem ≥ 3
+    const frei = (l, r, b) => (l > b ? l - (b + 0.9) : (b - 0.9) - r);
+    for (const c of cols) for (const b of bars) {
+      kopfTakt = Math.min(kopfTakt, frei(c.hl, c.hr, b));
+      assert.ok(frei(c.l, c.r, b) >= 3, `${z.k.name} ${z.clef}: Hilfslinie ↔ Taktstrich`);
+    }
+    // Vorzeichnung ↔ erste Säule (rechte Kante des Kastens der Glyphe: ♯ 12,1, ♭ 11,0 nach x, wie ACC_RIGHT)
+    const ks = keySigPos(z.clef, z.k.sig);
+    if (ks.length && z.fehlt !== 0) {
+      const last = Math.max(...ks.map((k) => k.x + (k.sharp ? 12.1 : 11.0)));
+      vzKopf = Math.min(vzKopf, cols[0].l - last);
+    }
+    // Symbole: rechte Kante = x + SYMBOL_INK.left + gemessene Breite, linke Kante der nächsten = x + SYMBOL_INK.left
+    const syms = [...svg.matchAll(/<text class="(?:dk-satz-symbol|kd-luecke)" x="([-\d.]+)"/g)].map((m) => +m[1]);
+    assert.equal(syms.length, 4);
+    for (let i = 0; i + 1 < syms.length; i++) symSym = Math.min(symSym, syms[i + 1] - (syms[i] + KADENZ_GEMESSEN.symbolBreite));
+    assert.ok(syms[3] + SYMBOL_INK.left + KADENZ_GEMESSEN.symbolBreite <= KADENZ_W, "letztes Symbol in der viewBox");
+    assert.ok(syms[0] + SYMBOL_INK.left >= 0);
+    n++;
+  }
+  assert.equal(n, 90);
+  // jede untere Schranke mindestens 3; sie liegt höchstens 1 über der Messung (sonst passen Konstanten und Messung
+  // nicht mehr zusammen: nach einer Änderung an KADENZ_X/KADENZ_STEP neu messen und die Zahlen oben eintragen)
+  for (const [geo, gem, name] of [[kopfTakt, KADENZ_GEMESSEN.kopfTaktstrich, "Kopf ↔ Taktstrich"], [vzKopf, KADENZ_GEMESSEN.vorzeichnungKopf, "Vorzeichnung ↔ Kopf"], [symSym, KADENZ_GEMESSEN.symbolSymbol, "Symbol ↔ Symbol"]]) {
+    assert.ok(geo >= 3, `${name}: ${geo}`);
+    assert.ok(Math.abs(geo - gem) <= 1, `${name}: berechnet ${geo}, gemessen ${gem}`);
+  }
+});
