@@ -10032,8 +10032,8 @@ Plan-Commit e4cd81c; alle Zahlen des Plans dort nachgezählt (Vorräte, 74/37/22
 fremden Tests). Eingearbeitet:
 - **B1** `stufenKnoepfe` (Nachbarstufen deg − 1, deg, deg + 1) verrieten die Antwort (immer der mittlere von drei
   aufeinanderfolgenden Buchstaben). Neu zwei Regeln: Stufe 6 `stufenKnoepfe(k, deg, rand)` = Grundton der Stufe und zwei
-  andere, zufällig gewählte Stufen derselben Tonart; Stufen 7 (Schritt 2) und 8 `kadenzKnoepfe(k)` = Grundtöne von I, IV,
-  V (gleich, ob IV oder V fehlt). Z5 um die Lage-Prüfung mit Gegenprobe ergänzt.
+  andere, zufällig gewählte Stufen derselben Tonart; Stufen 7 (Schritt 2) und 8 zuerst `kadenzKnoepfe(k)` = I, IV, V,
+  nach der Nachprüfung (C-N1) dieselbe Regel wie Stufe 6. Z5 um die Lage-Prüfung mit Gegenprobe ergänzt.
 - **B2** Liste der fremden Testlisten in AP 6 vervollständigt (u. a. `dreiklang.test.js:50`, `tonleitern.test.js:41`,
   `schritte.test.js:23`, `home.test.js:143-189`, `learn.test.js:108-112`, `klasse.test.js:776`, `screens.test.js:366-371,
   :690, :761`, `mebis-paket.test.js:181`, `engine.test.js:1533-1537`); `home.test.js` nicht mehr unter „bleiben“.
@@ -10047,6 +10047,10 @@ fremden Tests). Eingearbeitet:
   wörtlich lesen. **C8** Beschriftung `index.html:238` bleibt, Frage auf die Nachprüfliste. **C9** „Tonname“ statt
   „Buchstabe“. **C10** AP 7 geteilt in 7a/7b, Messskript für AP 1 skizziert. **C11** Feld heißt `helps`; Satzzeichen in
   Stufe 5. Nicht übernommen: keins.
+- **Nachprüfung 5aefe9a (Opus): A0 B1 C1, eingearbeitet.** **B-N1** `test/views/home.test.js:21` (Kurznamen der Pakete)
+  in die Liste von AP 6. **C-N1** Stufen 7/8: die Knöpfe I, IV, V verrieten die Antwort aus der Lage der Buchstaben
+  (30/30); jetzt dieselbe Regel wie Stufe 6 (`stufenKnoepfe(k, deg, rand)`), Z5 ergänzt; Frage 11 auf Sandras
+  Nachprüfliste.
 
 ### 1. Abgleich mit dem Code (e933afe)
 
@@ -10148,9 +10152,11 @@ halter: ⟨S⟩ Symbol (z. B. Am), ⟨G⟩ Grundton (A), ⟨T⟩ Terz, ⟨Töne�
   Reihenfolge der Stammtöne, je Dur und Moll, `cols: 2`. Alle drei sind Töne der Tonleiter von ⟨k⟩: wer die Stufe nicht
   zählt, kann den richtigen nicht erkennen. (Plan e4cd81c nahm die Nachbarstufen deg − 1, deg, deg + 1 – die Antwort war
   dann immer der mittlere von drei aufeinanderfolgenden Buchstaben; Planprüfung B1.)
-- `kadenzKnoepfe(k)` (Stufe 7 Schritt 2, Stufe 8): die Grundtöne von I, IV und V der Tonart, je Dur und Moll, in der
-  Reihenfolge der Stammtöne, `cols: 2` – **dieselben sechs Knöpfe, gleich ob IV oder V fehlt**; man muss wissen, welcher
-  Ton die IV. und welcher die V. Stufe ist, und dass beide Dur sind.
+- Stufe 7 Schritt 2 und Stufe 8: **dieselbe Regel wie Stufe 6**, `stufenKnoepfe(k, deg, rand)` mit deg = 4 bzw. 5
+  (die fehlende Stufe). Nachprüfung 5aefe9a, C-N1: Die zuerst geplanten Knöpfe I, IV, V (`kadenzKnoepfe`) ließen die
+  Antwort in 30 von 30 Fällen aus der Lage der Buchstaben folgen (Tonika steht in der Frage; IV ist der untere der zwei
+  benachbarten Buchstaben, V der obere; immer Dur) – ohne die Tonleiter der Tonart. Mit der Regel aus Stufe 6 muss man
+  die IV. bzw. V. Stufe in der Tonleiter von ⟨k⟩ finden. `kadenzKnoepfe` entfällt.
 
 **Stufe 1 (2S, Dur oder Moll → Symbol).** Zeile: der Dreiklang (Säule, Vorzeichen an den Noten).
 - Schritt 1: „Dur oder Moll? Lies die Terzen von unten.“ – Knöpfe „Dur · Moll“; danach „Richtig: unten eine große Terz
@@ -10191,14 +10197,14 @@ Fism → A, Desm → Fes, Gis → His). Auflösung wie 3.
 leeren Takt ein „?“ in der Höhe der Symbole; vor der Antwort keine Symbole (F11).
 - Schritt 1: „Kadenz in ⟨k⟩: Welche Stufe fehlt?“ – Knöpfe I bis VII (alle sieben, wie Dreiklänge 10); danach „Richtig:
   Die Kadenz ist I – IV – V – I, hier fehlt die ⟨R⟩.“ / „Nicht ganz: Die Kadenz ist I – IV – V – I, hier fehlt die ⟨R⟩.“
-- Schritt 2: „⟨R⟩. Stufe von ⟨k⟩: Welches Akkordsymbol?“ – `kadenzKnoepfe(k)`.
+- Schritt 2: „⟨R⟩. Stufe von ⟨k⟩: Welches Akkordsymbol?“ – `stufenKnoepfe(k, deg, rand)`.
 - richtig: „⟨S1⟩ – ⟨S2⟩ – ⟨S3⟩ – ⟨S1⟩ (I – IV – V – I)“; daneben: „Richtig wäre: ⟨S⟩. Die Kadenz in ⟨k⟩: ⟨S1⟩ – ⟨S2⟩ –
   ⟨S3⟩ – ⟨S1⟩ (I – IV – V – I). Die ⟨R⟩. Stufe ist ⟨G⟩, ein Dur-Dreiklang (⟨Subdominante|Dominante⟩).“; Teilerfolg: „Das
   Symbol stimmt, die Stufe nicht: Hier fehlt die ⟨R⟩. Stufe → ⟨S⟩.“
 - Nach der Antwort: die ganze Kadenz mit allen vier Symbolen (`revealSvg`), die vier Akkorde klingen **nacheinander**
   (`q.playChords`).
 
-**Stufe 8 (einschrittig).** „Kadenz in ⟨k⟩: Welcher Akkord fehlt?“, Knöpfe `kadenzKnoepfe(k)`; Auflösung wie 7.
+**Stufe 8 (einschrittig).** „Kadenz in ⟨k⟩: Welcher Akkord fehlt?“, Knöpfe `stufenKnoepfe(k, deg, rand)` (deg = fehlende Stufe); Auflösung wie 7.
 
 **Hinweise der Startkarte** (kurz; erster Knopf bei 320 × 640 im ersten Bildschirm, mit und ohne Empfehlung messen):
 1 „Das Akkordsymbol nennt den Grundton. Dur: nur der Buchstabe, z. B. C. Moll: dazu ein „m“, z. B. Cm.“ ·
@@ -10358,7 +10364,7 @@ Akkordsymbole“.“ – der erste Satz bleibt Zeichen für Zeichen, die vorhand
 | Z2 | „Gilt … Ebenso für alle Stufen von „Kadenz und Akkordsymbole“.“: genau diese Stufen hängen von vz ab, auch in `question` mit Spielstand | `test/packs/kadenz.test.js` wie `dreiklang.test.js:615`: für jedes Paar vz die Schlüssel des Vorrats; 300 Aufgaben mit vz 7 enthalten in 5–8 eine Tonart über 4 Vorzeichen, in 1–4 ein Symbol, das in `vorrat(no, 4)` fehlt (12 der 34 bei vz 7) | Stufe 3 nimmt `vorrat(3)` ohne vz |
 | Z3 | Symbole stimmen: jeder Eintrag jedes Vorrats bei jedem vz – Symbol, Terz, Töne, Tongeschlecht, Grundton der Stufe – aus `music.js` neu gerechnet (`spell`, Halbtöne), nicht mit `akkordSymbol` | `test/packs/kadenz-kern.test.js`, jeder Eintrag (LESSONS „jeden Eintrag bei jeder Auswahl“) | `akkordSymbol` hängt „m“ an Dur; Terz mit `spell(root, 2, 3)` für Dur |
 | Z4 | Kadenz stimmt: in jeder Tonart I, IV, V aus `degreeTriad`, alle drei Dur, alle in Grundstellung; mit Vorzeichnung steht kein Vorzeichen an einer Note; jeder Kopf in Lage −2 bis 8 (`staffPos`; höchstens eine Hilfslinie unten, keine oben; wie `dreiklang.test.js:196-204`), auch in den Stufen 1–6 | wie Z3, alle 15 Tonarten × 2 Schlüssel | IV und V vertauscht; Akkord in Sextakkordstellung; Akkord eine Oktave höher |
-| Z5 | Knöpfe verraten nichts: die Antwort steht unter den Knöpfen, jeder Ton zweimal, jedes Tongeschlecht dreimal, Reihenfolge der Stammtöne; über den ganzen Vorrat steht die Antwort nicht immer am selben Platz; **die Antwort ist nicht aus der Lage der Grundtöne zueinander ableitbar**: Stufe 6 – Anteil der Aufgaben, in denen der Grundton der Antwort der Buchstabe ist, dessen beide Nachbarn im Buchstabenkreis auch dastehen, höchstens 1/5 (erwartet 1/15 je Stufe, über 2000 Züge je vz); Stufe 6 – alle drei Grundtöne gehören zur Tonleiter von ⟨k⟩; Stufen 7/8 – Knöpfe für „IV fehlt“ und „V fehlt“ derselben Tonart und desselben Schlüssels gleich | `kadenz.test.js`, jede Aufgabe jeder Stufe bei vz 2, 4, 7 | Knöpfe in der Reihenfolge der Antwort; **Nachbarstufen deg − 1, deg, deg + 1 wie im Plan e4cd81c** (Anteil 100 %); Stufe 8 mit `stufenKnoepfe` statt `kadenzKnoepfe` |
+| Z5 | Knöpfe verraten nichts: die Antwort steht unter den Knöpfen, jeder Ton zweimal, jedes Tongeschlecht dreimal, Reihenfolge der Stammtöne; über den ganzen Vorrat steht die Antwort nicht immer am selben Platz; **die Antwort ist nicht aus der Lage der Grundtöne zueinander ableitbar**: Stufen 6, 7 (Schritt 2), 8 – je Stufe Anteil der Aufgaben, in denen der Grundton der Antwort der Buchstabe ist, dessen beide Nachbarn im Buchstabenkreis auch dastehen, höchstens 1/5 (erwartet 1/15 je Stufe, über 2000 Züge je vz); Stufen 6–8 – alle drei Grundtöne gehören zur Tonleiter von ⟨k⟩; Stufen 7/8 – die Antwort ist nicht immer der untere bzw. obere von zwei benachbarten Grundtönen (Anteil höchstens 1/2 je fehlender Stufe) | `kadenz.test.js`, jede Aufgabe jeder Stufe bei vz 2, 4, 7 | Knöpfe in der Reihenfolge der Antwort; **Nachbarstufen deg − 1, deg, deg + 1 wie im Plan e4cd81c** (Anteil 100 %); Stufen 7/8 mit den Grundtönen von I, IV, V wie im Plan 5aefe9a (Anteil 100 %) |
 | Z6 | Hilfen verraten vor der Antwort nichts: Klaviatur Stufe 1 markiert genau die Töne der Zeile, Stufe 3 nur den Grundton; Tabellen gleich für alle Aufgaben einer Stufe | wie `dreiklang.test.js:150-162` | Stufe 3 markiert auch die Terz |
 | Z7 | Nie dieselbe Aufgabe direkt hintereinander (Vergleich über `task`), über 2000 Züge je Stufe und vz | `kadenz.test.js` | `pick` vergleicht `key` statt `task` |
 | Z8 | Kein neues Spielstand-Feld: `STAND_FELDER`, `FELD_OK`, `SICHERUNG_FORMAT` 3 unverändert; ein Stand mit gespielten `kadenz-n`, `rep`, `stoff`, `klasse.dran.kadenz` liest sich zurück (`backupText` → `readBackup`); Dateien Format 1–3 laden wie bisher | `test/sicherung.test.js` (neuer Fall, vorhandene Erwartungen bleiben) | `STUFE`-Muster ohne Ziffernfolge |
@@ -10453,7 +10459,7 @@ committen. Nach jedem AP: `npm test`, jede Testdatei einzeln mit `timeout 120`, 
 
 **AP 2 – Rechenkern „Kadenz“** (rein, ohne Registrierung)
 - Neu `src/packs/kadenz-kern.js`: `akkordSymbol`, `vorrat(no, vz)`, `kadenzVon(k, clef)`, `symbolKnoepfe`,
-  `stufenKnoepfe`, `kadenzKnoepfe`, `statOf`, `alleStatKeys`, `KADENZ_MIT_VZ`, `ART`/`SCHRITTE` (Marken der Vorführungen: „1 · Dur oder
+  `stufenKnoepfe`, `statOf`, `alleStatKeys`, `KADENZ_MIT_VZ`, `ART`/`SCHRITTE` (Marken der Vorführungen: „1 · Dur oder
   Moll“/„2 · Symbol“, „1 · Dur oder Moll“/„2 · Terz“, „1 · Grundton“/„2 · Symbol“, „1 · Stufe“/„2 · Symbol“).
   `tonarten`, `keyBySig`, `VZ_BEREICH` aus `dreiklang-kern.js` (nur lesen), `placeLow` aus `chord.js`.
 - Neu `test/packs/kadenz-kern.test.js` (Z3, Z4, Vorräte = Formeln aus Abschnitt 2 für vz 2–7, Knöpfe für jeden Eintrag).
@@ -10515,7 +10521,8 @@ committen. Nach jedem AP: `npm test`, jede Testdatei einzeln mit `timeout 120`, 
   - `test/packs/dreiklang.test.js:50` (`PACKS.slice(-2)` „vorletztes Paket“: `["dreiklang","hoeren"]` →
     `["kadenz","hoeren"]`)
   - `test/packs/tonleitern.test.js:41`, `test/packs/schritte.test.js:23` (volle Paketliste)
-  - `test/views/home.test.js:143` (Jahrgang 5 „Darüber hinaus“ mit `["kadenz", 8]`), `:150-154` und `:161` (Jahrgang 7
+  - `test/views/home.test.js:21` (`PACKS.map(packShort)`: `[…, "Dreiklänge", "Kadenz", "Hören"]`; Nachprüfung B-N1),
+    `:143` (Jahrgang 5 „Darüber hinaus“ mit `["kadenz", 8]`), `:150-154` und `:161` (Jahrgang 7
     „Jetzt dran“: Dreiklänge 9–14 **und** Kadenz 1–8; Testtitel nennt „Dreiklänge 9 bis 14“), `:189` (`jetzt.groups`)
   - `test/views/learn.test.js:108-112` (`tabHasClef` je Reiter: „Kadenz“ hat Tafeln je Schlüssel; Liste aller Reiter)
   - `test/klasse.test.js:776` („Vorschlag zum Wiederholen: 37 Stufen“ → 41)
@@ -10633,6 +10640,8 @@ kleines Korrektur-AP zurück)
    Auswahl jetzt auch alle Kadenz-Stufen steuert (der zweite Satz darunter nennt sie)?“
 10. C1 – Ausgangszustand: Dreiklänge 13, Aufgabe mit G7, Hilfen aufgeklappt. „Darf die vorhandene Zeile „G7 =
    Dominantseptakkord auf G (G – H – D – F)“ bei G7-Aufgaben Schritt 1 verraten?“
+11. C-N1 – Ausgangszustand: Kadenz 8, erste Aufgabe. „Ist es richtig, dass die Knöpfe die gesuchte Stufe und zwei
+   zufällige andere Stufen der Tonart zeigen (nicht I, IV und V), sodass man die Tonleiter der Tonart braucht?“
 
 ### 15. [OFFEN]
 
