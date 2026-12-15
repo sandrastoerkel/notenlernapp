@@ -1,7 +1,7 @@
 # Notenheld – Status Urlaubs-Lauf
 
 ## Sperre
-frei
+Lauf 2026-12-15 00:20 UTC (08:20 KL), Cloud, Opus – Welle 15 H live
 
 ## Jetzt dran (höchstens 5 Zeilen)
 - **Live: `main` 1d9a3c3 = Welle 15 E** (Cache -26). Arbeitszweig **`welle-15h-css`** 10054b4 (gepusht): Welle 15 H CSS-Paket (WebKit-Breite „Für Lehrkräfte“ + Dialog-Knöpfe C2), Cache -27, Prüfung Opus ersatzweise **push-bereit A0 B0 C5**
