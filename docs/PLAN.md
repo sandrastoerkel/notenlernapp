@@ -10752,6 +10752,76 @@ Säule die I. Stufe ist). **C3** (Messskript nur im Scratch-Ordner) ohne Änderu
 `npm test` 1289 Tests, 1289 grün; 49 Testdateien einzeln mit `timeout 120`, 0 rot; `vergleich.mjs e933afe` 592 Runden,
 25218 Zustände, kein Unterschied.
 
+### Umgesetzt AP 2 „Rechenkern“ (Opus, 16.12.2026, Urlaubs-Lauf)
+
+Zweig `welle-kadenz`. Commits: d53b836 (Modul, Tests, `sw.js`/`mebis-paket.js`), 3339e96 (Tests aus den
+Gegenproben), dazu der Commit mit diesem Eintrag und ARCHITEKTUR. Nur die Dateien aus der Liste von AP 2
+(`src/packs/kadenz-kern.js` neu, `test/packs/kadenz-kern.test.js` neu, je eine Zeile `./src/packs/kadenz-kern.js` in
+`PRECACHE` (`sw.js`) und `PAKET_DATEIEN` (`src/mebis-paket.js`) nach `dreiklang-demo.js` – Reihenfolge der Pakete,
+Kadenz nach Dreiklänge; `CACHE` unverändert –, `docs/ARCHITEKTUR.md`, `docs/PLAN.md`). `dreiklang-kern.js` nur gelesen,
+kein Paket registriert, keine Ansicht, kein CSS, kein vorhandener Test geändert.
+
+Gebaut wie Abschnitte 2, 3 und 6:
+- `akkordSymbol(root, type)` = `gName(root)` + „m“ bei Moll; bei anderem Typ wirft sie.
+- `vorrat(no, vz)` (gemerkt; vz wie `dreiklang-kern`: 2 bis 7, sonst 4) mit den Formen aus Abschnitt 6. 1–4: die
+  verschiedenen Dur- und Moll-Dreiklänge der Stufen I–VI aller Tonarten von `tonarten(vz)`, verschieden nach Symbol,
+  Reihenfolge Violin, Bass; darin Tonarten wie `tonarten(vz)`, Stufen I bis VI, jedes Symbol beim ersten Vorkommen.
+  5–6 je Schlüssel, Tonart, Stufe 1–6; 7–8 je Schlüssel und Tonart `fehlt` 1, dann 2. Jeder Akkord einzeln mit
+  `placeLow` gesetzt (tiefster Ton Lage −2 bis 4). Typ über `triadTypeOf` aus den Noten.
+- `kadenzVon(k, clef)` → `{ chords, syms }`, Stufen aus `KADENZ_STUFEN` = [1, 4, 5, 1] (exportiert, dazu genommen:
+  die Vorräte 7/8 und die Knöpfe lesen daraus die fehlende Stufe, `KADENZ_STUFEN[fehlt]`).
+- `symbolKnoepfe(notes)` und `stufenKnoepfe(k, deg, rand)` liefern je sechs Aufschriften (Paare Dur, Moll; Grundtöne in
+  der Reihenfolge der Stammtöne); `cols: 2` setzt die Stufe (AP 5), wie `tonartKnoepfe` ein Array liefert.
+  `stufenKnoepfe` nimmt `deg` 1 bis 7 (sonst „Keine Stufe …“) und ein Paar der übrigen sechs Stufen über
+  `Math.floor(rand() · 15)` (rand = 1 bleibt im Bereich).
+- `statOf(no, item)`, `alleStatKeys()` (bei vz 7: 4 + 34 + 6 + 15 = 59), `KADENZ_MIT_VZ` = [1 … 8], `SCHRITTE`/`ART`
+  (Arten `symbol`, `terz`, `stufe`, `kadenz`, Marken wie in der Liste von AP 2).
+- `vorrat` und `statOf` nehmen nur die Zahlen 1 bis 8 (ein Text „1“ wirft, anders als in `dreiklang-kern`, wo
+  `POOLS[no]` auch „1“ annimmt) – damit `KADENZ_MIT_VZ.includes(no)` nie an einem Text vorbeiläuft.
+
+**Entschieden ohne Sandra:** keine neue Frage; die kleinen Formfragen oben (Rückgabe von `kadenzVon` als `{ chords,
+syms }`, Knöpfe als Array, Reihenfolge der Vorräte, `KADENZ_STUFEN` exportiert) legt der Plan nicht fest und sind
+Bauentscheidungen ohne Wirkung auf Texte. **Neue App-Texte:** nur die Marken der Vorführungen (`SCHRITTE`) und die
+statKeys („Symbol zu Dur (Violin)“, „Terz von Am“, „IV. Stufe als Symbol“, „Kadenz in D-Dur“), beide wörtlich aus
+Abschnitt 2 bzw. 11; sichtbar erst ab AP 5/6. Wortliste: 0 Treffer in `kadenz-kern.js`.
+
+**Tests** (`test/packs/kadenz-kern.test.js`, 18): Vorräte = Formeln aus Abschnitt 2 für vz 2–7 (dazu die Tabelle 28/44/68,
+60/108/180, 20/36/60); gemerkt, ungültiges vz = 4, unbekannte Stufe wirft mit eigener Meldung; jede Stufe hängt von vz
+ab (kleinere Auswahl echt enthalten; bei vz 7 je Schlüssel 12 der 34 Symbole nicht in `vorrat(no, 4)`); Form der
+Einträge, `task` = `key` ohne Schlüssel, jede Aufgabe in beiden Schlüsseln; **Z3** 1–4 (Menge = Symbole aus den
+Tonleitern, Hälfte Dur/Moll, Grundstellung, Tongeschlecht aus Halbtönen, Terz mit `spell`, Symbol aus `gName` + „m“
+nach Halbtönen) und 5–6 (Töne = Stufen deg, deg + 2, deg + 4 der Tonleiter, I/IV/V Dur, II/III/VI Moll); **Z4** alle
+15 Tonarten × 2 Schlüssel (I, IV, V, I aus der Tonleiter, alle Dur, Grundstellung, jeder Ton leitereigen, mit
+Vorzeichnung kein Vorzeichen in `chordSvg`, Schluss = Anfang) und Lage −2 bis 8 (tiefster −2 bis 4) in allen acht
+Stufen; Stufen 7–8 tragen die Kadenz ihrer Tonart; `akkordSymbol`; `symbolKnoepfe` für jeden Eintrag 1–4 und
+`stufenKnoepfe` für jeden Eintrag 5–8 mit 15 rand-Werten (Antwort dabei, Grundton der Stufe dabei, alle drei
+leitereigen, Paare [X, Xm], Reihenfolge der Stammtöne, 15 verschiedene Paare, die Antwort hat genau einmal von 15
+beide Nachbarn im Buchstabenkreis neben sich – Z5 verlangt höchstens 1/5); Ränder von `stufenKnoepfe`; `statOf` und
+`alleStatKeys`; `ART`/`SCHRITTE`; Reihenfolge der Vorräte; Nachprüfung C1.
+
+**Nachprüfung C1 aus AP 1:** Über jedem Eintrag der Stufen 1–6 bei jedem vz 2–7 und an den Säulen x 170 und
+`KADENZ_X` ist `symbolSvg(sym, x, { notes, clef, keySig })` Zeichen für Zeichen gleich `symbolSvg(sym, x, { notes,
+clef })` und `symbolSvg(sym, x)`: In 1–4 (Vorzeichen an den Noten) reicht kein Vorzeichen in das Band des Symbols, in
+5–6 (Vorzeichnung) auch ohne `keySig` nicht. Das Weglassen von `keySig` bzw. der Säule bleibt damit auch mit den echten
+Vorräten **gleichwertig**; keine Veränderung an dieser Stelle wird rot, der Test hält die Gleichheit fest (wird eine
+künftige Säule rücken, fällt er rot und verlangt die Säule mit `keySig`).
+
+**Gegenproben am Quelltext** (Kopie `/tmp/claude-0/kadenz-mut`, eine Stelle je Lauf, 25 Veränderungen an
+`kadenz-kern.js`): zuerst 23 rot, 2 grün. M19 (Prüfung von `deg` in `stufenKnoepfe` weg) wurde nur über einen
+Folgefehler rot erkannt → Tests verlangen jetzt die eigene Meldung (auch `vorrat`, `statOf`; danach rot). M6 (Vorrat
+1–4 nur aus den Stufen I–V) bleibt grün und ist **gleichwertig**: Die VI. Stufe einer Dur-Tonart (sig s) ist die II. der
+Tonart mit s + 1 und die III. der Tonart mit s − 1, eine davon liegt immer in der Auswahl – Menge und Reihenfolge der
+Symbole sind für vz 2–7 dieselben; neuer Test hält die Reihenfolge fest. Danach 24 von 25 rot. Rot wurden: „m“ an
+Dur; kein Wurf bei anderem Typ; IV und V vertauscht (Plan-Gegenprobe Z4); Sextakkordstellung (Z4); eine Oktave höher
+(Z4); ohne Entdoppeln; Stufen 5–6 ab II; `fehlt` 0 statt 1; Stufe 3 ohne vz (Plan-Gegenprobe Z2); `task` mit
+Schlüssel; Knöpfe in der Reihenfolge der Töne (Z5); Nachbarstufen deg − 1, deg + 1 (Plan-Gegenprobe Z5); letztes Paar
+nie; `statOf` Stufe verschoben; `alleStatKeys` bei vz 4; vz 1 gültig; Cache ohne vz; `deg`-Prüfung weg; Stufe als
+Text; Marke geändert; Knöpfe aus der Tonleiter von C; alles Dur (Plan-Gegenprobe Z3); Schluss = V statt I; `ART` 7.
+
+**Läufe:** `npm test` vorher 1289 Tests, 1289 grün (Stand f9b787e, in einer Kopie gezählt), nachher **1307 Tests, 1307
+grün**, 50 Testdateien (+1); jede Datei einzeln mit `timeout 120`: 50, 0 rot; `node docs/screens/vergleich.mjs
+e933afe`: 592 Runden, 25218 Zustände, kein Unterschied.
+
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
 - **Kollegentest in einem echten mebis-Kurs (Lehrkraft-Check)** – erst wenn die App fertig entwickelt ist, nicht nach 15 F. [OFFEN Sandra]

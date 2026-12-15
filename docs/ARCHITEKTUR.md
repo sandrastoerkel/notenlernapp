@@ -66,6 +66,9 @@ src/
                         Dominantseptakkord, Akkordsymbol, statKeys (rein, seit Welle 13)
   packs/dreiklang-hilfen.js Hilfen „Dreiklänge“: Terzen, Typen, Stellungen, Terzenreihe, Stufen, Akkordsymbole (rein)
   packs/dreiklang-demo.js   Vorführungen und Lerntafeln „Dreiklänge“ (Bilder rein; seit Welle 13)
+  packs/kadenz-kern.js  Rechenkern „Kadenz und Akkordsymbole“: Akkordsymbol (C, Am), Vorräte je Tonarten-Auswahl,
+                        Kadenz I – IV – V – I, Knöpfe, statKeys, Marken (rein, seit Welle Kadenz AP 2; noch nicht in
+                        PACKS, das Paket kommt in AP 5/6)
   packs/hoeren.js       Paket „Hören“ (seit Welle 14: 10 Stufen, erst hören, dann antworten; Ganz-/Halbtonschritt,
                         Rhythmus, Intervalle bis zur Quinte, groß/klein/rein, Dur oder Moll; erst mit Hilfen, dann ohne)
   packs/hoeren-kern.js  Rechenkern „Hören“: Vorräte, Intervalle (IV), Takte und Ablenker, Klang (hearOf/playOf),
@@ -322,6 +325,23 @@ Gemessen am 15.12.2026 in Chromium mit den Schriften der App (90 Zeilen bei vz 7
 1“): kleinster Abstand Vorzeichnung ↔ Kopf 17,77, Symbol ↔ Symbol 27,76, Symbol ↔ Taktstrich 21,69, Kopf ↔
 Taktstrich 16,42, nichts außerhalb der viewBox; die Zahlen stehen in `test/chord.test.js` (`KADENZ_GEMESSEN`) und sind
 dort an die Konstanten gebunden.
+**Rechenkern „Kadenz“ (seit Welle Kadenz, AP 2; PLAN Welle Kadenz, Abschnitte 2, 3 und 6).** `packs/kadenz-kern.js`
+(rein, alles aus `music.js` gerechnet; liest `tonarten`, `VZ_BEREICH`, `VZ_VOR` aus `dreiklang-kern.js` und `placeLow`
+aus `chord.js`; noch nicht registriert): `akkordSymbol(root, type)` = `gName(root)` + „m“ bei Moll (nur „dur“ und
+„moll“, sonst wirft sie: C, Am, Fism, B, Bm, Esm); `KADENZ_MIT_VZ` = [1 … 8] (alle Stufen hängen von vz ab);
+`KADENZ_STUFEN` = [1, 4, 5, 1]; `kadenzVon(k, clef)` → `{ chords, syms }` (vier Dreiklänge der Stufen I, IV, V, I von
+`k` in Grundstellung, jeder einzeln mit `placeLow` gesetzt, Symbole ohne „m“); `vorrat(no, vz)` (gemerkt; vz 2 bis 7,
+sonst 4; andere Stufe als die Zahlen 1 bis 8 wirft „Keine Stufe …“) mit den Einträgen 1–4 `{ clef, type, root, notes,
+sym, key: "<clef>|<sym>", task: "<sym>" }` (die verschiedenen Dur- und Moll-Dreiklänge der Stufen I–VI aller Tonarten
+der Auswahl, je Schlüssel 4 · vz + 6), 5–6 `{ clef, k, deg, type, root, notes, sym, key: "<clef>|<k.sig>|<deg>",
+task: "<k.sig>|<deg>" }` (12 · T, T = 2 · vz + 1), 7–8 `{ clef, k, fehlt (1 = IV, 2 = V; Index in chords), chords,
+syms, key: "<clef>|<k.sig>|<fehlt>", task: "<k.sig>|<fehlt>" }` (4 · T); `symbolKnoepfe(notes)` (je Ton des Dreiklangs
+in der Reihenfolge der Stammtöne Dur- und Moll-Symbol, sechs Knöpfe, die Stufe setzt `cols: 2`); `stufenKnoepfe(k,
+deg, rand)` (Grundton der Stufe deg 1–7 und zweier anderer, mit `rand` gleich verteilt über die 15 Paare der übrigen
+sechs Stufen gewählter Stufen von `k`, Reihenfolge der Stammtöne, je Dur und Moll); `statOf(no, item)` („Symbol zu
+Moll (Bass)“, „Terz von Am“, „IV. Stufe als Symbol“, „Kadenz in D-Dur“), `alleStatKeys()` (alle bei vz 7, 59);
+`SCHRITTE`/`ART` (Marken der Vorführungen: „1 · Dur oder Moll“/„2 · Symbol“, „1 · Dur oder Moll“/„2 · Terz“,
+„1 · Grundton“/„2 · Symbol“, „1 · Stufe“/„2 · Symbol“). Tests: `test/packs/kadenz-kern.test.js`.
 Die Frage „Welche Stellung?“ nimmt `INVERSION_LABELS` („Grundstellung“, „Sextakkord (1. Umkehrung)“,
 „Quartsextakkord (2. Umkehrung)“, `cols: 1`; seit Welle 10, jetzt in `dreiklang-kern.js`; `INVERSIONS` in `music.js`
 bleibt für die Rückmeldungen). Die Stufe „Quintenzirkel“ des alten Pakets entfällt mit Welle 13; die Ring-Tafel
