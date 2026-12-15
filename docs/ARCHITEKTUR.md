@@ -41,7 +41,8 @@ src/
   demo.js               Baukasten: Vorführung (Bilder mit Zurück/Abspielen/Weiter ›, Schritt-Marken, Ergebniskarte)
   grid.js               Baukasten: Kästchentabelle („gehirngerechte“ Übersicht, eine Zeile je Eintrag)
   chord.js              Notensatz eines Akkords als Säule ganzer Noten (auch Vierklänge), Akkordsymbol über der Zeile
-                        (rein, seit Welle 13; vorher Teil von packs/akkorde.js)
+                        (rein, seit Welle 13; vorher Teil von packs/akkorde.js); seit Welle Kadenz (AP 1) auch die
+                        Notenzeile mit mehreren Akkorden und Taktstrichen (chordRowSvg)
   packs/index.js        Registry aller Themenpakete (PACKS; ihre Reihenfolge gilt für Startseite, Lernen, Statistik:
                         Noten lesen, Notenwerte, Ganz- und Halbtonschritte, Intervalle, Tonleitern, Dreiklänge, Hören;
                         Intervalle vor Tonleitern seit Welle 11, Hören als sechstes Paket seit Welle 14, Ganz- und
@@ -307,6 +308,20 @@ von jedem Vorzeichen der Säule, das in sein Band reicht; `symbolXFor`) (Klasse 
 und Quelle der Messung im Kommentar). `placeLow(letter, acc, clef)` legt den tiefsten Ton eines Akkords in die Lage
 −2 bis 4 (Violinschlüssel c' bis h', Bassschlüssel E bis d). Maße aller Säulen der Stufen 11 bis 16 bei vz 7 gegen
 Verovio 6.4.1/Bravura im Kommentar von `chord.js` und als Tabelle in `test/chord.test.js`.
+**Mehrere Akkorde in einer Zeile (seit Welle Kadenz, AP 1; PLAN Welle Kadenz, Abschnitt 5).**
+`chordRowSvg(chords, clef, opts)` setzt bis zu vier Akkorde als ganze Noten an den festen Säulen `KADENZ_X` =
+[180, 236, 292, 348] (`KADENZ_STEP` 56), nach jedem Akkord ein dünner Taktstrich bei x + 28 (`barSvg(x)`, dieselben
+Werte wie `notenwerte.barlineSvg`, 1,8 stark; ein Test gleicht beide ab), der letzte am Ende der Linien; keine
+Taktangabe, kein Schlussstrich. `chords`: Einträge `{ notes, symbol? }` oder `null` (Lücke); `opts`: `{ keySig, gap:
+"?" | "", bars }` (Voreinstellung `gap` „?“, `bars` true). Jeder Akkord über `chordSvg(notes, clef, x, { keySig })`,
+jedes Symbol über `symbolSvg(symbol, x, { notes, clef, keySig })`; die Lücke bekommt `gap` als `<text
+class="kd-luecke">` an `symbolX(x)` und `SYMBOL_Y` (Stil der Klasse: AP 4). Rückgabe: der Inhalt für `staffSvg(clef,
+…, { keySig, width: KADENZ_W })` mit `KADENZ_W` = 394 (Höhe 122 wie jede Zeile). Feste Säulen für alle Tonarten, Platz
+für sieben Vorzeichen. Auf `KADENZ_X`, `KADENZ_W` und `SYMBOL_Y` verlassen sich Vorführung 7 und Lerntafel 3 (AP 4).
+Gemessen am 15.12.2026 in Chromium mit den Schriften der App (90 Zeilen bei vz 7, Tinte 4-fach, PLAN „Umgesetzt AP
+1“): kleinster Abstand Vorzeichnung ↔ Kopf 17,77, Symbol ↔ Symbol 27,76, Symbol ↔ Taktstrich 21,69, Kopf ↔
+Taktstrich 16,42, nichts außerhalb der viewBox; die Zahlen stehen in `test/chord.test.js` (`KADENZ_GEMESSEN`) und sind
+dort an die Konstanten gebunden.
 Die Frage „Welche Stellung?“ nimmt `INVERSION_LABELS` („Grundstellung“, „Sextakkord (1. Umkehrung)“,
 „Quartsextakkord (2. Umkehrung)“, `cols: 1`; seit Welle 10, jetzt in `dreiklang-kern.js`; `INVERSIONS` in `music.js`
 bleibt für die Rückmeldungen). Die Stufe „Quintenzirkel“ des alten Pakets entfällt mit Welle 13; die Ring-Tafel
@@ -427,6 +442,7 @@ Eine Stufe:
       statKey: "G (g', Violin)", // optional, Eintrag in state.notes („Schwache Stellen“, Notenkarte)
       // seit Welle 14 (Hören, Einzelheiten unter Engine): hear, hearMode, countIn, pulse, playMode, steps[i].hear,
       // steps[i].hearMode; im Paket „Hören“ dazu item (Eintrag des Vorrats) und in Stufe 3/4 takte (die drei Takte A, B, C)
+      // seit Welle Kadenz (AP 1, Einzelheiten unter Engine): playChords (Akkorde nacheinander nach der Antwort)
     };
   },
   check(q, value) { return value === q.answer; }, // value ist bei "letters" {letter, acc}, bei "keys" eine Halbtonzahl, bei "choices" der Knopftext
@@ -1074,6 +1090,19 @@ den fünf anderen Paketen):
   `pulse`.
 - Reine Funktion `hearEvents(q, step, { play })` → Ereignisse für `audio.schedule` (vor der Antwort aus
   `hearOf(q, step)`, mit `play` die Töne nach der Antwort); `hearMs(events)` = Dauer der Hörsperre.
+
+### Akkorde nacheinander (seit Welle Kadenz, AP 1; PLAN Welle Kadenz, Abschnitte 5 und 6)
+
+- `q.playChords` (Array, optional; gesetzt nur in Kadenz 7 und 8, fehlt in jeder anderen Aufgabe): mindestens zwei
+  Akkorde, jeder ein nicht leeres Array von Noten `{ letter, octave, acc }`. Gelesen **nur über `playChordsOf(q)`**
+  (rein, exportiert): die Akkorde oder `[]` bei fehlendem bzw. unbrauchbarem Feld (kein Array, weniger als zwei
+  Einträge, ein Eintrag kein nicht leeres Array von Noten). Ist es nicht leer, gilt es vor `q.play`/`q.playTogether`
+  (und vor `q.note`, ohne Grundschlag).
+- Nach der Antwort: `hearEvents(q, step, { play: true })` legt Akkord k bei k · `CHORDS_GAP` (1000 ms), jeden Ton mit
+  `TONE_VOL / √n` und der Dauer `CHORDS_DUR` (0,9 s; beides Startwerte, [OFFEN Hörprobe]). Die Bedingung der Planung
+  im Ablauf ist `hearing || q.pulse || playChordsOf(q).length`: Der Klang läuft über `sound(r, …)` und endet mit
+  „Nächste Aufgabe“, Ansichtswechsel (`stop`) und „Ton aus“ (Zusage Z10, Tests in `test/engine.test.js`). Vor der
+  Antwort wirkt das Feld nicht (keine Hörstufe). Ohne das Feld bleibt jeder Ablauf gleich (`vergleich.mjs e933afe`).
 
 Ablauf: Die Startkarte (`practice.js`) ruft beim Start `audio.unlock()`. Ist der Ton aus, startet keine Runde mit
 Hör-Aufgaben: Satz „Für diese Stufe brauchst du Ton.“ (`HEAR_NEED`) und Knopf „Ton einschalten und starten“

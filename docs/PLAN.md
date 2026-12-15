@@ -10652,6 +10652,91 @@ kleines Korrektur-AP zurück)
   AP 3/AP 7b, das Gerät später).
 - Hören 2 („Kadenz hören“) nutzt `q.playChords` und `chordRowSvg`; dort zu planen.
 
+### Umgesetzt AP 1 „Klang nacheinander und Notenzeile mit mehreren Akkorden“ (Opus, 15.12.2026, Urlaubs-Lauf)
+
+Zweig `welle-kadenz`. Commits: ac82c57 (Engine und Tests), 0873166 (`chord.js` und Tests), dazu der Commit mit diesem
+Eintrag und ARCHITEKTUR. Nur die Dateien aus der Liste von AP 1 (`src/engine.js`, `src/chord.js`,
+`test/engine.test.js`, `test/chord.test.js`, `docs/ARCHITEKTUR.md`, `docs/PLAN.md`); `sw.js` und
+`src/mebis-paket.js` bleiben (keine neue Datei, `test/sw.test.js` grün), kein Paket, keine Ansicht, kein CSS.
+
+Vor dem Bau geprüft: die sieben Tests, die `engine.js` wörtlich lesen (`test/engine.test.js:46, :247, :288, :975,
+:2880, :3283`, `test/css.test.js:218`) – keiner liest die geänderten Stellen (`r.advance`, `openDemo`, `effectiveInput`,
+`svgResultClass`, Hörsperre, `waitsAfter`, `markRight` bleiben Zeichen für Zeichen); alle grün.
+
+Gebaut wie Abschnitte 5 und 6:
+- `src/engine.js`: `CHORDS_GAP` 1000, `CHORDS_DUR` 0,9 (Startwerte, [OFFEN Hörprobe]); `playChordsOf(q)` (rein,
+  exportiert): die Akkorde oder `[]` – fehlt, kein Array, weniger als zwei Einträge, ein Eintrag kein nicht leeres
+  Array von Noten. „Note“ heißt hier `{ letter, octave, acc }` mit `letter` aus `LETTERS`, ganzzahligen `octave` und
+  `acc` (MIDI-Nummern, wie `q.play` sie erlaubt, gelten nicht; der Plan nennt nur Noten). `hearEvents(q, step, { play:
+  true })`: bei nicht leerem `playChordsOf(q)` Akkord k bei k · `CHORDS_GAP`, je Ton `TONE_VOL / √n`, Dauer
+  `CHORDS_DUR`, ohne `q.play`, `q.note`, Grundschlag; vor der Antwort wirkt das Feld nicht. Bedingung im Ablauf
+  `if (hearing || q.pulse || playChordsOf(q).length)`. Kopfkommentar der Datei und eigener Abschnitt „Akkorde
+  nacheinander“. `answerDelay` unverändert (Kadenz 7/8 warten ohnehin, Abschnitt 2).
+- `src/chord.js`: `KADENZ_STEP` 56, `KADENZ_X` [180, 236, 292, 348] (eingefroren), `KADENZ_W` 394, `barSvg(x)`
+  (Zeichen für Zeichen wie `notenwerte.barlineSvg(x)`), `chordRowSvg(chords, clef, { keySig, gap, bars })`
+  (1 bis 4 Einträge `{ notes, symbol? }` oder `null`; Voreinstellung `gap` „?“, `bars` true; je Akkord `chordSvg`,
+  je Symbol `symbolSvg(symbol, x, { notes, clef, keySig })`, Lücke `<text class="kd-luecke">` an `symbolX(x)` und
+  `SYMBOL_Y`, maskiert; danach je Eintrag `barSvg(x + KADENZ_STEP / 2)`). `chordSvg`, `symbolSvg`, `placeLow`
+  unverändert. Die Klasse `.kd-luecke` hat noch keinen Stil (CSS-Abschnitt „Kadenz“ in AP 4): gemessen wurde das
+  „?“ in der Schrift der Symbole (Outfit 700, 16 px wie `.dk-satz-symbol`) – AP 4 gibt `.kd-luecke` diese Schrift
+  oder misst neu.
+
+**Messung (einmaliges Skript im Scratch-Ordner, nicht im Repo; 15.12.2026, 418 s, im Hintergrund mit Zeitlimit 20
+Minuten).** Chromium 158 (Playwright), Seite vom lokalen Server mit `css/style.css`; Schriften geprüft
+(`document.fonts`: Outfit, Noto Music, Nunito „loaded“; Tintenbreite eines ♯ der Vorzeichnung 10,15–10,26, eines ♭
+8,89–9,23 bei der strengen Schwelle unten – `ACC_W` 9,84/8,76 gemessen mit anderer Schwelle). Je Zeile jede Ebene
+einzeln schwarz auf weiß (Schlüssel, Vorzeichnung, je Säule Köpfe mit Hilfslinien, je Säule Symbol bzw. „?“, je
+Taktstrich, dazu die ganze Zeile mit `overflow: visible` und 24 px Rand), 4-fach, bei 288 und 388 px Breite der
+Zeile; Tinte = Pixel dunkler als 250 (streng), Abstand = kleinster Abstand der Randpixel minus 1 Pixel, umgerechnet in
+Einheiten der viewBox. Die Ebenen sind Zeichen für Zeichen die Ausgabe von `chordRowSvg` (im Skript geprüft).
+- 90 Kadenz-Zeilen (`degreeTriad(k.tonic, 1|4|5)` + `placeLow` je Tonart von `tonarten(7)` × 2 Schlüssel × {ganz,
+  Lücke IV, Lücke V}; in den Zeilen mit Lücke auch die übrigen Symbole, strenger als die Aufgabe vor der Antwort),
+  eine Zeile je Tonart in der Ausgabe. Kleinster Abstand über alle 180 Bildsätze: **Vorzeichnung ↔ Kopf 17,77**
+  (Cis-Dur, Bass, 388 px; ohne Vorzeichnung Schlüssel ↔ Kopf ≥ 110), **Vorzeichnung ↔ Symbol 38,21** (Fis-Dur),
+  **Symbol ↔ Symbol 27,76** (Des-Dur, Violin, „Ges“ ↔ „As“, 288 px), **Symbol ↔ Taktstrich 21,69** (Ges-Dur),
+  **Kopf ↔ Taktstrich 16,42** (jede Tonart gleich), Kopf ↔ Symbol 12,65; **außerhalb der viewBox 0 Pixel** (Tinte
+  aller Zeilen von x 17,77 bis 376,99, y 1,52 bis 102,26 in 394 × 122). Breiteste Symbol-Tinte 28,18 („Ges“, Ces-Dur
+  V. Stufe), „?“ 7,52.
+- Symbole der Stufen 1–6 über ihrer Säule (x 170 wie `dreiklang.js`, Breite 320): Stufen 1–4 die 34 verschiedenen
+  Dur-/Moll-Dreiklänge der Stufen I–VI bei vz 7 je Schlüssel, Vorzeichen an den Noten; Stufen 5–6 jede Stufe I–VI
+  jeder Tonart mit Vorzeichnung, beide Schlüssel. Kleinster Abstand: **Kopf/Vorzeichen ↔ Symbol 7,12** („Hm“,
+  Violin, 288 px), Vorzeichnung ↔ Kopf 7,84 (Cis-Dur, Bass – dieselbe Säule wie Dreiklänge 9/10), Vorzeichnung ↔
+  Symbol 27,78 („Aism“, Fis-Dur); außerhalb der viewBox 0 Pixel.
+- Ergebnis: alle Abstände ≥ 3, **Startwerte bleiben** (`KADENZ_X`, `KADENZ_STEP`, `KADENZ_W` unverändert). Angesehen:
+  Cis-Dur Bass ganz (engste Vorzeichnung), Ces-Dur Violin mit Lücke IV („Ges“, breitestes Symbol) – nichts berührt
+  sich, das „?“ steht über dem leeren Takt in der Höhe der Symbole.
+- Die Zahlen stehen in `test/chord.test.js` (`KADENZ_GEMESSEN`); ein Test rechnet ohne Browser waagrechte untere
+  Schranken aus dem SVG (Kopf ↔ Taktstrich 16,82, Vorzeichnung ↔ Kopf 18,12, Symbol ↔ Symbol 27,82 mit der
+  gemessenen Breite 28,18) und verlangt je ≥ 3 und höchstens 1 Abweichung von der Messung – ändert jemand die
+  Konstanten, wird er rot und verlangt eine neue Messung.
+
+**Tests (angehängt, keine vorhandene Erwartung geändert).** `test/engine.test.js` (9 neu): „Kadenz AP 1:
+CHORDS_GAP und CHORDS_DUR wie im Plan (Startwerte)“; „playChordsOf: Akkorde bei brauchbarem Feld, sonst [] …“ (15
+unbrauchbare Formen); „hearEvents mit playChords: … k · CHORDS_GAP, je Ton TONE_VOL/√n und CHORDS_DUR; vor
+q.play/playTogether/pulse“; „hearEvents: playChords wirkt nur nach der Antwort und nur, wenn brauchbar …“ (mit
+Gegenprobe); „q.playChords fehlt in jeder Aufgabe der Pakete vor der Welle Kadenz“ (20 Aufgaben je Stufe, alle Pakete
+außer `kadenz` – damit AP 6 diesen Test nicht ändern muss); „Z10: playChords nach der Antwort über die Planung …“;
+„Z10: „Nächste Aufgabe“, Ansichtswechsel und Ton aus beenden den Klang aus playChords“; „Z10 Gegenprobe:
+unbrauchbares playChords nimmt den alten Weg (playChord sofort, nicht über die Planung)“; „Quelltext: playChords nur
+über playChordsOf gelesen; Bedingung der Planung nennt es“. `test/chord.test.js` (6 neu): „barSvg: Taktstrich mit
+denselben Werten wie notenwerte.barlineSvg“; „Kadenz-Zeile: feste Säulen, Taktstriche bei x + KADENZ_STEP / 2, der
+letzte am Ende der Linien“; „chordRowSvg: jeder Akkord über chordSvg, jedes Symbol über symbolSvg …“ (alle 90
+Zeilen); „chordRowSvg: Lücke mit „?“ an symbolX(x) …; gap "" ohne Text; bars false ohne Taktstriche“; „Kadenz-Zeile:
+mit Vorzeichnung kein Vorzeichen an einer Note …; ohne Vorzeichnung schon“; „Kadenz-Zeile: Maße aus der Messung …“.
+
+**Gegenproben am Quelltext** (Kopie des Repos im Scratch-Ordner, eine Stelle je Lauf, 16 Veränderungen): 15 rot, 1
+grün – `symbolSvg(c.symbol, x)` ohne die Säule in `chordRowSvg` (M15). Gleichwertig für jede erreichbare Zeile: In
+Kadenz-Zeilen steht mit Vorzeichnung kein Vorzeichen an einer Note, und auch ohne Vorzeichnung rückt `symbolXFor` bei
+keiner gesuchten Säule (alle Zweiklänge c' bis h''' mit ♯/♭ im Violinschlüssel und Dreiklänge mit Sekunde oben über c', e', a'; Suche mit `node`, 15.12.2026) – die
+Regel greift nur bei einem rechts versetzten Kopf mit Vorzeichen im Band des Symbols, das `placeAccidentals` aber
+nach links schiebt. Kein Test möglich ohne erfundene Säule; die Zeile bleibt, wie der Plan sie verlangt.
+Plan-Gegenprobe Z10 („Zweig über `playChord` je Akkord mit Zeitgeber“): entspricht M1 (Bedingung ohne
+`playChordsOf`) – 3 Tests rot.
+
+**Läufe:** `npm test` 1288 Tests, 1288 grün (vorher 1273; +9 Engine, +6 Notensatz), 49 Testdateien; jede Datei
+einzeln mit `timeout 120`: 49, 0 rot; `node docs/screens/vergleich.mjs e933afe`: 592 Runden, 25218 Zustände, kein
+Unterschied; Wortliste (`test/texte.test.js`) grün – AP 1 bringt keinen App-Text außer dem „?“.
+
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
 - **Kollegentest in einem echten mebis-Kurs (Lehrkraft-Check)** – erst wenn die App fertig entwickelt ist, nicht nach 15 F. [OFFEN Sandra]
