@@ -1,13 +1,13 @@
 # Notenheld – Status Urlaubs-Lauf
 
 ## Sperre
-Lauf 2026-12-15 00:20 UTC (08:20 KL), Cloud, Opus – Welle 15 H live
+frei
 
 ## Jetzt dran (höchstens 5 Zeilen)
-- **Live: `main` 1d9a3c3 = Welle 15 E** (Cache -26). Arbeitszweig **`welle-15h-css`** 10054b4 (gepusht): Welle 15 H CSS-Paket (WebKit-Breite „Für Lehrkräfte“ + Dialog-Knöpfe C2), Cache -27, Prüfung Opus ersatzweise **push-bereit A0 B0 C5**
-- Nächstes Arbeitspaket: **Welle 15 H live** – Prüfer-C5 (`CLAUDE.md` „Stand“, `README.md:51` auf 15 H / -27, HANDOFF), Läufe wiederholen (npm test, Dateien einzeln, `vergleich 1d9a3c3`, ueberlauf 320/420), Push FF auf `main`, Pages + live `sw.js` -27 prüfen, Rückblick; danach Welle **Kadenz + Akkordsymbole** (Plan)
-- Browser: WebKit/Firefox im frischen Container installieren (`node $(npm root -g)/playwright/cli.js install webkit firefox`); `ueberlauf.mjs` startet nur Chromium (WebKit/Firefox über `vorschlag.mjs`); Bash ohne run_in_background → `nohup … &`
-- Offen: Fable-Nachprüfung 15 H (Limit bis 18.12. 20:00 KL); C aus 15 E in PLAN „Geprüft Welle 15 E gesamt“; [OFFEN] Zweige `welle-15g`, `welle-16`, `welle-15e` löschen (API 403)
+- **Live: `main` e933afe = Welle 15 H** (Cache -27, Pages success, live `sw.js` -27). Kein offener Arbeitszweig
+- Nächstes Arbeitspaket: **Welle „Kadenz + Akkordsymbole“ – Plan (AP 0)** auf neuem Zweig `welle-kadenz` ab `origin/main` (I–IV–V–I in Dur, Grundstellung, Moll als „Am“; AUFTRAG Reihenfolge 4); Plan von Fable (im Limit bis 18.12. 20:00 KL → Opus ersatzweise), Planprüfung unabhängig
+- Browser: WebKit/Firefox im frischen Container installieren (`node $(npm root -g)/playwright/cli.js install webkit firefox`); `ueberlauf.mjs` nur Chromium; Bash ohne run_in_background → `nohup … &`
+- Offen: Fable-Nachprüfung 15 H; C aus 15 E in PLAN „Geprüft Welle 15 E gesamt“; [OFFEN] Zweige `welle-15g`, `welle-16`, `welle-15e`, `welle-15h-css` löschen (API 403 bisher)
 
 ## Einträge (ein Eintrag je Lauf, höchstens ca. 500 Zeichen)
 
@@ -40,3 +40,5 @@ Lauf 2026-12-15 00:20 UTC (08:20 KL), Cloud, Opus – Welle 15 H live
 **Lauf 2026-12-14 18:20 – 2026-12-14 19:30 KL (Cloud, Opus koordiniert) – Welle 15 E geprüft und live** – Fable-Gesamtprüfung (3 Perspektiven) push-bereit A0 B0 C7, 47/49 Mutationen rot (2 gleichwertig). Opus-Doku cb2bcce, 428e05c, 025bed1, 879b054, 48ff3b2 + 1d9a3c3 (PLAN „Geprüft Welle 15 E gesamt“, README C1/C4, CLAUDE „Stand“, HANDOFF, LESSONS-Rückblick). `npm test` 1268/0; 49 Dateien einzeln 0 rot; `vergleich cd64699` 592/0; ueberlauf 320/420 je 0/0/0; vorschlag 3 Motoren × 2 Breiten 0. `main` cd64699..1d9a3c3 FF, Pages success, live -26. Rückblick: gut – Prüfung parallel zu Läufen; Zeitfresser – Fable 43 min; Fehler – 7 C, kein A/B. Bericht `berichte/2026-12-14_Lauf_Welle15E_live.md`.
 
 **Lauf 2026-12-15 02:20 – 2026-12-15 03:10 KL (Cloud, Opus koordiniert) – Welle 15 H CSS-Paket WebKit-Breite + Dialog-Knöpfe** – Zweig `welle-15h-css` ab 1d9a3c3: Opus-Bau 51f90c6, adbd754, 26aa56a, f28b155 (`.dran-row select` `contain: paint`; sticky `.klasse-actions`; Cache -27; Prüfungen in `vorschlag.mjs`), Doku 10054b4; gepusht. `npm test` 1273/0; 49 Dateien einzeln 0 rot; `vergleich 1d9a3c3` 592/0; ueberlauf 320/420 je 0/0/0 (Chromium); vorschlag 3 Motoren 0. Gegenproben Bau 5, Prüfer 5/5 rot. **Fable im Limit → Opus ersatzweise: A0 B0 C5**, Fable prüft nach. Bericht `berichte/2026-12-15_Lauf_Welle15H_CSS.md`.
+
+**Lauf 2026-12-15 08:20 – 2026-12-15 08:46 KL (Cloud, Opus koordiniert) – Welle 15 H live** – Opus-Doku 7ce6d47 (C5: CLAUDE „Stand“, README, HANDOFF), 15bfab7 (PLAN Läufe, LESSONS-Rückblick), e933afe (Live-Zeile). `npm test` 1273/0; 49 Dateien einzeln 0 rot; `vergleich 1d9a3c3` 592/0; ueberlauf 320/420 je 0/0/0 (Chromium); vorschlag 3 Motoren × 2 Breiten 0. `main` 1d9a3c3..e933afe FF, Pages success, live -27. Keine neue Prüfung (A0 B0 C5 aus Vorlauf, Fable prüft nach). Rückblick: gut – nur Doku + Läufe; Zeitfresser – Browser-Läufe. Bericht `berichte/2026-12-15_Lauf_Welle15H_live.md`.
