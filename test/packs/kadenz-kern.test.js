@@ -59,7 +59,7 @@ test("Vorrat: gemerkt, ungültiges vz gilt als 4, unbekannte Stufe wirft; KADENZ
     assert.equal(vorrat(no), vorrat(no, VZ_VOR));
     for (const bad of [undefined, null, 1, 8, 0, -3, 4.5, "7", NaN]) assert.equal(vorrat(no, bad), vorrat(no, 4), `${no} ${bad}`);
   }
-  for (const bad of [0, 9, -1, 1.5, "1", undefined]) assert.throws(() => vorrat(bad), String(bad));
+  for (const bad of [0, 9, -1, 1.5, "1", undefined]) assert.throws(() => vorrat(bad), /^Error: Keine Stufe /, String(bad));
   assert.deepEqual(VZ_BEREICH, [2, 7]);
 });
 
@@ -291,7 +291,8 @@ test("stufenKnoepfe für jeden Eintrag der Stufen 7–8: Grundton der fehlenden 
 
 test("stufenKnoepfe: nur Stufen 1 bis 7; rand an den Rändern; ohne rand Math.random", () => {
   const C = MAJOR_KEYS.find((k) => k.sig === 0);
-  for (const bad of [0, 8, 1.5, "4", undefined]) assert.throws(() => stufenKnoepfe(C, bad, () => 0), String(bad));
+  // mit der eigenen Meldung (nicht über einen Folgefehler; Gegenprobe AP 2, M19)
+  for (const bad of [0, 8, -1, 1.5, "4", undefined]) assert.throws(() => stufenKnoepfe(C, bad, () => 0), /^Error: Keine Stufe /, String(bad));
   // VII. Stufe als Nachbar möglich (H in C-Dur), als Paar der übrigen sechs
   for (let deg = 1; deg <= 7; deg++) {
     assert.equal(stufenKnoepfe(C, deg, () => 0).length, 6);
@@ -323,7 +324,7 @@ test("statOf: 1–2 je Tongeschlecht und Schlüssel (4), 3–4 je Symbol, 5–6 
   assert.equal(new Set(alle).size, alle.length, "jeder einmal");
   assert.equal(alle.length, 4 + 34 + 6 + 15);
   assert.ok(alle.includes("Kadenz in Ces-Dur") && alle.includes("Terz von Desm") && alle.includes("Terz von Gis"));
-  for (const bad of [0, 9]) assert.throws(() => statOf(bad, vorrat(1, 4)[0]));
+  for (const bad of [0, 9, "1", 1.5]) assert.throws(() => statOf(bad, vorrat(1, 4)[0]), /^Error: Keine Stufe /, String(bad));
 });
 
 test("ART und SCHRITTE: Marken der Vorführungen wie im Plan (AP 2)", () => {
@@ -350,4 +351,33 @@ test("Nachprüfung C1 aus AP 1: über den Vorräten der Stufen 1–6 steht das S
     n++;
   }
   assert.ok(n > 0);
+});
+
+test("Reihenfolge der Vorräte: Schlüssel Violin, Bass; darin Tonarten wie tonarten(vz), Stufen I bis VI, jedes Symbol beim ersten Vorkommen", () => {
+  // Die Reihenfolge ist fest (Startkarte: erster Eintrag). Gegenprobe AP 2, M6 (Stufen 1–4 nur aus I–V) bleibt
+  // gleichwertig: Die VI. Stufe einer Dur-Tonart (sig s) ist die II. der Tonart mit s + 1 und die III. der Tonart mit
+  // s − 1, eine davon liegt immer in der Auswahl; Menge und Reihenfolge der Symbole sind für jedes vz 2–7 dieselben
+  // (in einer Kopie gezeigt).
+  for (const vz of VZS) {
+    const erw1 = [], erw5 = [], erw7 = [];
+    for (const clef of CLEFS) {
+      const seen = new Set();
+      for (const k of tonarten(vz)) {
+        const sc = majorScale(k.tonic);
+        for (let d = 0; d < 6; d++) {
+          const s = gName(sc[d]) + (halbtoene(sc[d], sc[(d + 2) % 7]) === 3 ? "m" : "");
+          erw5.push(`${clef}|${k.sig}|${d + 1}`);
+          if (!seen.has(s)) { seen.add(s); erw1.push(`${clef}|${s}`); }
+        }
+        erw7.push(`${clef}|${k.sig}|1`, `${clef}|${k.sig}|2`);
+      }
+    }
+    for (const no of [1, 2, 3, 4]) assert.deepEqual(vorrat(no, vz).map((it) => it.key), erw1, `${no} ${vz}`);
+    for (const no of [5, 6]) assert.deepEqual(vorrat(no, vz).map((it) => it.key), erw5, `${no} ${vz}`);
+    for (const no of [7, 8]) assert.deepEqual(vorrat(no, vz).map((it) => it.key), erw7, `${no} ${vz}`);
+  }
+  // erster Eintrag (Startkarte, level.example): C-Dur-Dreiklang bzw. I. Stufe von C-Dur bzw. Kadenz in C-Dur ohne IV
+  assert.equal(vorrat(1, 4)[0].key, "treble|C");
+  assert.equal(vorrat(5, 4)[0].key, "treble|0|1");
+  assert.equal(vorrat(7, 4)[0].key, "treble|0|1");
 });
