@@ -10822,6 +10822,22 @@ Text; Marke geändert; Knöpfe aus der Tonleiter von C; alles Dur (Plan-Gegenpro
 grün**, 50 Testdateien (+1); jede Datei einzeln mit `timeout 120`: 50, 0 rot; `node docs/screens/vergleich.mjs
 e933afe`: 592 Runden, 25218 Zustände, kein Unterschied.
 
+### Geprüft AP 2 (Opus ersatzweise, Fable im Limit bis 18.12., prüft nach): A0 B1 C2
+
+Urteil „bestanden mit Hinweisen“. Prüfer: `npm test` 1307/1307, `vergleich.mjs e933afe` 0 Unterschiede, 18
+Gegenproben: 15 rot, 2 gleichwertig grün, 1 echte Lücke (= B1). Behoben in 194b233:
+- **B1** Stufen 5–6 prüften am Grundton nur Buchstabe und Vorzeichen, nicht die Oktave; „root eine Oktave höher“ blieb
+  grün. Jetzt `assert.deepEqual(it.root, it.notes[0])`; in einer Kopie gegengeprüft: vorher grün, jetzt rot.
+- **C1** Kommentar im Test Z4 nannte den Fall ohne Vorzeichnung, geprüft war nur der mit; jetzt auch ohne: genau an
+  jedem Ton mit ♯/♭ ein Vorzeichen in `chordSvg` (Gegenprobe rot).
+- **C2** `vorrat` gab gemerkte, veränderbare Listen zurück (in 7/8 teilen sich zwei Einträge ein `chords`-Array). Jetzt
+  eingefroren (Liste, Einträge, Noten-Arrays, Noten, Akkorde, Symbole; `k` bleibt das Objekt aus `MAJOR_KEYS`), Test
+  „Vorräte sind eingefroren“; Gegenproben „nicht eingefroren“ und „Akkorde nicht eingefroren“ rot. `npm test` bleibt
+  ganz grün.
+Gegenproben von AP 2 danach erneut: 24 von 25 rot (M6 gleichwertig wie oben). Danach: `npm test` **1308 Tests, 1308
+grün**; 50 Testdateien einzeln mit `timeout 120`, 0 rot; `vergleich.mjs e933afe` 592 Runden, 25218 Zustände, kein
+Unterschied.
+
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
 - **Kollegentest in einem echten mebis-Kurs (Lehrkraft-Check)** – erst wenn die App fertig entwickelt ist, nicht nach 15 F. [OFFEN Sandra]
