@@ -10045,3 +10045,17 @@ Unabhängiger Opus-Agent (Bau nicht gesehen), Diff 1d9a3c3..f28b155. **Urteil: p
   Sandra], Nachprüf-Liste. C2 HANDOFF nannte „auch Sicherung laden?“ als gemessen – berichtigt. C3/C4 Wortlaut der
   Gegenproben M4/M5 – berichtigt (oben). C5 beim Push „Stand“ in `CLAUDE.md` und `README.md:51` auf 15 H / -27 stellen.
 
+### Läufe vor dem Push (15.12.2026, Urlaubs-Lauf)
+
+Stand 7ce6d47 (Doku zum Push: „Stand“ in `CLAUDE.md`, `README.md`, `HANDOFF.md` auf 15 H / -27, Prüfung C5). Alle
+Läufe auf dem committeten Stand, Server `python3 -m http.server 8080`, WebKit und Firefox vorher mit `playwright install`
+nachinstalliert (fehlten im Container).
+- `npm test`: **1273 / 1273, 0 rot** (Code 0).
+- 49 Testdateien einzeln mit `timeout 600`: **0 rot**.
+- `vergleich.mjs 1d9a3c3`: **592 Runden, 25218 Zustände, kein Unterschied** (Code 0).
+- `ueberlauf.mjs --selftest`: in Ordnung (Code 0). `BREITEN=320`: **0 Treffer (davon 0 Überlappung), 0
+  Konsolenfehler, EXIT 0**; `BREITEN=420`: **0 Treffer (davon 0 Überlappung), 0 Konsolenfehler, EXIT 0** (beide
+  nebeneinander, Start 08:22, beide vor 08:39 fertig; nur Chromium).
+- `vorschlag.mjs` Chromium, WebKit, Firefox × 320/420 und je Motor Lehrkraft-Seite (320–414 px: `scrollWidth` = Fenster)
+  und Dialoge (4 × 2, davon rollen 3): **0 Abweichungen, Code 0**.
+- Live: [OFFEN] bis zum Push (Fast-Forward von 1d9a3c3; Hash und Pages-Lauf trägt der Push nach).
