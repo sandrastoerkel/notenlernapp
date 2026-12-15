@@ -10025,6 +10025,29 @@ den Dominantseptakkord, bei der Liedbegleitung auf der Grundlage von Akkordsymbo
 Welle 14 „Ausgangslage“) „notieren gängige Akkordfolgen sowie Rhythmuspatterns“. In App und Doku heißt es weiter
 „angelehnt an den LehrplanPLUS“.
 
+### Planprüfung (Opus ersatzweise für Fable, 15.12.2026): A0 B3 C11, eingearbeitet – Fable prüft nach
+
+Bericht `URLAUB/berichte/2026-12-15_Planpruefung_WelleKadenz.md` (Zweig `urlaub`), Urteil „bestanden mit Hinweisen“ zum
+Plan-Commit e4cd81c; alle Zahlen des Plans dort nachgezählt (Vorräte, 74/37/222, 82/41/246, 592 Runden, Zeilen der
+fremden Tests). Eingearbeitet:
+- **B1** `stufenKnoepfe` (Nachbarstufen deg − 1, deg, deg + 1) verrieten die Antwort (immer der mittlere von drei
+  aufeinanderfolgenden Buchstaben). Neu zwei Regeln: Stufe 6 `stufenKnoepfe(k, deg, rand)` = Grundton der Stufe und zwei
+  andere, zufällig gewählte Stufen derselben Tonart; Stufen 7 (Schritt 2) und 8 `kadenzKnoepfe(k)` = Grundtöne von I, IV,
+  V (gleich, ob IV oder V fehlt). Z5 um die Lage-Prüfung mit Gegenprobe ergänzt.
+- **B2** Liste der fremden Testlisten in AP 6 vervollständigt (u. a. `dreiklang.test.js:50`, `tonleitern.test.js:41`,
+  `schritte.test.js:23`, `home.test.js:143-189`, `learn.test.js:108-112`, `klasse.test.js:776`, `screens.test.js:366-371,
+  :690, :761`, `mebis-paket.test.js:181`, `engine.test.js:1533-1537`); `home.test.js` nicht mehr unter „bleiben“.
+- **B3** Tonumfang als Lage (−2 bis 8) statt als Tonhöhe (Abschnitt 2, Z4): tatsächlich Violin ces'–fis'', Bass Es–ais.
+- **C1** Leitton-Hilfe ohne Beispiel mit Tonart (das G7-Beispiel verriet G7-Aufgaben); Satz zur schon vorhandenen
+  `symbolZeile()` (nennt G7) ehrlich gefasst, Punkt auf Sandras Nachprüfliste. **C2** Untertitel 3/4 „44 Aufgaben“
+  (22 Symbole). **C3** F17: Eism, Gis, Desm, Fes nur bei vz 7; bei vz 6 neu Aism, Cis, Asm, Ces. **C4** Z2-Kriterium für
+  Stufen 1–4 (Symbol, das in `vorrat(no, 4)` fehlt). **C5** Ausnahmeliste um `css/style.css`, `test/screens.test.js`,
+  `docs/ARCHITEKTUR.md`; Ort der CSS-Abschnitte nach `test/css.test.js:255`. **C6** AP 4/5 prüfen Wortliste und Glyphen
+  ihrer Module direkt; Befund aus AP 6 an `kadenz*.js` als erlaubte Ausnahme. **C7** sieben Tests, die `engine.js`
+  wörtlich lesen. **C8** Beschriftung `index.html:238` bleibt, Frage auf die Nachprüfliste. **C9** „Tonname“ statt
+  „Buchstabe“. **C10** AP 7 geteilt in 7a/7b, Messskript für AP 1 skizziert. **C11** Feld heißt `helps`; Satzzeichen in
+  Stufe 5. Nicht übernommen: keins.
+
 ### 1. Abgleich mit dem Code (e933afe)
 
 Gezählt mit `node` über `PACKS` (Skript im Scratch-Ordner, 15.12.2026) und `npm test` (15.12.2026):
@@ -10062,8 +10085,8 @@ Gezählt mit `node` über `PACKS` (Skript im Scratch-Ordner, 15.12.2026) und `np
   Reiter in der Reihenfolge von `PACKS`, kein Reiter leer).
 - Cache `notenheld-v0.2.0-27` (`sw.js:4`), `PRECACHE` und `PAKET_DATEIEN` (`src/mebis-paket.js:11`) nennen jede Datei
   aus `src/` (`test/sw.test.js`).
-- Tests, die Quelltext wörtlich lesen (`grep -rln readFileSync test`): u. a. `test/engine.test.js:46, :247, :288, :975`
-  (`engine.js`) – AP 1 prüft sie vor dem Umformulieren (LESSONS).
+- Tests, die `engine.js` wörtlich lesen (`grep -rn 'engine.js", import.meta.url' test`): `test/engine.test.js:46, :247,
+  :288, :975, :2880, :3283` und `test/css.test.js:218` – AP 1 prüft alle sieben vor dem Umformulieren (LESSONS).
 
 ### 2. Stufen
 
@@ -10093,14 +10116,16 @@ T = Zahl der Dur-Tonarten = 2 · vz + 1. Vorräte gerechnet mit `music.js` (`deg
 - Die VII. Stufe (verminderter Dreiklang) kommt in diesem Paket nicht als Symbol vor (F5).
 - Notensatz: Stufen 1–4 Vorzeichen **an den Noten** (keine Vorzeichnung; sie verriete nichts, aber 1–4 nennen keine
   Tonart), 5–8 **mit Vorzeichnung** der genannten Tonart (wie Dreiklänge 9/10). Jeder Akkord einzeln mit `placeLow`
-  gesetzt (tiefster Ton Lage −2 bis 4): Violinschlüssel c' bis f'', Bassschlüssel E bis a – innerhalb der festen
-  Tonumfänge c'–a'' und E–c'.
+  gesetzt: tiefster Ton Lage −2 bis 4, höchster höchstens Lage 8 (höchstens eine Hilfslinie unten, keine oben; gemessen
+  wird wie in `test/packs/dreiklang.test.js:196-204` die Lage, nicht die Tonhöhe). Tatsächlich (Planprüfung, `placeLow` +
+  `degreeTriad`, vz 7): Violinschlüssel ces' bis fis'', Bassschlüssel Es bis ais – wie in Dreiklänge 9–16 reicht ein
+  Vorzeichen über die Grenzen c'–a'' bzw. E–c' der Stammtöne hinaus, die Lage nicht.
 - Zusammen danach (Formel, in AP 6 nachzählen): **82 Stufen, 41 ohne Hilfen** (Karteikasten), höchstens 246 Sterne.
 - Freischaltung der Reihe nach (ab 8 von 10 in der Stufe davor), kein `requires`, wie in allen Paketen.
 - `autoNext: false` an 2, 4, 6, 8 (wie Dreiklänge 10, 12, 14, 16: die Länge der Texte hängt von der Auswahl ab, die
   Engine befragt die Stufe ohne Spielstand; F15). Stufen mit Hilfen warten ohnehin.
 - Untertitel (Funktion wie `dreiklang.subtitleOf`): „Dur bis 4 Vorzeichen · beide Schlüssel · 44 Akkorde“ (1, 2),
-  „… · 44 Akkordsymbole“ (3, 4), „… · 108 Aufgaben“ (5, 6), „… · 36 Kadenzen“ (7, 8); mit Hilfen dazu „· zwei Schritte ·
+  „… · 44 Aufgaben“ (3, 4; 22 Symbole, je in beiden Schlüsseln), „… · 108 Aufgaben“ (5, 6), „… · 36 Kadenzen“ (7, 8); mit Hilfen dazu „· zwei Schritte ·
   mit Hilfen“.
 - statKeys (gewichtete Auswahl, „Schwache Stellen“; je Eintrag bei 320 px messen, LESSONS): 1–2 „Symbol zu Dur
   (Violin)“, „Symbol zu Moll (Bass)“ … (4 Gruppen); 3–4 „Terz von Am“ (je Symbol, bis 34 Gruppen); 5–6 „IV. Stufe als
@@ -10110,7 +10135,7 @@ T = Zahl der Dur-Tonarten = 2 · vz + 1. Vorräte gerechnet mit `music.js` (`deg
 ### 3. Aufgaben, Denkschritte und Rückmeldungen (Wortlaut: Entwurf, Abschnitt 10)
 
 Leitgedanke des Pakets (steht in Vorführungen und Lerntafeln): **Das Akkordsymbol nennt den Grundton und das
-Tongeschlecht: der Buchstabe den Grundton, ein „m“ Moll.** Farben der Schritte wie im Baukasten (violett, grün). Platz-
+Tongeschlecht: der Tonname (C, Fis, Es …) den Grundton, ein „m“ Moll.** Farben der Schritte wie im Baukasten (violett, grün). Platz-
 halter: ⟨S⟩ Symbol (z. B. Am), ⟨G⟩ Grundton (A), ⟨T⟩ Terz, ⟨Töne⟩ „A – C – E“, ⟨Dur|Moll⟩, ⟨k⟩ Tonart („D-Dur“),
 ⟨R⟩ römische Stufe („IV“).
 
@@ -10118,8 +10143,14 @@ halter: ⟨S⟩ Symbol (z. B. Am), ⟨G⟩ Grundton (A), ⟨T⟩ Terz, ⟨Töne�
 - `symbolKnoepfe(notes)` (Stufen 1, 2): je Ton des Dreiklangs in der Reihenfolge der Stammtöne (C D E F G A H) das Dur-
   und das Moll-Symbol, zwei Spalten (`cols: 2`): bei A – C – E „C · Cm / E · Em / A · Am“. Jeder Ton kommt zweimal vor,
   jedes Tongeschlecht dreimal.
-- `stufenKnoepfe(k, deg)` (Stufen 6, 7 Schritt 2, 8): die Grundtöne der Stufen deg − 1, deg, deg + 1 der Tonleiter
-  (umlaufend: zu I gehören VII und II) in der Reihenfolge der Stammtöne, je Dur und Moll, `cols: 2`.
+- `stufenKnoepfe(k, deg, rand)` (Stufe 6): der Grundton der Stufe deg und die Grundtöne zweier **anderer, zufällig
+  gewählter** Stufen derselben Tonart (aus den übrigen sechs, mit `rand`, gleich verteilt über die 15 Paare), in der
+  Reihenfolge der Stammtöne, je Dur und Moll, `cols: 2`. Alle drei sind Töne der Tonleiter von ⟨k⟩: wer die Stufe nicht
+  zählt, kann den richtigen nicht erkennen. (Plan e4cd81c nahm die Nachbarstufen deg − 1, deg, deg + 1 – die Antwort war
+  dann immer der mittlere von drei aufeinanderfolgenden Buchstaben; Planprüfung B1.)
+- `kadenzKnoepfe(k)` (Stufe 7 Schritt 2, Stufe 8): die Grundtöne von I, IV und V der Tonart, je Dur und Moll, in der
+  Reihenfolge der Stammtöne, `cols: 2` – **dieselben sechs Knöpfe, gleich ob IV oder V fehlt**; man muss wissen, welcher
+  Ton die IV. und welcher die V. Stufe ist, und dass beide Dur sind.
 
 **Stufe 1 (2S, Dur oder Moll → Symbol).** Zeile: der Dreiklang (Säule, Vorzeichen an den Noten).
 - Schritt 1: „Dur oder Moll? Lies die Terzen von unten.“ – Knöpfe „Dur · Moll“; danach „Richtig: unten eine große Terz
@@ -10150,24 +10181,24 @@ Fism → A, Desm → Fes, Gis → His). Auflösung wie 3.
 - Schritt 2: „⟨R⟩. Stufe auf ⟨G⟩: Welches Akkordsymbol?“ – Knöpfe „⟨G⟩ · ⟨G⟩m“ (Dur zuerst).
 - richtig: „⟨R⟩. Stufe ⟨G⟩ · ⟨Hauptstufe|Nebenstufe⟩ → ⟨S⟩“ (I, IV, V mit Namen: „(Tonika)“, „(Subdominante)“,
   „(Dominante)“ wie Dreiklänge 9); daneben: „Richtig wäre: ⟨S⟩. Die ⟨R⟩. Stufe von ⟨k⟩ ist ⟨G⟩, eine ⟨Hauptstufe:
-  Dur-Dreiklang|Nebenstufe: Moll-Dreiklang⟩ ⟨S⟩ = ⟨Töne⟩.“; Teilerfolg: „Das Symbol stimmt, der Grundton nicht: Die
+  Dur-Dreiklang|Nebenstufe: Moll-Dreiklang⟩: ⟨S⟩ = ⟨Töne⟩.“; Teilerfolg: „Das Symbol stimmt, der Grundton nicht: Die
   ⟨R⟩. Stufe von ⟨k⟩ ist ⟨G⟩ → ⟨S⟩.“
 - Nach der Antwort: Säule mit Vorzeichnung und Symbol, Töne zusammen.
 
-**Stufe 6 (einschrittig).** „Welches Akkordsymbol hat die ⟨R⟩. Stufe von ⟨k⟩?“, Knöpfe `stufenKnoepfe`; Auflösung wie 5.
+**Stufe 6 (einschrittig).** „Welches Akkordsymbol hat die ⟨R⟩. Stufe von ⟨k⟩?“, Knöpfe `stufenKnoepfe(k, deg, rand)`; Auflösung wie 5.
 
 **Stufe 7 (2S, fehlende Stufe → Symbol).** Zeile: die Kadenz in ⟨k⟩ (Abschnitt 5) ohne die IV. bzw. V. Stufe; im
 leeren Takt ein „?“ in der Höhe der Symbole; vor der Antwort keine Symbole (F11).
 - Schritt 1: „Kadenz in ⟨k⟩: Welche Stufe fehlt?“ – Knöpfe I bis VII (alle sieben, wie Dreiklänge 10); danach „Richtig:
   Die Kadenz ist I – IV – V – I, hier fehlt die ⟨R⟩.“ / „Nicht ganz: Die Kadenz ist I – IV – V – I, hier fehlt die ⟨R⟩.“
-- Schritt 2: „⟨R⟩. Stufe von ⟨k⟩: Welches Akkordsymbol?“ – `stufenKnoepfe`.
+- Schritt 2: „⟨R⟩. Stufe von ⟨k⟩: Welches Akkordsymbol?“ – `kadenzKnoepfe(k)`.
 - richtig: „⟨S1⟩ – ⟨S2⟩ – ⟨S3⟩ – ⟨S1⟩ (I – IV – V – I)“; daneben: „Richtig wäre: ⟨S⟩. Die Kadenz in ⟨k⟩: ⟨S1⟩ – ⟨S2⟩ –
   ⟨S3⟩ – ⟨S1⟩ (I – IV – V – I). Die ⟨R⟩. Stufe ist ⟨G⟩, ein Dur-Dreiklang (⟨Subdominante|Dominante⟩).“; Teilerfolg: „Das
   Symbol stimmt, die Stufe nicht: Hier fehlt die ⟨R⟩. Stufe → ⟨S⟩.“
 - Nach der Antwort: die ganze Kadenz mit allen vier Symbolen (`revealSvg`), die vier Akkorde klingen **nacheinander**
   (`q.playChords`).
 
-**Stufe 8 (einschrittig).** „Kadenz in ⟨k⟩: Welcher Akkord fehlt?“, Knöpfe `stufenKnoepfe`; Auflösung wie 7.
+**Stufe 8 (einschrittig).** „Kadenz in ⟨k⟩: Welcher Akkord fehlt?“, Knöpfe `kadenzKnoepfe(k)`; Auflösung wie 7.
 
 **Hinweise der Startkarte** (kurz; erster Knopf bei 320 × 640 im ersten Bildschirm, mit und ohne Empfehlung messen):
 1 „Das Akkordsymbol nennt den Grundton. Dur: nur der Buchstabe, z. B. C. Moll: dazu ein „m“, z. B. Cm.“ ·
@@ -10187,7 +10218,7 @@ Stufe 7/8 die Kadenz-Zeile mit Lücke.
 
 | Stufe | helps | Überschrift | helpText (Entwurf) | Tabelle / Klaviatur |
 |---|---|---|---|---|
-| 1 | klaviatur, tabelle | „Hilfen: Klaviatur und Akkordsymbol“ | „Zähle die Halbtöne von Ton zu Ton: 4 = große Terz, 3 = kleine Terz. Der Buchstabe des Symbols ist der Grundton, in Grundstellung der unterste Ton. Moll bekommt ein „m“.“ | `terzTabelle() + typenTabelle(["dur","moll"])` (aus `dreiklang-hilfen.js`) + `symbolRegel()` (neu: „C = C-Dur-Dreiklang · Cm = c-Moll-Dreiklang“); Klaviatur markiert die drei Töne der Zeile |
+| 1 | klaviatur, tabelle | „Hilfen: Klaviatur und Akkordsymbol“ | „Zähle die Halbtöne von Ton zu Ton: 4 = große Terz, 3 = kleine Terz. Der Tonname im Symbol (C, Fis, Es …) ist der Grundton, in Grundstellung der unterste Ton. Moll bekommt ein „m“.“ | `terzTabelle() + typenTabelle(["dur","moll"])` (aus `dreiklang-hilfen.js`) + `symbolRegel()` (neu: „C = C-Dur-Dreiklang · Cm = c-Moll-Dreiklang“); Klaviatur markiert die drei Töne der Zeile |
 | 3 | klaviatur, tabelle | „Hilfen: Klaviatur und Terz“ | „Ohne „m“: über dem Grundton eine große Terz (4 Halbtöne). Mit „m“: eine kleine Terz (3 Halbtöne). Die Starttaste („Start“, kurz „S“) zählt nicht.“ | `terzTabelle()` + `symbolRegel()`; Klaviatur markiert nur den Grundton (`helpMarks: [root]`, `helpFrom` wie Dreiklänge 11) |
 | 5 | tabelle | „Hilfen: Haupt- und Nebenstufen“ | „Zähle vom Grundton der Tonart, er ist die I. Stufe. Hauptstufen I, IV, V: Dur. Nebenstufen II, III, VI: Moll, mit „m“.“ | `stufenTabelle()` (aus `dreiklang-hilfen.js`) |
 | 7 | tabelle | „Hilfen: Kadenz“ | „Die einfache Kadenz hat vier Akkorde: I – IV – V – I. I, IV und V sind die Hauptstufen, alle drei Dur.“ | `kadenzSchema()` (neu: Zeile „I – IV – V – I“, darunter „Tonika – Subdominante – Dominante – Tonika“) + `stufenTabelle()` |
@@ -10323,17 +10354,17 @@ Akkordsymbole“.“ – der erste Satz bleibt Zeichen für Zeichen, die vorhand
 
 | Nr. | Zusage | Test | Gegenprobe (muss rot werden) |
 |---|---|---|---|
-| Z1 | Bisheriges Verhalten bleibt: jede Runde jeder alten Stufe wie in e933afe | `node docs/screens/vergleich.mjs e933afe`: nach AP 1, 2, 4, 5, 6 0 Unterschiede; nach AP 3 nur Dreiklänge 13, Feld „Hilfen“ (8 Runden) | `chordSvg` setzt in jeder Säule einen Taktstrich (Änderung an gemeinsamem Notensatz wird sichtbar) |
-| Z2 | „Gilt … Ebenso für alle Stufen von „Kadenz und Akkordsymbole“.“: genau diese Stufen hängen von vz ab, auch in `question` mit Spielstand | `test/packs/kadenz.test.js` wie `dreiklang.test.js:615`: für jedes Paar vz die Schlüssel des Vorrats; 300 Aufgaben mit vz 7 enthalten eine Tonart über 4 Vorzeichen | Stufe 3 nimmt `vorrat(3)` ohne vz |
+| Z1 | Bisheriges Verhalten bleibt: jede Runde jeder alten Stufe wie in e933afe | `node docs/screens/vergleich.mjs e933afe`: nach AP 1, 2, 4, 5, 6 0 Unterschiede; nach AP 3 nur Dreiklänge 13, Feld `helps` (8 Runden) | `chordSvg` setzt in jeder Säule einen Taktstrich (Änderung an gemeinsamem Notensatz wird sichtbar) |
+| Z2 | „Gilt … Ebenso für alle Stufen von „Kadenz und Akkordsymbole“.“: genau diese Stufen hängen von vz ab, auch in `question` mit Spielstand | `test/packs/kadenz.test.js` wie `dreiklang.test.js:615`: für jedes Paar vz die Schlüssel des Vorrats; 300 Aufgaben mit vz 7 enthalten in 5–8 eine Tonart über 4 Vorzeichen, in 1–4 ein Symbol, das in `vorrat(no, 4)` fehlt (12 der 34 bei vz 7) | Stufe 3 nimmt `vorrat(3)` ohne vz |
 | Z3 | Symbole stimmen: jeder Eintrag jedes Vorrats bei jedem vz – Symbol, Terz, Töne, Tongeschlecht, Grundton der Stufe – aus `music.js` neu gerechnet (`spell`, Halbtöne), nicht mit `akkordSymbol` | `test/packs/kadenz-kern.test.js`, jeder Eintrag (LESSONS „jeden Eintrag bei jeder Auswahl“) | `akkordSymbol` hängt „m“ an Dur; Terz mit `spell(root, 2, 3)` für Dur |
-| Z4 | Kadenz stimmt: in jeder Tonart I, IV, V aus `degreeTriad`, alle drei Dur, alle in Grundstellung; mit Vorzeichnung steht kein Vorzeichen an einer Note; jeder Ton in c'–a'' bzw. E–c' | wie Z3, alle 15 Tonarten × 2 Schlüssel | IV und V vertauscht; Akkord in Sextakkordstellung |
-| Z5 | Knöpfe verraten nichts: die Antwort steht unter den Knöpfen, jeder Ton zweimal, jedes Tongeschlecht dreimal, Reihenfolge der Stammtöne; über den ganzen Vorrat steht die Antwort nicht immer am selben Platz | `kadenz.test.js`, jede Aufgabe jeder Stufe bei vz 2, 4, 7 | Knöpfe in der Reihenfolge der Antwort |
+| Z4 | Kadenz stimmt: in jeder Tonart I, IV, V aus `degreeTriad`, alle drei Dur, alle in Grundstellung; mit Vorzeichnung steht kein Vorzeichen an einer Note; jeder Kopf in Lage −2 bis 8 (`staffPos`; höchstens eine Hilfslinie unten, keine oben; wie `dreiklang.test.js:196-204`), auch in den Stufen 1–6 | wie Z3, alle 15 Tonarten × 2 Schlüssel | IV und V vertauscht; Akkord in Sextakkordstellung; Akkord eine Oktave höher |
+| Z5 | Knöpfe verraten nichts: die Antwort steht unter den Knöpfen, jeder Ton zweimal, jedes Tongeschlecht dreimal, Reihenfolge der Stammtöne; über den ganzen Vorrat steht die Antwort nicht immer am selben Platz; **die Antwort ist nicht aus der Lage der Grundtöne zueinander ableitbar**: Stufe 6 – Anteil der Aufgaben, in denen der Grundton der Antwort der Buchstabe ist, dessen beide Nachbarn im Buchstabenkreis auch dastehen, höchstens 1/5 (erwartet 1/15 je Stufe, über 2000 Züge je vz); Stufe 6 – alle drei Grundtöne gehören zur Tonleiter von ⟨k⟩; Stufen 7/8 – Knöpfe für „IV fehlt“ und „V fehlt“ derselben Tonart und desselben Schlüssels gleich | `kadenz.test.js`, jede Aufgabe jeder Stufe bei vz 2, 4, 7 | Knöpfe in der Reihenfolge der Antwort; **Nachbarstufen deg − 1, deg, deg + 1 wie im Plan e4cd81c** (Anteil 100 %); Stufe 8 mit `stufenKnoepfe` statt `kadenzKnoepfe` |
 | Z6 | Hilfen verraten vor der Antwort nichts: Klaviatur Stufe 1 markiert genau die Töne der Zeile, Stufe 3 nur den Grundton; Tabellen gleich für alle Aufgaben einer Stufe | wie `dreiklang.test.js:150-162` | Stufe 3 markiert auch die Terz |
 | Z7 | Nie dieselbe Aufgabe direkt hintereinander (Vergleich über `task`), über 2000 Züge je Stufe und vz | `kadenz.test.js` | `pick` vergleicht `key` statt `task` |
 | Z8 | Kein neues Spielstand-Feld: `STAND_FELDER`, `FELD_OK`, `SICHERUNG_FORMAT` 3 unverändert; ein Stand mit gespielten `kadenz-n`, `rep`, `stoff`, `klasse.dran.kadenz` liest sich zurück (`backupText` → `readBackup`); Dateien Format 1–3 laden wie bisher | `test/sicherung.test.js` (neuer Fall, vorhandene Erwartungen bleiben) | `STUFE`-Muster ohne Ziffernfolge |
 | Z9 | Jahrgang: für jeden Jahrgang × Zweig × {gespeichert mit, ohne `dran.kadenz`} liefert `dranBis(k, "kadenz")` die Voreinstellung bzw. den Wert; `sections` legt kadenz-1…8 in 7 nach „jetzt“, ab 8 nach „gewesen“, in 5/6 nach „hinaus“; `sameKlasse` eines Stands ohne `dran.kadenz` mit dem Link desselben Jahrgangs ist wahr (kein neuer Dialog nach dem Update); keine Stufe wechselt durch das Update von offen zu gesperrt | `test/klasse.test.js`, `test/hoeren-jahrgang.test.js` (Fälle wie für „hoeren“) | `"kadenz"` fehlt in `NEU_SEIT_W14` |
 | Z10 | Klang endet: `q.playChords` läuft über `sound(r, …)`; „Nächste Aufgabe“, Ansichtswechsel, „Ton aus“ beenden ihn | `test/engine.test.js` mit Ersatz-AudioContext (wie Hörstufen) | Zweig über `playChord` je Akkord mit Zeitgeber |
-| Z11 | Leitton-Hilfe stimmt: in allen 15 Dur-Tonarten ist der Ton einen Halbton über der Terz des Dominantseptakkords, auf dem nächsten Notennamen geschrieben, der Grundton der Tonart; das Beispiel der Hilfe ist aus `music.js` gerechnet | `test/packs/dreiklang-hilfen.test.js` | Beispiel als festes „H → C“ ohne Rechnung |
+| Z11 | Leitton-Hilfe stimmt: in allen 15 Dur-Tonarten ist der Ton einen Halbton über der Terz des Dominantseptakkords, auf dem nächsten Notennamen geschrieben, der Grundton der Tonart; die Hilfe nennt keine Tonart und kein Symbol | `test/packs/dreiklang-hilfen.test.js` (Text der Hilfe ohne Namen einer der 15 Tonarten und ohne „…7“) | Hilfe mit Beispiel „G7 … C-Dur“ |
 | Z12 | „Nichts verlässt das Gerät“, „der Link enthält nur …“ bleiben wahr (kein Netzweg, keine Link-Angabe neu) | vorhandene Tests bleiben grün | – |
 
 ### 9. Nachträge in diese Welle: Leitton-Hilfe (Dreiklänge 13) und „B für H“
@@ -10346,9 +10377,11 @@ zeigt.
 - **Leitton-Hilfe, Dreiklänge 13** (Sandra 10.12.2026, Punkt 10: „kommt als **zweite Hilfe zum Aufklappen**“; „die
   Quinten-Regel bleibt der Weg“): In der Tabelle der Hilfen von Stufe 13 nach `symbolZeile()` ein eigenes
   `<details class="dk-leitton">` (zu Beginn zugeklappt), Titel „Noch ein Weg: der Leitton“, Inhalt Sandras Satz „Die
-  Terz des Dominantseptakkords ist der Leitton – einen Halbton darüber liegt der Grundton der Tonart.“ und ein festes,
-  gerechnetes Beispiel „G7: Terz H, einen Halbton darüber C → C-Dur.“ (nicht die Aufgabe – vor der Antwort verrät die
-  Hilfe nichts). Neue Funktion `leittonHilfe()` in `dreiklang-hilfen.js`; `H[13].helpTable` = `symbolZeile() +
+  Terz des Dominantseptakkords ist der Leitton – einen Halbton darüber liegt der Grundton der Tonart.“ und der Zusatz
+  „Schreib ihn mit dem nächsten Notennamen.“ – **ohne Beispiel mit Tonart** (Planprüfung C1: „G7: Terz H … → C-Dur“
+  verriete bei jeder G7-Aufgabe die Antwort von Schritt 2; C-Dur ist in jeder Auswahl). Ehrlich dazu: Die schon
+  vorhandene `symbolZeile()` (`dreiklang-hilfen.js:66-70`) nennt G7 mit seinen Tönen und verrät bei G7 Schritt 1; das
+  bleibt in dieser Welle (Frage auf Sandras Nachprüfliste, Punkt 10). Neue Funktion `leittonHilfe()` in `dreiklang-hilfen.js`; `H[13].helpTable` = `symbolZeile() +
   leittonHilfe()`. helpText von 13 bleibt (Test `dreiklang.test.js:1025`). Das innere `<details>` löst kein `toggle`
   des äußeren aus (das Ereignis steigt nicht auf) – im Browser prüfen, dass Auf- und Zuklappen die Vorführung nicht
   beendet und die Runde nicht weiterschaltet (`engine.js:817`).
@@ -10370,7 +10403,8 @@ Lehrkräfte). Wortliste geprüft (Nachhilfe, Therapie, Held, Champion, mühelos,
 falsch): 0 Treffer im Entwurf; jedes AP prüft seine Texte mit `test/texte.test.js` erneut.
 - Paket: Titel „Kadenz und Akkordsymbole“, Kurzname und Reiter „Kadenz“, Untertitel „Akkordsymbole in Dur und Moll,
   Haupt- und Nebenstufen, Kadenz I–IV–V–I“.
-- Titel der Stufen 1–8 (Abschnitt 2), Untertitel-Wörter „Akkorde“, „Akkordsymbole“, „Aufgaben“, „Kadenzen“.
+- Titel der Stufen 1–8 (Abschnitt 2), Untertitel-Wörter „Akkorde“, „Aufgaben“, „Kadenzen“; „Dur bis n Vorzeichen“ auch vor Moll-Akkorden (gemeint:
+  aus den Dur-Tonarten bis n Vorzeichen) – Wortlaut mit Sandra.
 - Hinweise der Startkarten 1–8 (Abschnitt 3).
 - Fragen, Texte nach Schritt 1, Rückmeldungen richtig/daneben/Teilerfolg der Stufen 1–8 (Abschnitt 3).
 - Hilfen: Überschriften und helpTexts 1, 3, 5, 7; `symbolRegel()` „C = C-Dur-Dreiklang · Cm = c-Moll-Dreiklang“;
@@ -10380,18 +10414,24 @@ falsch): 0 Treffer im Entwurf; jedes AP prüft seine Texte mit `test/texte.test.
   Einleitungssätzen (in AP 4 festgelegt und hier nachgetragen) und Tabellenköpfen.
 - skills „Akkordsymbole Dur und Moll“, „Haupt- und Nebenstufen als Akkordsymbol“; statKeys (Abschnitt 2).
 - „Für Lehrkräfte“: „Ebenso für alle Stufen von „Kadenz und Akkordsymbole“.“ (Sie-Form ohne Anrede).
-- Dreiklänge 13: „Noch ein Weg: der Leitton“, Sandras Satz (Wortlaut von Sandra), Beispiel „G7: Terz H, einen Halbton
-  darüber C → C-Dur.“
+- Dreiklänge 13: „Noch ein Weg: der Leitton“, Sandras Satz (Wortlaut von Sandra), Zusatz „Schreib ihn mit dem nächsten
+  Notennamen.“
 - „B für H“ (Abschnitt 9).
 - Doku: README, KONZEPT (Paket „Kadenz“), ARCHITEKTUR.
 
 ### 11. Arbeitspakete (nacheinander, je ein Lauf von etwa 1 bis 1,5 Stunden)
 
-Reihenfolge **AP 1 → AP 2 → AP 3 → AP 4 → AP 5 → AP 6 → AP 7**, keine parallelen Schritte. Jede Datei gehört genau einem
+Reihenfolge **AP 1 → AP 2 → AP 3 → AP 4 → AP 5 → AP 6 → AP 7a → AP 7b**, keine parallelen Schritte. Jede Datei gehört genau einem
 AP; **Ausnahme, weil die APs nacheinander laufen** (wie Welle 14: PRECACHE in AP 3, Cache in AP 7): `sw.js` und
 `src/mebis-paket.js` – je neuer Datei die eine Zeile in `PRECACHE` bzw. `PAKET_DATEIEN` im AP, das die Datei anlegt
-(sonst wird `test/sw.test.js` rot), die Zeile `CACHE` nur in AP 7. `docs/ARCHITEKTUR.md`: jedes AP schreibt seine Felder
-sofort dazu (LESSONS), AP 7 fasst zusammen. `docs/PLAN.md`: jedes AP seinen Abschnitt „Umgesetzt AP n“, sofort
+(sonst wird `test/sw.test.js` rot), die Zeile `CACHE` nur in AP 7a. `docs/ARCHITEKTUR.md`: jedes AP schreibt seine Felder
+sofort dazu (LESSONS), AP 7a fasst zusammen. Ebenso nacheinander geteilt (Planprüfung C5): `css/style.css` (AP 3 nur
+`.dk-leitton` im vorhandenen Abschnitt „Dreiklänge: Hilfen“; AP 4 ein neuer Abschnitt „Kadenz“ mit Vorsatz `kd-`
+**vor** „Lehrkräfte: Tonarten“, weil `test/css.test.js:255` die fünf Abschnitte aus Welle 13 als letzte der Datei
+verlangt), `test/screens.test.js` (AP 6 die Zahlen 37 → 41, AP 7b/7a die Skript-Regeln), `test/engine.test.js` (AP 1
+eigene Tests, AP 6 nur `:1533-1537`). Findet AP 6 über einen Test über alle `PACKS` (`texte.test.js`, `glyphen.test.js`
+…) einen Befund in `kadenz*.js`, darf AP 6 diese Datei berichtigen (Ausnahme, im „Umgesetzt AP 6“ nennen); AP 4 und AP 5
+prüfen Wortliste und Glyphen ihrer Module vorher direkt (Planprüfung C6). `docs/PLAN.md`: jedes AP seinen Abschnitt „Umgesetzt AP n“, sofort
 committen. Nach jedem AP: `npm test`, jede Testdatei einzeln mit `timeout 120`, `vergleich.mjs e933afe`, Prüfung
 (Fable oder unabhängiger Opus) vor dem nächsten AP.
 
@@ -10399,15 +10439,21 @@ committen. Nach jedem AP: `npm test`, jede Testdatei einzeln mit `timeout 120`, 
 - `src/engine.js`: `playChordsOf(q)`, `CHORDS_GAP`, `CHORDS_DUR`, Zweig in `hearEvents` (play), Bedingung `:1029`;
   Kopfkommentar der Felder.
 - `src/chord.js`: `chordRowSvg`, `barSvg` (Taktstrich), `KADENZ_X`, `KADENZ_STEP`, `KADENZ_W`.
-- Tests: `test/engine.test.js` (neu angehängt: Form, Lesefunktion, Planung, Ende des Klangs, Z10; Gegenprobe),
+- Tests: `test/engine.test.js` (neu angehängt: Form, Lesefunktion, Planung, Ende des Klangs, Z10; Gegenprobe; die
+  sieben Tests, die `engine.js` wörtlich lesen, vorher prüfen),
   `test/chord.test.js` (neu angehängt: Zeile, Lücke, Taktstriche, Symbole über `symbolSvg`, keine Vorzeichen bei
   Vorzeichnung, Maße aus der Messung).
-- Messung (Abschnitt 5), Ergebnis in PLAN „Umgesetzt AP 1“; `docs/ARCHITEKTUR.md` (Engine-Feld, `chord.js`).
+- Messung (Abschnitt 5) mit einem einmaligen Skript im Scratch-Ordner (Skizze, Planprüfung C10): Node baut mit
+  `kadenzVon` noch nicht (kommt in AP 2) – deshalb die 90 Zeilen aus `degreeTriad(k.tonic, 1|4|5)` + `placeLow` +
+  `chordRowSvg` je Tonart von `tonarten(7)`, Schlüssel und Lücke; Playwright-Chromium zeichnet je Zeile zwei Bilder
+  (nur Symbole/Taktstriche/„?“ bzw. nur Köpfe/Vorzeichnung, schwarz auf weiß, 4-fach), Python/Node rechnet den
+  kleinsten Pixelabstand je Paar und schreibt nach jeder Tonart eine Zeile; Zeitlimit 20 Minuten, im Hintergrund.
+  Ergebnis in PLAN „Umgesetzt AP 1“; `docs/ARCHITEKTUR.md` (Engine-Feld, `chord.js`).
 - Erwartung: `vergleich.mjs e933afe` 592 Runden, 0 Unterschiede; kein vorhandener Test geändert.
 
 **AP 2 – Rechenkern „Kadenz“** (rein, ohne Registrierung)
 - Neu `src/packs/kadenz-kern.js`: `akkordSymbol`, `vorrat(no, vz)`, `kadenzVon(k, clef)`, `symbolKnoepfe`,
-  `stufenKnoepfe`, `statOf`, `alleStatKeys`, `KADENZ_MIT_VZ`, `ART`/`SCHRITTE` (Marken der Vorführungen: „1 · Dur oder
+  `stufenKnoepfe`, `kadenzKnoepfe`, `statOf`, `alleStatKeys`, `KADENZ_MIT_VZ`, `ART`/`SCHRITTE` (Marken der Vorführungen: „1 · Dur oder
   Moll“/„2 · Symbol“, „1 · Dur oder Moll“/„2 · Terz“, „1 · Grundton“/„2 · Symbol“, „1 · Stufe“/„2 · Symbol“).
   `tonarten`, `keyBySig`, `VZ_BEREICH` aus `dreiklang-kern.js` (nur lesen), `placeLow` aus `chord.js`.
 - Neu `test/packs/kadenz-kern.test.js` (Z3, Z4, Vorräte = Formeln aus Abschnitt 2 für vz 2–7, Knöpfe für jeden Eintrag).
@@ -10418,9 +10464,10 @@ committen. Nach jedem AP: `npm test`, jede Testdatei einzeln mit `timeout 120`, 
 **AP 3 – Nachträge Dreiklänge 13 und „B für H“** (Abschnitt 9)
 - `src/packs/dreiklang-hilfen.js` (`leittonHilfe`), `src/packs/dreiklang.js` (nur `H[13]`), `src/packs/noten-demo.js`
   (`B_FUER_H`, `vorzeichenTafel`), `css/style.css` (nur `.dk-leitton`, falls nötig).
-- Tests: `test/packs/dreiklang-hilfen.test.js` (Z11, neu), `test/packs/dreiklang.test.js:103` (geändert, markiert),
+- Tests: `test/packs/dreiklang-hilfen.test.js` (Z11, neu), `test/packs/dreiklang.test.js:103` (geändert, markiert;
+  `dreiklang.test.js:50` ändert erst AP 6),
   `test/packs/noten-demo.test.js` (neu: Satz in der Tafel, beide Schlüssel).
-- Erwartung: `vergleich.mjs e933afe` 592 Runden, Unterschiede nur in Dreiklänge 13, nur Feld „Hilfen“ (8 Runden);
+- Erwartung: `vergleich.mjs e933afe` 592 Runden, Unterschiede nur in Dreiklänge 13, nur Feld `helps` (`vergleich.mjs:132`; 8 Runden);
   Browser: Hilfe 13 bei 320 px auf- und zuklappen (Chromium, WebKit), Bild ansehen.
 
 **AP 4 – Hilfen, Vorführungen, Lerntafeln „Kadenz“** (ohne Registrierung)
@@ -10431,6 +10478,8 @@ committen. Nach jedem AP: `npm test`, jede Testdatei einzeln mit `timeout 120`, 
   Tokens (hell und dunkel; `test/css.test.js`).
 - Tests neu: `test/packs/kadenz-hilfen.test.js`, `test/packs/kadenz-demo.test.js` (jedes Bild jeder Vorführung aus
   `music.js` nachgerechnet; Marken über die Köpfe im SVG, nicht über feste x – Regel CLAUDE.md; Tabelle für vz 2–7).
+- Wortliste (`test/texte.test.js`) und Glyphen (`test/glyphen.test.js`) über die neuen Module direkt (Import), da sie
+  `kadenz` über `PACKS` erst ab AP 6 sehen.
 - `sw.js`/`mebis-paket.js`: je zwei Zeilen. Messung Lerntafel 2 bei vz 7 und 320 px (Entscheidung eine oder zwei
   Tabellen, PLAN nachtragen).
 
@@ -10439,7 +10488,8 @@ committen. Nach jedem AP: `npm test`, jede Testdatei einzeln mit `timeout 120`, 
   Aufgaben und Texte aus Abschnitt 3, `playChords` in 7/8; Paketobjekt `{ id: "kadenz", title, short, subtitle, levels,
   learn: boards(), blitz: null }`.
 - Neu `test/packs/kadenz.test.js` (importiert das Paket direkt): Z2 (Teil Stufen), Z5, Z6, Z7, Texte je Stufe,
-  zwei Schritte, Teilerfolg, Höhe der Zeile = Startkarte, `autoNext`, Kanten-Form.
+  zwei Schritte, Teilerfolg, Höhe der Zeile = Startkarte, `autoNext`, Kanten-Form; Wortliste und Glyphen aller Texte und
+  Zeilen des Pakets direkt (wie AP 4).
 - `sw.js`/`mebis-paket.js`: je eine Zeile. Erwartung `vergleich.mjs` 0 Unterschiede (außer AP 3).
 
 **AP 6 – Einbindung** (Paket registrieren; alle fremden Listen)
@@ -10460,25 +10510,41 @@ committen. Nach jedem AP: `npm test`, jede Testdatei einzeln mit `timeout 120`, 
   - `test/noten-paket.test.js:170-176` (37, 74, 222)
   - `test/views/learn.test.js:50-53` (Tafeln mit Vorführung: „So liest du ein Akkordsymbol“, „Die einfache Kadenz“ je
     Schlüssel nach `dk`), `:71` (Reiter-Namen mit „Kadenz“)
-  - `test/screens.test.js:639-660` („mit allen 37“ → 41; längster klasseText/Link neu)
-  - Tests über **alle** `PACKS` (z. B. `test/views/practice.test.js:421, :498, :742`, `test/views/home.test.js:368,
-    :491`, `test/glyphen.test.js`, `test/texte.test.js`, `test/views/learn.test.js:79-84`) bleiben in ihren Erwartungen;
-    sie prüfen das neue Paket mit (fällt eines rot, ist das ein Befund an `kadenz*.js`, nicht am Test).
+  - `test/screens.test.js:366-371` (`STOFF_IDS.length` 37 → 41), `:639-660` („mit allen 37“ → 41; längster
+    klasseText/Link neu), `:690` (`stoffZahlText(37)`), `:761` (37)
+  - `test/packs/dreiklang.test.js:50` (`PACKS.slice(-2)` „vorletztes Paket“: `["dreiklang","hoeren"]` →
+    `["kadenz","hoeren"]`)
+  - `test/packs/tonleitern.test.js:41`, `test/packs/schritte.test.js:23` (volle Paketliste)
+  - `test/views/home.test.js:143` (Jahrgang 5 „Darüber hinaus“ mit `["kadenz", 8]`), `:150-154` und `:161` (Jahrgang 7
+    „Jetzt dran“: Dreiklänge 9–14 **und** Kadenz 1–8; Testtitel nennt „Dreiklänge 9 bis 14“), `:189` (`jetzt.groups`)
+  - `test/views/learn.test.js:108-112` (`tabHasClef` je Reiter: „Kadenz“ hat Tafeln je Schlüssel; Liste aller Reiter)
+  - `test/klasse.test.js:776` („Vorschlag zum Wiederholen: 37 Stufen“ → 41)
+  - `test/mebis-paket.test.js:181` (`faelle[2].stoff.length` 37 → 41)
+  - `test/engine.test.js:1533-1537` (`NOTEN_SCHRITTE`: `levelNoteSteps` meldet `["names"]` für `kadenz-3` und
+    `kadenz-5`; Datei sonst AP 1, diese Stelle AP 6)
+  - Geprüft in der Planprüfung, bleiben grün: `test/klasse.test.js:213, :215`, `test/views/home.test.js:156, :164`,
+    `test/views/practice.test.js:186, :188` (Schleifen über feste IDs; sie prüfen Kadenz nur nicht mit).
+  - Tests über **alle** `PACKS` (z. B. `test/views/practice.test.js:421, :498, :742`, `test/glyphen.test.js`,
+    `test/texte.test.js`, `test/views/learn.test.js:79-84`) bleiben in ihren Erwartungen; sie prüfen das neue Paket mit
+    (fällt eines rot, ist das ein Befund an `kadenz*.js`, nicht am Test; Ausnahme oben).
   - `test/sicherung.test.js`, `test/sicherung-faelle.js` (Z8: neuer Fall), `test/views/lehrkraft.test.js` (neu: Satz
     „Ebenso für …“, Zeile „Kadenz und Akkordsymbole“).
 - Vor dem Bau nach weiteren Listen suchen (`grep -rn "hoeren\"\]\|\"dreiklang\", \"hoeren\"\|PACKS.length\|slice(-" test
   docs/screens`); jede gefundene Stelle kommt in „Umgesetzt AP 6“.
 - Erwartung `vergleich.mjs e933afe`: 592 Runden, Unterschiede nur wie nach AP 3; „nur im neuen Stand: kadenz-1 … -8“.
 
-**AP 7 – Skripte, Läufe, Doku, Cache**
+**AP 7a – Skripte, Cache, Doku** (Planprüfung C10: AP 7 war für einen Lauf zu groß)
 - `docs/screens/ueberlauf.mjs` (Stufen mit vz aus `STUFEN_MIT_VZ` **und** `KADENZ_MIT_VZ`, statKeys aus
   `kadenz-kern.alleStatKeys`, Lerntafel „Kadenz“ bei vz 7), `docs/screens/pruefung.mjs` (Szene „kadenz“: jede Stufe aus
   `PACKS` mit vz 2, 4, 7; Ziel `/tmp/notenheld-pruefung-wkadenz/`), `docs/screens/vorschlag.mjs` (längste Auswahl mit
   41 Stufen), `docs/screens/screenshots.mjs` (falls ein README-Bild die Reiter zeigt), `test/screens.test.js` (Ziel von
   `pruefung.mjs`, Regel „keine Stufen-ID von Hand“ gilt auch für `kadenz-n`).
-- `sw.js` `CACHE` = `notenheld-v0.2.0-28`, `test/sw.test.js` (Test „-28“ angehängt).
+- `sw.js` `CACHE` = `notenheld-v0.2.0-28` (Zeile `CACHE` in AP 7a), `test/sw.test.js` (Test „-28“ angehängt).
 - Doku: `README.md`, `docs/KONZEPT.md` (Pakete), `docs/ARCHITEKTUR.md` (Zusammenfassung), `HANDOFF.md`, PLAN
-  „Umgesetzt AP 7“; `CLAUDE.md` „Stand“ nur durch den Koordinator.
+  „Umgesetzt AP 7a“; `CLAUDE.md` „Stand“ nur durch den Koordinator.
+
+**AP 7b – Läufe und Bilder** (keine Datei außer Zahlen in PLAN „Umgesetzt AP 7b“ und `HANDOFF.md`; Befunde gehen als
+kleines Korrektur-AP zurück)
 - Läufe: `ueberlauf.mjs` `BREITEN=320` und `BREITEN=420` (je mindestens 30 Minuten Zeitlimit, im Hintergrund),
   `mebis.mjs` und `vorschlag.mjs` in Chromium, WebKit, Firefox; `pruefung.mjs`; Bilder ansehen: Kadenz-Zeile Ces-Dur
   und Cis-Dur bei 320 px (beide Schlüssel, hell/dunkel), Lerntafel 2 bei vz 7, Startkarten 1–8 mit und ohne Empfehlung.
@@ -10487,7 +10553,7 @@ committen. Nach jedem AP: `npm test`, jede Testdatei einzeln mit `timeout 120`, 
 
 - Je AP: unabhängige Prüfung (Fable, sonst frischer Opus), Gegenproben am echten Quelltext in einer Kopie (eine ganze
   Code-Stelle je Lauf; jede grüne wird ein Test). Am Ende: Prüfung der ganzen Welle aus drei Perspektiven (Lehrkraft,
-  Jugendliche, Wissenschaft), Zusagen Z1–Z12 gegen den Code, Push nach `URLAUB/AUFTRAG.md` nur bei A0 B0.
+  Jugendliche, Wissenschaft), Zusagen Z1–Z12 gegen den Code, Push nach `URLAUB/AUFTRAG.md` nur bei A0 B0 (nach AP 7b).
 - Musiktheorie (Wissenschaft): jede Aufgabe jeder Stufe bei vz 2–7 mit einem eigenen Prüfskript aus `music.js`
   nachrechnen (Symbol, Terz, Stufe, Kadenz), 0 Abweichungen erwartet.
 - `vergleich.mjs e933afe` (Erwartungen je AP in Abschnitt 11); Zahlen der Runden aus dem Lauf, nicht aus dem Plan.
@@ -10496,14 +10562,14 @@ committen. Nach jedem AP: `npm test`, jede Testdatei einzeln mit `timeout 120`, 
 ### 13. Risiken
 
 1. Kadenz-Zeile bei 320 px zu klein (Breite 394 statt 320, Maßstab etwa 0,8 der gewohnten Zeile): in AP 1 messen
-   (Höhe eines Kopfs in px), in AP 7 ansehen; Ausweg: `KADENZ_STEP` kleiner, Vorzeichnung enger, nicht weglassen.
+   (Höhe eines Kopfs in px), in AP 7b ansehen; Ausweg: `KADENZ_STEP` kleiner, Vorzeichnung enger, nicht weglassen.
 2. Neue Symbole mit „m“ und vier Zeichen („Gism“, „Desm“) breiter als die gemessenen „…7“: Messung in AP 1; `symbolSvg`
    bleibt unverändert, falls nichts anstößt.
 3. Eine ältere App (Cache bis -27) liest einen neuen Lehrkraft-Link mit `kadenz:n` als ungültig („Dieser Link
    funktioniert hier nicht“) bis zum Neuladen – wie Welle 15 E C1; Links nennen `kadenz` nur bei Abweichung von der
    Voreinstellung. Satz für Lehrkräfte („Neu laden“) steht schon (README, Welle 15 E).
 4. Längster Link wächst um etwa 9 Zeichen; QR-Grenzen in `lehrkraft.test.js` neu messen ([OFFEN] Werte).
-5. Acht Pakete auf der Startseite und neun Reiter in „Lernen“ (wischbar seit Welle 11 W3): in AP 7 bei 320 px ansehen.
+5. Acht Pakete auf der Startseite und neun Reiter in „Lernen“ (wischbar seit Welle 11 W3): in AP 7b bei 320 px ansehen.
 6. Stufe 5 Schritt 2 und Stufe 3 Schritt 1 haben nur zwei Knöpfe (wie Dreiklänge 1 Schritt 2); beide Stufen haben
    Hilfen und sind nie Ziel – kein `guess` nötig.
 
@@ -10542,7 +10608,7 @@ committen. Nach jedem AP: `npm test`, jede Testdatei einzeln mit `timeout 120`, 
 - **F15 `autoNext: false` an 2, 4, 6, 8:** a) **ja** · b) Engine entscheiden lassen. → a: wie Dreiklänge mit Tonart.
 - **F16 Lerntafeln:** a) **eigener Reiter „Kadenz“** · b) im Reiter „Dreiklänge“ (`card.tab`). → a: jedes Paket hat seinen
   Reiter (`test/views/learn.test.js:74`); „Dreiklänge“ hat schon 17 Tafeln.
-- **F17 seltene Schreibweisen (Eism, Fes, Desm) bei vz 6/7:** a) **ja, wie in den Tonarten** · b) ausfiltern. → a: Sie
+- **F17 seltene Schreibweisen (bei vz 7 neu Eism, Gis, Desm, Fes; bei vz 6 neu Aism, Cis, Asm, Ces):** a) **ja, wie in den Tonarten** · b) ausfiltern. → a: Sie
   gehören zu Tonarten, die die Lehrkraft gewählt hat (wie Dreiklänge 9–16).
 - **F18 Satz für Lehrkräfte:** a) **zweiter Satz „Ebenso für alle Stufen von „Kadenz und Akkordsymbole“.“** · b) einen
   Satz umschreiben. → a: der vorhandene Satz und seine zwei Tests bleiben unverändert.
@@ -10551,7 +10617,7 @@ committen. Nach jedem AP: `npm test`, jede Testdatei einzeln mit `timeout 120`, 
 1. F1/F2 – Ausgangszustand: frische App, Startseite. „Steht „Kadenz und Akkordsymbole“ als eigenes Paket zwischen
    „Dreiklänge“ und „Hören“ richtig?“
 2. F4/F17 – Ausgangszustand: Lehrkraft-Link `#klasse=7&vz=7` übernommen, Kadenz 1 geöffnet. „Sollen bei 7 Vorzeichen
-   auch Symbole wie Eism und Desm vorkommen?“
+   auch Symbole wie Eism, Gis, Desm und Fes vorkommen?“
 3. F5 – Ausgangszustand: Lerntafel „Haupt- und Nebenstufen als Akkordsymbol“. „Ist es richtig, dass die VII. Stufe dort
    kein Symbol hat?“
 4. F8 – Ausgangszustand: Kadenz 7, erste Aufgabe, Handy. „Ist die Kadenz-Zeile (Taktstriche, keine Taktangabe, Lücke mit
@@ -10562,6 +10628,11 @@ committen. Nach jedem AP: `npm test`, jede Testdatei einzeln mit `timeout 120`, 
 7. F12/F13 – Ausgangszustand: Dreiklänge 13 mit Hilfen; Reiter „Tonhöhen“, Tafel „Vorzeichen ♯ und ♭“. „Passt die
    Leitton-Hilfe als zweite Hilfe zum Aufklappen?“ und „Passt der Satz „B für H“ an beiden Stellen?“
 8. Texte aus Abschnitt 10 – Ausgangszustand: Liste im PLAN. „Sind die Entwurfstexte so in Ordnung?“
+9. C8 – Ausgangszustand: Seite „Für Lehrkräfte“, Karte „Tonarten“. „Darf die Beschriftung „Tonarten bei
+   Stufendreiklängen und Dominantseptakkord“ (`index.html:238`, Test `lehrkraft.test.js:213`) bleiben, obwohl die
+   Auswahl jetzt auch alle Kadenz-Stufen steuert (der zweite Satz darunter nennt sie)?“
+10. C1 – Ausgangszustand: Dreiklänge 13, Aufgabe mit G7, Hilfen aufgeklappt. „Darf die vorhandene Zeile „G7 =
+   Dominantseptakkord auf G (G – H – D – F)“ bei G7-Aufgaben Schritt 1 verraten?“
 
 ### 15. [OFFEN]
 
@@ -10569,7 +10640,7 @@ committen. Nach jedem AP: `npm test`, jede Testdatei einzeln mit `timeout 120`, 
 - Startwerte `KADENZ_X`, `KADENZ_W`, `CHORDS_GAP`, `CHORDS_DUR` nach Messung (AP 1) bzw. Sandras Hörprobe.
 - Lerntafel 2: eine oder zwei Tabellen (Messung AP 4).
 - Ob echtes Safari am iPhone die Kadenz-Zeile und das innere `<details>` (Leitton) gleich zeigt (Playwright-WebKit in
-  AP 3/AP 7, das Gerät später).
+  AP 3/AP 7b, das Gerät später).
 - Hören 2 („Kadenz hören“) nutzt `q.playChords` und `chordRowSvg`; dort zu planen.
 
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
