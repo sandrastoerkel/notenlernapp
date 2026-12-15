@@ -103,3 +103,8 @@ Regeln für jeden Eintrag: Ja/Nein-Frage mit eigenem Startzustand; nennt Welle, 
 - **Startzustand: Seite „Für Lehrkräfte“, Karte „Tonarten“.** Darf die Beschriftung „Tonarten bei Stufendreiklängen und Dominantseptakkord“ bleiben, obwohl die Auswahl jetzt auch die Kadenz-Stufen steuert (ein zweiter Satz darunter nennt sie)?
 - **Startzustand: Dreiklänge 13, Aufgabe mit G7, Hilfen aufgeklappt.** Darf die vorhandene Zeile „G7 = Dominantseptakkord auf G (G – H – D – F)“ bei G7-Aufgaben Schritt 1 verraten?
 - **Startzustand: Kadenz 8, erste Aufgabe.** Ist es richtig, dass die Knöpfe die gesuchte Stufe und zwei zufällige andere Stufen der Tonart zeigen (nicht I, IV und V), sodass man die Tonleiter der Tonart braucht?
+
+## Welle Kadenz – AP 1 (Zweig `welle-kadenz` f9b787e, 15.12.2026; Prüfung Opus ersatzweise A0 B1 C3 – **Fable prüft nach**)
+- **Startzustand: Zweig `welle-kadenz` f9b787e, `src/chord.js`.** Ist die Kadenz-Zeile mit festen Säulen (`KADENZ_X` 180/236/292/348, Breite 394, gemessen: kleinster Abstand Kopf ↔ Taktstrich 16,42) als Grundlage für Stufe 7/8 in Ordnung? (sichtbar erst ab AP 5)
+- **Startzustand: Zweig `welle-kadenz` f9b787e, `src/engine.js`.** Sind 1 Sekunde Abstand und 0,9 Sekunden Dauer je Akkord als Startwerte für die Kadenz nach der Antwort in Ordnung (Hörprobe nach dem Bau von Stufe 7)?
+

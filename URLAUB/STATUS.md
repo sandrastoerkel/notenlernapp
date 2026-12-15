@@ -1,13 +1,13 @@
 # Notenheld – Status Urlaubs-Lauf
 
 ## Sperre
-Lauf begonnen 2026-12-15 12:20 UTC (20:20 KL), Cloud, Opus – Welle Kadenz AP 1
+frei
 
 ## Jetzt dran (höchstens 5 Zeilen)
-- **Live: `main` e933afe = Welle 15 H** (Cache -27). Arbeitszweig **`welle-kadenz`** 5b08dd1 (gepusht): Plan Welle „Kadenz + Akkordsymbole“ fertig und geprüft (Opus ersatzweise A0 B3 C11 → Nachprüfung A0 B1 C1, eingearbeitet)
-- Nächstes Arbeitspaket: **Welle Kadenz AP 1 „Klang und Notenzeile“** (`q.playChords`/`playChordsOf`, `chordRowSvg`, Messskript für `KADENZ_X`/`KADENZ_W`) nach `docs/PLAN.md` Welle Kadenz, Abschnitt 11; danach Prüfung (Fable, sonst Opus)
+- **Live: `main` e933afe = Welle 15 H** (Cache -27). Arbeitszweig **`welle-kadenz`** f9b787e (gepusht): Plan + AP 1 fertig (Opus ersatzweise geprüft A0 B1 C3, B1/C1/C2 behoben)
+- Nächstes Arbeitspaket: **Welle Kadenz AP 2 „Rechenkern“** (`src/packs/kadenz-kern.js`, `test/packs/kadenz-kern.test.js`, je eine Zeile `sw.js`/`mebis-paket.js`) nach `docs/PLAN.md` Welle Kadenz §11; dabei C1 aus AP 1 (Symbol ohne `keySig`) mit den Vorräten der Stufen 1–6 nachprüfen; danach Prüfung (Fable, sonst Opus)
 - Browser: WebKit/Firefox im frischen Container installieren (`node $(npm root -g)/playwright/cli.js install webkit firefox`); `ueberlauf.mjs` nur Chromium; Bash ohne run_in_background → `nohup … &`
-- Offen: Fable-Nachprüfung 15 H und Plan Kadenz (Limit bis 18.12. 20:00 KL); C aus 15 E; [OFFEN] Zweige `welle-15g`, `welle-16`, `welle-15e`, `welle-15h-css` löschen (API 403 bisher)
+- Offen: Fable-Nachprüfung 15 H, Plan Kadenz und AP 1 (Limit bis 18.12. 20:00 KL); AP 4: `.kd-luecke` in der Schrift der Symbole; C aus 15 E; [OFFEN] Zweige `welle-15g`, `welle-16`, `welle-15e`, `welle-15h-css` löschen (API 403 bisher)
 
 ## Einträge (ein Eintrag je Lauf, höchstens ca. 500 Zeichen)
 
@@ -44,3 +44,5 @@ Lauf begonnen 2026-12-15 12:20 UTC (20:20 KL), Cloud, Opus – Welle Kadenz AP 1
 **Lauf 2026-12-15 08:20 – 2026-12-15 08:46 KL (Cloud, Opus koordiniert) – Welle 15 H live** – Opus-Doku 7ce6d47 (C5: CLAUDE „Stand“, README, HANDOFF), 15bfab7 (PLAN Läufe, LESSONS-Rückblick), e933afe (Live-Zeile). `npm test` 1273/0; 49 Dateien einzeln 0 rot; `vergleich 1d9a3c3` 592/0; ueberlauf 320/420 je 0/0/0 (Chromium); vorschlag 3 Motoren × 2 Breiten 0. `main` 1d9a3c3..e933afe FF, Pages success, live -27. Keine neue Prüfung (A0 B0 C5 aus Vorlauf, Fable prüft nach). Rückblick: gut – nur Doku + Läufe; Zeitfresser – Browser-Läufe. Bericht `berichte/2026-12-15_Lauf_Welle15H_live.md`.
 
 **Lauf 2026-12-15 14:20 – 2026-12-15 15:01 KL (Cloud, Opus koordiniert) – Welle Kadenz Plan (AP 0)** – Zweig `welle-kadenz` ab e933afe: Plan e4cd81c, 5aefe9a, 5b08dd1 (Paket `kadenz` 8 Stufen, I–IV–V–I in Dur, „Am“, nach `vz`; Leitton-Hilfe + „B für H“ als AP 3; 8 APs; F1–F18), gepusht. **Fable im Limit → Plan und Prüfung Opus ersatzweise**: A0 B3 C11 → Nachprüfung A0 B1 C1 → eingearbeitet; Fable prüft nach. `npm test` 1273/0 (nur Doku); `vergleich e933afe` 592/0. 12 Fragen auf NACHPRUEFUNG. Bericht `berichte/2026-12-15_Lauf_WelleKadenz_Plan.md`.
+
+**Lauf 2026-12-15 20:20 – 2026-12-15 21:00 KL (Cloud, Opus koordiniert) – Welle Kadenz AP 1 Klang nacheinander + Kadenz-Zeile** – Opus-Bau ac82c57, 0873166, 812f126 (`playChordsOf`/`q.playChords`, `CHORDS_GAP` 1000 ms; `chordRowSvg`, `barSvg`, `KADENZ_X/W` = Startwerte nach Messung, 90 Zeilen, kleinster Abstand 16,42), Behebung 39c22ec, f9b787e; gepusht. `npm test` 1289/0; 49 Dateien einzeln 0 rot; `vergleich e933afe` 592/0. **Fable im Limit (429) → Opus ersatzweise: A0 B1 C3**, 21/23 Gegenproben rot, B1/C1/C2 behoben; Fable prüft nach. Bericht `berichte/2026-12-15_Lauf_WelleKadenz_AP1.md`.
