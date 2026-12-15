@@ -108,3 +108,7 @@ Regeln für jeden Eintrag: Ja/Nein-Frage mit eigenem Startzustand; nennt Welle, 
 - **Startzustand: Zweig `welle-kadenz` f9b787e, `src/chord.js`.** Ist die Kadenz-Zeile mit festen Säulen (`KADENZ_X` 180/236/292/348, Breite 394, gemessen: kleinster Abstand Kopf ↔ Taktstrich 16,42) als Grundlage für Stufe 7/8 in Ordnung? (sichtbar erst ab AP 5)
 - **Startzustand: Zweig `welle-kadenz` f9b787e, `src/engine.js`.** Sind 1 Sekunde Abstand und 0,9 Sekunden Dauer je Akkord als Startwerte für die Kadenz nach der Antwort in Ordnung (Hörprobe nach dem Bau von Stufe 7)?
 
+## Welle Kadenz – AP 2 (Zweig `welle-kadenz` 9f003d7, 16.12.2026; Prüfung Opus ersatzweise A0 B1 C2 – **Fable prüft nach**)
+- **Startzustand: Zweig `welle-kadenz` 9f003d7, `src/packs/kadenz-kern.js`.** Sind die Formfragen ohne Sandra in Ordnung: `kadenzVon` liefert `{ chords, syms }`, Knöpfe als Liste, `KADENZ_STUFEN` = [1, 4, 5, 1] zusätzlich exportiert, feste Reihenfolge der Vorräte, `vorrat`/`statOf` nur mit Zahlen 1–8? (nichts sichtbar; Bericht `berichte/2026-12-16_Lauf_WelleKadenz_AP2.md`)
+- **Startzustand: Zweig `welle-kadenz` 9f003d7, `test/packs/kadenz-kern.test.js`.** Reicht die Ersatzprüfung durch Opus (18 Gegenproben, 15 rot, 2 gleichwertig, 1 Lücke behoben) für AP 2, bis Fable nachgeprüft hat?
+
