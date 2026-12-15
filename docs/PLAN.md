@@ -10058,4 +10058,4 @@ nachinstalliert (fehlten im Container).
   nebeneinander, Start 08:22, beide vor 08:39 fertig; nur Chromium).
 - `vorschlag.mjs` Chromium, WebKit, Firefox × 320/420 und je Motor Lehrkraft-Seite (320–414 px: `scrollWidth` = Fenster)
   und Dialoge (4 × 2, davon rollen 3): **0 Abweichungen, Code 0**.
-- Live: [OFFEN] bis zum Push (Fast-Forward von 1d9a3c3; Hash und Pages-Lauf trägt der Push nach).
+- Live: `main` 1d9a3c3..15bfab7 als Fast-Forward (Urlaubs-Lauf 15.12.2026, 08:46 KL), Pages-Lauf 15bfab7 success, live `sw.js` = `notenheld-v0.2.0-27`.
