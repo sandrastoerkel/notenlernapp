@@ -10741,6 +10741,17 @@ Plan-Gegenprobe Z10 („Zweig über `playChord` je Akkord mit Zeitgeber“): ent
 einzeln mit `timeout 120`: 49, 0 rot; `node docs/screens/vergleich.mjs e933afe`: 592 Runden, 25218 Zustände, kein
 Unterschied; Wortliste (`test/texte.test.js`) grün – AP 1 bringt keinen App-Text außer dem „?“.
 
+### Geprüft AP 1 (Opus ersatzweise, Fable im Limit bis 18.12., prüft nach): A0 B1 C3
+
+Urteil „bestanden mit Hinweisen“; 21/23 Gegenproben rot (M13 gleichwertig, M23 → Test). Behoben in 39c22ec: **B1**
+(ein Eintrag `{ notes: [] }` ist eine Lücke wie `null`; die Veränderung „leere Säule an `chordSvg`“ blieb grün – neuer
+Test in `test/chord.test.js`, in einer Kopie gegengeprüft: mit `if (c && Array.isArray(c.notes))` und mit `if (c)`
+je rot), **C1** (`symbolSvg` ohne `keySig` in `chordRowSvg` gleichwertig, oben bei M15 genannt, AP 2 prüft nach),
+**C2** (immer wahre Bedingung `z.fehlt !== 0` im Test „Maße aus der Messung“ ersetzt durch die Prüfung, dass die erste
+Säule die I. Stufe ist). **C3** (Messskript nur im Scratch-Ordner) ohne Änderung, wie der Plan es vorsieht. Danach:
+`npm test` 1289 Tests, 1289 grün; 49 Testdateien einzeln mit `timeout 120`, 0 rot; `vergleich.mjs e933afe` 592 Runden,
+25218 Zustände, kein Unterschied.
+
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
 - **Kollegentest in einem echten mebis-Kurs (Lehrkraft-Check)** – erst wenn die App fertig entwickelt ist, nicht nach 15 F. [OFFEN Sandra]
