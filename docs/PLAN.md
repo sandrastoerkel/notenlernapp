@@ -10730,6 +10730,10 @@ Kadenz-Zeilen steht mit Vorzeichnung kein Vorzeichen an einer Note, und auch ohn
 keiner gesuchten Säule (alle Zweiklänge c' bis h''' mit ♯/♭ im Violinschlüssel und Dreiklänge mit Sekunde oben über c', e', a'; Suche mit `node`, 15.12.2026) – die
 Regel greift nur bei einem rechts versetzten Kopf mit Vorzeichen im Band des Symbols, das `placeAccidentals` aber
 nach links schiebt. Kein Test möglich ohne erfundene Säule; die Zeile bleibt, wie der Plan sie verlangt.
+Ebenso gleichwertig (Prüfung AP 1, C1): `symbolSvg` in `chordRowSvg` ohne `keySig` in der Säule – in allen 90 Zeilen
+dasselbe SVG, weil mit Vorzeichnung kein Vorzeichen an einer Note steht und ohne `keySig` das Symbol nirgends rückt
+(wie M15). AP 2 prüft beide Stellen noch einmal mit den echten Vorräten der Stufen 1–6 (Symbol über einer Säule mit
+Vorzeichen an den Noten) und nimmt eine Veränderung, die dort rot wird, als Test auf.
 Plan-Gegenprobe Z10 („Zweig über `playChord` je Akkord mit Zeitgeber“): entspricht M1 (Bedingung ohne
 `playChordsOf`) – 3 Tests rot.
 

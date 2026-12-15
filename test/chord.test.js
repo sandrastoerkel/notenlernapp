@@ -610,7 +610,9 @@ test("Kadenz-Zeile: Maße aus der Messung – je mindestens 3 frei, und die Kons
     }
     // Vorzeichnung ↔ erste Säule (rechte Kante des Kastens der Glyphe: ♯ 12,1, ♭ 11,0 nach x, wie ACC_RIGHT)
     const ks = keySigPos(z.clef, z.k.sig);
-    if (ks.length && z.fehlt !== 0) {
+    // die erste Säule ist immer die I. Stufe (es fehlt nur IV oder V), cols[0] ist also immer ihr Akkord
+    assert.ok(z.chords[0] !== null && groups.length === (z.fehlt === null ? 4 : 3));
+    if (ks.length) {
       const last = Math.max(...ks.map((k) => k.x + (k.sharp ? 12.1 : 11.0)));
       vzKopf = Math.min(vzKopf, cols[0].l - last);
     }
@@ -628,5 +630,17 @@ test("Kadenz-Zeile: Maße aus der Messung – je mindestens 3 frei, und die Kons
   for (const [geo, gem, name] of [[kopfTakt, KADENZ_GEMESSEN.kopfTaktstrich, "Kopf ↔ Taktstrich"], [vzKopf, KADENZ_GEMESSEN.vorzeichnungKopf, "Vorzeichnung ↔ Kopf"], [symSym, KADENZ_GEMESSEN.symbolSymbol, "Symbol ↔ Symbol"]]) {
     assert.ok(geo >= 3, `${name}: ${geo}`);
     assert.ok(Math.abs(geo - gem) <= 1, `${name}: berechnet ${geo}, gemessen ${gem}`);
+  }
+});
+
+// Prüfung AP 1, B1: ein Eintrag mit leerem notes ist eine Lücke wie null (kein chordSvg mit leerer Säule)
+test("chordRowSvg: Eintrag { notes: [] } ist eine Lücke wie null – genau ein „?“, eine Säule weniger", () => {
+  const [c, f, g] = kdKadenz(tonarten(7)[0], "treble");
+  const voll = chordRowSvg([{ notes: c }, { notes: f }, { notes: g }, { notes: c }], "treble");
+  for (const leer of [{ notes: [] }, { notes: [], symbol: "F" }, null]) {
+    const row = chordRowSvg([{ notes: c }, leer, { notes: g }, { notes: c }], "treble");
+    assert.equal((row.match(/class="kd-luecke"/g) || []).length, 1, JSON.stringify(leer));
+    assert.equal(chordGroups(row).length, chordGroups(voll).length - 1, JSON.stringify(leer));
+    assert.equal(row, chordRowSvg([{ notes: c }, null, { notes: g }, { notes: c }], "treble"));
   }
 });
