@@ -90,3 +90,16 @@ Regeln für jeden Eintrag: Ja/Nein-Frage mit eigenem Startzustand; nennt Welle, 
 - **Startzustand: Lehrkraft-Link mit Vorschlag, Schülerin hat eine eigene Auswahl, Fenster 320 × 568.** Die Knöpfe „Übernehmen“ und „Nicht übernehmen“ stehen jetzt fest unten im Dialog, der Text rollt darunter; es gibt keinen Strich oder Schatten als Hinweis auf mehr Text (Prüfer-C1). Ist das für Kinder verständlich?
 - **Startzustand: Datei „Sicherung laden“ gewählt, Fenster 320 × 568.** Der Dialog „Sicherung laden?“ hat dieselbe feste Knopfzeile (nur von Hand mit langen Texten geprüft). In Ordnung?
 
+## Welle Kadenz – Plan (Zweig `welle-kadenz` 5b08dd1, 15.12.2026, noch nicht gebaut; Plan und Planprüfung Opus ersatzweise – **Fable prüft nach**)
+- **Startzustand: frische App, Startseite.** Steht „Kadenz und Akkordsymbole“ als eigenes Paket zwischen „Dreiklänge“ und „Hören“ richtig? (F1/F2)
+- **Startzustand: Lehrkraft-Link mit Jahrgang 7 und 7 Vorzeichen übernommen, Kadenz 1 geöffnet.** Sollen bei 7 Vorzeichen auch Symbole wie Eism, Gis, Desm und Fes vorkommen? (F4/F17)
+- **Startzustand: Lerntafel „Haupt- und Nebenstufen als Akkordsymbol“.** Ist es richtig, dass die VII. Stufe dort kein Symbol hat? (F5)
+- **Startzustand: Kadenz 7, erste Aufgabe, Handy.** Ist die Kadenz-Zeile (Taktstriche, keine Taktangabe, Lücke mit „?“) gut lesbar? (F8)
+- **Startzustand: Kadenz 7, Ton an, eine Aufgabe beantwortet.** Klingt die Kadenz nacheinander im richtigen Tempo? (F9)
+- **Startzustand: Kadenz 3, erste Aufgabe.** Reicht es, nur nach der Terz zu fragen? (F10)
+- **Startzustand: Dreiklänge 13 mit Hilfen.** Passt die Leitton-Hilfe als zweite Hilfe zum Aufklappen? (F12)
+- **Startzustand: Reiter „Tonhöhen“, Tafel „Vorzeichen ♯ und ♭“, und Tafel „So liest du ein Akkordsymbol“.** Passt der Satz „B für H“ an beiden Stellen? (F13)
+- **Startzustand: Liste PLAN Welle Kadenz, Abschnitt 10.** Sind die Entwurfstexte so in Ordnung?
+- **Startzustand: Seite „Für Lehrkräfte“, Karte „Tonarten“.** Darf die Beschriftung „Tonarten bei Stufendreiklängen und Dominantseptakkord“ bleiben, obwohl die Auswahl jetzt auch die Kadenz-Stufen steuert (ein zweiter Satz darunter nennt sie)?
+- **Startzustand: Dreiklänge 13, Aufgabe mit G7, Hilfen aufgeklappt.** Darf die vorhandene Zeile „G7 = Dominantseptakkord auf G (G – H – D – F)“ bei G7-Aufgaben Schritt 1 verraten?
+- **Startzustand: Kadenz 8, erste Aufgabe.** Ist es richtig, dass die Knöpfe die gesuchte Stufe und zwei zufällige andere Stufen der Tonart zeigen (nicht I, IV und V), sodass man die Tonleiter der Tonart braucht?
