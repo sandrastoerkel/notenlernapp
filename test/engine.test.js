@@ -3308,3 +3308,152 @@ test("C1 (15 G): punktierte Achtel nach „richtig“ wie die Stufe (7, 10 weite
   assert.ok(punktiert >= 5 && achtel >= 4, `${punktiert} punktiert, ${achtel} Achtel`);
   for (const no of [7, 10]) assert.ok(okTextsMax(nw[no - 1]) <= AUTO_OK_MAX, `notenwerte-${no}`);
 });
+
+/* ---------- Welle Kadenz, AP 1: Akkorde nacheinander (q.playChords; PLAN Welle Kadenz, Abschnitte 5, 6, 8 Z10) ---------- */
+import { playChordsOf, CHORDS_GAP, CHORDS_DUR } from "../src/engine.js";
+
+const KD_C = [N("C", 4), N("E", 4), N("G", 4)], KD_F = [N("F", 4), N("A", 4), N("C", 5)], KD_G = [N("G", 4), N("H", 4), N("D", 5)];
+const KD_CHORDS = [KD_C, KD_F, KD_G, KD_C];
+
+test("Kadenz AP 1: CHORDS_GAP und CHORDS_DUR wie im Plan (Startwerte)", () => {
+  assert.equal(CHORDS_GAP, 1000);
+  assert.equal(CHORDS_DUR, 0.9);
+});
+
+test("playChordsOf: Akkorde bei brauchbarem Feld, sonst [] (fehlt, kein Array, weniger als zwei, leerer Akkord, keine Note)", () => {
+  assert.equal(playChordsOf({ playChords: KD_CHORDS }), KD_CHORDS);
+  assert.deepEqual(playChordsOf({ playChords: [KD_C, [N("F", 4, 1)]] }), [KD_C, [N("F", 4, 1)]]);
+  const leer = [
+    undefined, null, {}, { playChords: null }, { playChords: "C F G C" }, { playChords: {} }, { playChords: [] },
+    { playChords: [KD_C] },                       // nur ein Akkord
+    { playChords: [KD_C, []] },                   // leerer Akkord
+    { playChords: [KD_C, KD_F[0]] },              // Note statt Akkord
+    { playChords: [KD_C, [60, 64, 67]] },         // MIDI-Nummern sind keine Noten { letter, octave, acc }
+    { playChords: [KD_C, [{ letter: "X", octave: 4, acc: 0 }]] },
+    { playChords: [KD_C, [{ letter: "C", octave: 4.5, acc: 0 }]] },
+    { playChords: [KD_C, [{ letter: "C", octave: 4 }]] },
+    { playChords: [KD_C, [null]] },
+  ];
+  leer.forEach((q, i) => assert.deepEqual(playChordsOf(q), [], `Fall ${i}`));
+});
+
+test("hearEvents mit playChords: nach der Antwort Akkord k bei k · CHORDS_GAP, je Ton TONE_VOL/√n und CHORDS_DUR; vor q.play/playTogether/pulse", () => {
+  const q = { playChords: KD_CHORDS, play: [a4], playTogether: true, pulse: true, note: d4 };
+  const ev = hearEvents(q, 0, { play: true });
+  assert.equal(ev.length, 12);
+  assert.ok(ev.every((e) => !e.click), "kein Grundschlag");
+  KD_CHORDS.forEach((ch, k) => {
+    const part = ev.slice(3 * k, 3 * k + 3);
+    assert.deepEqual(part.map((e) => e.note), ch);
+    part.forEach((e) => {
+      near(e.at, (k * CHORDS_GAP) / 1000, `Akkord ${k}`);
+      assert.equal(e.dur, CHORDS_DUR);
+      near(e.vol, TONE_VOL / Math.sqrt(3));
+    });
+  });
+  // zwei Töne: TONE_VOL/√2
+  const zwei = hearEvents({ playChords: [[c4, g4], [d4, a4]] }, 0, { play: true });
+  zwei.forEach((e) => near(e.vol, TONE_VOL / Math.SQRT2));
+  near(zwei[2].at, CHORDS_GAP / 1000);
+  // Länge der Planung: letzter Einsatz + Ausklang + Vorlauf
+  near(scheduleLength(ev), HEAR_LEAD + 3 * CHORDS_GAP / 1000 + toneEnd(CHORDS_DUR));
+});
+
+test("hearEvents: playChords wirkt nur nach der Antwort und nur, wenn brauchbar (sonst wie ohne das Feld)", () => {
+  const base = { hear: [c4, e4], hearMode: "sequence", play: [c4, e4, g4], playTogether: true };
+  // vor der Antwort: Hörklang wie ohne playChords
+  assert.deepEqual(hearEvents({ ...base, playChords: KD_CHORDS }), hearEvents(base));
+  assert.deepEqual(hearEvents({ ...base, playChords: KD_CHORDS }, 0, {}), hearEvents(base, 0, {}));
+  // unbrauchbares Feld: nach der Antwort wie ohne (Zusammenklang aus q.play)
+  for (const pc of [[KD_C], [KD_C, []], "x"]) {
+    assert.deepEqual(hearEvents({ ...base, playChords: pc }, 0, { play: true }), hearEvents(base, 0, { play: true }));
+  }
+  // Gegenprobe: das brauchbare Feld ändert die Planung wirklich
+  assert.notDeepEqual(hearEvents({ ...base, playChords: KD_CHORDS }, 0, { play: true }), hearEvents(base, 0, { play: true }));
+});
+
+test("q.playChords fehlt in jeder Aufgabe der Pakete vor der Welle Kadenz (Klang dort unverändert)", () => {
+  // Pakete der Welle Kadenz setzen das Feld in Stufen 7 und 8; alle anderen nie (PLAN Welle Kadenz, Abschnitt 6)
+  let n = 0;
+  for (const pack of PACKS.filter((p) => p.id !== "kadenz")) for (const level of pack.levels) {
+    let prev = null;
+    for (let i = 0; i < 20; i++) {
+      const q = level.question(prev, { state: fresh(), round: [] });
+      assert.equal(q.playChords, undefined, level.id);
+      assert.deepEqual(playChordsOf(q), [], level.id);
+      prev = q; n++;
+    }
+  }
+  assert.ok(n >= 74 * 20, `${n} Aufgaben`);
+});
+
+// Z10: Der Klang aus q.playChords läuft über die Planung (sound) – „Nächste Aufgabe“, Ansichtswechsel (stop) und Ton aus
+// beenden ihn. Probe-Stufe ohne level.hear und ohne q.pulse (wie Kadenz 7/8).
+const KD_Q = (key) => ({ key, prompt: "Welcher Akkord fehlt?", choices: ["F", "Fm", "G"], answer: "F", display: "F", playChords: KD_CHORDS, svg: "<svg></svg>" });
+const kdStub = () => ({ id: "kadenz-probe", no: 1, input: "choices", autoNext: false, check: (qq, v) => v === qq.answer });
+
+test("Z10: playChords nach der Antwort über die Planung – vier Akkorde zu je drei Tönen, Einsatz im Abstand CHORDS_GAP", () => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  const r = runHear(kdStub(), [KD_Q("a"), KD_Q("b")]);
+  try {
+    assert.equal(r.log.oscs.length, 0, "vor der Antwort klingt nichts");
+    r.click("F");
+    const o = r.log.oscs.filter((x) => x.type === "triangle");
+    assert.equal(o.length, 12);
+    assert.deepEqual(o.map((x) => Math.round(x.frequency.value * 100) / 100), hz(...KD_CHORDS.flat()));
+    o.forEach((x, i) => near(x.starts[0], HEAR_LEAD + Math.floor(i / 3) * CHORDS_GAP / 1000, `Ton ${i}`));
+    assert.equal(activeCount(), 1, "eine laufende Planung");
+    // nichts über Zeitgeber: auch nach dem ganzen Klang kommt kein Oszillator dazu
+    mock.timers.tick(5000);
+    assert.equal(r.log.oscs.length, 12);
+  } finally { r.restore(); mock.timers.reset(); }
+});
+
+test("Z10: „Nächste Aufgabe“, Ansichtswechsel und Ton aus beenden den Klang aus playChords", () => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  let r = runHear(kdStub(), [KD_Q("a"), KD_Q("b")]);
+  try {
+    r.click("F");
+    const o = r.log.oscs.slice();
+    assert.equal(o.length, 12);
+    r.next();
+    o.forEach((x) => assert.equal(x.stops[x.stops.length - 1], 0, "stop(0) beim Weitergehen"));
+    assert.equal(activeCount(), 0);
+    assert.equal(r.ui.count.textContent, "2 / 10");
+    // Ansichtswechsel (engine.stop)
+    r.click("F");
+    const o2 = r.log.oscs.slice(12);
+    assert.equal(o2.length, 12);
+    stop();
+    o2.forEach((x) => assert.equal(x.stops[x.stops.length - 1], 0, "stop(0) beim Ansichtswechsel"));
+    assert.equal(activeCount(), 0);
+  } finally { r.restore(); mock.timers.reset(); }
+  r = runHear(kdStub(), [KD_Q("a"), KD_Q("b")]);
+  try {
+    r.click("F");
+    const o = r.log.oscs.slice();
+    setMuted(true); // wie app.js nach dem Tippen auf 🔇
+    o.forEach((x) => assert.equal(x.stops[x.stops.length - 1], 0, "stop(0) bei Ton aus"));
+    assert.equal(activeCount(), 0);
+  } finally { r.restore(); mock.timers.reset(); }
+});
+
+test("Z10 Gegenprobe: unbrauchbares playChords nimmt den alten Weg (playChord sofort, nicht über die Planung)", () => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  const q = (key) => ({ ...KD_Q(key), playChords: [KD_C], play: KD_F, playTogether: true });
+  const r = runHear(kdStub(), [q("a"), q("b")]);
+  try {
+    r.click("F");
+    const o = r.log.oscs.filter((x) => x.type === "triangle");
+    assert.deepEqual(o.map((x) => Math.round(x.frequency.value * 100) / 100), hz(...KD_F));
+    o.forEach((x) => near(x.starts[0], 0, "playChord startet ohne Vorlauf"));
+    assert.equal(activeCount(), 0, "keine Planung");
+  } finally { r.restore(); mock.timers.reset(); }
+});
+
+test("Quelltext: playChords nur über playChordsOf gelesen; Bedingung der Planung nennt es", () => {
+  const src = readFileSync(new URL("../src/engine.js", import.meta.url), "utf8");
+  const reads = [...src.matchAll(/\.playChords\b/g)].map((m) => src.slice(src.lastIndexOf("\n", m.index) + 1, src.indexOf("\n", m.index)));
+  assert.equal(reads.filter((l) => !/^\s*\/\//.test(l)).length, 1, reads.join("\n"));
+  assert.match(src, /if \(hearing \|\| q\.pulse \|\| playChordsOf\(q\)\.length\) \{/);
+});

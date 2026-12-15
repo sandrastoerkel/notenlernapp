@@ -15,6 +15,8 @@
 // Seit Welle 11 (Schritt 6): gemischte Runden („Wiederholen“, „Grundlagen wiederholen“). Jede Aufgabe trägt
 // ihre Herkunft (q.from = Stufe, q.fromPack = Paket); Eingabe, Prüfung, Ziffern und Namensraster richten sich
 // dann nach der Aufgabe, nicht nach einer Stufe der Runde (cur). Keine Hilfen, kein „Vorführen“, keine Sterne.
+// Seit Welle Kadenz (AP 1): q.playChords (Akkorde nacheinander nach der Antwort, gelesen nur über playChordsOf;
+// Abschnitt „Akkorde nacheinander“ unten).
 // Oben stehen reine Hilfsfunktionen (getestet in test/engine.test.js), unten der DOM-Teil.
 import { LETTERS, NAME_ACCS, N, gName, parseNoteName, midi } from "./music.js";
 import { pianoSvg } from "./staff.js";
@@ -487,6 +489,24 @@ export function answerDelay(q, muted = false) {
 export const PLAY_MODES = ["sequence", "together", "sequence-together"];
 export const playMode = (q) => (PLAY_MODES.includes(q.playMode) ? q.playMode : q.playTogether && notesToPlay(q).length > 1 ? "together" : "sequence");
 
+/* ---------- Akkorde nacheinander (Welle Kadenz, AP 1; PLAN Welle Kadenz, Abschnitte 5 und 6) ---------- */
+// Feld (fehlt es, gilt das Verhalten von vorher; gesetzt nur in Kadenz 7 und 8):
+// - q.playChords (Array, optional): nach der Antwort klingen die Akkorde nacheinander im Abstand CHORDS_GAP, je Akkord
+//   alle Töne zugleich (je Ton TONE_VOL / √n) mit der Dauer CHORDS_DUR. Mindestens zwei Akkorde, jeder ein nicht
+//   leeres Array von Noten { letter, octave, acc }. Gelesen nur über playChordsOf(q); ist es nicht leer, gilt es vor
+//   q.play/q.playTogether. Der Klang läuft über die Planung (hearEvents(q, step, { play: true }) → sound), damit
+//   „Nächste Aufgabe“, Ansichtswechsel und Ton aus ihn beenden (Zusage Z10).
+// Startwerte, nach Sandras Hörprobe nachstellen [OFFEN Hörprobe]: Einsatzabstand (ms), Dauer je Akkord (s)
+export const CHORDS_GAP = 1000, CHORDS_DUR = 0.9;
+const isNote = (n) => !!n && typeof n === "object" && LETTERS.includes(n.letter) && Number.isInteger(n.octave) && Number.isInteger(n.acc);
+// Akkorde aus q.playChords oder [] bei fehlendem bzw. unbrauchbarem Feld (kein Array, weniger als zwei Einträge, ein
+// Eintrag kein nicht leeres Array von Noten). Rein, getestet.
+export function playChordsOf(q) {
+  const c = q ? q.playChords : undefined;
+  if (!Array.isArray(c) || c.length < 2) return [];
+  return c.every((ch) => Array.isArray(ch) && ch.length > 0 && ch.every(isNote)) ? c : [];
+}
+
 /* ---------- Hören (Welle 14, AP 1: Hör-Baukasten; PLAN Welle 14, Abschnitt 6) ---------- */
 // Felder (fehlt ein Feld, gilt das Verhalten von heute):
 // - level.hear (Boolean, optional): Hörstufe. Nur dann klingt die Aufgabe vor der Antwort, es gibt „▶ Nochmal anhören“
@@ -538,9 +558,19 @@ export const hearChanged = (q, a, b) => { const x = hearOf(q, a), y = hearOf(q, 
 // - countIn: n Klicks im Abstand BEAT_MS (Klick 1 betont), danach der Klang;
 // - pulse: ein Klick je Schlag der Einträge mit beats (bis zum Ende des Takts, nicht darüber hinaus), Schlag 1 jedes
 //   Takts (PULSE_BAR) betont; nach der Antwort ohne Hörklang (hearOf(q).hear leer) die unbetonten mit vol PULSE_PLAY_VOL.
+// - playChords (nur nach der Antwort, Welle Kadenz): ist playChordsOf(q) nicht leer, Akkord k bei k · CHORDS_GAP, je Ton
+//   TONE_VOL / √n mit CHORDS_DUR; q.play, q.note und der Grundschlag zählen dann nicht.
 export function hearEvents(q, step = 0, opts = {}) {
   const h = hearOf(q, step), beat = BEAT_MS / 1000, out = [];
   const play = !!(opts && opts.play);
+  const chords = play ? playChordsOf(q) : [];
+  if (chords.length) {
+    chords.forEach((ch, k) => {
+      const vol = TONE_VOL / Math.sqrt(ch.length);
+      ch.forEach((n) => out.push({ at: (k * CHORDS_GAP) / 1000, note: n, dur: CHORDS_DUR, vol }));
+    });
+    return out;
+  }
   const list = play ? (q.play && q.play.length ? q.play : q.note ? [q.note] : []) : h.hear;
   const mode = play ? playMode(q) : h.hearMode;
   const gap = play ? PLAY_GAP / 1000 : HEAR_GAP / 1000, dur = play ? undefined : HEAR_DUR;
@@ -1025,8 +1055,9 @@ function finishQuestion(r, ok, text, part = false) {
   setFeedback(ui.feedback, text, ok ? null : feedbackParts(q, text));
   ui.feedback.className = "feedback " + (part ? "part" : ok ? "ok" : "bad");
   // Hör-Aufgaben und Aufgaben mit Grundschlag (q.pulse, Welle 14): q.play über die Planung (audio.schedule), damit
-  // „Nächste Aufgabe“, Ansichtswechsel und Ton aus den Klang beenden; sonst wie bisher
-  if (hearing || q.pulse) {
+  // „Nächste Aufgabe“, Ansichtswechsel und Ton aus den Klang beenden; ebenso Akkorde nacheinander (q.playChords,
+  // Welle Kadenz, gelesen über playChordsOf); sonst wie bisher
+  if (hearing || q.pulse || playChordsOf(q).length) {
     stopSound(r); releaseLock(r);
     sound(r, hearEvents(q, r.step, { play: true }), false);
     if (hearing) { r.heard = true; hearLabel(r); }
