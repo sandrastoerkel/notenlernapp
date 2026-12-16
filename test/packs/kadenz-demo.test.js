@@ -17,7 +17,7 @@ import { B_FUER_H } from "../../src/packs/noten-demo.js";
 import { PACKS } from "../../src/packs/index.js";
 import { fresh } from "../../src/store.js";
 import { N, MAJOR_KEYS, ROMAN, LETTERS, SEMI, dia, midi, gName, staffPos, majorScale, degreeTriad } from "../../src/music.js";
-import { chordSvg, KADENZ_X, KADENZ_W } from "../../src/chord.js";
+import { chordSvg, KADENZ_X, KADENZ_W, SYMBOL_INK } from "../../src/chord.js";
 import { marksHtml, sayHtml, toneSteps } from "../../src/demo.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -41,6 +41,14 @@ const tonartVon = (sig) => MAJOR_KEYS.find((k) => k.sig === sig);
 const tief = (notes, clef) => {
   const p = staffPos(notes[0], clef), o = Math.floor((p + 2) / 7);
   return notes.map((n) => N(n.letter, n.octave - o, n.acc));
+};
+// Dreiklang der Stufe in der Lage des Tonleitertons sc[deg − 1] (Grundton = dieser Ton), wenn die Oberkante des
+// höchsten Kopfs (Mitte − 6) nicht über der Unterkante der Symbol-Schrift liegt; sonst wie in der Aufgabe (tief).
+// Unabhängig von stufenLage gerechnet (degreeTriad, staffPos)
+const stufenAkkord = (it, sc) => {
+  const ton = sc[it.deg - 1], tri = degreeTriad(it.k.tonic, it.deg), o = ton.octave - tri[0].octave;
+  const oben = tri.map((n) => N(n.letter, n.octave + o, n.acc));
+  return Math.min(...oben.map((n) => yOf(n, it.clef))) - 6 >= SYMBOL_INK.bottom ? oben : tief(tri, it.clef);
 };
 const reihenfolge = (v) => [0, ...Array.from({ length: v }, (_, i) => i + 1), ...Array.from({ length: v }, (_, i) => -(i + 1))];
 
@@ -269,18 +277,50 @@ test("5. So findest du das Symbol einer Stufe: Tonleiter (I bis VII), die Stufe,
     assert.deepEqual(zahlen(f2.body).filter((z) => z[4]).map((z) => z[0]), [R], msg);
     assert.deepEqual(keys(f2.tones), keys([sc[deg - 1]]), msg);
     // Schritt 2: der Dreiklang an der Stelle seiner Stufe (x aus dem Kopf der Tonleiter), Symbol, Zahl darunter
-    const kd = kopfMitten(gruen(f3.body));
+    // geändert (Welle Kadenz, AP 5): Der Dreiklang steht in der Lage des eingekreisten Tonleitertons, wenn sein
+    // höchster Kopf dort unter dem Band der Symbole bleibt, sonst wie in der Aufgabe (tief); die Zahl unter dem Akkord
+    // steht so tief wie die Zahlen unter der Tonleiter oder tiefer (Prüfung AP 4, C1: vorher bei vz 7 in 64 von 180
+    // Aufgaben eine Oktave unter dem eingekreisten Ton)
+    const akk = stufenAkkord(it, sc), kd = kopfMitten(gruen(f3.body));
     assert.equal(kd.length, 3, msg);
     for (const [x] of kd) assert.ok(near(x, heads[deg - 1][0]), msg);
+    assert.deepEqual(kd.map((h) => h[1]).sort((a, b) => a - b), akk.map((t) => yOf(t, clef)).sort((a, b) => a - b), msg);
     assert.deepEqual(symbole(gruen(f3.body)), [sym], msg);
-    const yd = Math.round(Math.max(82, ...it.notes.map((t) => yOf(t, clef))) + 22);
+    const yd = Math.round(Math.max(82, ...heads.map((h) => h[1]), ...akk.map((t) => yOf(t, clef))) + 22);
     assert.deepEqual(zahlen(f3.body), [[R, heads[deg - 1][0], yd, 2, true]], msg);
-    assert.deepEqual(keys(f3.tones), keys(it.notes));
+    assert.deepEqual(keys(f3.tones), keys(akk));
+    assert.deepEqual(keys(f4.tones), keys(akk));
     assert.deepEqual(zahlen(f4.body), [[R, heads[deg - 1][0], yd, 0, true]], msg);
     assert.deepEqual(symbole(f4.body), [sym], msg);
     n++;
   }
   assert.ok(n > 500 && mitSieben > 0);
+});
+
+// Prüfung AP 4, C1 (gebaut in AP 5): Der Dreiklang in Bild 3 steht auf dem Ton, den Bild 2 einkreist – außer, er stieße
+// dort an das Band der Symbole; jede Aufgabe jeder Auswahl vz 2 bis 7, Lage aus den Köpfen im SVG
+test("5. C1: Dreiklang auf dem eingekreisten Tonleiterton, wo er unter das Symbol passt; jeder Akkord unter dem Symbol", () => {
+  const ANDERS = { 2: 10, 3: 12, 4: 14, 5: 21, 6: 22, 7: 26 };
+  for (const vz of VZS) {
+    let anders = 0;
+    for (const it of vorrat(5, vz)) {
+      const d = D.stufeDemo(it), msg = `vz ${vz} ${it.key}`, clef = it.clef;
+      const ring = ringe(d.frames[2].body, 1), kd = kopfMitten(gruen(d.frames[3].body));
+      assert.equal(ring.length, 1, msg);
+      // Grundton = unterster Kopf (Grundstellung)
+      const grund = Math.max(...kd.map((h) => h[1])), oben = Math.min(...kd.map((h) => h[1]));
+      for (const [x] of kd) assert.ok(near(x, ring[0][0]), msg);
+      // jeder Akkord unter dem Symbol: Oberkante des höchsten Kopfs nicht über der Unterkante der Schrift
+      assert.ok(oben - 6 >= SYMBOL_INK.bottom, `${msg}: Kopf bei ${oben} im Band der Symbole`);
+      if (grund === ring[0][1]) continue;
+      anders++;
+      // nur, wo der Akkord auf dem eingekreisten Ton an das Symbol stieße: dann genau eine Oktave (7 Lagen) tiefer
+      assert.equal(grund - ring[0][1], 42, msg);
+      assert.ok(oben - 42 - 6 < SYMBOL_INK.bottom, `${msg}: hätte auf den eingekreisten Ton gepasst`);
+    }
+    // Zahlen aus dem Lauf vom 16.12.2026 (vorher bei vz 7: 64 von 180)
+    assert.equal(anders, ANDERS[vz], `vz ${vz}`);
+  }
 });
 
 // Kadenz der Tonart k aus music.js: Stufen I, IV, V, I

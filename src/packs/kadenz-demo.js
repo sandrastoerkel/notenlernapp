@@ -15,7 +15,7 @@
 //   einer Stufe“ (stufeDemo), 7 „So findest du den fehlenden Akkord“ (kadenzDemo).
 import { N, midi, gName, staffPos, ROMAN, majorScale, degreeTriad, triadTypeOf } from "../music.js";
 import { staffSvg, noteSvg, pianoSvg, BOTTOM, S } from "../staff.js";
-import { chordSvg, symbolSvg, chordRowSvg, placeLow, KADENZ_X, KADENZ_W } from "../chord.js";
+import { chordSvg, symbolSvg, chordRowSvg, placeLow, KADENZ_X, KADENZ_W, SYMBOL_INK } from "../chord.js";
 import { demoHtml, mountDemo } from "../demo.js";
 import { vzOf } from "../klasse.js";
 import { B_FUER_H } from "./noten-demo.js";
@@ -141,18 +141,32 @@ function leiterBild(k, clef, marked = [], zahlen = true) {
 
 // Bilder: Frage (leere Zeile mit Vorzeichnung) → violett die Tonleiter mit I bis VII → violett die Stufe (Kopf, Ring,
 // Zahl) → grün der Dreiklang auf der Stufe mit Symbol → Ergebnis. Der Dreiklang steht an der Stelle seiner Stufe.
+// Der Dreiklang der Stufe in der Lage des Tonleitertons (Prüfung AP 4, C1, gebaut in AP 5): Grundton = der Ton, den
+// Bild 3 in der Tonleiter einkreist, damit der Akkord nicht eine Oktave tiefer erscheint. Das geht nur, solange der
+// höchste Kopf unter dem Band der Symbole bleibt (Oberkante des Kopfs, eine halbe Linienbreite über seiner Mitte, nicht
+// über der Unterkante der Schrift SYMBOL_INK; das ist bis Lage 10, wie alle Akkorde der App). Sonst bleibt der
+// Akkord, wie die Aufgabe ihn setzt (placeLow), eine Oktave tiefer (PLAN „Umgesetzt AP 5“, [OFFEN]).
+export const unterSymbol = (notes, clef) => Math.min(...notes.map((n) => yOf(n, clef))) - S / 2 >= SYMBOL_INK.bottom;
+export function stufenLage(item, sc = tonleiter(item.k, item.clef)) {
+  const ton = sc[item.deg - 1], shift = ton.octave - item.notes[0].octave;
+  const oben = item.notes.map((n) => N(n.letter, n.octave + shift, n.acc));
+  return unterSymbol(oben, item.clef) ? oben : item.notes;
+}
 export function stufeDemo(item) {
   const clef = item.clef, k = item.k, sig = k.sig, deg = item.deg, R = ROMAN[deg - 1], g = gName(item.root), sym = item.sym;
-  const sc = tonleiter(k, clef), x = leiterXs(sig)[deg - 1], y = nrY(item.notes, clef);
+  const sc = tonleiter(k, clef), x = leiterXs(sig)[deg - 1], notes = stufenLage(item, sc);
+  // Stufe unter dem Akkord in der Höhe der Zahlen unter der Tonleiter (springt nicht), tiefer nur unter einem tieferen
+  // Akkord
+  const y = nrY([...sc, ...notes], clef);
   const haupt = HAUPTSTUFEN.includes(deg - 1);
-  const dreiklang = (step) => akkord(item.notes, clef, x, sig, step) + schild(sym, item.notes, clef, x, sig, step) + nr(R, x, y, step, true);
+  const dreiklang = (step) => akkord(notes, clef, x, sig, step) + schild(sym, notes, clef, x, sig, step) + nr(R, x, y, step, true);
   const z = (inner) => zeile(clef, inner, sig, LEITER_W);
   const frames = [
     { step: 0, text: `${k.name}, ${R}. Stufe: Welches Akkordsymbol?`, body: z("") },
     { step: 1, text: `Die Tonleiter von ${k.name}, vom Grundton ${gName(k.tonic)} an gezählt.`, tones: sc, body: z(leiterBild(k, clef)) },
     { step: 1, text: `${R}. Stufe: ${g}.`, tones: [sc[deg - 1]], body: z(leiterBild(k, clef, [deg])) },
-    { step: 2, text: `${haupt ? "Hauptstufe → Dur" : "Nebenstufe → Moll"}: ${sym}.`, tones: item.notes, together: true, body: z(dreiklang(2)) },
-    { step: 3, tones: item.notes, together: true,
+    { step: 2, text: `${haupt ? "Hauptstufe → Dur" : "Nebenstufe → Moll"}: ${sym}.`, tones: notes, together: true, body: z(dreiklang(2)) },
+    { step: 3, tones: notes, together: true,
       result: { title: `${R}. Stufe von ${k.name}: ${sym}`, chips: chips(`${R}. Stufe: ${g}`, sym),
         note: `${haupt ? "Hauptstufe: Dur-Dreiklang" : "Nebenstufe: Moll-Dreiklang"}, ${sym} = ${namen(item.notes)}.` },
       body: z(dreiklang(0)) },
