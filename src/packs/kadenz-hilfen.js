@@ -48,11 +48,15 @@ export const HILFEN = Object.freeze({
 
 // Marken der Hilfe-Klaviatur je Aufgabe (Felder für q, Zusage Z6): Stufen 1 und 2 genau die drei Töne der Zeile (sie
 // stehen schon da), Stufen 3 und 4 nur der Grundton (er steht im Symbol; Terz und Quinte sind die Antwort). Die
-// Klaviatur beginnt in 3 und 4 mit dem C auf oder unter dem Grundton (q.helpFrom wie Dreiklänge 11): Die Terz liegt
-// höchstens 4 Halbtöne darüber, also immer in den zwei Oktaven ab dort. Mit einem markierten Ton zeigt die Engine beide
-// Oktaven (kein Ausschnitt, der die Richtung verriete). Stufen 5 bis 8 haben keine Klaviatur: keine Marken.
+// Klaviatur beginnt mit dem C auf oder unter dem tiefsten markierten Ton (q.helpFrom wie Dreiklänge 11; ohne helpFrom
+// fehlte im Violinschlüssel das ces' von Ces-Dur, MIDI 59, unter dem festen Anfang c' – gefunden vom Test in AP 4). In
+// 1 und 2 reichen die zwei Oktaven ab dort für alle drei Töne (bei vz 2 bis 7 nachgerechnet), die Engine zeigt davon
+// nur den Ausschnitt über die Marken. In 3 und 4 liegt die Terz höchstens 4 Halbtöne über dem Grundton, also immer in
+// den zwei Oktaven; mit einem markierten Ton zeigt die Engine beide Oktaven (kein Ausschnitt, der die Richtung
+// verriete). Stufen 5 bis 8 haben keine Klaviatur: keine Marken.
+const cUnter = (n) => 12 * Math.floor(midi(n) / 12);
 export function hilfeMarken(no, item) {
-  if (no === 1 || no === 2) return { helpMarks: item.notes.slice() };
-  if (no === 3 || no === 4) return { helpMarks: [item.root], helpFrom: 12 * Math.floor(midi(item.root) / 12) };
+  if (no === 1 || no === 2) return { helpMarks: item.notes.slice(), helpFrom: Math.min(...item.notes.map(cUnter)) };
+  if (no === 3 || no === 4) return { helpMarks: [item.root], helpFrom: cUnter(item.root) };
   return { helpMarks: [] };
 }
