@@ -1018,6 +1018,12 @@ svg.hr-schritt-wahl .hr-schritt-abc { font-size: 20px; }
 .dk-hilfe-cap { color: var(--muted); font-weight: 700; }
 .dk-hilfe-zeile { font-weight: 700; margin-top: 6px; }
 .dk-hilfe-symbol .dk-hilfe-zeile { margin-top: 0; }
+/* Leitton-Hilfe der Stufe 13 (Welle Kadenz, AP 3): eigenes <details> unter der Symbol-Zeile, zu Beginn zugeklappt;
+   Breite begrenzt, damit der Satz ab 600 px die Klaviatur in der Spalte daneben nicht schmal drückt */
+.dk-hilfe-leitton { font-size: .8rem; line-height: 1.35; max-width: 24em; text-align: center; }
+.dk-hilfe-leitton-titel { cursor: pointer; font-weight: 700; color: var(--muted); }
+.dk-hilfe-leitton[open] .dk-hilfe-leitton-titel { color: var(--fg); }
+.dk-hilfe-leitton-text { margin: 4px 0 0; overflow-wrap: anywhere; }
 /* Terzenreihe: Kästchenzeile aus grid.js ohne die leere Namensspalte */
 .dk-hilfe-reihe td:first-child { display: none; }
 .dk-hilfe-reihe td { padding: 1px 2px; }

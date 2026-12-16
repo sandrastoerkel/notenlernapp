@@ -275,8 +275,11 @@ export const NAMEN_RASTER = ["C", "D", "E", "F", "G", "A", "H"].map((l) => [0, 1
 export const namenTabelle = () => `<table class="tt nl-namen"><thead><tr><th>ohne</th><th>mit ♯</th><th>mit ♭</th></tr></thead><tbody>`
   + NAMEN_RASTER.map((r) => `<tr>${r.map((x) => `<td class="tt-cell">${x}</td>`).join("")}</tr>`).join("")
   + `</tbody></table>`;
+// „B für H“ (Welle Kadenz, AP 3; PLAN Abschnitt 9, Sandra 10.12.2026 Punkt 11): mit Begründung unter dem Raster der
+// 21 Namen, in beiden Schlüsseln; ab AP 4 liest dieselbe Konstante auch die Tafel „So liest du ein Akkordsymbol“
+export const B_FUER_H = "In manchen Liederbüchern steht B für H: Im englischen Sprachraum heißt unser H „B“, und unser B heißt dort „B flat“. Notenheld benutzt die deutschen Namen.";
 export const vorzeichenTafel = () => `<div class="demo-board nl-vz-board">${vorzeichenRegel()}`
-  + `<p class="small muted">Alle 21 Namen:</p>${namenTabelle()}</div>`;
+  + `<p class="small muted">Alle 21 Namen:</p>${namenTabelle()}<p class="small">${B_FUER_H}</p></div>`;
 
 // Lerntafeln in ihrer Reihenfolge, je Schlüssel: So liest du eine Note · Merkhilfen · So zählst du vom Bezugston ·
 // Vorzeichen ♯ und ♭ · So liest du eine Note mit Vorzeichen. merkhilfen(clef, state) liefert die Tafel

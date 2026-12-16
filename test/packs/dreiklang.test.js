@@ -100,7 +100,8 @@ test("Hilfen: Überschrift, Satz und Tabelle je Stufe (Abschnitt 3), gleiches HT
   assert.equal(L[7].helpTable(), H.terzenreihe());
   assert.equal(L[9].helpTable(), H.stufenTabelle());
   assert.equal(L[11].helpTable(), H.terzTabelle() + H.d7TerzenZeile());
-  assert.equal(L[13].helpTable(), H.symbolZeile());
+  // geändert (Welle Kadenz, AP 3): unter der Symbol-Zeile die Leitton-Hilfe zum Aufklappen (PLAN Welle Kadenz, Abschnitt 9)
+  assert.equal(L[13].helpTable(), H.symbolZeile() + H.leittonHilfe());
   assert.equal(L[15].helpTable(), H.terzenreihe() + H.d7StellungTabelle());
 });
 

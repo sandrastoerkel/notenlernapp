@@ -17,7 +17,7 @@ import {
   vorrat, statOf, TYPE_NAMES, TYPEN_DUR_MOLL, TYPEN_ALLE, INVERSION_LABELS, D7_LABELS, D7_STELLUNGEN, triadLabel, terzen, terzenText, d7,
   symbol, tonartKnoepfe, STUFEN_MIT_VZ, schichtung, reihenfolgen, ueberBass,
 } from "./dreiklang-kern.js";
-import { terzTabelle, typenTabelle, stellungTabelle, terzenreihe, stufenTabelle, symbolZeile, d7StellungTabelle, d7TerzenZeile } from "./dreiklang-hilfen.js";
+import { terzTabelle, typenTabelle, stellungTabelle, terzenreihe, stufenTabelle, symbolZeile, leittonHilfe, d7StellungTabelle, d7TerzenZeile } from "./dreiklang-hilfen.js";
 import { terzenDemo, stellungDemo, grundtonDemo, stufenDemo, d7Demo, symbolDemo, d7StellungDemo, boards } from "./dreiklang-demo.js";
 
 // Aus dem Kern weitergereicht (Aufrufer und Tests)
@@ -336,8 +336,9 @@ const H = {
     () => stufenTabelle(), (q) => stufenDemo(q.item)),
   11: helps(["klaviatur", "tabelle"], "Hilfen: Klaviatur und Terzen", "V. Stufe: fünf Töne der Tonleiter, der Grundton zählt mit. Darüber große Terz, kleine Terz, kleine Terz.",
     () => terzTabelle() + d7TerzenZeile(), (q) => d7Demo(q.item.k, q.item.clef)),
+  // 13: unter der Symbol-Zeile die Leitton-Hilfe zum Aufklappen (Welle Kadenz, AP 3); helpText unverändert
   13: helps(["klaviatur", "tabelle"], "Hilfen: Klaviatur und Akkordsymbol", "Der unterste Ton ist der Grundton, er gibt dem Symbol den Namen. Eine reine Quinte (7 Halbtöne) tiefer liegt der Grundton der Tonart: fünf Stufen abwärts, der Grundton des Akkords zählt mit.",
-    () => symbolZeile(), (q) => symbolDemo(q.item)),
+    () => symbolZeile() + leittonHilfe(), (q) => symbolDemo(q.item)),
   15: helps(["tabelle"], "Hilfen: Terzenreihe und Stellungen", "Schichte erst in Terzen. Dann: Welcher Ton der Schichtung liegt im Akkord unten?",
     () => terzenreihe() + d7StellungTabelle(), (q) => d7StellungDemo(q.item)),
 };

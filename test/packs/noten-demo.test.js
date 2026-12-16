@@ -5,7 +5,7 @@ import { N, dia, staffPos, gName, midi, same } from "../../src/music.js";
 import { SCHRITTE, displayName, dasName, lage, bezug, stammton } from "../../src/packs/noten-lage.js";
 import {
   lageDemo, zaehlDemo, vorzeichenDemo, boards, weg, bezugArt, lageNums, keyOf, spruchTeile, accBox,
-  BEISPIELE, TAFELN, NAMEN_RASTER, namenTabelle, boardHtml, DEMO_PROMPT,
+  BEISPIELE, TAFELN, NAMEN_RASTER, namenTabelle, boardHtml, DEMO_PROMPT, B_FUER_H,
 } from "../../src/packs/noten-demo.js";
 import { MERKHILFEN, spruch } from "../../src/sprueche.js";
 import { marksHtml, sayHtml } from "../../src/demo.js";
@@ -230,4 +230,21 @@ test("Vorführungen: Farben nur über Klassen, keine Farbwerte im HTML", () => {
   for (const id of ["lage", "zaehlen", "vorzeichen"]) all.push(boardHtml(id, "treble"), boardHtml(id, "bass"));
   for (const h of all) assert.ok(!/#[0-9a-f]{3,6}\b|rgb\(|style="/i.test(h));
   assert.ok(lageNums(N("D", 5), "treble").includes('data-nr="4"'));
+});
+
+// Welle Kadenz, AP 3 (PLAN Welle Kadenz, Abschnitt 9; Sandra 10.12.2026 Punkt 11): „B für H“ mit Begründung in der
+// Tafel „Vorzeichen ♯ und ♭“, in beiden Schlüsseln (die Tafel „So liest du ein Akkordsymbol“ prüft AP 4)
+test("Tafel „Vorzeichen ♯ und ♭“: Satz „B für H“ mit Begründung, beide Schlüssel, nach dem Raster der 21 Namen", () => {
+  assert.equal(B_FUER_H, "In manchen Liederbüchern steht B für H: Im englischen Sprachraum heißt unser H „B“, und unser B heißt dort „B flat“. Notenheld benutzt die deutschen Namen.");
+  const b = boards(() => "");
+  for (const clef of ["treble", "bass"]) {
+    const tafeln = b.filter((c) => c.clef === clef && c.title === "Vorzeichen ♯ und ♭");
+    assert.equal(tafeln.length, 1, clef);
+    const html = tafeln[0].render();
+    assert.equal(html.split(B_FUER_H).length - 1, 1, `${clef}: Satz genau einmal`);
+    assert.ok(html.indexOf(B_FUER_H) > html.indexOf("Alle 21 Namen:") && html.indexOf(B_FUER_H) > html.indexOf("</table>", html.indexOf("nl-namen")), `${clef}: nach dem Raster`);
+    assert.ok(html.includes(`<p class="small">${B_FUER_H}</p>`), clef);
+  }
+  // in keiner anderen Tafel von „Noten lesen“
+  for (const c of b.filter((x) => x.title !== "Vorzeichen ♯ und ♭")) assert.ok(!c.render({ state: {} }).includes(B_FUER_H), c.title);
 });

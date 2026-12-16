@@ -12,7 +12,8 @@ import { TRIAD_TYPES, ROMAN, MAJOR_KEYS, LETTERS, N, gName, midi } from "../../s
 import { helpsHtml } from "../../src/engine.js";
 import { VZ_WERTE } from "../../src/klasse.js";
 
-const ALLE = ["terzTabelle", "typenTabelle", "stellungTabelle", "terzenreihe", "stufenTabelle", "symbolZeile", "d7StellungTabelle", "d7TerzenZeile"];
+// geändert (Welle Kadenz, AP 3): dazu leittonHilfe, damit die Prüfungen über alle Hilfen auch sie erfassen
+const ALLE = ["terzTabelle", "typenTabelle", "stellungTabelle", "terzenreihe", "stufenTabelle", "symbolZeile", "leittonHilfe", "d7StellungTabelle", "d7TerzenZeile"];
 // sichtbarer Text einer Zelle bzw. eines Stücks HTML (Tags weg, Leerraum zusammengefasst)
 const text = (h) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 // Zeilen einer Tabelle: je <tr> die Texte von <th>/<td>
@@ -28,7 +29,7 @@ test("Exporte: endgültige Namen, gültiges HTML ohne feste Farben, gleiche Ausg
     assert.ok(!/#[0-9a-f]{3,6}\b|rgb\(|style=/i.test(h), `${f}: Farben nur über Tokens, kein style`);
     assert.equal(hilfen[f](), h, f);
     // öffnende und schließende Tags gehen auf
-    for (const tag of ["table", "tr", "td", "th", "p", "div", "span", "thead", "tbody"]) {
+    for (const tag of ["table", "tr", "td", "th", "p", "div", "span", "thead", "tbody", "details", "summary"]) {
       const auf = (h.match(new RegExp(`<${tag}[\\s>]`, "g")) || []).length, zu = (h.match(new RegExp(`</${tag}>`, "g")) || []).length;
       assert.equal(auf, zu, `${f}: <${tag}>`);
     }
@@ -161,4 +162,49 @@ test("Keine Hilfe hängt von der Aufgabe ab: Tabelle der Engine-Hilfen gleich ü
       if (!l.helps.includes("klaviatur")) assert.equal(h, helpsHtml(l, l.question(null)), l.id);
     }
   }
+});
+
+/* ---------- Welle Kadenz, AP 3: Leitton-Hilfe der Stufe 13 (PLAN Welle Kadenz, Abschnitt 9; Zusage Z11) ---------- */
+
+// Tonnamen als ganze Wörter (alle 35 Namen aus gName, auch mit Doppelvorzeichen) und Namen der 15 Dur-Tonarten
+const TONNAMEN = LETTERS.flatMap((l) => [-2, -1, 0, 1, 2].map((a) => gName(N(l, 4, a))));
+const nenntTon = (t) => TONNAMEN.filter((x) => new RegExp(`(^|[^\\p{L}])${x}([^\\p{L}]|$)`, "u").test(t));
+
+test("Leitton-Hilfe: eigenes <details> zu Beginn zugeklappt, Titel und Sandras Satz mit Zusatz", () => {
+  const h = hilfen.leittonHilfe();
+  assert.match(h, /^<details class="dk-hilfe-leitton"><summary[^>]*>[^<]*<\/summary>[\s\S]*<\/details>$/);
+  assert.ok(!/<details[^>]*\bopen\b/.test(h), "zu Beginn zugeklappt");
+  assert.equal((h.match(/<details/g) || []).length, 1);
+  assert.equal(text(h.match(/<summary[^>]*>([\s\S]*?)<\/summary>/)[1]), "Noch ein Weg: der Leitton");
+  assert.equal(text(h), "Noch ein Weg: der Leitton Die Terz des Dominantseptakkords ist der Leitton – einen Halbton darüber liegt der Grundton der Tonart. Schreib ihn mit dem nächsten Notennamen.");
+  // in der Hilfe der Stufe 13 nach der Symbol-Zeile, in keiner anderen Stufe
+  const L13 = dreiklang.levels.find((l) => l.no === 13);
+  assert.equal(L13.helpTable(), hilfen.symbolZeile() + h);
+  for (const l of dreiklang.levels.filter((x) => x.helps && x.no !== 13)) assert.ok(!l.helpTable().includes("dk-hilfe-leitton"), l.id);
+});
+
+test("Z11: Leitton-Hilfe stimmt in allen 15 Dur-Tonarten und nennt keine Tonart, kein Symbol und keinen Ton", () => {
+  // Ein Halbton über der Terz des Dominantseptakkords, auf dem nächsten Notennamen geschrieben, ist der Grundton der
+  // Tonart (Buchstabe und Vorzeichen; Rechnung über midi, nicht über symbol)
+  assert.equal(MAJOR_KEYS.length, 15);
+  for (const k of MAJOR_KEYS) {
+    const terz = d7(k)[1];
+    const letter = LETTERS[(LETTERS.indexOf(terz.letter) + 1) % 7];
+    const octave = terz.octave + (letter === "C" ? 1 : 0);
+    const acc = midi(terz) + 1 - midi(N(letter, octave, 0));
+    const leitZiel = N(letter, octave, acc);
+    assert.equal(midi(leitZiel) - midi(terz), 1, k.name);
+    assert.equal(leitZiel.letter, k.tonic.letter, k.name);
+    assert.equal(leitZiel.acc, k.tonic.acc, k.name);
+    assert.equal(gName(leitZiel), gName(k.tonic), k.name);
+  }
+  // Die Hilfe verrät nichts: kein Name einer der 15 Tonarten, kein Symbol „…7“, kein Ton
+  const t = text(hilfen.leittonHilfe());
+  for (const k of MAJOR_KEYS) assert.ok(!t.includes(k.name), k.name);
+  assert.ok(!/Dur|Moll/.test(t), "kein Tongeschlecht");
+  assert.ok(!/\d/.test(t), "keine Ziffer (kein Symbol wie G7)");
+  assert.deepEqual(nenntTon(t), []);
+  // Gegenprobe der Prüfung selbst: ein Beispiel mit Tonart fällt auf
+  const bsp = `${t} Beispiel: G7, Terz H, darüber C → C-Dur.`;
+  assert.ok(/\d/.test(bsp) && nenntTon(bsp).length > 0 && bsp.includes("C-Dur"));
 });

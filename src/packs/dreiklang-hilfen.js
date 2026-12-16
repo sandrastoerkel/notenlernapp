@@ -77,3 +77,14 @@ export const D7_UNTEN = Object.freeze(["Grundton unten", "Terz unten", "Quinte u
 export const D7_UEBER = Object.freeze(["Terz, Quinte, Septime", "Quinte und Sexte", "Terz und Quarte", "Sekunde"]);
 export const d7StellungTabelle = () => tabelle("dk-hilfe-d7", ["im Akkord", "Stellung", "über dem tiefsten Ton"],
   D7_LABELS.map((l, i) => ({ label: D7_UNTEN[i], cells: [nameMitZusatz(l), `<span class="dk-hilfe-ueber">${D7_UEBER[i]}<span class="dk-hilfe-handy"> über dem tiefsten Ton</span></span>`] })));
+
+// Zweite Hilfe zum Aufklappen in Stufe 13 (Welle Kadenz, AP 3; PLAN Abschnitt 9, Sandra 10.12.2026 Punkt 10): der
+// Leitton als weiterer Weg zum Grundton der Tonart, unter symbolZeile, zu Beginn zugeklappt. Bewusst ohne Beispiel
+// mit Tonart oder Symbol (Planprüfung C1: „G7 … C-Dur“ verriete bei jeder G7-Aufgabe die Antwort von Schritt 2).
+// Klasse mit dem Vorsatz dk-hilfe- wie alle Hilfen dieser Datei (CSS-Abschnitt „Dreiklänge: Hilfen“,
+// test/css.test.js). Das innere <details> löst kein toggle am äußeren .helps aus (das Ereignis steigt nicht auf).
+export const LEITTON_TITEL = "Noch ein Weg: der Leitton";
+export const LEITTON_SATZ = "Die Terz des Dominantseptakkords ist der Leitton – einen Halbton darüber liegt der Grundton der Tonart.";
+export const LEITTON_ZUSATZ = "Schreib ihn mit dem nächsten Notennamen.";
+export const leittonHilfe = () => `<details class="dk-hilfe-leitton"><summary class="dk-hilfe-leitton-titel">${LEITTON_TITEL}</summary>`
+  + `<p class="dk-hilfe-leitton-text">${LEITTON_SATZ} ${LEITTON_ZUSATZ}</p></details>`;
