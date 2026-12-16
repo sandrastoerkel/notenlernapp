@@ -35,9 +35,10 @@ const RARE = (n) => (n.acc === 1 && (n.letter === "E" || n.letter === "H")) || (
 
 /* ---------- Paket und Stufen ---------- */
 
-test("Paket „Hören“: letztes Paket (seit Welle 16 das siebte), 10 Stufen hoeren-1 … -10, alle Hörstufen, Hilfen in den ungeraden", () => {
+// geändert (Welle Kadenz, AP 6): Titel „das achte“ statt „das siebte“; „kadenz“ vor „hoeren“ (PLAN Welle Kadenz, F2)
+test("Paket „Hören“: letztes Paket (seit Welle Kadenz das achte), 10 Stufen hoeren-1 … -10, alle Hörstufen, Hilfen in den ungeraden", () => {
   // geändert (Welle 16): „schritte“ zwischen Notenwerten und Intervallen; „Hören“ bleibt das letzte Paket
-  assert.deepEqual(PACKS.map((p) => p.id), ["noten", "notenwerte", "schritte", "intervalle", "tonleitern", "dreiklang", "hoeren"]);
+  assert.deepEqual(PACKS.map((p) => p.id), ["noten", "notenwerte", "schritte", "intervalle", "tonleitern", "dreiklang", "kadenz", "hoeren"]);
   assert.equal(PACKS.at(-1), hoeren);
   assert.equal(hoeren.title, "Hören");
   assert.equal(hoeren.short, "Hören");
@@ -877,6 +878,8 @@ test("SCHRITTE wie Abschnitt 12", () => {
 // Längster Link der Seite „Für Lehrkräfte“ mit allen Paketen (alle abweichend, MuG, vz): gemessen (PLAN Abschnitt 9,
 // Welle 16, C3): mit sieben Paketen 159 Zeichen, QR-Code Version 9 (gemessen 12.12.2026; geändert (Welle 16): bis
 // Welle 15 mit sechs Paketen 148 Zeichen, Version 8)
+// geändert (Welle Kadenz, AP 6): mit acht Paketen 168 Zeichen (159 + „,kadenz:8“), QR-Code weiter Version 9 (gemessen
+// 16.12.2026 mit linkFor/qrHtml in Node; Jahrgang 5, MuG, vz 2)
 test("längster Link mit dem Paket „Hören“: Länge und QR-Version gemessen, liest sich zurück", () => {
   const BASE = "https://sandrastoerkel.github.io/notenlernapp/";
   let max = { len: 0 };
@@ -890,7 +893,7 @@ test("längster Link mit dem Paket „Hören“: Länge und QR-Version gemessen,
     assert.equal(lies(m).text, link);
     if (link.length > max.len) max = { len: link.length, version: m.version, link };
   }
-  assert.equal(max.len, 159, max.link);
+  assert.equal(max.len, 168, max.link);
   assert.equal(max.version, 9);
 });
 

@@ -1,5 +1,5 @@
 // Paket „Kadenz und Akkordsymbole“ (src/packs/kadenz.js; Welle Kadenz, AP 5, PLAN Welle Kadenz, Abschnitte 3, 6, 7
-// und 8). Das Paket ist noch nicht in PACKS (erst AP 6): der Test importiert es direkt. Die Erwartungen rechnet er mit
+// und 8). Seit AP 6 ist das Paket in PACKS (zwischen „Dreiklänge“ und „Hören“); der Test importiert es weiter direkt. Die Erwartungen rechnet er mit
 // music.js neu (Halbtöne über midi, Stufen über majorScale und degreeTriad, Symbole über gName und eine eigene Regel),
 // nicht mit akkordSymbol, kadenzVon oder stufenKnoepfe aus dem Rechenkern. Zusagen Z2 (Teil Stufen), Z5, Z6 und Z7
 // werden über jede Aufgabe jeder Stufe bei den genannten Tonarten-Auswahlen geprüft, nicht über Beispiele.
@@ -68,9 +68,13 @@ const grundVon = (no, it) => (no >= 7 ? it.chords[it.fehlt][0] : it.root);
 
 /* ---------- Paket und Stufen ---------- */
 
-test("Paket: id, Titel, 8 Stufen kadenz-1 … -8, Eingaben, Hilfen und Vorführungen in den ungeraden; noch nicht in PACKS", () => {
-  assert.ok(!PACKS.includes(kadenz), "Registrierung erst in AP 6");
-  assert.ok(!PACKS.some((p) => p.id === "kadenz"));
+// geändert (Welle Kadenz, AP 6): Das Paket ist jetzt registriert – genau einmal in PACKS, zwischen „Dreiklänge“ und
+// „Hören“ (PLAN Welle Kadenz, F2); bis AP 5 verlangte der Test, dass es noch fehlt.
+test("Paket: id, Titel, 8 Stufen kadenz-1 … -8, Eingaben, Hilfen und Vorführungen in den ungeraden; in PACKS zwischen Dreiklängen und Hören", () => {
+  assert.equal(PACKS.filter((p) => p.id === "kadenz").length, 1);
+  assert.ok(PACKS.includes(kadenz), "Registrierung in AP 6");
+  const ids = PACKS.map((p) => p.id);
+  assert.deepEqual(ids.slice(ids.indexOf("dreiklang"), ids.indexOf("dreiklang") + 3), ["dreiklang", "kadenz", "hoeren"]);
   assert.equal(kadenz.id, "kadenz");
   assert.equal(kadenz.title, "Kadenz und Akkordsymbole");
   assert.equal(kadenz.short, "Kadenz");
@@ -446,7 +450,15 @@ test("Texte Stufen 5 und 6: Stufe, Grundton, Haupt-/Nebenstufe und Funktion aus 
     assert.ok(deg >= 1 && deg <= 6, "die VII. Stufe kommt nicht vor");
     assert.deepEqual(it.notes.map(gName), tri.map(gName), it.key);
     assert.equal(typ, haupt ? "dur" : "moll", `${it.key}: Hauptstufen Dur, Nebenstufen Moll`);
-    assert.equal(q.answer, S);
+    // geändert (Welle Kadenz, AP 6): In Stufe 5 ist q.answer der Grundton aus Schritt 1 (Namensraster, mit q.note und
+    // q.namesOnly), weil jede Stufe mit Namensraster eine Antwort aus den 21 Namen hat (test/engine.test.js „Stufen mit
+    // Namensraster“, über alle PACKS, fiel nach der Registrierung rot); das Symbol ist die Antwort von Schritt 2.
+    if (no === 5) {
+      assert.deepEqual(q.answer, { letter: g.letter, acc: g.acc });
+      assert.equal(q.note, it.root);
+      assert.equal(q.namesOnly, true);
+      assert.equal(q.steps[1].answer, S);
+    } else assert.equal(q.answer, S);
     assert.equal(q.display, `${R}. Stufe ${G} · ${haupt ? "Hauptstufe" : "Nebenstufe"} → ${S}${FN[deg] ? ` (${FN[deg]})` : ""}`);
     // geändert (Welle Kadenz, AP 5 Nacharbeit): „eine Hauptstufe, also ein Dur-Dreiklang:“ statt „eine Hauptstufe:
     // Dur-Dreiklang:“ (zwei Doppelpunkte hintereinander lasen sich holprig; Prüfung AP 5, C4; Entwurf, Sandra prüft)
@@ -527,7 +539,10 @@ test("Zwei Schritte: genau die Stufen mit Hilfen, mit „Beide Schritte müssen 
       assert.equal(q.steps.length, 2, `${L[no].id} ${it.key}`);
       arten.add(q.steps.map((_, i) => stepInput(q, i, L[no])).join());
       assert.equal(q.prompt, q.steps[0].prompt);
-      assert.deepEqual(q.answer, q.steps[1].answer, "Antwort der Aufgabe = Antwort von Schritt 2");
+      // geändert (Welle Kadenz, AP 6): Antwort der Aufgabe = Antwort des Schritts mit Namensraster (Stufen 3 und 5),
+      // sonst die von Schritt 2 – bis AP 5 immer Schritt 2; Grund: test/engine.test.js „Stufen mit Namensraster“
+      const mitNamen = q.steps.findIndex((st) => st.note === "names");
+      assert.deepEqual(q.answer, q.steps[mitNamen >= 0 ? mitNamen : 1].answer, "Antwort der Aufgabe = Antwort des Namensraster-Schritts, sonst von Schritt 2");
       for (const st of q.steps) {
         assert.ok(st.prompt && checkStep(st, st.answer), `${L[no].id} ${it.key}`);
         if (st.note) {

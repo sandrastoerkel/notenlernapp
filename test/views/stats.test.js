@@ -237,22 +237,28 @@ test("Umstellung: Stufe 3 bzw. 8 aus dem Paar zeigt Kästchen, Datum und „noch
 
 const DK = PACKS.find((p) => p.id === "dreiklang");
 
-test("Statistik je Stufe: Gruppe „Dreiklänge“ mit allen Stufen des Pakets, Sterne-Summe aus den Paketen (74 Stufen, 222 Sterne; Welle 13: 64, 192)", () => {
+// geändert (Welle Kadenz, AP 6): 82 Stufen, 246 Sterne (Paket „Kadenz“ + 8 bzw. + 24; aus dem Code nachgezählt); die
+// Gruppe „Kadenz“ steht zwischen „Dreiklänge“ und „Hören“
+test("Statistik je Stufe: Gruppe „Dreiklänge“ mit allen Stufen des Pakets, Sterne-Summe aus den Paketen (82 Stufen, 246 Sterne; Welle 14: 74, 222; Welle 13: 64, 192)", () => {
   const g = levelGroups(PACKS, {});
   const dk = g.find((x) => x.id === "dreiklang");
   assert.equal(dk.title, "Dreiklänge");
   assert.deepEqual(dk.rows.map((r) => r.id), DK.levels.map((l) => l.id));
   assert.equal(dk.rows.length, 16);
   assert.equal(dk.maxStars, 48);
-  // Reihenfolge der Gruppen = Reihenfolge der Pakete, „Dreiklänge“ vor „Hören“ (seit Welle 14 zuletzt)
-  assert.deepEqual(g.slice(-2).map((x) => x.id), ["dreiklang", "hoeren"]);
+  // Reihenfolge der Gruppen = Reihenfolge der Pakete, „Dreiklänge“ vor „Kadenz“ und „Hören“ (seit Welle 14 zuletzt)
+  assert.deepEqual(g.slice(-3).map((x) => x.id), ["dreiklang", "kadenz", "hoeren"]);
+  const kd = g.find((x) => x.id === "kadenz");
+  assert.equal(kd.title, "Kadenz und Akkordsymbole"); // Gruppen tragen den Titel des Pakets (p.title)
+  assert.equal(kd.rows.length, 8);
+  assert.equal(kd.maxStars, 24);
   const hr = g.at(-1);
   assert.equal(hr.title, "Hören");
   assert.equal(hr.rows.length, 10);
   assert.equal(hr.maxStars, 30);
   const sum = starsTotal(g);
   assert.equal(sum.max, PACKS.reduce((a, p) => a + p.levels.length, 0) * 3);
-  assert.equal(sum.max, 222);
+  assert.equal(sum.max, 246);
   assert.equal(sum.stars, 0);
 });
 
@@ -260,7 +266,8 @@ test("Sterne-Kachel: Einträge ohne passende Stufe zählen nicht (wie die Liste 
   const levels = { "dreiklang-2": { stars: 3, best: 9, played: 1 }, "dreiklang-14": { stars: 2, best: 8, played: 1 },
     "akkorde-5": { stars: 3, best: 10, played: 2 }, "gibtsnicht-1": { stars: 1, best: 5, played: 1 } };
   const g = levelGroups(PACKS, levels);
-  assert.deepEqual(starsTotal(g), { stars: 5, max: 222 });
+  // geändert (Welle Kadenz, AP 6): max 222 → 246
+  assert.deepEqual(starsTotal(g), { stars: 5, max: 246 });
   assert.equal(g.find((x) => x.id === "dreiklang").stars, 5);
   // Die Ansicht rechnet die Kachel aus den Gruppen (nicht aus allen Einträgen von state.levels)
   const src = readFileSync(new URL("../../src/views/stats.js", import.meta.url), "utf8");
@@ -357,7 +364,8 @@ test("Ansicht: Kachel „Sterne“ zeigt Summe / möglich aus den Gruppen; Schwa
     render();
     const tiles = [...els["#sTiles"].innerHTML.matchAll(/<p class="eyebrow">([^<]*)<\/p><p class="big num">([^<]*)<\/p>/g)].map((m) => [m[1], m[2]]);
     assert.deepEqual(tiles.find(([k]) => k === "Sterne"), ["Sterne", `5 / ${PACKS.reduce((a, p) => a + p.levels.length, 0) * 3}`]);
-    assert.equal(tiles.find(([k]) => k === "Sterne")[1], "5 / 222");
+    // geändert (Welle Kadenz, AP 6): 222 → 246, 74 → 82 Zeilen (Paket „Kadenz“)
+    assert.equal(tiles.find(([k]) => k === "Sterne")[1], "5 / 246");
     const weak = [...els["#sWeak"].innerHTML.matchAll(/<div class="list-row"><b>(.*?)<\/b><div class="bar">.*?num">(\d+)× daneben<\/span>/g)].map((m) => [m[1], +m[2]]);
     assert.deepEqual(weak, [["G7", 9], ["Quintsextakkord", 8], ["Dur-Dreiklang (Violin)", 7], ["V. Stufe in Dur", 6], ["Sextakkord (Bass)", 5], ["A &lt;b>&amp;&lt;/b> O", 4]]);
     // „Dominantseptakkord in Grundstellung“ mit weichem Trennzeichen (lief bei 320 px über, ueberlauf.mjs 04.12.2026)
@@ -366,7 +374,7 @@ test("Ansicht: Kachel „Sterne“ zeigt Summe / möglich aus den Gruppen; Schwa
     assert.match(els["#sWeak"].innerHTML, /<b>Dominant\u00adseptakkord in Grundstellung<\/b>/);
     // Gruppe „Dreiklänge“ in der Liste je Stufe: Überschrift, Zahl der gespielten Stufen und Sterne
     assert.match(els["#sLevels"].innerHTML, /<p class="eyebrow">Dreiklänge<\/p><span class="small muted num">2 \/ 16 gespielt · 5 \/ 48 Sterne<\/span>/);
-    assert.equal((els["#sLevels"].innerHTML.match(/class="list-row level-stat/g) || []).length, 74);
+    assert.equal((els["#sLevels"].innerHTML.match(/class="list-row level-stat/g) || []).length, 82);
     // Welle 14: Gruppe „Hören“ mit 10 Stufen
     assert.match(els["#sLevels"].innerHTML, /<p class="eyebrow">Hören<\/p><span class="small muted num">0 \/ 10 gespielt · 0 \/ 30 Sterne<\/span>/);
   } finally { if (had) globalThis.document = vorher; else delete globalThis.document; }

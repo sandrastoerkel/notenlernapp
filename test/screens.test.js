@@ -365,10 +365,11 @@ import { fresh, addDays, isUnlocked } from "../src/store.js";
 import { boxIds, stoffOf, setStoff, afterStoffLevels, isDueEntry } from "../src/repeat.js";
 import { stoffLabel } from "../src/views/practice.js";
 
-test("Stoff: STOFF_IDS sind alle Stufen ohne Hilfen aus PACKS (37), in der Reihenfolge der Pakete", () => {
+// geändert (Welle Kadenz, AP 6): 37 → 41 (dazu Kadenz 2, 4, 6, 8; aus dem Code nachgezählt)
+test("Stoff: STOFF_IDS sind alle Stufen ohne Hilfen aus PACKS (41), in der Reihenfolge der Pakete", () => {
   assert.deepEqual(STOFF_IDS, PACKS.flatMap((p) => p.levels.filter(inBox).map((l) => l.id)));
   assert.deepEqual(STOFF_IDS, boxIds(PACKS));
-  assert.equal(STOFF_IDS.length, 37);
+  assert.equal(STOFF_IDS.length, 41);
 });
 
 // Erwartung wie STOFF_EXPECT in der Seite, hier mit denselben Funktionen der App gerechnet
@@ -400,7 +401,8 @@ test("Stoff: stoffCardDiff – richtige Karte ohne Fehler; jede einzelne Abweich
   // fehlende und überzählige Stufe, Reihenfolge
   const card = stoffCardOf(exp);
   assert.match(stoffCardDiff(exp, { ...card, levels: card.levels.slice(1) }).join(), /fehlen: /);
-  assert.match(stoffCardDiff(exp, { ...card, levels: [...card.levels].reverse() }).join(), /^Stufen 37 statt 37/);
+  // geändert (Welle Kadenz, AP 6): 41 Stufen ohne Hilfen (vorher 37)
+  assert.match(stoffCardDiff(exp, { ...card, levels: [...card.levels].reverse() }).join(), /^Stufen 41 statt 41/);
   // Startknopf und Satz
   assert.match(stoffCardDiff(exp, { ...card, start: !card.start }).join(), /Startknopf/);
   assert.match(stoffCardDiff(exp, { ...card, none: !card.none }).join(), /Wähle mindestens eine Stufe/);
@@ -630,13 +632,13 @@ test("Vorschlag: vorschlagProbe – Stände aus fresh() über uebernimmKlasse, E
   const heute = "2026-12-14";
   const P = vorschlagProbe(BASIS, heute);
   const vollstaendig = (s) => { for (const k of Object.keys(fresh())) assert.ok(k in s, k); };
-  // Einstellungen kanonisch (wie aus einem Link) und mit allen 37 Stufen bzw. ohne Vorschlag
+  // Einstellungen kanonisch (wie aus einem Link) und mit allen 41 Stufen bzw. ohne Vorschlag (Welle Kadenz: vorher 37)
   for (const k of [P.lang, P.alt, P.ohne, P.fuenf]) assert.deepEqual(parseLink(P.hashOf(k), PACKS), k);
   assert.deepEqual(P.lang.stoff, STOFF_IDS);
   assert.deepEqual(P.fuenf.stoff, STOFF_IDS);
   assert.ok(!("stoff" in P.ohne));
   assert.deepEqual(P.lang.dran, eigenDran(13, "mug"));
-  // längster klasseText: kein Jahrgang × Zweig × Auswahl × Tonarten (mit allen 37) ergibt einen längeren
+  // längster klasseText: kein Jahrgang × Zweig × Auswahl × Tonarten (mit allen 41) ergibt einen längeren
   for (const j of JAHRGAENGE) for (const z of [null, "mug"]) for (const vz of [2, 4, 7]) {
     for (const dran of [dranFor(j, z), eigenDran(j, z)]) assert.ok(klasseText({ jahrgang: j, zweig: z, dran, vz, stoff: STOFF_IDS }).length <= klasseText(P.lang).length);
   }
@@ -665,7 +667,7 @@ test("Vorschlag: vorschlagProbe – Stände aus fresh() über uebernimmKlasse, E
   // „eigene Auswahl“ heißt: angehakt ist etwas anderes als der bisherige Vorschlag des Geräts (Gegenprobe M11)
   assert.notDeepEqual(stoffOf(P.dialoge[0].s, PACKS), stoffLkOf(P.dialoge[0].s, PACKS));
   assert.ok(stoffOf(P.dialoge[0].s, PACKS).length > 0);
-  // Karten: „gleich“ (alle offen, alle 37 vorgeschlagen und angehakt, je Stufe drei Marken), „mit gesperrten“
+  // Karten: „gleich“ (alle offen, alle 41 vorgeschlagen und angehakt, je Stufe drei Marken), „mit gesperrten“
   const g = P.karten.gleich, eg = stoffExpLk(g);
   vollstaendig(g);
   assert.ok(eg.levels.every((l) => l.open) && eg.lk.gleich && eg.lk.zu === 0 && eg.chosen.join() === STOFF_IDS.join());
@@ -687,7 +689,8 @@ test("Vorschlag: vorschlagProbe – Stände aus fresh() über uebernimmKlasse, E
   assert.deepEqual(P.startseite.s.klasse.stoff, STOFF_IDS);
   assert.equal(P.startseite.hint, klasseHint(P.lang));
   assert.equal(P.startseite.note, klasseNote(P.lang));
-  assert.equal(P.lehrkraft.alle, stoffZahlText(37));
+  // geändert (Welle Kadenz, AP 6): 37 → 41 Stufen im Vorschlag (alle Stufen ohne Hilfen)
+  assert.equal(P.lehrkraft.alle, stoffZahlText(41));
   assert.equal(P.lehrkraft.qrTooLong, QR_TOO_LONG);
 });
 
@@ -758,7 +761,8 @@ test("Vorschlag: STOFF_CARD liest Zeile, Knopf und Marken der echten Karte (stof
       assert.equal(card.levels.filter((l) => l.lk).length, exp.lk ? exp.levels.filter((l) => l.open && exp.lk.ids.includes(l.id)).length : 0);
       if (exp.lk) assert.ok(card.levels.filter((l) => l.lk).every((l) => l.lkLast));
     }
-    assert.equal(stoffExpLk(P.karten.gleich).levels.length, 37);
+    // geändert (Welle Kadenz, AP 6): 37 → 41
+    assert.equal(stoffExpLk(P.karten.gleich).levels.length, 41);
   } finally { if (had) globalThis.document = old; else delete globalThis.document; }
 });
 

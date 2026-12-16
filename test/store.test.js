@@ -14,6 +14,7 @@ import tonleitern from "../src/packs/tonleitern.js";
 import schritte from "../src/packs/schritte.js";
 import notenwerte from "../src/packs/notenwerte.js";
 import dreiklang from "../src/packs/dreiklang.js";
+import kadenz from "../src/packs/kadenz.js"; // Welle Kadenz, AP 6 (OLD_ORDER)
 import hoeren from "../src/packs/hoeren.js";
 import { PACKS } from "../src/packs/index.js";
 import { findLevel } from "../src/engine.js";
@@ -584,11 +585,13 @@ test("reset behält nur Ton und Eingabeart", () => {
 
 // Reihenfolge bis Welle 10 (Tonleitern vor Intervallen), zum Vergleich. „Hören“ seit Welle 14 als letztes Paket;
 // geändert (Welle 16): „Ganz- und Halbtonschritte“ (früher Tonleitern 1–3) steht vor „Tonleitern“
-const OLD_ORDER = [noten, notenwerte, schritte, tonleitern, intervalle, dreiklang, hoeren];
+// geändert (Welle Kadenz, AP 6): „Kadenz“ (neu) nach „Dreiklänge“, damit beide Listen dieselben Pakete haben
+const OLD_ORDER = [noten, notenwerte, schritte, tonleitern, intervalle, dreiklang, kadenz, hoeren];
 
 test("Paketreihenfolge: Intervalle vor Tonleitern, dieselben Pakete und Stufen-IDs wie vorher", () => {
   // geändert (Welle 16): sieben Pakete, "schritte" vor "intervalle" (PLAN Welle 16, Abschnitt 3)
-  assert.deepEqual(PACKS.map((p) => p.id), ["noten", "notenwerte", "schritte", "intervalle", "tonleitern", "dreiklang", "hoeren"]);
+  // geändert (Welle Kadenz, AP 6): acht Pakete, "kadenz" zwischen "dreiklang" und "hoeren" (PLAN Welle Kadenz, F2)
+  assert.deepEqual(PACKS.map((p) => p.id), ["noten", "notenwerte", "schritte", "intervalle", "tonleitern", "dreiklang", "kadenz", "hoeren"]);
   // nur die Reihenfolge der Pakete ändert sich: jede Stufen-ID (Schlüssel im Spielstand) bleibt, auch innerhalb der Pakete
   const ids = (packs) => Object.fromEntries(packs.map((p) => [p.id, p.levels.map((l) => l.id)]));
   assert.deepEqual(ids(PACKS), ids(OLD_ORDER));

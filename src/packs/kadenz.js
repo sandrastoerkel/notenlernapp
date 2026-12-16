@@ -6,7 +6,7 @@
 // die Voreinstellung (bis 4 Vorzeichen). Rechenkern in kadenz-kern.js, Hilfen in kadenz-hilfen.js, Vorführungen und
 // Lerntafeln in kadenz-demo.js, Notensatz in src/chord.js. Die Stufen mit Hilfen (ungerade) fragen in zwei
 // Denkschritten (q.steps), die ohne Hilfen einschrittig; ihre Auflösung nennt den Weg.
-// Registrierung in PACKS (src/packs/index.js) erst in AP 6. Texte: Entwurf (PLAN Abschnitt 10), nach Sandras Rückkehr
+// Registriert in PACKS (src/packs/index.js) seit AP 6, zwischen „Dreiklänge“ und „Hören“. Texte: Entwurf (PLAN Abschnitt 10), nach Sandras Rückkehr
 // prüfen.
 import { midi, pc, gName, ROMAN, TRIAD_TYPES } from "../music.js";
 import { staffSvg } from "../staff.js";
@@ -167,7 +167,10 @@ const stufeZweiSchritte = (no) => (it) => {
   const s1 = { prompt: `${k}, ${R}. Stufe: Auf welchem Ton steht der Dreiklang?`, note: "names", answer: nameAnswer(it.root),
     ...nachSchritt1(`${g} ist die ${R}. Stufe von ${k}.`) };
   const s2 = { prompt: `${R}. Stufe auf ${g}: Welches Akkordsymbol?`, choices, answer: it.sym };
-  return { ...b, prompt: s1.prompt, steps: [s1, s2],
+  // answer, note, namesOnly: der Grundton aus Schritt 1 (Namensraster), wie in Stufe 3 die Antwort des Schritts mit
+  // Namensraster – jede Stufe mit Namensraster hat eine Antwort aus den 21 Namen (test/engine.test.js „Stufen mit
+  // Namensraster“; AP 6). Die Engine prüft zweischrittige Aufgaben nur über die Schritte (checkStep).
+  return { ...b, answer: s1.answer, note: it.root, namesOnly: true, prompt: s1.prompt, steps: [s1, s2],
     partial: `Das Symbol stimmt, der Grundton nicht: Die ${R}. Stufe von ${k} ist ${g} → ${it.sym}.` };
 };
 const stufeAufgabe = (no, rand) => (it) => ({

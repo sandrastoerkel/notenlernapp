@@ -50,11 +50,16 @@ export const vzOf = (state) => vzVon(state && state.klasse);
 //   Rhythmusverläufe … praktisch nach[vollziehen]“ → 3–4); ab 6 → 10 (Mu6 „bestimmen Intervalle bis zur Quinte sowie
 //   Dreiklangsformen in Dur und Moll nach dem Höreindruck“ → 5–10), danach Wiederholung. MuG wie die anderen (die
 //   MuG-Inhalte zum Hören, Tonfolgen notieren, sind nicht in Welle 14).
-const D5 = { noten: 15, notenwerte: 10, schritte: 3, intervalle: 2, tonleitern: 6, dreiklang: 0, hoeren: 4 };
-const D6 = { noten: 15, notenwerte: 10, schritte: 3, intervalle: 4, tonleitern: 10, dreiklang: 8, hoeren: 10 };
-const D7 = { noten: 15, notenwerte: 10, schritte: 3, intervalle: 4, tonleitern: 10, dreiklang: 14, hoeren: 10 };
+// - Kadenz und Akkordsymbole (kadenz, seit Welle Kadenz; LehrplanPLUS wie oben, Musik 7, Lernbereich 4, abgerufen am
+//   25.11.2026 und 04.12.2026, Zitate in docs/PLAN.md, Welle „Kadenz + Akkordsymbole“, „Quelle“, und F14): 5 und 6 → 0;
+//   ab 7 → 8 (Mu7 Inhalte „Aspekte der Harmonik: Einfache Kadenz, Haupt- und Nebenstufen“, Kompetenzerwartung „…
+//   verwenden sie, ebenso wie den Dominantseptakkord, bei der Liedbegleitung auf der Grundlage von Akkordsymbolen.“
+//   → 1–8), danach Wiederholung („Schon dran gewesen“). MuG wie die anderen.
+const D5 = { noten: 15, notenwerte: 10, schritte: 3, intervalle: 2, tonleitern: 6, dreiklang: 0, kadenz: 0, hoeren: 4 };
+const D6 = { noten: 15, notenwerte: 10, schritte: 3, intervalle: 4, tonleitern: 10, dreiklang: 8, kadenz: 0, hoeren: 10 };
+const D7 = { noten: 15, notenwerte: 10, schritte: 3, intervalle: 4, tonleitern: 10, dreiklang: 14, kadenz: 8, hoeren: 10 };
 // Musisches Gymnasium: ab Jahrgang 6 alle zehn Stufen der Intervalle, ab Jahrgang 7 alle 16 Stufen der Dreiklänge;
-// Hören wie ohne Zweig
+// Hören und Kadenz wie ohne Zweig
 const mug = (d, j) => ({ ...d, ...(j >= 6 ? { intervalle: 10 } : {}), ...(j >= 7 ? { dreiklang: 16 } : {}) });
 
 // Alte Links (bis Welle 12) nennen das frühere Paket „Dreiklänge und Quintenzirkel“ als dran=akkorde:m (m von 0 bis 6).
@@ -194,7 +199,7 @@ export function parseLink(hash, packs) {
       dran[id] = n;
     }
   }
-  // nur Pakete, die es gibt (die Tabelle nennt alle sieben); die Voreinstellung der Pakete aus NEU_SEIT_W14 bleibt
+  // nur Pakete, die es gibt (die Tabelle nennt alle acht); die Voreinstellung der Pakete aus NEU_SEIT_W14 bleibt
   // auch ohne das Paket stehen (so ist das Ergebnis vor und nach dem Eintragen des Pakets „Hören“ dasselbe)
   for (const id of Object.keys(dran)) if (!packs.some((p) => p.id === id) && !NEU_SEIT_W14.includes(id)) delete dran[id];
   const out = { jahrgang, zweig, dran };
@@ -256,11 +261,12 @@ function stoffTeil(k, packs) {
   return packs.filter((p) => nummern.has(p.id)).map((p) => `${p.id}:${maske(nummern.get(p.id)).toString(16)}`).join(",");
 }
 
-// Pakete, die nach dem Start der Jahrgänge dazukamen (Welle 14, PLAN Abschnitt 9). Fehlt ihr Schlüssel in einem
-// gespeicherten oder verlinkten dran (Einstellung von vor Welle 14), gilt die Voreinstellung des Jahrgangs und Zweigs –
-// kanonische Form wie vz: Es wird nichts umgestellt und nichts gespeichert. Für die fünf alten Pakete bleibt
+// Pakete, die nach dem Start der Jahrgänge dazukamen (Welle 14, PLAN Abschnitt 9; seit Welle Kadenz auch „kadenz“,
+// PLAN Welle Kadenz, Abschnitt 6 und F14 – der Name der Liste bleibt). Fehlt ihr Schlüssel in einem gespeicherten oder
+// verlinkten dran (Einstellung von vor Welle 14 bzw. von vor Welle Kadenz), gilt die Voreinstellung des Jahrgangs und
+// Zweigs – kanonische Form wie vz: Es wird nichts umgestellt und nichts gespeichert. Für die alten Pakete bleibt
 // „fehlt = 0“.
-export const NEU_SEIT_W14 = Object.freeze(["hoeren"]);
+export const NEU_SEIT_W14 = Object.freeze(["hoeren", "kadenz"]);
 
 // „dran bis Stufe n“ eines Pakets aus einer Einstellung k ({ jahrgang, zweig, dran }) – die einzige Stelle, die
 // k.dran liest (dranOf, sameKlasse, eigen; store.klasseDran). Ganze Zahl ≥ 0 aus k.dran[packId]; fehlt der Schlüssel
@@ -282,7 +288,8 @@ export function dranBis(k, packId) {
 const dranIds = (...ks) => new Set(ks.flatMap((k) => Object.keys((k && k.dran) || {})));
 
 // Gleiche Einstellung? (null bzw. undefined gelten als „keine“; ein fehlendes vz zählt als 4; ein fehlendes
-// dran.hoeren zählt als Voreinstellung, dranBis – ein schon bestätigter Link von vor Welle 14 fragt nicht noch einmal;
+// dran.hoeren bzw. dran.kadenz zählt als Voreinstellung, dranBis – ein schon bestätigter Link von vor Welle 14 bzw.
+// von vor Welle Kadenz fragt nicht noch einmal;
 // Welle 15 E: gleiche Menge stoff über stoffVon, ein fehlender Vorschlag zählt als leer – ein Link, der nur den Vorschlag
 // ändert, fragt)
 export function sameKlasse(a, b) {
@@ -293,7 +300,8 @@ export function sameKlasse(a, b) {
   return [...dranIds(a, b)].every((id) => dranBis(a, id) === dranBis(b, id));
 }
 
-// Weicht dran von der Voreinstellung des Jahrgangs ab? (über dranBis: ein fehlendes dran.hoeren ist keine Abweichung)
+// Weicht dran von der Voreinstellung des Jahrgangs ab? (über dranBis: ein fehlendes dran.hoeren bzw. dran.kadenz ist
+// keine Abweichung)
 const eigen = (k) => {
   const def = dranFor(k.jahrgang, k.zweig ?? null) || {};
   return [...new Set([...Object.keys(def), ...dranIds(k)])].some((id) => dranBis(k, id) !== (def[id] || 0));
@@ -313,8 +321,8 @@ export function klasseText(k) {
     .filter(Boolean).join(", ");
 }
 
-// „dran bis“ eines Pakets aus einer Einstellung (0, wenn nichts oder unbrauchbar; fehlendes dran.hoeren:
-// Voreinstellung, dranBis)
+// „dran bis“ eines Pakets aus einer Einstellung (0, wenn nichts oder unbrauchbar; fehlendes dran.hoeren bzw.
+// dran.kadenz: Voreinstellung, dranBis)
 export const dranOf = (k, packId) => dranBis(k, packId);
 
 export const geschafft = (state, id) => (((state.levels || {})[id] || {}).best || 0) >= 8;

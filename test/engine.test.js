@@ -536,6 +536,10 @@ test("helpsTitle: nennt nur, was die Stufe zeigt; alle Stufen mit Klaviatur und 
     ["dreiklang-1", "Hilfen: Klaviatur und Terzen"], ["dreiklang-3", "Hilfen: Klaviatur und Terzen"], ["dreiklang-5", "Hilfen: Stellungen"],
     ["dreiklang-7", "Hilfen: Terzenreihe"], ["dreiklang-9", "Hilfen: Stufen in Dur"], ["dreiklang-11", "Hilfen: Klaviatur und Terzen"],
     ["dreiklang-13", "Hilfen: Klaviatur und Akkordsymbol"], ["dreiklang-15", "Hilfen: Terzenreihe und Stellungen"],
+    // geändert (Welle Kadenz, AP 6): das neue Paket steht jetzt in PACKS, vor „Hören“; Überschriften wie PLAN Welle
+    // Kadenz, Abschnitt 4 (die Liste zählt jede Stufe mit Hilfen aller PACKS auf)
+    ["kadenz-1", "Hilfen: Klaviatur und Akkordsymbol"], ["kadenz-3", "Hilfen: Klaviatur und Terz"],
+    ["kadenz-5", "Hilfen: Haupt- und Nebenstufen"], ["kadenz-7", "Hilfen: Kadenz"],
     // Welle 14 (PLAN Abschnitt 3)
     ["hoeren-1", "Hilfen: Hörbeispiele"], ["hoeren-3", "Hilfen: Grundschlag und Zählen"], ["hoeren-5", "Hilfen: Hörbeispiele"],
     ["hoeren-7", "Hilfen: Hörbeispiele"], ["hoeren-9", "Hilfen: Hörbeispiele"],
@@ -856,7 +860,8 @@ test("Nächste Aufgabe steht nur einmal da (alle Pakete)", () => withDoc(() => {
       }
       stop();
     }
-    assert.equal(withDemo, 34, "Noten lesen 1, 2, 4, 6, 7, 9, 11, 13; Notenwerte 1, 4, 6, 8; Intervalle 1, 3, 5, 8; Tonleitern 1, 2, 4, 6, 8, 10, 12; Dreiklänge 1, 3, 5, 7, 9, 11, 13, 15; Hören 3, 7, 9 (Welle 14)");
+    // geändert (Welle Kadenz, AP 6): 34 → 38, das registrierte Paket „Kadenz“ hat Vorführungen in 1, 3, 5, 7
+    assert.equal(withDemo, 38, "Noten lesen 1, 2, 4, 6, 7, 9, 11, 13; Notenwerte 1, 4, 6, 8; Intervalle 1, 3, 5, 8; Tonleitern 1, 2, 4, 6, 8, 10, 12; Dreiklänge 1, 3, 5, 7, 9, 11, 13, 15; Kadenz 1, 3, 5, 7 (Welle Kadenz); Hören 3, 7, 9 (Welle 14)");
     assert.ok(without > 0);
   } finally { stop(); mock.timers.reset(); }
 }));
@@ -1533,7 +1538,10 @@ test("levelNoteSteps: Noteneingaben der Schritte einer Stufe; bestehende Stufen 
   const NOTEN_SCHRITTE = { "noten-1": ["letters"], "noten-2": ["letters"], "noten-4": ["letters"], "noten-6": ["letters"],
     "noten-7": ["letters"], "noten-9": ["letters"], "noten-11": ["letters", "names"], "noten-13": ["letters", "names"],
     // Welle 13, Schritt 3: „Dominantseptakkord aufbauen“ mit dem Namensraster in beiden Schritten
-    "dreiklang-11": ["names"] };
+    "dreiklang-11": ["names"],
+    // geändert (Welle Kadenz, AP 6): das registrierte Paket „Kadenz“ – Stufe 3 (Terz) und 5 (Grundton der Stufe) mit
+    // dem Namensraster in einem Schritt (PLAN Welle Kadenz, Abschnitt 2)
+    "kadenz-3": ["names"], "kadenz-5": ["names"] };
   for (const p of PACKS) for (const l of p.levels) assert.deepEqual(levelNoteSteps(l), NOTEN_SCHRITTE[l.id] || [], l.id);
 });
 

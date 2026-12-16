@@ -52,7 +52,8 @@ test("inBox und boxIds: nur Stufen ohne Hilfen, in der Reihenfolge der Pakete", 
   assert.deepEqual(ids.slice(0, 8), ["noten-3", "noten-5", "noten-8", "noten-10", "noten-12", "noten-14", "noten-15", "notenwerte-3"]);
   // Welle 12: 30 Stufen im Kasten (bisher 31); Welle 13: 32 (− 6 + 8, die Stufen ohne Hilfen von „Dreiklänge“);
   // Welle 14: 37 (+ 5, die Stufen ohne Hilfen von „Hören“)
-  assert.equal(ids.length, 37);
+  // geändert (Welle Kadenz, AP 6): 41 (+ 4, die Stufen ohne Hilfen von „Kadenz“: 2, 4, 6, 8)
+  assert.equal(ids.length, 41);
 });
 
 test("enter: Fach 1, fällig morgen, nur ohne vorhandenen Eintrag", () => {
@@ -384,6 +385,12 @@ const NEEDS = {
   "dreiklang-11": ["dreiklang-10", "intervall-4", "tonleitern-6"], "dreiklang-12": ["dreiklang-10", "intervall-4", "tonleitern-6"],
   "dreiklang-13": ["dreiklang-12", "tonleitern-6"], "dreiklang-14": ["dreiklang-12", "tonleitern-6"],
   "dreiklang-15": ["dreiklang-12", "dreiklang-8"], "dreiklang-16": ["dreiklang-12", "dreiklang-8"],
+  // geändert (Welle Kadenz, AP 6): das registrierte Paket „Kadenz“ (PLAN Welle Kadenz, Abschnitt 7; 7 und 8 mit der
+  // Voreinstellung kadenz-6)
+  "kadenz-1": ["dreiklang-2"], "kadenz-2": ["dreiklang-2"],
+  "kadenz-3": ["kadenz-2", "intervall-4"], "kadenz-4": ["kadenz-2", "intervall-4"],
+  "kadenz-5": ["dreiklang-10", "kadenz-2"], "kadenz-6": ["dreiklang-10", "kadenz-2"],
+  "kadenz-7": ["kadenz-6"], "kadenz-8": ["kadenz-6"],
   // Welle 14 (PLAN Welle 14, Abschnitt 7)
   "hoeren-1": ["schritte-3"], "hoeren-2": ["schritte-3"], "hoeren-3": ["notenwerte-5"], "hoeren-4": ["notenwerte-5", "notenwerte-7"],
   "hoeren-5": ["hoeren-2", "intervall-2"], "hoeren-6": ["hoeren-2", "intervall-2"],
@@ -407,6 +414,9 @@ const STEP_NEEDS = {
   "dreiklang-5": [["intervall-2"], []], "dreiklang-7": [["noten-15"], []],
   "dreiklang-9": [["tonleitern-6"], ["dreiklang-4"]], "dreiklang-11": [["tonleitern-6"], ["intervall-4"]],
   "dreiklang-13": [["noten-15"], ["tonleitern-6"]], "dreiklang-15": [["dreiklang-8"], []],
+  // geändert (Welle Kadenz, AP 6): Paket „Kadenz“ (PLAN Welle Kadenz, Abschnitt 7)
+  "kadenz-1": [["dreiklang-2"], []], "kadenz-3": [["kadenz-2"], ["intervall-4"]],
+  "kadenz-5": [["dreiklang-10"], ["kadenz-2"]], "kadenz-7": [[], ["kadenz-6"]],
   "hoeren-3": [[], ["notenwerte-5"]], "hoeren-7": [["hoeren-6"], ["intervall-4"]], "hoeren-9": [["hoeren-8"], ["dreiklang-2"]],
 };
 const SKILLS = {
@@ -421,6 +431,8 @@ const SKILLS = {
   "dreiklang-2": "Dur- und Moll-Dreiklang", "dreiklang-4": "Dreiklangstypen",
   "dreiklang-6": "Umkehrungen", "dreiklang-8": "Grundton eines Dreiklangs", "dreiklang-10": "Stufendreiklänge in Dur",
   "dreiklang-12": "Dominantseptakkord aufbauen",
+  // geändert (Welle Kadenz, AP 6): Paket „Kadenz“ (PLAN Welle Kadenz, Abschnitt 7; skill nur an Zielen einer Kante)
+  "kadenz-2": "Akkordsymbole Dur und Moll", "kadenz-6": "Haupt- und Nebenstufen als Akkordsymbol",
   // Welle 14 (Abschnitt 7; skill nur an Zielen einer Kante, darum nicht an hoeren-4 und -10)
   "hoeren-2": "Ganz- und Halbtonschritt hören", "hoeren-6": "Intervalle bis zur Quinte hören", "hoeren-8": "Groß, klein und rein hören",
 };
@@ -433,8 +445,9 @@ function sample(l, n = 200) {
   return out;
 }
 
-test("Voraussetzungen: die ganze Tabelle (jede der 74 Stufen; Welle 13: 64)", () => {
-  assert.equal(ALL.length, 74);
+// geändert (Welle Kadenz, AP 6): 82 Stufen (+ 8 aus „Kadenz“; aus dem Code nachgezählt)
+test("Voraussetzungen: die ganze Tabelle (jede der 82 Stufen; Welle 14: 74, Welle 13: 64)", () => {
+  assert.equal(ALL.length, 82);
   assert.deepEqual(Object.keys(NEEDS).sort(), ALL.map((e) => e.l.id).sort());
   for (const { l } of ALL) assert.deepEqual(needsOf(PACKS, l.id), NEEDS[l.id], l.id);
   // stepNeeds genau an den Stufen der Tabelle
@@ -1141,7 +1154,9 @@ test("stoffSuggest (Welle 15 C): ohne Jahrgang leer; mit Jahrgang die Voraussetz
   }
   const s7 = fresh();
   setKlasse(s7, { jahrgang: 7, zweig: null, dran: dranFor(7) });
-  assert.deepEqual(stoffSuggest(s7, PACKS), ["intervall-4", "tonleitern-6", "dreiklang-4", "dreiklang-10", "dreiklang-12"]);
+  // geändert (Welle Kadenz, AP 6): Jahrgang 7 hat jetzt auch Kadenz 1–8 unter „Jetzt dran“; deren Voraussetzungen
+  // dreiklang-2 (Kadenz 1/2), kadenz-2 (3–6) und kadenz-6 (7/8) kommen dazu, alle offen und ohne Hilfen
+  assert.deepEqual(stoffSuggest(s7, PACKS), ["intervall-4", "tonleitern-6", "dreiklang-2", "dreiklang-4", "dreiklang-10", "dreiklang-12", "kadenz-2", "kadenz-6"]);
   // Jahrgang 8 bringt nichts Neues: leer (der Knopf erscheint dann nicht)
   const s8 = fresh();
   setKlasse(s8, { jahrgang: 8, zweig: null, dran: dranFor(8) });

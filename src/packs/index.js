@@ -8,7 +8,9 @@ import schritte from "./schritte.js";
 import intervalle from "./intervalle.js";
 import tonleitern from "./tonleitern.js";
 import dreiklang from "./dreiklang.js";
+// Seit Welle Kadenz: „Kadenz und Akkordsymbole“ nach „Dreiklänge“, vor „Hören“ (PLAN Welle Kadenz, F2)
+import kadenz from "./kadenz.js";
 // Seit Welle 14: „Hören“ als sechstes Paket, ganz hinten (PLAN Welle 14, Abschnitt 5)
 import hoeren from "./hoeren.js";
 
-export const PACKS = [noten, notenwerte, schritte, intervalle, tonleitern, dreiklang, hoeren].filter(Boolean);
+export const PACKS = [noten, notenwerte, schritte, intervalle, tonleitern, dreiklang, kadenz, hoeren].filter(Boolean);

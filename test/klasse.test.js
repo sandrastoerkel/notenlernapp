@@ -59,9 +59,11 @@ test("Tabelle wie im PLAN (Welle 11, Abschnitt 4; Noten lesen 1–15 seit Welle 
   // Hören (Welle 14, PLAN Abschnitt 9): Jahrgang 5 bis Stufe 4, ab Jahrgang 6 alle zehn Stufen
   // geändert (Welle 16, Abschnitt 3): schritte 3 in jedem Jahrgang; Tonleitern 9 → 6 (J5), 13 → 10 (ab J6) – dieselben
   // Stufen wie vorher, nur in zwei Paketen gezählt
-  assert.deepEqual(dranFor(5), { noten: 15, notenwerte: 10, schritte: 3, intervalle: 2, tonleitern: 6, dreiklang: 0, hoeren: 4 });
-  assert.deepEqual(dranFor(6), { noten: 15, notenwerte: 10, schritte: 3, intervalle: 4, tonleitern: 10, dreiklang: 8, hoeren: 10 });
-  for (const j of [7, 8, 9, 10, 11, 12, 13]) assert.deepEqual(dranFor(j), { noten: 15, notenwerte: 10, schritte: 3, intervalle: 4, tonleitern: 10, dreiklang: 14, hoeren: 10 }, `${j}`);
+  // geändert (Welle Kadenz, AP 6): Paket kadenz in Jahrgang 5 und 6 noch nichts (0), ab Jahrgang 7 alle acht Stufen
+  // (PLAN Welle Kadenz, Abschnitt 7 und F14; Mu7 „Einfache Kadenz, Haupt- und Nebenstufen“), Platz wie in PACKS
+  assert.deepEqual(dranFor(5), { noten: 15, notenwerte: 10, schritte: 3, intervalle: 2, tonleitern: 6, dreiklang: 0, kadenz: 0, hoeren: 4 });
+  assert.deepEqual(dranFor(6), { noten: 15, notenwerte: 10, schritte: 3, intervalle: 4, tonleitern: 10, dreiklang: 8, kadenz: 0, hoeren: 10 });
+  for (const j of [7, 8, 9, 10, 11, 12, 13]) assert.deepEqual(dranFor(j), { noten: 15, notenwerte: 10, schritte: 3, intervalle: 4, tonleitern: 10, dreiklang: 14, kadenz: 8, hoeren: 10 }, `${j}`);
   // Reihenfolge der Schlüssel wie PACKS (Abschnitt 3)
   for (const j of JAHRGAENGE) assert.deepEqual(Object.keys(dranFor(j)), PACKS.map((p) => p.id), `${j}`);
   // Musisches Gymnasium: ab Jahrgang 6 verminderte und übermäßige Intervalle (Intervalle bis 10), ab Jahrgang 7 auch die
@@ -299,9 +301,13 @@ test("Marke: alter Stand mit Jahrgang ohne Marke bekommt beim Laden die Marke = 
   delete old.klasseOffen;
   data.set(KEY_V2, JSON.stringify(old));
   const s = load(storage);
-  assert.deepEqual(s.klasseOffen, dranFor(6, "mug"));
+  // geändert (Welle Kadenz, AP 6): Die Marke trägt nur Pakete mit „dran“ über 0 (raiseKlasseOffen, wie bisher); seit
+  // dranFor(6) kadenz: 0 nennt, ist die Marke dranFor(6, "mug") ohne die Nullen (vorher hatte Jahrgang 6 keine 0)
+  const ohneNullen = (d) => Object.fromEntries(Object.entries(d).filter(([, n]) => n > 0));
+  assert.deepEqual(s.klasseOffen, ohneNullen(dranFor(6, "mug")));
+  assert.equal(s.klasseOffen.kadenz, undefined);
   // gespeichert, und beim nächsten Laden ändert sich nichts mehr
-  assert.deepEqual(JSON.parse(data.get(KEY_V2)).klasseOffen, dranFor(6, "mug"));
+  assert.deepEqual(JSON.parse(data.get(KEY_V2)).klasseOffen, ohneNullen(dranFor(6, "mug")));
   assert.equal(migrateKlasseOffen(s), false);
   // danach entfernt: alles bleibt offen
   const davor = offen(s);
@@ -310,7 +316,8 @@ test("Marke: alter Stand mit Jahrgang ohne Marke bekommt beim Laden die Marke = 
   // eine höhere Marke wird nie gesenkt
   const t = { ...fresh(), klasse: { jahrgang: 5, zweig: null, dran: dranFor(5) }, klasseOffen: { dreiklang: 16, intervalle: 10 } };
   migrateKlasseOffen(t);
-  assert.deepEqual(t.klasseOffen, { ...dranFor(5), dreiklang: 16, intervalle: 10 });
+  // geändert (Welle Kadenz, AP 6): ohne die Nullen (kadenz: 0 in dranFor(5), siehe oben)
+  assert.deepEqual(t.klasseOffen, ohneNullen({ ...dranFor(5), dreiklang: 16, intervalle: 10 }));
 });
 
 test("reset behält klasse und die Marke", () => {
@@ -340,10 +347,12 @@ test("sections: Jahrgang 5 ohne Fortschritt – alles aus „dran“ in „Jetzt
   assert.deepEqual(sec.hinaus, allIds.filter((id) => !sec.jetzt.includes(id)));
 });
 
-test("sections: Jahrgang 7 ohne Fortschritt – „Jetzt dran“ = Dreiklänge 5 und 6, alles andere bis „dran“ war schon dran", () => {
+// geändert (Welle Kadenz, AP 6): Titel und neu7 mit Kadenz 1 bis 8 (Jahrgang 7, PLAN Welle Kadenz, Abschnitt 7)
+test("sections: Jahrgang 7 ohne Fortschritt – „Jetzt dran“ = Dreiklänge 9 bis 14 und Kadenz 1 bis 8, alles andere bis „dran“ war schon dran", () => {
   const sec = sections(withK("#klasse=7"), PACKS);
-  // Welle 13: neu in Jahrgang 7 sind die Stufen 9 bis 14 von „Dreiklänge“ (Stufendreiklänge, Dominantseptakkord)
-  const neu7 = [9, 10, 11, 12, 13, 14].map((n) => `dreiklang-${n}`);
+  // Welle 13: neu in Jahrgang 7 sind die Stufen 9 bis 14 von „Dreiklänge“ (Stufendreiklänge, Dominantseptakkord);
+  // Welle Kadenz: dazu alle acht Stufen von „Kadenz“, in der Reihenfolge der Pakete danach
+  const neu7 = [...[9, 10, 11, 12, 13, 14].map((n) => `dreiklang-${n}`), ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `kadenz-${n}`)];
   assert.deepEqual(sec.jetzt, neu7);
   assert.deepEqual(sec.gewesen, upTo(dranFor(7)).filter((id) => !neu7.includes(id)));
   assert.deepEqual(sec.hinaus, ["intervall-5", "intervall-6", "intervall-7", "intervall-8", "intervall-9", "intervall-10", "dreiklang-15", "dreiklang-16"]);
@@ -361,7 +370,8 @@ test("sections: Jahrgang 9 – „Jetzt dran“ leer, nextUp null", () => {
 test("sections: Geschafftes wandert nach „Schon dran gewesen“; jede Stufe steht in genau einem Abschnitt", () => {
   const s = fresh(); recordRound(s, "dreiklang-9", 8); recordRound(s, "dreiklang-10", 7);
   const sec = sections(withK("#klasse=7", s), PACKS);
-  assert.deepEqual(sec.jetzt, [10, 11, 12, 13, 14].map((n) => `dreiklang-${n}`));
+  // geändert (Welle Kadenz, AP 6): dazu Kadenz 1 bis 8, neu in Jahrgang 7
+  assert.deepEqual(sec.jetzt, [...[10, 11, 12, 13, 14].map((n) => `dreiklang-${n}`), ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `kadenz-${n}`)]);
   assert.ok(sec.gewesen.includes("dreiklang-9"));
   assert.equal(nextUp(withK("#klasse=7", s), PACKS), "dreiklang-10");
   // Jahrgang 6 MuG: vom Jahrgang 5 (gleiche Tabelle) kommen Intervalle 3–10 dazu
@@ -612,7 +622,9 @@ test("Welle 15 E: klasse.js-Regel „ohne Hilfen“ = repeat.inBox für jede Stu
     assert.equal(stoffWaehlbar({ levels: [l] }).length === 1, inBox(l), JSON.stringify(l));
   }
   // 37 Stufen ohne Hilfen in sieben Paketen (gemessen 13.12.2026, PLAN Welle 15 E, Abschnitt 1)
-  assert.equal(WAEHLBAR.length, 37);
+  // geändert (Welle Kadenz, AP 6): 41 in acht Paketen – dazu Kadenz 2, 4, 6, 8
+  assert.equal(WAEHLBAR.length, 41);
+  assert.deepEqual(W.kadenz.map((w) => w.id), ["kadenz-2", "kadenz-4", "kadenz-6", "kadenz-8"]);
   assert.deepEqual(stoffWaehlbar(null), []);
 });
 
@@ -772,8 +784,8 @@ test("Welle 15 E: klasseText hängt „Vorschlag zum Wiederholen: n Stufen“ zu
   // doppelte IDs zählen einmal; ein Stand mit HTML im Vorschlag zeigt nur die Zahl
   assert.equal(klasseText({ jahrgang: 7, zweig: null, dran: dranFor(7), stoff: ["noten-3", "noten-3"] }), "Jahrgang 7, Vorschlag zum Wiederholen: 1 Stufe");
   assert.ok(!/[<>]/.test(klasseText({ jahrgang: 7, zweig: null, dran: dranFor(7), stoff: ['<img src=x onerror="alert(1)">'] })));
-  // alle 37 Stufen
-  assert.equal(klasseText({ jahrgang: 7, zweig: null, dran: dranFor(7), stoff: WAEHLBAR }), "Jahrgang 7, Vorschlag zum Wiederholen: 37 Stufen");
+  // alle 41 Stufen (geändert (Welle Kadenz, AP 6): 37 → 41, dazu Kadenz 2, 4, 6, 8)
+  assert.equal(klasseText({ jahrgang: 7, zweig: null, dran: dranFor(7), stoff: WAEHLBAR }), "Jahrgang 7, Vorschlag zum Wiederholen: 41 Stufen");
 });
 
 test("Welle 15 E, Z1 (Link): parseLink mit und ohne stoff liefert dieselbe Einstellung bis auf stoff; Abschnitte gleich", () => {

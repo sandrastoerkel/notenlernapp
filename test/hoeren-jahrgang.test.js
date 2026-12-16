@@ -43,7 +43,9 @@ const EINSTELLUNGEN = JAHRGAENGE.flatMap((j) => ZWEIGE.flatMap((zweig) => WERTE.
 const bisVon = (k) => ("hoeren" in k.dran ? k.dran.hoeren : dranFor(k.jahrgang, k.zweig).hoeren);
 
 test("Tabelle: Hören in Jahrgang 5 bis Stufe 4, ab 6 alle zehn; MuG gleich; NEU_SEIT_W14", () => {
-  assert.deepEqual([...NEU_SEIT_W14], ["hoeren"]);
+  // geändert (Welle Kadenz, AP 6): „kadenz“ kam nach dem Start der Jahrgänge dazu und steht deshalb auch in der Liste
+  // (PLAN Welle Kadenz, Abschnitt 6 und F14; ohne Eintrag stünde das Paket in Jahrgang 7 unter „Darüber hinaus“)
+  assert.deepEqual([...NEU_SEIT_W14], ["hoeren", "kadenz"]);
   for (const z of ZWEIGE) for (const j of JAHRGAENGE) assert.equal(dranFor(j, z).hoeren, j === 5 ? 4 : 10, `${j} ${z}`);
   assert.ok(Object.isFrozen(NEU_SEIT_W14));
 });
@@ -55,8 +57,11 @@ test("dranBis: Wert aus dran; fehlt hoeren → Voreinstellung; fehlt ein altes P
     assert.equal(klasseDran({ klasse: k }, "hoeren"), bisVon(k));
     for (const p of ANDERE) {
       assert.equal(dranBis(k, p.id), k.dran[p.id]);
-      assert.equal(dranBis({ ...k, dran: ohne(k.dran, p.id) }, p.id), 0, `${p.id} fehlt = 0`);
-      assert.equal(klasseDran({ klasse: { ...k, dran: ohne(k.dran, p.id) } }, p.id), 0);
+      // geändert (Welle Kadenz, AP 6): „kadenz“ steht in NEU_SEIT_W14 – fehlt es, gilt wie bei „hoeren“ die
+      // Voreinstellung des Jahrgangs und Zweigs (bis AP 5 war kadenz nicht in PACKS, also nicht in ANDERE)
+      const fehlt = NEU_SEIT_W14.includes(p.id) ? dranFor(k.jahrgang, k.zweig)[p.id] : 0;
+      assert.equal(dranBis({ ...k, dran: ohne(k.dran, p.id) }, p.id), fehlt, `${p.id} fehlt = ${fehlt}`);
+      assert.equal(klasseDran({ klasse: { ...k, dran: ohne(k.dran, p.id) } }, p.id), fehlt);
     }
   }
   for (const bad of [null, undefined, -1, 1.5, "3", [], {}]) {
@@ -364,4 +369,61 @@ test("Zusage 4 ohne Web Audio: „Wiederholen“ lässt die Hörstufen aus wie b
     n++;
   }
   assert.equal(n, 32 * 3 * 3 * 2);
+});
+
+/* ---------- Welle Kadenz, AP 6: Zusage Z9 – „Kadenz“ im Jahrgang wie „Hören“ (PLAN Welle Kadenz, Abschnitte 6–8) ---------- */
+
+const KADENZ = PACKS.find((p) => p.id === "kadenz");
+const KADENZ_IDS = KADENZ.levels.map((l) => l.id);
+// Voreinstellung „dran bis“ von „Kadenz“: Jahrgang 5 und 6 nichts, ab 7 alle acht Stufen; MuG gleich
+const kadenzBis = (j) => (j >= 7 ? 8 : 0);
+// Jahrgang × Zweig × { kadenz fehlt (Einstellung von vor der Welle), 0 … 8 }, die anderen Pakete mit der Voreinstellung
+const K_WERTE = [undefined, ...Array.from({ length: KADENZ.levels.length + 1 }, (_, i) => i)];
+const K_EINSTELLUNGEN = JAHRGAENGE.flatMap((j) => ZWEIGE.flatMap((zweig) => K_WERTE.map((h) => {
+  const dran = ohne(dranFor(j, zweig), "kadenz");
+  return { jahrgang: j, zweig, dran: h === undefined ? dran : { ...dran, kadenz: h } };
+})));
+
+test("Welle Kadenz, Z9: dranBis(k, \"kadenz\") = Wert bzw. Voreinstellung (5, 6: 0; ab 7: 8) für jeden Jahrgang × Zweig × Wert", () => {
+  assert.equal(KADENZ.levels.length, 8);
+  for (const z of ZWEIGE) for (const j of JAHRGAENGE) assert.equal(dranFor(j, z).kadenz, kadenzBis(j), `${j} ${z}`);
+  for (const k of K_EINSTELLUNGEN) {
+    const want = "kadenz" in k.dran ? k.dran.kadenz : kadenzBis(k.jahrgang);
+    assert.equal(dranBis(k, "kadenz"), want, JSON.stringify(k));
+    assert.equal(dranOf(k, "kadenz"), want);
+    assert.equal(klasseDran({ klasse: k }, "kadenz"), want);
+  }
+});
+
+test("Welle Kadenz, Z9: Stand ohne dran.kadenz – Abschnitte (7 jetzt, ab 8 gewesen, 5/6 hinaus), kein neuer Dialog, nichts schließt sich", () => {
+  let n = 0;
+  for (const j of JAHRGAENGE) for (const zweig of ZWEIGE) {
+    const def = dranFor(j, zweig), altK = { jahrgang: j, zweig, dran: ohne(def, "kadenz") };
+    const want = j === 7 ? "jetzt" : j >= 8 ? "gewesen" : "hinaus";
+    // gespeicherter Stand von vor der Welle (Einstellung und Marke ohne kadenz), geladen wie auf dem Gerät
+    const raw = { ...fresh(), klasse: clone(altK), klasseOffen: ohne(altK.dran, "hoeren") };
+    recordRound(raw, "noten-2", 9, NOW);
+    const vorher = Object.fromEntries(ANDERE.map((p) => [p.id, p.levels.filter((l) => isUnlocked(raw, p, l.id)).map((l) => l.id)]));
+    const mem = memStorage({ [KEY_V2]: JSON.stringify(raw) });
+    const s = load(mem, NOW, boxIds(PACKS));
+    assert.ok(!JSON.stringify(s).includes("kadenz"), `${j} ${zweig}: Laden legt nichts zu „Kadenz“ an`);
+    const sec = sections(s, PACKS);
+    for (const id of KADENZ_IDS) { assert.ok(sec[want].includes(id), `${j} ${zweig} ${id} ${want}`); n++; }
+    for (const l of KADENZ.levels) assert.equal(isUnlocked(s, KADENZ, l.id), l.no === 1 || l.no <= kadenzBis(j), `${j} ${zweig} ${l.id}`);
+    // keine Stufe der anderen Pakete wechselt durch das Update von offen zu gesperrt
+    for (const p of ANDERE) for (const id of vorher[p.id]) assert.ok(isUnlocked(s, p, id), `${j} ${zweig} ${id}`);
+    // der Link desselben Jahrgangs ist dieselbe Einstellung (kein neuer Dialog), ohne „eigene Auswahl“
+    const link = `#klasse=${j}${zweig ? "&zweig=mug" : ""}`;
+    assert.ok(sameKlasse(s.klasse, parseLink(link, PACKS)), link);
+    assert.ok(sameKlasse(parseLink(link, PACKS), s.klasse), link);
+    assert.equal(buildLink("", s.klasse, PACKS), link);
+    assert.ok(!klasseText(s.klasse).includes("eigene Auswahl"), klasseText(s.klasse));
+    // ein anderer Wert für kadenz ist eine andere Einstellung
+    for (let h = 0; h <= KADENZ.levels.length; h++) assert.equal(sameKlasse(altK, { ...altK, dran: { ...altK.dran, kadenz: h } }), h === def.kadenz);
+    // „Jahrgang entfernen“ schließt nichts
+    const offen = KADENZ_IDS.filter((id) => isUnlocked(s, KADENZ, id));
+    clearKlasse(s);
+    for (const id of offen) assert.ok(isUnlocked(s, KADENZ, id), `entfernt ${j} ${zweig} ${id}`);
+  }
+  assert.equal(n, JAHRGAENGE.length * ZWEIGE.length * KADENZ_IDS.length);
 });

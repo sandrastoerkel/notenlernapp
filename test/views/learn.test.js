@@ -47,8 +47,11 @@ test("Lerntafeln mit mount werden nach dem Einsetzen verdrahtet (nur die sichtba
   const nl = ["So liest du eine Note", "So zählst du vom Bezugston", "So liest du eine Note mit Vorzeichen"];
   // Welle 13, Schritt 5: die sieben Tafeln mit Vorführung von „Dreiklänge“ je Schlüssel
   const dk = ["So erkennst du den Dreiklang", "So erkennst du die Stellung", "So findest du den Grundton", "Stufendreiklänge in Dur", "So baust du einen Dominantseptakkord", "Akkordsymbole", "Umkehrungen des Dominantseptakkords"];
+  // geändert (Welle Kadenz, AP 6): nach „Dreiklänge“ die zwei Tafeln mit Vorführung von „Kadenz“ je Schlüssel
+  // (PLAN Welle Kadenz, Abschnitt 4: „So liest du ein Akkordsymbol“, „Die einfache Kadenz“)
+  const kd = ["So liest du ein Akkordsymbol", "Die einfache Kadenz"];
   assert.deepEqual(PACKS.flatMap((p) => p.learn || []).filter((c) => c.mount).map((c) => c.title),
-    [...nl, ...nl, "So erkennst du einen Notenwert", "So bestimmst du die Dauer", "So zählst du einen Takt", "So bestimmst du ein Intervall", "So baust du eine Dur-Tonleiter", "So findest du die Tonart", "So findest du die parallele Molltonart", ...dk, ...dk,
+    [...nl, ...nl, "So erkennst du einen Notenwert", "So bestimmst du die Dauer", "So zählst du einen Takt", "So bestimmst du ein Intervall", "So baust du eine Dur-Tonleiter", "So findest du die Tonart", "So findest du die parallele Molltonart", ...dk, ...dk, ...kd, ...kd,
       // Welle 14, AP 5: die drei Tafeln mit Vorführung von „Hören“
       "So hörst du ein Intervall", "So hörst du Dur und Moll", "So hörst du einen Rhythmus"]);
   // die Tonleiter-Tafeln tragen ein eigenes Attribut: die Intervall-Tafel (data-demo-board) findet nur sich selbst
@@ -59,6 +62,8 @@ test("Lerntafeln mit mount werden nach dem Einsetzen verdrahtet (nur die sichtba
   assert.equal((html.match(/data-nl-board="/g) || []).length, 6);
   assert.equal((html.match(/data-dk-board="/g) || []).length, 14);
   assert.equal((html.match(/data-hr-demo-board="/g) || []).length, 3);
+  // Welle Kadenz, AP 6 (neu): die sechs Tafeln von „Kadenz“ (drei je Schlüssel) tragen data-kd-board (gezählt 16.12.2026)
+  assert.equal((html.match(/data-kd-board="/g) || []).length, 6);
 });
 
 /* ---------- Reiter (Welle 11, Schritt 2, W3) ---------- */
@@ -68,7 +73,9 @@ const TABS = LEARN_TABS.map((t) => t.id);
 
 test("Reiter: Namen und Reihenfolge wie die Pakete (Intervalle vor Tonleitern), „Takt“ hinter „Notenwerte“", () => {
   // geändert (Welle 16): „Tonschritte“ (Paket schritte) vor „Intervalle“, acht Reiter
-  assert.deepEqual(LEARN_TABS.map((t) => t.label), ["Tonhöhen", "Notenwerte", "Takt", "Tonschritte", "Intervalle", "Tonleitern", "Dreiklänge", "Hören"]);
+  // geändert (Welle Kadenz, AP 6): „Kadenz“ nach „Dreiklänge“, neun Reiter (PLAN Welle Kadenz, F16)
+  assert.deepEqual(LEARN_TABS.map((t) => t.label), ["Tonhöhen", "Notenwerte", "Takt", "Tonschritte", "Intervalle", "Tonleitern", "Dreiklänge", "Kadenz", "Hören"]);
+  assert.deepEqual(LEARN_TABS.find((t) => t.id === "kadenz"), { id: "kadenz", label: "Kadenz" });
   assert.deepEqual(LEARN_TABS.find((t) => t.id === "schritte"), { id: "schritte", label: "Tonschritte" });
   // jedes Paket hat seinen Reiter, in der Reihenfolge von PACKS (seit Schritt 3); „Takt“ direkt hinter „Notenwerte“
   assert.deepEqual(TABS.filter((id) => id !== "takt"), PACKS.map((p) => p.id));
@@ -95,6 +102,8 @@ test("Reiter: Tafeln je Reiter und Schlüssel", () => {
     tonleitern: { both: ["So baust du eine Dur-Tonleiter", "Dur-Tonleitern bis 4 Vorzeichen", "So findest du die Tonart", "Quintenzirkel", "So findest du die parallele Molltonart"] },
     dreiklang: { both: ["So erkennst du den Dreiklang", "Dreiklangstypen", "So erkennst du die Stellung", "So findest du den Grundton", "Stufendreiklänge in Dur", "So baust du einen Dominantseptakkord", "Akkordsymbole", "Umkehrungen des Dominantseptakkords", "Quintenzirkel"] },
     // Welle 14 (PLAN Abschnitt 5; Inhalt der Tafeln AP 5)
+    // geändert (Welle Kadenz, AP 6): Reiter „Kadenz“ mit drei Tafeln je Schlüssel (PLAN Welle Kadenz, Abschnitt 4)
+    kadenz: { both: ["So liest du ein Akkordsymbol", "Haupt- und Nebenstufen als Akkordsymbol", "Die einfache Kadenz"] },
     hoeren: { both: ["Ganz- und Halbtonschritt hören", "Intervalle bis zur Quinte", "So hörst du ein Intervall", "Dur und Moll", "So hörst du Dur und Moll", "Grundschlag und Rhythmus", "So hörst du einen Rhythmus"] },
   };
   for (const t of TABS) for (const clef of ["treble", "bass"]) {
@@ -106,10 +115,11 @@ test("Reiter: Tafeln je Reiter und Schlüssel", () => {
 
 test("Reiter: Schlüsselwahl nur, wo es Tafeln je Schlüssel gibt", () => {
   // geändert (Welle 16, B4): „Tonschritte“ mit Schlüsselwahl, „Tonleitern“ ohne
-  for (const t of ["noten", "schritte", "intervalle", "dreiklang"]) assert.equal(tabHasClef(PACKS, t), true, t);
+  // geändert (Welle Kadenz, AP 6): „Kadenz“ hat Tafeln je Schlüssel, also Schlüsselwahl; Liste aller Reiter mit kadenz
+  for (const t of ["noten", "schritte", "intervalle", "dreiklang", "kadenz"]) assert.equal(tabHasClef(PACKS, t), true, t);
   for (const t of ["notenwerte", "takt", "tonleitern", "hoeren"]) assert.equal(tabHasClef(PACKS, t), false, t);
   // jeder Reiter genannt (kein neuer Reiter ohne Erwartung)
-  assert.deepEqual([...TABS].sort(), ["dreiklang", "hoeren", "intervalle", "noten", "notenwerte", "schritte", "takt", "tonleitern"]);
+  assert.deepEqual([...TABS].sort(), ["dreiklang", "hoeren", "intervalle", "kadenz", "noten", "notenwerte", "schritte", "takt", "tonleitern"]);
 });
 
 test("Reiter: mount nur für die Tafeln des Reiters", () => {

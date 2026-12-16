@@ -171,6 +171,8 @@ test("Startkarte: zweischrittige Stufen sagen „Beide Schritte müssen stimmen.
   assert.deepEqual(two, ["noten-1", "noten-2", "noten-4", "noten-6", "noten-7", "noten-9", "noten-11", "noten-13", "notenwerte-1", "notenwerte-4", "notenwerte-6", "notenwerte-8",
     "intervall-3", "intervall-4", "intervall-5", "intervall-6", "intervall-7", "tonleitern-1", "tonleitern-7", "tonleitern-9",
     "dreiklang-1", "dreiklang-3", "dreiklang-5", "dreiklang-7", "dreiklang-9", "dreiklang-11", "dreiklang-13", "dreiklang-15",
+    // geändert (Welle Kadenz, AP 6): das registrierte Paket „Kadenz“ – Stufen mit Hilfen 1, 3, 5, 7 fragen in zwei Schritten
+    "kadenz-1", "kadenz-3", "kadenz-5", "kadenz-7",
     "hoeren-3", "hoeren-7", "hoeren-9"]);
   // die Startkarte nutzt startHint
   const src = readFileSync(new URL("../../src/views/practice.js", import.meta.url), "utf8");
@@ -537,6 +539,8 @@ test("helpOffer: Stufe ohne Hilfen unter 8 Richtigen → die Stufe mit Hilfen di
     schritte: ["3→2"],
     tonleitern: ["2→1", "4→3", "6→5", "8→7", "10→9"],
     dreiklang: ["2→1", "4→3", "6→5", "8→7", "10→9", "12→11", "14→13", "16→15"],
+    // geändert (Welle Kadenz, AP 6): das registrierte Paket „Kadenz“, vier Paare
+    kadenz: ["2→1", "4→3", "6→5", "8→7"],
     hoeren: ["2→1", "4→3", "6→5", "8→7", "10→9"],
   });
 });
@@ -745,14 +749,15 @@ test("Stoff: Texte der Auswahl- und Ergebniskarte wörtlich wie im Feinplan", ()
   for (const t of ["<h2 class=\"st-title\">Wiederholen nach Stoff</h2>", STOFF_INTRO, STOFF_NONE, "Runde starten · 10 Aufgaben", ">alle</label>", "0 gewählt"]) assert.ok(h.includes(t), t);
 });
 
-test("Stoff: Auswahlkarte zeigt genau die 37 Stufen ohne Hilfen, je Paket in der Reihenfolge der Pakete", () => {
+// geändert (Welle Kadenz, AP 6): 37 → 41 Stufen ohne Hilfen (dazu Kadenz 2, 4, 6, 8; aus dem Code nachgezählt)
+test("Stoff: Auswahlkarte zeigt genau die 41 Stufen ohne Hilfen, je Paket in der Reihenfolge der Pakete", () => {
   const m = stoffModel(fresh(), PACKS, ST_DAY);
   assert.deepEqual(allLevels(m).map((l) => l.id), boxIds(PACKS));
-  assert.equal(allLevels(m).length, 37);
+  assert.equal(allLevels(m).length, 41);
   assert.deepEqual(m.groups.map((g) => g.id), PACKS.filter((p) => p.levels.some(inBox)).map((p) => p.id));
   const h = stoffCardHtml(m);
-  assert.equal((h.match(/<input type="checkbox" data-st-id=/g) || []).length, 37);
-  assert.equal((h.match(/<label class="st-level/g) || []).length, 37, "jedes Häkchen in einem <label>");
+  assert.equal((h.match(/<input type="checkbox" data-st-id=/g) || []).length, 41);
+  assert.equal((h.match(/<label class="st-level/g) || []).length, 41, "jedes Häkchen in einem <label>");
   assert.equal((h.match(/<details class="st-details"/g) || []).length, m.groups.length);
   // „alle“ nicht im <summary> (kein Bedienelement im Knopf zum Aufklappen)
   for (const sum of h.match(/<summary[\s\S]*?<\/summary>/g)) assert.ok(!sum.includes("<input"), sum);
@@ -768,8 +773,9 @@ test("Stoff: gesperrte Stufen grau, nicht wählbar, mit „frei ab 8/10 in Stufe
   }
   assert.ok(allLevels(m).every((l) => l.locked), "frischer Stand: alle Stufen ohne Hilfen gesperrt");
   const h = stoffCardHtml(m);
-  assert.equal((h.match(/class="st-level st-locked"/g) || []).length, 37);
-  assert.equal((h.match(/data-st-id="[^"]+" disabled/g) || []).length, 37);
+  // geändert (Welle Kadenz, AP 6): 37 → 41
+  assert.equal((h.match(/class="st-level st-locked"/g) || []).length, 41);
+  assert.equal((h.match(/data-st-id="[^"]+" disabled/g) || []).length, 41);
   assert.ok(h.includes(keepStufe(lockText(noten, noten.levels[2]))));
   // Demo-Freischaltung: alles offen, keine Sperre, kein disabled
   const o = { ...fresh(), unlockAll: true };

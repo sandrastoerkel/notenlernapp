@@ -178,7 +178,8 @@ test("Welle 15 E, Z8: klasseWert mit Vorschlag – Rundlauf über data-klasse un
     { jahrgang: 6, zweig: "mug", dran: { ...dranFor(6, "mug"), noten: 3 }, vz: 6, stoff: ["noten-3", "hoeren-10"] },
     { jahrgang: 13, zweig: null, dran: dranFor(13), stoff: PACKS.flatMap((p) => p.levels.filter((l) => !(Array.isArray(l.helps) && l.helps.length)).map((l) => l.id)) },
   ];
-  assert.equal(faelle[2].stoff.length, 37);
+  // geändert (Welle Kadenz, AP 6): 37 → 41 Stufen ohne Hilfen (dazu Kadenz 2, 4, 6, 8)
+  assert.equal(faelle[2].stoff.length, 41);
   for (const k of faelle) {
     const wert = klasseWert(k, PACKS);
     assert.ok(/&stoff=[a-z]+:[0-9a-f]+(,[a-z]+:[0-9a-f]+)*$/.test(wert), wert);

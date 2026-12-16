@@ -26,6 +26,7 @@ export const LEARN_TABS = [
   { id: "intervalle", label: "Intervalle" },
   { id: "tonleitern", label: "Tonleitern" },
   { id: "dreiklang", label: "Dreiklänge" },
+  { id: "kadenz", label: "Kadenz" },
   { id: "hoeren", label: "Hören" },
 ];
 const TAB_IDS = LEARN_TABS.map((t) => t.id);
