@@ -297,7 +297,7 @@ test("5. So findest du das Symbol einer Stufe: Tonleiter (I bis VII), die Stufe,
   assert.ok(n > 500 && mitSieben > 0);
 });
 
-// Prüfung AP 4, C1 (gebaut in AP 5): Der Dreiklang in Bild 3 steht auf dem Ton, den Bild 2 einkreist – außer, er stieße
+// Prüfung AP 4, C1 (gebaut in AP 5): Der Dreiklang in Bild 4 steht auf dem Ton, den Bild 3 einkreist – außer, er stieße
 // dort an das Band der Symbole; jede Aufgabe jeder Auswahl vz 2 bis 7, Lage aus den Köpfen im SVG
 test("5. C1: Dreiklang auf dem eingekreisten Tonleiterton, wo er unter das Symbol passt; jeder Akkord unter dem Symbol", () => {
   const ANDERS = { 2: 10, 3: 12, 4: 14, 5: 21, 6: 22, 7: 26 };

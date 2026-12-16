@@ -11066,6 +11066,110 @@ Urteil „bestanden mit Hinweisen“ (unabhängiger Opus, hat den Bau nicht gese
 - **C3** behoben: §11 AP 4 nennt jetzt `test/packs/dreiklang-hilfen.test.js`.
 - **C4** behoben: „Zahlen unter den Köpfen (`nrY`)“.
 
+### Umgesetzt AP 5 „Stufen“ (Opus, 16.12.2026, Urlaubs-Lauf)
+
+Zweig `welle-kadenz` ab 81248a6. Commits: 69a3200 (Paket, `sw.js`/`mebis-paket.js`, Tests), a7bad5b (C1 aus „Geprüft
+AP 4“: Vorführung 5), dazu der Commit mit diesem Eintrag und ARCHITEKTUR. Dateien: neu `src/packs/kadenz.js`,
+`test/packs/kadenz.test.js`; `src/packs/kadenz-demo.js` und `test/packs/kadenz-demo.test.js` (nur C1), `sw.js` und
+`src/mebis-paket.js` je eine Zeile (`./src/packs/kadenz.js` vor `kadenz-kern.js`, `CACHE` unverändert),
+`docs/ARCHITEKTUR.md`, `docs/PLAN.md`. Nicht in `PACKS` registriert (AP 6); `src/klasse.js`, `index.html`,
+`src/views/*` und fremde Testdateien unberührt; kein neues Spielstand- oder Engine-Feld.
+
+Gebaut wie Abschnitte 3, 6 und 7:
+- `kadenz.js`: Paketobjekt `{ id: "kadenz", title: "Kadenz und Akkordsymbole", short: "Kadenz", subtitle, levels,
+  learn: boards(), blitz: null }`; 8 Stufen (`RAW`), Hilfen und Vorführungen an 1, 3, 5, 7 (`H` aus `HILFEN` und
+  `VORFUEHRUNGEN`), `twoSteps` an 1, 3, 5, 7, `autoNext: false` an 2, 4, 6, 8 (wie Dreiklänge 10–16: die Engine befragt
+  die Stufe ohne Spielstand, die Länge der Texte hängt von vz ab), `pick` wie Dreiklänge (Vergleich über `task`,
+  gewichtet über `statOf`), `check`, `subtitleOf`, `VORAUSSETZUNGEN` (Tabelle Abschnitt 7). Alle acht Stufen lesen vz
+  über `vzOf(ctx.state)`; `level.items` = `vorrat(no)` (Voreinstellung). Felder je Aufgabe: `q.item` (Eintrag des
+  Vorrats), `q.statKey`, Marken aus `hilfeMarken`, `svg`/`revealSvg` (gleiche viewBox wie die Startkarte), Stufen 1–6
+  `q.play` + `q.playTogether`, Stufen 7/8 `q.playChords` (Kopien, ohne `q.play`). Texte wörtlich aus Abschnitt 3
+  (Platzhalter aus `music.js`, `triadLabel`, `terzen`, `ROMAN`, `FUNKTIONEN`).
+- Art je Schritt: 1 Auswahl/Auswahl, 3 Auswahl/Namensraster, 5 Namensraster/Auswahl, 7 Auswahl/Auswahl. Stufen 3, 4, 5
+  sind `letters` mit `acc` und `namesOnly`; der Auswahl-Schritt in 3 und 5 kommt über `stepInput`/`showStepAnswers`
+  (wie die Engine Schritte mit verschiedener Art schon baut). `levelNoteSteps`: 3 und 5 → `["names"]`.
+- Hinweise der Startkarten aus Abschnitt 3; die Beispiele (C, F, G; Dm, Em, Am; C – F – G – C; Am) aus `music.js`
+  gerechnet, nicht hingeschrieben.
+
+**C1 aus „Geprüft AP 4“ (Vorführung 5):** `stufeDemo` setzt den Dreiklang jetzt in die Lage des Tonleitertons, den
+Bild 3 einkreist (`stufenLage`), solange sein höchster Kopf unter dem Band der Symbole bleibt (`unterSymbol`: Oberkante
+des Kopfs nicht über `SYMBOL_INK.bottom`); die Zahl unter dem Akkord steht bei `nrY(Tonleiter ∪ Akkord)`, also so tief
+wie die Zahlen der Tonleiter (springt nicht nach oben). Gezählt im Test über jede Aufgabe: eine Oktave tiefer bleiben
+bei vz 2/3/4/5/6/7 noch 10/12/14/21/22/26 Aufgaben (vorher bei vz 7: 64 von 180). **[OFFEN]** Die übrigen Fälle (Akkord
+oben in Lage 11 bis 13) stießen in der Lage des Tons an das Symbol oder lägen über der Zeile; eine tiefere Tonleiter
+ginge über `DEMO_H` hinaus. Sandra entscheidet, ob das so bleibt (Vorschlag: so lassen, die Vorführung nennt die Töne
+mit Namen).
+
+**Entschieden ohne Sandra** (je leicht zurückzunehmen):
+- Hinweis Stufe 1 und Auflösung 1/2: „Tonname“ statt „Buchstabe“ („Dur: nur der Tonname, z. B. C.“; „Dur schreibt man
+  nur mit dem Tonnamen“), weil Fis, Es, B keine einzelnen Buchstaben sind (wie Planprüfung C9 und AP 4).
+- Wort im Untertitel je Stufe: 1/2 „Akkorde“, 3–6 „Aufgaben“, 7/8 „Kadenzen“.
+- Stufe 5 Schritt 2 „G · Gm“ ohne `cols` (zwei Knöpfe nebeneinander).
+- Stufen 7/8: die Antwort ist immer Dur (IV und V), sie steht darum nur auf den drei Dur-Plätzen der sechs Knöpfe; wer
+  das weiß, muss trotzdem den Grundton in der Tonleiter finden (Z5, Anteile unten).
+
+**Vorhandene Erwartungen geändert:** nur `test/packs/kadenz-demo.test.js`, Test „5. So findest du das Symbol einer
+Stufe …“, markiert „geändert (Welle Kadenz, AP 5)“: erwartet die Köpfe, Töne (Bild 4 und 5) und die Höhe der Zahl
+(Tonleiter ∪ Akkord) für den Akkord in der neuen Lage (C1). Sonst keine.
+
+**Tests neu** (25): `kadenz.test.js` (24) – Paket und Stufen (Titel, Eingaben, Hilfen, Vorführungen, nicht in
+`PACKS`); `question` ohne ctx; gültige Aufgaben und `check` (genau einer der 21 Namen, keine Klaviatur-Zahl) für jede
+Aufgabe bei vz 2/4/7; **Z2** (abhängig von vz genau `KADENZ_MIT_VZ`, 300 Aufgaben bei vz 7: 5–8 eine Tonart über 4
+Vorzeichen, 1–4 ein Symbol außerhalb von `vorrat(no, 4)`, mit Voreinstellung nie; 12 der 34 Symbole; Untertitel je vz;
+vz nur über `vzOf`); **Z5** Symbol-Knöpfe (Reihenfolge der Stammtöne, jeder Ton zweimal, jedes Tongeschlecht dreimal,
+Antwort auf allen 6 Plätzen), Stufen-Knöpfe 6/7/8 (alle drei Grundtöne aus der Tonleiter von k, Stammton-Reihenfolge,
+Plätze: 6 alle sechs, 7/8 die drei Dur-Plätze), Lage der Grundtöne über 2000 Züge je Stufe bei vz 2/4/7 (Nachbar-Anteil
+≤ 1/5, unterer bzw. oberer Nachbar je fehlender Stufe ≤ 1/2); **Z6** (Klaviatur 1 genau die Töne, 3 nur der Grundton,
+im HTML nachgezählt, vz 2–7; Tabellen gleich, 5/7 ganzes HTML gleich); **Z7** (2000 Züge je Stufe und vz 2–7, mit und
+ohne `ctx.notes`); Texte je Stufe für jeden Eintrag bei vz 2–7 aus `music.js` nachgerechnet (Terzen aus Halbtönen,
+Stufen aus `majorScale`/`degreeTriad`, Funktion, Kadenz; Zeile vor der Antwort ohne Akkord/Symbol, danach mit);
+Hinweise; zwei Schritte (Art je Schritt, eindeutig, `stepsFeedback`/`stepsResult`, Teilerfolg); Schritt 1 nennt die
+Antwort von Schritt 2 nicht, Schritt 2 nennt das Ergebnis von Schritt 1; einschrittige Stufen mit Weg in der
+Auflösung; Höhe (und in 7/8 Breite `KADENZ_W`) der Zeile = Startkarte; Warten; Klang; Kanten (mit `kadenz` vor
+`hoeren` in einer Paketliste: `needsOf`, `stepNeeds`, `skill`, Ziele ohne Hilfen und früher, alte Pakete unverändert);
+Fehlermuster je Schritt (`gapsOf`); Wortliste und kombinierende Zeichen an allen Texten und Zeilen (über 5000).
+`kadenz-demo.test.js` (1) – C1 über jede Aufgabe bei vz 2–7: Akkord an der Stelle des Rings, Grundton auf dem
+eingekreisten Ton oder genau eine Oktave tiefer nur dort, wo er oben an das Symbol stieße; jeder Akkord unter dem
+Symbol; Zahl der Ausnahmen je vz.
+
+**Gegenproben am Quelltext** (Kopie `/tmp/nh-mut`, eine Stelle je Lauf): `kadenz.test.js` 30 von 30 rot – `pick`
+vergleicht `key` statt `task`; Stufe 3 ohne vz; Nachbarstufen deg − 1, deg + 1; Knöpfe 7/8 aus I, IV, V (Plan
+5aefe9a); Symbol-Knöpfe in der Reihenfolge der Töne; Stufen-Knöpfe in der Reihenfolge der Stufen; Stufe 3 markiert
+die Terz; `autoNext` fehlt; `playChords` ohne Kopie; Kante 5 ohne kadenz-2; `stepNeeds` 3 vertauscht; `skill` an
+kadenz-2 fehlt; „Buchstaben“ in der Auflösung; Stufe 3/4 zeigt den Akkord vor der Antwort; Kadenz-Zeile mit Symbolen
+vor der Antwort; `terzSatz` unten/oben vertauscht; Wort der Liste im Text; kombinierendes Zeichen im Titel;
+Kadenz-Zeile ohne `KADENZ_W`; Stufe 5 ohne `twoSteps`; Untertitel zählt die Voreinstellung; Funktion fehlt in der
+Anzeige 5/6; `check` nimmt eine Klaviatur-Zahl; Schritt 2 von 1 nennt das Symbol; Schritt-1-Satz 7 nennt die
+Funktion; Stufe 5 Schritt 2 Moll zuerst; Teilerfolg 7 ohne Stufe; Hinweis 7 mit falschem Symbol; Paket schon in
+`PACKS`; `statKey` fehlt. (Die Gegenprobe „Knöpfe aus I, IV, V“ blieb im ersten Anlauf grün, weil sie die Knöpfe
+falsch nachbaute – Stufen I und VII statt I und V; richtig nachgebaut rot.) `kadenz-demo.test.js` (C1) 5 von 5 rot:
+Akkord immer wie in der Aufgabe; immer in der Lage des Tons; Zahl nach dem alten Akkord; Grenze eine Lage strenger;
+Bild 5 klingt im alten Akkord. Keine grüne Gegenprobe übrig, also kein Test nachzutragen.
+
+**Läufe:** `npm test` vorher 1344 Tests, 1344 grün (52 Dateien), nachher **1369 Tests, 1369 grün** (53 Dateien); jede
+Datei einzeln mit `timeout 120`: 53, 0 rot; `node docs/screens/vergleich.mjs e933afe`: 592 Runden, 25218 Zustände, 8
+mit Unterschieden, alle `dreiklang-13`, nur Feld `helps` („je Paket: dreiklang 8“) – unverändert seit AP 3.
+
+**[OFFEN]** C2 aus „Geprüft AP 4“ (Hilfetext 3 nennt die Starttaste) bleibt bei Sandra. Alle Texte des Pakets sind
+Entwurf (Abschnitt 10).
+
+**[OFFEN] Browser** (kein Browser im Lauf; erst nach der Registrierung in AP 6 in der App erreichbar):
+- Startkarten 1–8 bei 320 × 640, mit und ohne Empfehlung: erster Knopf im ersten Bildschirm (Grenze 580); Hinweise 3
+  (114 Zeichen), 5 und 6 (je 101) sind die längsten.
+- Zeilen 7/8 (`KADENZ_W` 394) bei 320 px in beiden Schlüsseln und bei 7 Vorzeichen: „?“ in der Lücke, nach der Antwort
+  alle vier Symbole, nichts abgeschnitten.
+- Stufen 3/4: Symbol über der leeren Zeile lesbar; nach der Antwort Säule mit Symbol.
+- Stufe 5: Wechsel Namensraster (Schritt 1) → zwei Auswahlknöpfe (Schritt 2) und zurück zur nächsten Aufgabe; Fokus
+  bleibt im Antwortbereich; getippter Name nur in Schritt 1.
+- Stufen 6–8: sechs Knöpfe in zwei Spalten bei 320 px (Symbole mit „is“/„es“ und „m“, z. B. bei vz 7).
+- Stufe 7: Knöpfe I bis VII in Schritt 1 bei 320 px.
+- Klang 7/8: vier Akkorde nacheinander nach der Antwort (`playChords`), 1–6 zusammen.
+- Statistik: `statKey`-Zeilen der Kadenz bei 320 px (z. B. „Symbol zu Moll (Bass)“, „Kadenz in Ces-Dur“).
+- Vorführung 5 (C1): Akkord auf dem eingekreisten Ton, Zahl in der Höhe der Tonleiter-Zahlen; die 26 Fälle bei vz 7
+  mit Akkord eine Oktave tiefer ansehen.
+- Hilfen 1/3 mit Klaviatur, 5/7 nur Tabelle, bei 320 und 420 px.
+- `node docs/screens/ueberlauf.mjs` (`BREITEN=320` und `BREITEN=420`) nach der Registrierung.
+
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
 - **Kollegentest in einem echten mebis-Kurs (Lehrkraft-Check)** – erst wenn die App fertig entwickelt ist, nicht nach 15 F. [OFFEN Sandra]

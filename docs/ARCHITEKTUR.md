@@ -66,6 +66,9 @@ src/
                         Dominantseptakkord, Akkordsymbol, statKeys (rein, seit Welle 13)
   packs/dreiklang-hilfen.js Hilfen „Dreiklänge“: Terzen, Typen, Stellungen, Terzenreihe, Stufen, Akkordsymbole (rein)
   packs/dreiklang-demo.js   Vorführungen und Lerntafeln „Dreiklänge“ (Bilder rein; seit Welle 13)
+  packs/kadenz.js       Paket „Kadenz und Akkordsymbole“ (seit Welle Kadenz AP 5: 8 Stufen, erst mit Hilfen, dann
+                        ohne; Akkordsymbol Dur/Moll, Terz zum Symbol, Haupt- und Nebenstufen, Kadenz I – IV – V – I;
+                        noch nicht in PACKS, Einbindung in AP 6)
   packs/kadenz-kern.js  Rechenkern „Kadenz und Akkordsymbole“: Akkordsymbol (C, Am), Vorräte je Tonarten-Auswahl,
                         Kadenz I – IV – V – I, Knöpfe, statKeys, Marken (rein, seit Welle Kadenz AP 2; noch nicht in
                         PACKS, das Paket kommt in AP 5/6)
@@ -358,7 +361,32 @@ tiefsten markierten Ton; 5–8 keine Marken. Klassen `kd-hilfe-`. `packs/kadenz-
 Schlüssel „So liest du ein Akkordsymbol“, „Haupt- und Nebenstufen als Akkordsymbol“, „Die einfache Kadenz“; AP 5 setzt
 sie als `pack.learn`), `symbolReihe`, `stufenTafel(vz)` (zwei Tabellen, Schalter `TAFEL2_GETRENNT`), `kadenzTafel(vz)`,
 `BEISPIELE`, `TAFEL_TEXTE`, `boardHtml`, `mountBoard`. Klassen `kd-demo-`, `kd-tafel-`; CSS-Abschnitt „Kadenz“ (vor
-„Hören: Baukasten“). Tests: `test/packs/kadenz-hilfen.test.js`, `test/packs/kadenz-demo.test.js`.
+„Hören: Baukasten“). Tests: `test/packs/kadenz-hilfen.test.js`, `test/packs/kadenz-demo.test.js`. Seit AP 5 setzt
+`stufeDemo` den Dreiklang auf den Ton, den Bild 3 einkreist (`stufenLage(item, sc)`: Lage des Tonleitertons, solange
+`unterSymbol(notes, clef)` gilt – Oberkante des höchsten Kopfs nicht über `SYMBOL_INK.bottom` –, sonst wie in der
+Aufgabe), die Zahl darunter bei `nrY(Tonleiter ∪ Akkord)`.
+**Paket „Kadenz und Akkordsymbole“ (seit Welle Kadenz, AP 5; PLAN Welle Kadenz, Abschnitte 3, 6 und 7).**
+`packs/kadenz.js`, Paketobjekt `{ id: "kadenz", title: "Kadenz und Akkordsymbole", short: "Kadenz", subtitle, levels,
+learn: boards(), blitz: null }`; noch nicht in `PACKS` (AP 6). 8 Stufen `kadenz-1` … `-8` in vier Paaren (mit Hilfen
+→ ohne): 1/2 Akkordsymbol zum Dreiklang (`choices`, `symbolKnoepfe`), 3/4 Terz zum Symbol (`letters`, `acc`,
+`namesOnly`; Zeile: nur das Symbol über der leeren Zeile), 5/6 Haupt- und Nebenstufen (5 `letters` mit Schritt 1
+Namensraster und Schritt 2 „G · Gm“; 6 `choices`, `stufenKnoepfe`; Zeile: leere Zeile mit Vorzeichnung), 7/8 Kadenz
+mit Lücke (`choices`; 7 Schritt 1 Knöpfe I bis VII, Schritt 2 und 8 `stufenKnoepfe`; Zeile: `chordRowSvg` in der
+Breite `KADENZ_W`, vor der Antwort ohne Symbole und mit „?“ in der Lücke). Alle Stufen lesen die Auswahl über
+`vzOf(ctx.state)` (`KADENZ_MIT_VZ`), `level.items` = `vorrat(no)` (Voreinstellung). Felder je Aufgabe: `q.item`
+(Eintrag des Vorrats, unverändert), `q.clef`, `q.key`, `q.statKey` (`statOf`), Marken aus `hilfeMarken`, `svg`,
+`revealSvg` (Säule mit Symbol bzw. ganze Kadenz mit allen Symbolen), Stufen 1–6 `q.play` + `q.playTogether`, Stufen
+7/8 `q.playChords` (Kopien der vier Akkorde, ohne `q.play`). Stufen 1, 3, 5, 7 `twoSteps` mit `q.steps` (Art je
+Schritt: 1 Auswahl/Auswahl, 3 Auswahl/Namensraster, 5 Namensraster/Auswahl, 7 Auswahl/Auswahl), `q.partial`, Hilfen
+aus `HILFEN`, `demo` aus `VORFUEHRUNGEN`; Stufen 2, 4, 6, 8 `autoNext: false`. `pick(items, no, prev, ctx)` wie
+„Dreiklänge“ (nie derselbe `task` direkt danach; mit `ctx.notes` gewichtet über `statOf`), `check` (Auswahl: genau der
+Text; Namensraster: Buchstabe und Vorzeichen, keine Klaviatur-Zahl), `subtitleOf(no, ctx)` („Dur bis n Vorzeichen ·
+beide Schlüssel · m Akkorde|Aufgaben|Kadenzen“, mit Hilfen „· zwei Schritte · mit Hilfen“). Kanten
+(`VORAUSSETZUNGEN`): 1 `needs` [dreiklang-2], `stepNeeds` [[dreiklang-2], []]; 2 `needs` [dreiklang-2], `skill`
+„Akkordsymbole Dur und Moll“; 3 `needs` [kadenz-2, intervall-4], `stepNeeds` [[kadenz-2], [intervall-4]]; 4 `needs`
+wie 3; 5 `needs` [dreiklang-10, kadenz-2], `stepNeeds` [[dreiklang-10], [kadenz-2]]; 6 `needs` wie 5, `skill` „Haupt-
+und Nebenstufen als Akkordsymbol“; 7 `stepNeeds` [[], [kadenz-6]]; 7 und 8 sonst Voreinstellung (kadenz-6). Kein neues
+Spielstand-Feld. Tests: `test/packs/kadenz.test.js`.
 Die Frage „Welche Stellung?“ nimmt `INVERSION_LABELS` („Grundstellung“, „Sextakkord (1. Umkehrung)“,
 „Quartsextakkord (2. Umkehrung)“, `cols: 1`; seit Welle 10, jetzt in `dreiklang-kern.js`; `INVERSIONS` in `music.js`
 bleibt für die Rückmeldungen). Die Stufe „Quintenzirkel“ des alten Pakets entfällt mit Welle 13; die Ring-Tafel
