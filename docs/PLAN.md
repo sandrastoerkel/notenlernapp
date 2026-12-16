@@ -11340,6 +11340,22 @@ intervalle 10, tonleitern 10, dreiklang 16, kadenz 8, hoeren 10), 246 Sterne, 41
   „Kadenz und Akkordsymbole“ bei 320 px, Vorführung 5, Hilfen 1/3/5/7 bei 320 und 420 px.
 - `HANDOFF.md` hat noch keinen Abschnitt für Welle Kadenz (Stand 15.12.2026); nachzuziehen in AP 7a.
 
+### Geprüft AP 6 (Opus ersatzweise, Fable im Limit bis 18.12., prüft nach): A0 B0 C4
+
+Unabhängiger Opus-Agent (hat den Bau nicht gesehen), Diff 4f08796..3f03a2f in einer Kopie. `npm test` 1376/1376;
+`vergleich.mjs e933afe` 592 Runden verglichen, 8 Unterschiede (nur Dreiklänge 13, Feld `helps`), nur im neuen Stand
+kadenz-1 … -8. Zusatz: alter `kadenz.js` (4f08796) gegen den neuen verglichen, 656 Runden, 0 Unterschiede – die Änderung
+an Stufe 5 (`q.answer` = Grundton, `namesOnly`) ändert den Ablauf der Runde nicht. Eigene Gegenproben 4/4 rot (`mug()`
+Kadenz ab Jahrgang 6, `dranMitNeuen` nur „hoeren“, Reiter „Kadenzen“, Marke beim Laden). Keine Erwartung gelockert
+(„Marke“ ohne Nullen: `raiseKlasseOffen` überspringt Werte ≤ 0, plus Prüfung `klasseOffen.kadenz` undefined).
+- **C1** `index.html:238` Beschriftung „Tonarten bei Stufendreiklängen und Dominantseptakkord“ nennt Kadenz nicht (nur
+  der Satz darunter) → NACHPRUEFUNG (Entwurf „…, Dominantseptakkord und Kadenz“), Änderung erst nach Sandras Ja.
+- **C2** Kommentare `src/store.js` `klasseDran`/`dranMitNeuen` nannten nur „hoeren“ → im Lauf berichtigt (nur Kommentar).
+- **C3** `docs/ARCHITEKTUR.md` „fünf alten Pakete“ → „die anderen Pakete“ berichtigt.
+- **C4** Verhalten nach F14, kein Mangel: ein Klassen-Link mit eigener Auswahl von vor dem Update bekommt Kadenz 1–8 als
+  Voreinstellung („Jetzt dran“ in Jahrgang 7); der Vorschlag für Jahrgang 7 nennt jetzt auch kadenz-2 und kadenz-6 →
+  NACHPRUEFUNG.
+
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
 - **Kollegentest in einem echten mebis-Kurs (Lehrkraft-Check)** – erst wenn die App fertig entwickelt ist, nicht nach 15 F. [OFFEN Sandra]

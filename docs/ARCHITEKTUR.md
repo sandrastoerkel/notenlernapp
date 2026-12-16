@@ -1847,7 +1847,7 @@ Leitsatz: Der Jahrgang ordnet und öffnet, er sperrt nie etwas.
   Gymnasium gleich. `dranFor(jahrgang, zweig)` gibt eine Kopie.
 - Ältere Einstellungen ohne `hoeren` (seit Welle 14, kanonische Form wie `vz`): Gelesen wird `dran` nur über
   `dranBis(k, packId)`: ganze Zahl ≥ 0 aus `k.dran[packId]`; fehlt sie und steht `packId` in `NEU_SEIT_W14 =
-  ["hoeren", "kadenz"]` (`kadenz` seit Welle Kadenz AP 6, ebenso für Einstellungen ohne `kadenz`), die Voreinstellung des Jahrgangs und Zweigs; sonst 0 (für die fünf alten Pakete wie bisher). Benutzt
+  ["hoeren", "kadenz"]` (`kadenz` seit Welle Kadenz AP 6, ebenso für Einstellungen ohne `kadenz`), die Voreinstellung des Jahrgangs und Zweigs; sonst 0 (für die anderen Pakete wie bisher). Benutzt
   von `dranOf`, `sameKlasse`, `eigen` und `store.klasseDran`; beim Laden wird nichts umgestellt und nichts
   gespeichert. Ein schon bestätigter Link von vor Welle 14 fragt nicht noch einmal (`sameKlasse` über `dranBis`),
   ein alter Link ohne `hoeren` ergibt die Voreinstellung; `buildLink` nennt `hoeren` nur bei Abweichung. Die

@@ -614,7 +614,7 @@ export function isUnlocked(s, pack, levelId) {
 }
 
 // „dran bis Stufe n“ eines Pakets aus der Einstellung der Lehrkraft (0 ohne Einstellung oder bei unbrauchbarem Wert;
-// fehlt dran.hoeren in einer Einstellung von vor Welle 14, die Voreinstellung des Jahrgangs) – gelesen nur über
+// fehlt der Wert eines Pakets aus NEU_SEIT_W14 (hoeren, kadenz) in einer älteren Einstellung, die Voreinstellung des Jahrgangs) – gelesen nur über
 // klasse.dranBis
 export function klasseDran(s, packId) {
   return dranBis(s && s.klasse, packId);
@@ -630,9 +630,9 @@ export function klasseMarke(s, packId) {
 // trägt die aktuelle Einstellung schon, das Maximum hält auch einen Stand ohne Marke richtig)
 export const klasseOffenBis = (s, packId) => Math.max(klasseMarke(s, packId), klasseDran(s, packId));
 
-// dran einer Einstellung mit den Werten, die dranBis für die Pakete aus NEU_SEIT_W14 liest (fehlt dran.hoeren in einer
-// Einstellung von vor Welle 14: die Voreinstellung des Jahrgangs). Nur für die Marke in setKlasse/clearKlasse, damit
-// ein Wechsel oder das Entfernen des Jahrgangs keine Stufe von „Hören“ schließt; gespeichert wird k.dran unverändert,
+// dran einer Einstellung mit den Werten, die dranBis für die Pakete aus NEU_SEIT_W14 liest (fehlt dran.hoeren oder
+// dran.kadenz in einer älteren Einstellung: die Voreinstellung des Jahrgangs). Nur für die Marke in setKlasse/clearKlasse,
+// damit ein Wechsel oder das Entfernen des Jahrgangs keine Stufe von „Hören“ oder „Kadenz“ schließt; gespeichert wird k.dran unverändert,
 // und beim Laden (migrateKlasseOffen) kommt nichts dazu.
 const dranMitNeuen = (k) => {
   const d = k && k.dran && typeof k.dran === "object" && !Array.isArray(k.dran) ? { ...k.dran } : {};
