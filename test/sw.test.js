@@ -221,3 +221,17 @@ test("Cache-Version seit Welle 15 H (CSS „Für Lehrkräfte“ in WebKit, Knopf
   assert.ok(n >= 27, String(n));
   assert.ok(list.includes("./css/style.css"));
 });
+
+test("Cache-Version seit Welle Kadenz (Paket „Kadenz und Akkordsymbole“) mindestens -28, die vier Module im Cache", () => {
+  // neue Module src/packs/kadenz.js, kadenz-kern.js, kadenz-hilfen.js, kadenz-demo.js; engine.js, chord.js, klasse.js,
+  // store.js, learn.js, mebis-paket.js, packs/index.js, dreiklang.js, dreiklang-hilfen.js, noten-demo.js, index.html und
+  // style.css geändert (git diff e933afe): installierte Geräte müssen die neuen Dateien laden
+  const n = +sw.match(/^const CACHE = "notenheld-v[\d.]+-(\d+)";$/m)[1];
+  assert.ok(n >= 28, String(n));
+  const kd = ["./src/packs/kadenz.js", "./src/packs/kadenz-kern.js", "./src/packs/kadenz-hilfen.js", "./src/packs/kadenz-demo.js"];
+  for (const f of kd) assert.ok(list.includes(f), f);
+  // zwischen „Dreiklänge“ und „Hören“ (Reihenfolge der Pakete), am Stück
+  assert.equal(list.indexOf(kd[0]), list.indexOf("./src/packs/dreiklang-demo.js") + 1);
+  assert.deepEqual(kd.map((f) => list.indexOf(f) - list.indexOf(kd[0])), [0, 1, 2, 3]);
+  assert.equal(list.indexOf("./src/packs/hoeren.js"), list.indexOf(kd[3]) + 1);
+});
