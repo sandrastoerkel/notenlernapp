@@ -11172,6 +11172,47 @@ Entwurf (Abschnitt 10).
 - Hilfen 1/3 mit Klaviatur, 5/7 nur Tabelle, bei 320 und 420 px.
 - `node docs/screens/ueberlauf.mjs` (`BREITEN=320` und `BREITEN=420`) nach der Registrierung.
 
+### Geprüft AP 5 (Opus ersatzweise, Fable im Limit bis 18.12., prüft nach): A0 B3 C5 → nachgearbeitet
+
+Urteil „bestanden mit Hinweisen“ (unabhängiger Opus, hat den Bau nicht gesehen; Diff `81248a6..f600c5d`, kein
+Browser). Prüfer: `npm test` 1369/1369; 53 Testdateien einzeln mit `timeout 120`, 0 rot; `vergleich.mjs e933afe` 592
+Runden, 25218 Zustände, 8 mit Unterschied, alle `dreiklang-13`, nur Feld `helps` (aus AP 3). Musiktheorie mit eigener
+Rechtschreibung nachgerechnet (alle Vorräte 1–8 bei vz 2–7, 22 272 gezogene Aufgaben): 0 Abweichungen. 29 eigene
+Gegenproben in einer Kopie: 22 rot, 6 grün (M01, M03, M04, M24, M25, M27), 1 gleichwertig (M19). Der Code ist richtig;
+die drei B sind fehlende Tests.
+- **B1** Startkarte ohne Lösung nicht getestet (M03, M04: Startkarte zeigt die aufgelöste Zeile, blieb grün).
+- **B2** Zufällige Auswahl der zwei anderen Stufen (6, 7, 8) nicht getestet (M24, M25: fester `rand`, blieb grün).
+- **B3** Gewichtete Auswahl mit `ctx.notes` nicht getestet (M01: immer der erste Eintrag der Gruppe; M27: Gruppe
+  gleich verteilt statt `pickAmong`).
+- **C1** Vorführung 5: 26 von 180 Aufgaben bei vz 7 (vz 2–7: 105 von 720) setzen den Dreiklang eine Oktave unter den
+  eingekreisten Ton – annehmbar, bleibt auf Sandras Nachprüfliste; der Kommentar „tiefer nur unter einem tieferen
+  Akkord“ beschrieb einen Fall, der nie eintritt (M19 gleichwertig).
+- **C2** Hinweis der Startkarte 6 („wie 5“) nennt alle sechs C-Dur-Symbole (12 von 108 Aufgaben bei vz 4) – plangetreu,
+  Frage für Sandra (Vorschlag: „Hauptstufen I, IV und V sind Dur. Nebenstufen II, III und VI sind Moll, mit „m“.“).
+- **C3** I. Stufe in Stufe 6 ohne Denkschritt lösbar (Antwort im Namen der Tonart) – plangetreu, zur Kenntnis.
+- **C4** Doppelter Doppelpunkt in der Auflösung 5/6.
+- **C5** C2 aus Prüfung AP 4 (Hilfetext 3 nennt die „Starttaste“) weiter [OFFEN].
+
+**Nacharbeit (Opus, 16.12.2026):**
+- 834a8e1: **C4** behoben – Auflösung 5/6 „… ist G, eine Hauptstufe, also ein Dur-Dreiklang: G = G – H – D.“ bzw.
+  „eine Nebenstufe, also ein Moll-Dreiklang: …“ (Entwurfstext, Sandra prüft); §3 nachgezogen; Test „Texte Stufen 5 und
+  6“ markiert „geändert (Welle Kadenz, AP 5 Nacharbeit)“. **C1** nur Kommentar (`kadenz-demo.js`) und Satz in
+  „Umgesetzt AP 5“ richtiggestellt: In allen 720 Aufgaben bestimmt die Tonleiter allein die Höhe der Zahl; kein
+  geändertes Verhalten. Die 105 Restfälle bleiben, wie sie sind (Sandra entscheidet).
+- 5843061: **B1** neuer Test „Startkarte: l.example = Zeile der Aufgabe zum ersten Eintrag, ohne Lösung“ (gleich `q.svg`
+  der Aufgabe zum ersten Eintrag, nicht `revealSvg`; 1/2 Säule ohne Symbol und ohne Buchstaben, 3/4 nur das Symbol,
+  5/6 kein Kopf und kein Text, 7/8 „?“ ohne Symbol). **B2** Test „Z5: die Antwort folgt nicht aus der Lage …“ zählt je
+  Stufe der Antwort (6: I–VI, 7/8: IV, V) die Paare der beiden anderen Stufen: alle 15 kommen vor, keines öfter als 2/15
+  (2000 Züge je Stufe und vz, Startwert fest; größter Wert 1,6-fach der Gleichverteilung, kleinster Zähler 12).
+  **B3** neuer Test „gewichtete Auswahl (ctx.notes)“ wie `dreiklang.test.js`: Stufen 1, 5, 7 bei vz 2, eine Gruppe
+  unsicher, die übrigen sicher; Anteil der unsicheren Gruppe > 1,5/G (gemessen 0,47 / 0,35 / 0,41 gegen 0,375 / 0,25 /
+  0,30), jeder Eintrag des Vorrats kommt vor, ohne `notes` Anteil wie im Vorrat (±0,05).
+- Gegenproben erneut in einer frischen Kopie (`/tmp/nh-nach`, ganzes `npm test`): M01, M03, M04, M24, M25, M27 – **6 von
+  6 rot**, jeweils an den neuen Tests.
+- Läufe: `npm test` **1371/1371** (53 Dateien; `kadenz.test.js` 26 statt 24); jede Testdatei einzeln mit `timeout 120`:
+  53, 0 rot; `vergleich.mjs e933afe`: 592 Runden, 25218 Zustände, 8 mit Unterschied, alle `dreiklang-13`, nur `helps`.
+- Geänderte Erwartung: nur die Auflösung 5/6 (C4, Grund siehe oben). Offen für Sandra: C1 (Restfälle), C2, C3, C5.
+
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
 - **Kollegentest in einem echten mebis-Kurs (Lehrkraft-Check)** – erst wenn die App fertig entwickelt ist, nicht nach 15 F. [OFFEN Sandra]
