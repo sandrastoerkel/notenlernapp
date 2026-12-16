@@ -20,9 +20,12 @@
 // (AP 4 C8: WebKit gab den Überlauf der Auswahlfelder weiter); 6. jeder Probe-Dialog aus vorschlagProbe().dialoge bei
 // 320 × 568 und 320 × 640 – ohne Rollen beide Knöpfe ganz zu sehen, ganz gerollt kein Text unter der Knopfzeile
 // (DIALOG_KNOEPFE, dialogKnoepfeDiff; Fable C2). Mindestens ein Probe-Dialog muss bei 320 × 568 rollen, sonst Abbruch.
+// Seit Welle Kadenz (AP 7a) gehören zur längsten Auswahl in 5. auch alle Häkchen der Karte „Vorschlag zum Wiederholen“
+// (alle Pakete aufgeklappt, „alle“ je Paket; STOFF_IDS = Stufen ohne Hilfen aus PACKS, seit Welle Kadenz 41); geprüft
+// werden die Häkchen und der Link (trägt genau STOFF_IDS).
 // Ende mit Code 1 bei einer Abweichung oder einem Konsolenfehler; ein nicht installierter Motor zählt als Abweichung.
 import { loadPlaywright, BASE, KEY, SEED_STATE, STOFF_EXPECT, STOFF_CARD, stoffCardDiff, openStoffCard, MISS, KLASSE_DIALOG, klasseDialogDiff,
-  DIALOG_KNOEPFE, dialogKnoepfeDiff, vorschlagProbe, eigenDran } from "./spiel.mjs";
+  DIALOG_KNOEPFE, dialogKnoepfeDiff, vorschlagProbe, eigenDran, STOFF_IDS } from "./spiel.mjs";
 import { PACKS } from "../../src/packs/index.js";
 import { fresh, today } from "../../src/store.js";
 import { parseLink, klasseText, stoffWaehlbar, VZ_WERTE } from "../../src/klasse.js";
@@ -190,7 +193,7 @@ async function lehrkraftUndDialoge(name) {
   const breite = (pg) => pg.evaluate(() => ({ sw: document.documentElement.scrollWidth, w: innerWidth }));
   try {
     /* 5. Seite „Für Lehrkräfte“: Voreinstellung und längste Auswahl je Paket (Jahrgang 13, MuG, eigenDran, Tonarten bis
-       zum größten Wert) */
+       zum größten Wert, seit Welle Kadenz dazu alle Stufen der Karte „Vorschlag zum Wiederholen“ angehakt) */
     const lang = eigenDran(13, "mug");
     const gemessen = [];
     for (const width of LK_BREITEN) {
@@ -203,11 +206,25 @@ async function lehrkraftUndDialoge(name) {
       await t.pg.selectOption("#tJahrgang", "13"); await t.pg.check("#tMug");
       for (const p of PACKS) await t.pg.selectOption(`#tDran select[data-pack="${p.id}"]`, String(lang[p.id]));
       await t.pg.selectOption("#tVz", String(VZ_WERTE.at(-1))); await t.pg.waitForTimeout(150);
+      // alle Pakete der Karte „Vorschlag zum Wiederholen“ aufklappen und je Paket „alle“ anhaken (wie ueberlauf.mjs)
+      const auf = t.pg.locator("#tStoff .st-details");
+      for (let i = 0; i < await auf.count(); i++) {
+        if (!(await auf.nth(i).evaluate((x) => x.open))) { await t.pg.locator("#tStoff .st-details > summary").nth(i).click(); await t.pg.waitForTimeout(40); }
+      }
+      const alle = t.pg.locator("#tStoff [data-lk-all]");
+      for (let i = 0; i < await alle.count(); i++) if (!(await alle.nth(i).isChecked())) { await alle.nth(i).click(); await t.pg.waitForTimeout(40); }
+      await t.pg.waitForTimeout(150);
+      const haken = await t.pg.evaluate(() => [...document.querySelectorAll("#tStoff [data-lk-id]")].filter((c) => c.checked).map((c) => c.dataset.lkId));
+      if (haken.join() !== STOFF_IDS.join()) err(`Seite „Für Lehrkräfte“ ${width} px, längste Auswahl: ${haken.length} Häkchen statt ${STOFF_IDS.length}`);
+      const lnk = norm(await t.pg.evaluate(() => document.querySelector("#tLink").textContent));
+      const kl = parseLink(lnk.slice(lnk.indexOf("#")), PACKS);
+      if (!kl || (kl.stoff || []).join() !== STOFF_IDS.join()) err(`Seite „Für Lehrkräfte“ ${width} px, längste Auswahl: Link ohne alle ${STOFF_IDS.length} Stufen (${lnk})`);
       const b1 = await breite(t.pg);
       if (b1.sw > b1.w) err(`Seite „Für Lehrkräfte“ ${width} px, längste Auswahl: ${b1.sw} px breit`);
       const m = await t.pg.evaluate(MISS, "#view-lehrkraft .card");
       if (m.raus.length) err(`Seite „Für Lehrkräfte“ ${width} px: ragt hinaus – ${m.raus.slice(0, 5).join("; ")}`);
       gemessen.push(`${width}→${b0.sw}/${b1.sw}`);
+      if (width === LK_BREITEN[0]) info.push(`längste Auswahl mit ${haken.length} Häkchen, Link ${lnk.length} Zeichen`);
       await t.ctx.close();
     }
     info.push(`Lehrkraft-Seite scrollWidth (Voreinstellung/längste Auswahl) ${gemessen.join(", ")}`);

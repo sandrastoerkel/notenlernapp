@@ -102,12 +102,15 @@ test("Skripte: keine hingeschriebene ID von „Dreiklänge“; alte IDs von „a
   // und die Stufe früher akkorde-1, im ersten Bildschirm müssen alle Startkarten des Pakets stehen
   const u = code(src("ueberlauf.mjs"));
   assert.match(u, /const DK = packById\(NEUE_PAKET_ID\);/);
-  assert.match(u, /const START_CARDS = \[[^\]]*DK_CARD,\s*\.\.\.DK\.levels\.filter\(hasHelps\)\.map\(\(l\) => l\.id\)\];/);
-  assert.match(u, /const FIRST_SCREEN = \[[^\]]*\.\.\.DK\.levels\.map\(\(l\) => l\.id\)\];/);
-  // pruefung.mjs schreibt nach /tmp/notenheld-pruefung-w15e/ (geändert (Welle 15 E, PLAN AP 4: Ziel -w15e); in Welle 16
-  // -w16, seit Prüfung M3 der Welle 14 bis Welle 15 G -w14, davor -w13)
-  assert.match(src("pruefung.mjs"), /process\.env\.OUT \|\| "\/tmp\/notenheld-pruefung-w15e\/"/);
-  assert.match(src("pruefung.mjs"), /Bildschirmfotos für die Prüfung \(Welle 15 E\)/);
+  // geändert (Welle Kadenz, AP 7a): hinter den Stufen von „Dreiklänge“ alle Stufen von „Kadenz und Akkordsymbole“ (PLAN
+  // Welle Kadenz, Abschnitt 3: Startkarten 1–8 mit dem ersten Knopf im ersten Bildschirm); vorher endeten beide Listen
+  // mit DK – verschärft, die Stellen für „Dreiklänge“ bleiben verlangt
+  assert.match(u, /const START_CARDS = \[[^\]]*DK_CARD,\s*\.\.\.DK\.levels\.filter\(hasHelps\)\.map\(\(l\) => l\.id\), \.\.\.KD\.levels\.map\(\(l\) => l\.id\)\];/);
+  assert.match(u, /const FIRST_SCREEN = \[[^\]]*\.\.\.DK\.levels\.map\(\(l\) => l\.id\), \.\.\.KD\.levels\.map\(\(l\) => l\.id\)\];/);
+  // pruefung.mjs schreibt nach /tmp/notenheld-pruefung-wkadenz/ (geändert (Welle Kadenz, PLAN AP 7a: Ziel -wkadenz); in
+  // Welle 15 E und 15 H -w15e, in Welle 16 -w16, seit Prüfung M3 der Welle 14 bis Welle 15 G -w14, davor -w13)
+  assert.match(src("pruefung.mjs"), /process\.env\.OUT \|\| "\/tmp\/notenheld-pruefung-wkadenz\/"/);
+  assert.match(src("pruefung.mjs"), /Bildschirmfotos für die Prüfung \(Welle Kadenz\)/);
 });
 
 // Welle 16, AP 3 (PLAN „Dateizuordnung“, AP 3; Regel in CLAUDE.md): Stufen von „Tonleitern“ und „Ganz- und
@@ -852,4 +855,112 @@ test("Welle 15 H: vorschlag.mjs prüft je Motor die Lehrkraft-Seite (Handy-Breit
   assert.match(v, /dialogKnoepfeDiff\(m\)\.forEach\(\(x\) => err\(/);
   assert.match(v, /kein Probe-Dialog rollt bei/);
   assert.match(v, /const r = await lehrkraftUndDialoge\(name\);/);
+});
+
+/* ---------- Welle Kadenz, AP 7a: Paket „Kadenz und Akkordsymbole“ in den Skripten (PLAN Welle Kadenz, Abschnitt 11) ---------- */
+import { KADENZ_MIT_VZ, alleStatKeys as kadenzStatKeys, vorrat as kadenzVorrat, statOf as kadenzStatOf } from "../src/packs/kadenz-kern.js";
+import { STUFEN_MIT_VZ } from "../src/packs/dreiklang-kern.js";
+import { learnCardsHtml } from "../src/views/learn.js";
+
+// Regel aus CLAUDE.md (keine Stufen-ID von Hand) auch für kadenz-n, in jedem Skript in docs/screens (auch künftigen)
+test("Skripte: keine hingeschriebene ID von „Kadenz und Akkordsymbole“ (kadenz-n), auch nicht zusammengesetzt; das Paket nur über packById", () => {
+  for (const f of ALL_SCRIPTS) {
+    const c = code(src(f));
+    assert.doesNotMatch(c, /["'`]kadenz-/, `${f}: ID von „Kadenz“ von Hand oder zusammengesetzt`);
+    // der Name des Pakets als Text nur in packById(…) (und als Name der Szene in pruefung.mjs: ["kadenz", async …])
+    for (const m of c.matchAll(/["'`]kadenz["'`]/g)) {
+      const szene = f === "pruefung.mjs" && /\[$/.test(c.slice(m.index - 1, m.index)) && c.startsWith(", async", m.index + m[0].length);
+      if (!szene) assert.match(c.slice(Math.max(0, m.index - 20), m.index), /packById\(\s*$/, `${f}: ${m[0]} – Paket nur über packById`);
+    }
+  }
+  // ueberlauf.mjs und pruefung.mjs holen das Paket über packById und die Stufen mit Tonarten-Auswahl aus KADENZ_MIT_VZ
+  for (const f of ["ueberlauf.mjs", "pruefung.mjs"]) {
+    const c = code(src(f));
+    assert.match(c, /const KD = packById\("kadenz"\);/, f);
+    assert.match(c, /const KD_VZ = KD\.levels\.filter\(\(l\) => KADENZ_MIT_VZ\.includes\(l\.no\)\);/, f);
+    assert.match(c, /import \{ KADENZ_MIT_VZ, [^}]*\} from "\.\.\/\.\.\/src\/packs\/kadenz-kern\.js";/, f);
+  }
+});
+
+test("KADENZ_MIT_VZ nennt alle Stufen des Pakets; statKeys bei vz 7 umfassen die jeder Auswahl; Lerntafeln zeigen die Auswahl", () => {
+  const KD = packById("kadenz");
+  assert.deepEqual(KD.levels.filter((l) => KADENZ_MIT_VZ.includes(l.no)).map((l) => l.id), KD.levels.map((l) => l.id));
+  assert.equal(KADENZ_MIT_VZ.length, KD.levels.length);
+  // alleStatKeys (für „Schwache Stellen“ in ueberlauf.mjs): jeder einmal, keiner wie bei „Hören“, und jede Auswahl vz
+  // ergibt nur Einträge, die darin stehen (vz 7 ist die größte Auswahl)
+  const keys = kadenzStatKeys();
+  assert.ok(keys.length > 0);
+  assert.equal(new Set(keys).size, keys.length);
+  assert.ok(keys.every((k) => !alleStatKeys().includes(k)));
+  for (const vz of VZ_WERTE) for (const l of KD.levels) for (const it of kadenzVorrat(l.no, vz)) {
+    assert.ok(keys.includes(kadenzStatOf(l.no, it)), `${l.id} vz ${vz}: ${kadenzStatOf(l.no, it)} fehlt`);
+  }
+  // die Beispiele aus dem Plan (Abschnitt 4 „Statistik“: „Symbol zu Moll (Bass)“, „Kadenz in Ces-Dur“)
+  assert.ok(keys.includes("Symbol zu Moll (Bass)") && keys.includes("Kadenz in Ces-Dur"));
+  // Reiter „Kadenz“ (die Skripte vergleichen data-vz der Seite mit learnCardsHtml): je Schlüssel und Auswahl mindestens
+  // eine Tabelle, jede mit diesem vz
+  for (const vz of VZ_WERTE) for (const clef of ["treble", "bass"]) {
+    const html = learnCardsHtml(PACKS, clef, { state: { klasse: { jahrgang: 13, zweig: "mug", dran: dranFor(13, "mug"), vz } } }, KD.id);
+    const v = [...html.matchAll(/data-vz="(\d+)"/g)].map((m) => +m[1]);
+    assert.ok(v.length > 0 && v.every((x) => x === vz), `${clef} vz ${vz}: ${v.join(", ")}`);
+  }
+});
+
+test("ueberlauf.mjs: Kadenz-Stufen mit vz 2 und 7 (Aufgabe aus dem Vorrat), Lerntafel „Kadenz“ bei vz 7, Jahrgang über „dran“, jeder statKey einzeln", () => {
+  const u = code(src("ueberlauf.mjs"));
+  assert.match(u, /const VZ_LEVELS = \[\.\.\.DK\.levels\.filter\(\(l\) => STUFEN_MIT_VZ\.includes\(l\.no\)\), \.\.\.KD_VZ\];/);
+  assert.match(u, /if \(KD_VZ\.length !== KADENZ_MIT_VZ\.length\) throw/);
+  assert.match(u, /const KD_KEYS = \(l, vz\) => new Set\(kadenzVorrat\(l\.no, vz\)\.map\(\(it\) => it\.key\)\);/);
+  assert.match(u, /if \(KD_VZ\.includes\(l\)\) \{ if \(!it \|\| !KD_KEYS\(l, vz\)\.has\(it\.key\)\) errs\.push\(/);
+  // Lerntafel bei der größten Auswahl, je Schlüssel, Tabellen gegen learnCardsHtml, alle Vorführungen
+  assert.match(u, /if \(vz === VZ_WERTE\[VZ_WERTE\.length - 1\]\) \{/);
+  assert.match(u, /await pg\.click\(`#ltab-\$\{KD\.id\}`\);/);
+  assert.match(u, /learnCardsHtml\(PACKS, clef, \{ state: \{ klasse: k \} \}, KD\.id\)/);
+  assert.match(u, /if \(ist\.join\(\) !== soll\.join\(\)\) errs\.push\(/);
+  assert.match(u, /await chk\(w\); await demos\("#view-learn", w\);\n\s*\}\n\s*await pg\.click\('\.tab\[data-view="home"\]'\)/);
+  // Startseite mit Jahrgang: auch die Stufen der Kadenz über „dran“ unter „Darüber hinaus“
+  assert.match(u, /for \(const p of \[DK, KD\]\) for \(const l of p\.levels\.filter\(\(x\) => x\.no > \(dranFor\(j\)\[p\.id\] \|\| 0\)\)\)/);
+  // „Schwache Stellen“: jeder Eintrag „(gehört)“ und jeder statKey der Kadenz
+  assert.match(u, /const kdKeys = kadenzStatKeys\(\);/);
+  assert.match(u, /for \(const key of \[\.\.\.keys, \.\.\.kdKeys\]\) \{/);
+  // VZ_PROBE ohne die Voreinstellung: vz 2 und 7 (die Voreinstellung läuft in allen Stufen)
+  assert.deepEqual(VZ_PROBE.filter((v) => v !== VZ_STANDARD), [VZ_WERTE[0], VZ_WERTE.at(-1)]);
+  assert.ok(STUFEN_MIT_VZ.length > 0);
+});
+
+test("pruefung.mjs: Szene „kadenz“ am Ende – vz 2, 4, 7, Reiter „Kadenz“ je Schlüssel, jede Stufe aus PACKS mit levelScenes, Aufgaben aus dem Vorrat", () => {
+  const p = code(src("pruefung.mjs"));
+  const start = p.indexOf('["kadenz", async'), ende = p.indexOf("\n];", start);
+  assert.ok(start > p.indexOf('["vorschlag", async') && start > 0, "Szene „kadenz“ nach „vorschlag“");
+  assert.ok(ende > start, "Szene „kadenz“ ohne Ende");
+  // die letzte Szene: nach ihr steht keine weitere
+  assert.doesNotMatch(p.slice(start + 1, ende), /\n  \["[a-z-]+", async/);
+  const sc = p.slice(start, ende);
+  assert.match(sc, /for \(const vz of VZ_PROBE\) \{/);
+  assert.match(sc, /withKlasse\(OFFEN, 13, "mug", vz\)/);
+  assert.match(sc, /await pg\.click\(`#ltab-\$\{KD\.id\}`\);/);
+  assert.match(sc, /learnCardsHtml\(PACKS, clef, \{ state: st \}, KD\.id\)/);
+  assert.match(sc, /for \(const l of KD_VZ\) \{/);
+  assert.match(sc, /new Set\(kadenzVorrat\(l\.no, vz\)\.map\(\(it\) => it\.key\)\)/);
+  assert.match(sc, /await levelScenes\(pg, shot, l, \{ pre: `vz-\$\{vz\}-`, zusatz: [^\n]*, pruefe \}\);/);
+  // levelScenes ohne Wahlen wie bisher (Bildnamen der Szenen „noten-lesen“, „dreiklaenge“, „hoeren“ unverändert)
+  assert.match(p, /async function levelScenes\(pg, shot, l, \{ pre = "", zusatz = "", pruefe = null \} = \{\}\) \{\n\s*const id = pre \+ l\.id, t = title\(l\.id\) \+ zusatz;/);
+  assert.equal((p.match(/if \(pruefe\) await pruefe\(\d\);/g) || []).length, 2);
+});
+
+test("vorschlag.mjs: längste Auswahl auf „Für Lehrkräfte“ mit allen Stufen ohne Hilfen angehakt (STOFF_IDS, seit Welle Kadenz 41, darunter die Kadenz ohne Hilfen)", () => {
+  const v = code(src("vorschlag.mjs"));
+  assert.match(v, /import \{[^}]*\bSTOFF_IDS\b[^}]*\} from "\.\/spiel\.mjs";/);
+  const teil5 = v.slice(v.indexOf("async function lehrkraftUndDialoge"), v.indexOf("/* 6. Probe-Dialoge"));
+  assert.match(teil5, /const alle = t\.pg\.locator\("#tStoff \[data-lk-all\]"\);/);
+  assert.match(teil5, /if \(haken\.join\(\) !== STOFF_IDS\.join\(\)\) err\(/);
+  assert.match(teil5, /if \(!kl \|\| \(kl\.stoff \|\| \[\]\)\.join\(\) !== STOFF_IDS\.join\(\)\) err\(/);
+  // die Häkchen kommen vor der Messung der Breite (b1)
+  assert.ok(teil5.indexOf("const haken") < teil5.indexOf("const b1 = await breite"));
+  // 41 = alle Stufen ohne Hilfen aus PACKS, darunter die vier der Kadenz
+  const kd = packById("kadenz").levels.filter(inBox).map((l) => l.id);
+  assert.equal(kd.length, 4);
+  assert.ok(kd.every((id) => STOFF_IDS.includes(id)));
+  assert.equal(STOFF_IDS.length, PACKS.flatMap((x) => x.levels).filter(inBox).length);
+  assert.equal(STOFF_IDS.length, 41);
 });

@@ -4,8 +4,8 @@
 // vorbereitete Spielstände über addInitScript. Nichts davon landet im Repo.
 //
 // Ergebnis: OUT/420-hell/NNN-name.png und OUT/320-dunkel/NNN-name.png (gleiche Nummern in beiden Ordnern) und
-// OUT/index.md mit Name und Inhalt jedes Bildes. OUT ist /tmp/notenheld-pruefung-w15e/, wenn nicht anders gesetzt (seit
-// Welle 15 E; in Welle 16 -w16, von Prüfung M3 der Welle 14 bis Welle 15 G -w14).
+// OUT/index.md mit Name und Inhalt jedes Bildes. OUT ist /tmp/notenheld-pruefung-wkadenz/, wenn nicht anders gesetzt
+// (seit Welle Kadenz; in Welle 15 E und 15 H -w15e, in Welle 16 -w16, von Prüfung M3 der Welle 14 bis Welle 15 G -w14).
 // Welle 12: Die Stufen von „Noten lesen“ (15) kommen aus dem Paket (LESSONS: Abdeckung aus den Listen im Code) –
 // Spielstände, Runden „Wiederholen“, Grundlagen und die Szene „noten-lesen“ (jede Stufe mit Hilfen: Startkarte,
 // Frage mit Hilfen, jeder Schritt richtig und daneben, Vorführung Bild für Bild; jede Stufe ohne Hilfen: Startkarte
@@ -39,6 +39,13 @@
 // Tonleitern 1–10) über RENAMED_SCHRITTE; der neue Reiter „Tonschritte“ und die neuen Stufen kommen über PACKS und
 // LEARN_TABS in die vorhandenen Szenen („stufen“, „lernen“); keine neue Szene.
 //
+// Welle Kadenz, AP 7a: das Paket „Kadenz und Akkordsymbole“ und der Reiter „Kadenz“ kommen über PACKS und LEARN_TABS in
+// „stufen“ und „lernen“; neue Szene am Ende „kadenz“: mit vz 2, 4 und 7 (VZ_PROBE; Jahrgang 13 MuG, alles offen) der
+// Reiter „Kadenz“ in „Lernen“ je Schlüssel (Tabellen der Auswahl, mit learnCardsHtml in Node nachgerechnet) und jede
+// Stufe des Pakets aus PACKS wie „noten-lesen“ (levelScenes: Startkarte, Frage, richtig, daneben bzw. Teilerfolg,
+// Vorführung); jede gezeigte Aufgabe steht im Vorrat der Stufe bei vz (kadenz-kern.vorrat, alle acht Stufen hängen von vz
+// ab: KADENZ_MIT_VZ).
+//
 // Playwright ist KEINE Abhängigkeit der App (siehe spiel.mjs). Aufruf bei laufendem Server:
 //   python3 -m http.server 8080 &
 //   node docs/screens/pruefung.mjs           (oder: BASE=… OUT=… SKALA=2 SEED=7 NUR=lehrkraft node …)
@@ -58,6 +65,8 @@ import { inBox, needsOf, due, reviewPlan, ABSTAENDE, setStoff, stoffOf, stoffPla
 import { usesNames, hasHelps } from "../../src/engine.js";
 import { dranFor, sections, buildLink, VZ_WERTE, VZ_STANDARD, NEUE_PAKET_ID, ALTE_PAKET_ID } from "../../src/klasse.js";
 import { STUFEN_MIT_VZ } from "../../src/packs/dreiklang-kern.js";
+import { KADENZ_MIT_VZ, vorrat as kadenzVorrat } from "../../src/packs/kadenz-kern.js";
+import { learnCardsHtml } from "../../src/views/learn.js";
 import { PACKS } from "../../src/packs/index.js";
 import { HEAT_NOTES, statKey } from "../../src/packs/noten.js";
 import { parseLink, klasseText } from "../../src/klasse.js";
@@ -67,7 +76,7 @@ import { SICHERN_TEXT_MEBIS } from "../../src/views/sichern.js";
 import { backupText, summary, dlgMebis, DLG_ERSETZT_MEBIS, SICHERUNG_FORMAT } from "../../src/sicherung.js";
 
 const playwright = loadPlaywright();
-const OUT = process.env.OUT || "/tmp/notenheld-pruefung-w15e/";
+const OUT = process.env.OUT || "/tmp/notenheld-pruefung-wkadenz/";
 const TZ = "Europe/Berlin";
 const HEUTE = "2026-11-26";
 const UHR = new Date("2026-11-26T10:00:00+01:00");
@@ -111,6 +120,11 @@ const DK_BOX = renamed("pruefung.mjs", RENAMED_AKKORDE, "akkorde-6", { box: true
 const DK_CARD = renamed("pruefung.mjs", RENAMED_AKKORDE, "akkorde-1", { box: true, needs: true }, "Startkarte mit Empfehlung");
 const DK_VZ = DK.levels.filter((l) => STUFEN_MIT_VZ.includes(l.no));
 for (const l of DK_VZ) if (typeof l.subtitle !== "function") throw new Error(`pruefung.mjs: ${l.id} hängt von vz ab, Untertitel ist aber keine Funktion`);
+// Welle Kadenz, AP 7a: Paket „Kadenz und Akkordsymbole“; die Stufen mit Tonarten-Auswahl (KADENZ_MIT_VZ, alle acht)
+const KD = packById("kadenz");
+const KD_VZ = KD.levels.filter((l) => KADENZ_MIT_VZ.includes(l.no));
+if (KD_VZ.length !== KADENZ_MIT_VZ.length || KD_VZ.length !== KD.levels.length) throw new Error(`pruefung.mjs: KADENZ_MIT_VZ (${KADENZ_MIT_VZ.join(", ")}) passt nicht zum Paket (${KD.levels.length} Stufen)`);
+for (const l of KD_VZ) if (typeof l.subtitle !== "function") throw new Error(`pruefung.mjs: ${l.id} hängt von vz ab, Untertitel ist aber keine Funktion`);
 // Welle 14, AP 6: Hörstufen und Stufen mit Grundschlag aus PACKS (level.hear bzw. jede Aufgabe mit q.pulse)
 const HOER = PACKS.flatMap((p) => p.levels).filter((l) => l.hear);
 const PULS = PACKS.flatMap((p) => p.levels).filter((l) => !l.hear && l.items && l.items.length && Array.from({ length: 20 }, () => l.question(null)).some((q) => q.pulse === true));
@@ -404,11 +418,14 @@ async function demoFrames(pg, shot, prefix, desc) {
 // Eine Stufe Szene für Szene (Welle 12 für „Noten lesen“, seit Welle 13 auch für „Dreiklänge“). Mit Hilfen: Startkarte,
 // Frage mit offenen Hilfen, ganz richtig (nach jedem Schritt), Schritt 1 daneben (Teilerfolg bzw. daneben),
 // Vorführung Bild für Bild. Ohne Hilfen: Startkarte, Auflösung nach „daneben“.
-async function levelScenes(pg, shot, l) {
-  const id = l.id, t = title(id);
-  await openLevel(pg, id);
+// Seit Welle Kadenz (AP 7a) mit Wahlen: pre vor jedem Bildnamen (z. B. "vz-7-"), zusatz hinter dem Titel in jeder
+// Beschreibung, pruefe(n) nach dem Erscheinen der n-ten Aufgabe (1, 2); ohne Wahlen wie bisher.
+async function levelScenes(pg, shot, l, { pre = "", zusatz = "", pruefe = null } = {}) {
+  const id = pre + l.id, t = title(l.id) + zusatz;
+  await openLevel(pg, l.id);
   await shot(pg, `${id}-startkarte`, `Startkarte ${t}`);
   await startRound(pg); await openHelps(pg);
+  if (pruefe) await pruefe(1);
   const info = await pg.evaluate(CUR);
   const two = info.steps > 1, kinds = info.kinds.join(" → ");
   await shot(pg, `${id}-frage`, `${t}: Frage${hasHelps(l) ? " mit offenen Hilfen" : ""} (Antwort: ${kinds})`);
@@ -418,6 +435,7 @@ async function levelScenes(pg, shot, l) {
   }
   await answerShot(pg, shot, true, { ...(two ? { 0: [`${id}-richtig-schritt-1`, `${t}: erster Schritt richtig`] } : {}), last: [`${id}-richtig`, `${t}: Rückmeldung „Richtig!“, wartet auf „Nächste Aufgabe“`] });
   await goOn(pg); await openHelps(pg);
+  if (pruefe) await pruefe(2);
   await answerShot(pg, shot, two ? [false, true] : false, { ...(two ? { 0: [`${id}-daneben-schritt-1`, `${t}: erster Schritt daneben, „Weiter zu Schritt 2“`] } : {}), last: [`${id}-${two ? "teilerfolg" : "daneben"}`, `${t}: ${two ? "nur der zweite Schritt richtig (Teilerfolg)" : "Rückmeldung nach „daneben“ mit Auflösung"}`] });
   if (await vis(pg, "#pHelpsBody [data-demo-btn]")) await demoFrames(pg, shot, `${id}-vorfuehrung`, `${t}: Vorführung zur Aufgabe`);
   await goOn(pg);
@@ -1058,6 +1076,32 @@ const SCENES = [
     await pg.locator("#sKlasse").scrollIntoViewIfNeeded();
     await shot(pg, "vorschlag-statistik", `Statistik mit „${P.startseite.note}“ am Ende`);
   }],
+  // Welle Kadenz, AP 7a (am Ende, damit die Nummern davor gleich bleiben): mit vz 2, 4 und 7 (Jahrgang 13 MuG, alles
+  // offen) der Reiter „Kadenz“ je Schlüssel und jede Stufe des Pakets aus PACKS wie „noten-lesen“; jede Aufgabe aus dem
+  // Vorrat der Stufe bei vz
+  ["kadenz", async ({ page, shot }) => {
+    for (const vz of VZ_PROBE) {
+      const st = { ...withKlasse(OFFEN, 13, "mug", vz), unlockAll: true };
+      const pg = await page(st);
+      await pg.click('.tab[data-view="learn"]'); await pg.waitForTimeout(400);
+      await pg.click(`#ltab-${KD.id}`); await pg.waitForTimeout(350);
+      for (const [btn, clef, wort] of [["#lTreble", "treble", "violin"], ["#lBass", "bass", "bass"]]) {
+        await pg.click(btn); await pg.waitForTimeout(300);
+        const soll = [...learnCardsHtml(PACKS, clef, { state: st }, KD.id).matchAll(/data-vz="(\d+)"/g)].map((m) => m[1]);
+        const ist = await pg.evaluate(() => [...document.querySelectorAll("#view-learn [data-vz]")].map((e) => e.dataset.vz));
+        if (!soll.length || soll.some((x) => x !== String(vz)) || ist.join() !== soll.join()) errors.push(`kadenz vz ${vz} Lernen ${clef}: Tabellen mit vz ${ist.join(", ") || "keine"} statt ${soll.join(", ")}`);
+        await shot(pg, `vz-${vz}-lernen-${KD.id}-${wort}`, `Lernen, Reiter „${KD.short}“, ${clef === "treble" ? "Violinschlüssel" : "Bassschlüssel"}, Tonarten bis ${vz} Vorzeichen: Lerntafeln mit den Tabellen der Auswahl`);
+      }
+      for (const l of KD_VZ) {
+        const keys = new Set(kadenzVorrat(l.no, vz).map((it) => it.key));
+        const pruefe = async (n) => {
+          const key = await pg.evaluate(async () => { const e = await import("./src/engine.js"); const q = e.currentQuestion(); return q && q.item ? q.item.key : null; });
+          if (!keys.has(key)) errors.push(`kadenz vz ${vz} ${l.id} Aufgabe ${n}: ${key} nicht im Vorrat bei vz ${vz}`);
+        };
+        await levelScenes(pg, shot, l, { pre: `vz-${vz}-`, zusatz: `, Tonarten bis ${vz} Vorzeichen („${norm(l.subtitle({ state: st }))}“)`, pruefe });
+      }
+    }
+  }],
 ];
 
 // nur die eigenen Ordner leeren (OUT selbst kann ein anderer Ordner sein)
@@ -1079,7 +1123,7 @@ try {
 } catch { /* ohne git */ }
 const rows = [...names.entries()].map(([file, { no, desc }]) => `| ${String(no).padStart(3, "0")} | ${file} | ${desc} |`);
 writeFileSync(join(OUT, "index.md"), [
-  "# Notenheld – Bildschirmfotos für die Prüfung (Welle 15 E)",
+  "# Notenheld – Bildschirmfotos für die Prüfung (Welle Kadenz)",
   "",
   `Stand: Commit ${commit}, erzeugt mit docs/screens/pruefung.mjs am ${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC.`,
   `Uhr der App: ${HEUTE}, 10:00 Uhr (${TZ}), fest. Zufall fest (SEED ${SEED}): beide Ordner zeigen dieselben Aufgaben.`,

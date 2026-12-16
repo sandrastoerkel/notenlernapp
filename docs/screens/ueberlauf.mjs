@@ -44,6 +44,14 @@
 // mit einer passenden Stufe und die Messung „(gehört)“ – zum Belegen einzelner Stufen, kein vollständiger Lauf.
 // NUR_STOFF=1: nur die Zustände „Wiederholen nach Stoff“ und ihre Messung (Welle 15 C).
 //
+// Welle Kadenz, AP 7a: Paket „Kadenz und Akkordsymbole“ (KD = packById("kadenz"), Stufen aus PACKS). Alle Stufen, deren
+// Vorrat von der Tonarten-Auswahl abhängt (KADENZ_MIT_VZ, alle acht), kommen zu den Stufen aus STUFEN_MIT_VZ (VZ_LEVELS):
+// mit vz 2 und 7 Untertitel, Startkarte und zwei Aufgaben, jede Aufgabe aus vorrat(no, vz) des Pakets (kadenz-kern.js);
+// bei vz 7 der Reiter „Kadenz“ in „Lernen“ (Lerntafeln mit den Tabellen der Auswahl, je Schlüssel, alle Vorführungen,
+// jede Tabelle mit data-vz = 7). Alle Startkarten des Pakets im ersten Bildschirm (FIRST_SCREEN; Lage in der Ausgabe,
+// START_CARDS), die Startseite mit Jahrgang 5, 7 und 9 auch für die Stufen des Pakets über „dran“ (Jahrgang 5: alle acht
+// unter „Darüber hinaus“) und in „Schwache Stellen“ jeder Eintrag aus kadenzStatKeys() (alle statKeys bei vz 7) einzeln.
+//
 // Welle 15 C, AP 6: „Wiederholen nach Stoff“ (stoffStates): Auswahlkarte mit allen Paketen aufgeklappt und allen
 // Beschriftungen (STOFF_IDS; 37, seit Welle Kadenz 41) bei „alle Stufen offen“ (unlockAll im Stand) und einmal mit Jahrgang 7, in dem ein Teil
 // gesperrt ist (eine gesperrte Stufe gemerkt), „Vorschlag für Jahrgang 7“, eine Stoff-Runde bis zur Ergebniskarte und
@@ -82,7 +90,9 @@ import { setStoff } from "../../src/repeat.js";
 import { stoffModel, stoffLkInfo } from "../../src/views/practice.js";
 import { VZ_WERTE, VZ_STANDARD, NEUE_PAKET_ID, dranFor, buildLink, parseLink, klasseText } from "../../src/klasse.js";
 import { STUFEN_MIT_VZ } from "../../src/packs/dreiklang-kern.js";
+import { KADENZ_MIT_VZ, vorrat as kadenzVorrat, alleStatKeys as kadenzStatKeys } from "../../src/packs/kadenz-kern.js";
 import { optionsFor } from "../../src/views/lehrkraft.js";
+import { learnCardsHtml } from "../../src/views/learn.js";
 
 const playwright = loadPlaywright();
 const WIDTHS = (process.env.BREITEN || "320,420").split(",").map(Number);
@@ -451,6 +461,8 @@ async function selftest(browser) {
 // Voraussetzungen, also mit Empfehlung) und alle Stufen mit Hilfen von „Dreiklänge“ aus dem Paket; im ersten
 // Bildschirm alle Startkarten von „Dreiklänge“ (PLAN Schritt 7; Stand Schritt 2: alle 16 erfüllen es)
 const DK = packById(NEUE_PAKET_ID);
+// Welle Kadenz, AP 7a: Paket „Kadenz und Akkordsymbole“ (Startkarten 1–8 im ersten Bildschirm, PLAN Abschnitt 3)
+const KD = packById("kadenz");
 const DK_CARD = renamed("ueberlauf.mjs", RENAMED_AKKORDE, "akkorde-1", { box: true, guess: true, needs: true }, "Startkarte mit Empfehlung");
 // Welle 16 (PLAN AP 3): die Tonleitern-Stufen früherer Bedeutung über RENAMED_SCHRITTE (alt 10 → neu 7, alt 12 → neu 9).
 // TL_MORE: Startkarte mit Zusatz zum Aufklappen (hintMore, geprüft), mit Hilfen, zwei Schritte; TL_NEEDY: mit Hilfen,
@@ -459,12 +471,17 @@ const TL_MORE = renamed("ueberlauf.mjs", RENAMED_SCHRITTE, "tonleitern-10", { he
 if (!LEVEL[TL_MORE].hintMore) throw new Error(`ueberlauf.mjs: ${TL_MORE} (früher tonleitern-10) hat keinen Zusatz zum Aufklappen (hintMore)`);
 const TL_NEEDY = renamed("ueberlauf.mjs", RENAMED_SCHRITTE, "tonleitern-12", { helps: true, twoSteps: true, needs: true }, "Startkarte mit Empfehlung");
 const START_CARDS = ["intervall-3", TL_MORE, TL_NEEDY, "noten-4", "noten-12", "noten-13", "notenwerte-6", DK_CARD,
-  ...DK.levels.filter(hasHelps).map((l) => l.id)];
+  ...DK.levels.filter(hasHelps).map((l) => l.id), ...KD.levels.map((l) => l.id)];
 const ALL_CARDS = Object.keys(LEVEL).filter((id) => !NUR || NUR.test(id));
 [...START_CARDS].forEach((id) => { if (!LEVEL[id]) throw new Error(`ueberlauf.mjs: Startkarte ${id} gibt es nicht`); });
-const FIRST_SCREEN = ["notenwerte-6", ...DK.levels.map((l) => l.id)];
-// Stufen von „Dreiklänge“ mit Tonarten-Auswahl (Untertitel als Funktion, PLAN Abschnitt 6) – Eigenschaft geprüft
-const VZ_LEVELS = DK.levels.filter((l) => STUFEN_MIT_VZ.includes(l.no));
+const FIRST_SCREEN = ["notenwerte-6", ...DK.levels.map((l) => l.id), ...KD.levels.map((l) => l.id)];
+// Stufen von „Dreiklänge“ (STUFEN_MIT_VZ) und, seit Welle Kadenz, von „Kadenz und Akkordsymbole“ (KADENZ_MIT_VZ) mit
+// Tonarten-Auswahl (Untertitel als Funktion, PLAN Abschnitt 6) – Eigenschaft geprüft
+const KD_VZ = KD.levels.filter((l) => KADENZ_MIT_VZ.includes(l.no));
+if (KD_VZ.length !== KADENZ_MIT_VZ.length) throw new Error(`ueberlauf.mjs: KADENZ_MIT_VZ nennt ${KADENZ_MIT_VZ.length} Stufen, im Paket sind es ${KD_VZ.length}`);
+const VZ_LEVELS = [...DK.levels.filter((l) => STUFEN_MIT_VZ.includes(l.no)), ...KD_VZ];
+// Aufgaben einer Kadenz-Stufe bei vz: die Einträge (key) aus dem Vorrat des Pakets (kadenz-kern.vorrat)
+const KD_KEYS = (l, vz) => new Set(kadenzVorrat(l.no, vz).map((it) => it.key));
 for (const l of VZ_LEVELS) if (typeof l.subtitle !== "function") throw new Error(`ueberlauf.mjs: ${l.id} hängt von vz ab, Untertitel ist aber keine Funktion`);
 if (!VZ_LEVELS.length) throw new Error("ueberlauf.mjs: keine Stufe mit Tonarten-Auswahl");
 // Welle 12, Schritt 7: dazu Noten lesen 12 (Hinweis leicht gekürzt wie bei Intervalle 3 und Tonleitern 12, seit Welle 16: 9)
@@ -758,9 +775,10 @@ async function run(browser, width, scheme) {
     if (await visible("#klasseDialog")) { await pg.click("#klasseYes"); await pg.waitForTimeout(300); }
     if (!(await visible('#levelList [data-sec="jetzt"]'))) errs.push(`Jahrgang ${j}: kein Abschnitt „Jetzt dran“`);
     await chk(`Startseite Jahrgang ${j}`);
-    // Stufen über „dran“ (Jahrgang 7 ohne MuG: Dreiklänge 15 und 16) stehen im zugeklappten Abschnitt „Darüber hinaus“
+    // Stufen über „dran“ (Jahrgang 7 ohne MuG: Dreiklänge 15 und 16; seit Welle Kadenz auch „Kadenz und Akkordsymbole“,
+    // Jahrgang 5: alle acht) stehen im zugeklappten Abschnitt „Darüber hinaus“
     const bis = dranFor(j)[DK.id] || 0;
-    for (const l of DK.levels.filter((x) => x.no > bis)) {
+    for (const p of [DK, KD]) for (const l of p.levels.filter((x) => x.no > (dranFor(j)[p.id] || 0))) {
       const w = await pg.evaluate((id) => { const b = document.querySelector(`#levelList .level[data-id="${id}"]`); const d = b && b.closest("details[data-sec]");
         return b ? { sec: d ? d.dataset.sec : "", open: d ? d.open : true, cur: !!(d && d.querySelector(".level.current")) } : null; }, l.id);
       // zu, außer die Stufe von „Weiter üben“ steht dort (dann offen, Welle 15 B)
@@ -833,12 +851,34 @@ async function run(browser, width, scheme) {
       for (let rnd = 0; rnd < 2 && !(await visible("#pResult")); rnd++) {
         const w = `vz ${vz} ${l.id} Aufgabe ${rnd + 1}`;
         if ((await visible("#pHelps")) && !(await pg.evaluate("document.querySelector('#pHelps').open"))) { await pg.click("#pHelps summary"); await pg.waitForTimeout(150); }
-        const sig = await pg.evaluate(async () => { const e = await import("./src/engine.js"); const q = e.currentQuestion(); return q && q.item && q.item.k ? q.item.k.sig : null; });
-        if (sig === null || Math.abs(sig) > vz) errs.push(`${w}: Tonart mit ${sig} Vorzeichen bei vz ${vz}`);
+        const it = await pg.evaluate(async () => { const e = await import("./src/engine.js"); const q = e.currentQuestion();
+          return q && q.item ? { key: q.item.key === undefined ? null : q.item.key, sig: q.item.k ? q.item.k.sig : null } : null; });
+        // Kadenz (alle acht Stufen, auch 1–4 ohne Tonart im Eintrag): der Eintrag steht im Vorrat bei vz; Dreiklänge:
+        // Tonart mit höchstens vz Vorzeichen
+        if (KD_VZ.includes(l)) { if (!it || !KD_KEYS(l, vz).has(it.key)) errs.push(`${w}: Aufgabe ${it && it.key} nicht im Vorrat bei vz ${vz}`); }
+        else if (!it || it.sig === null || Math.abs(it.sig) > vz) errs.push(`${w}: Tonart mit ${it && it.sig} Vorzeichen bei vz ${vz}`);
         await chk(`${w} Frage`);
         await answer(w, rnd === 0);
         await goOn(pg);
       }
+    }
+    // Welle Kadenz, AP 7a: Reiter „Kadenz“ in „Lernen“ bei der größten Auswahl (die Tabellen der Lerntafeln lesen vz
+    // über vzOf), je Schlüssel mit allen Vorführungen. Welche Tabellen mit welchem data-vz dastehen, rechnet Node mit
+    // learnCardsHtml (wie die App) für diesen Stand nach.
+    if (vz === VZ_WERTE[VZ_WERTE.length - 1]) {
+      await pg.click('.tab[data-view="learn"]'); await pg.waitForTimeout(300);
+      await pg.click(`#ltab-${KD.id}`); await pg.waitForTimeout(300);
+      const clefs = (await visible("#lClefs")) ? [["lTreble", "treble"], ["lBass", "bass"]] : [[null, null]];
+      for (const [btn, clef] of clefs) {
+        if (btn) { await pg.click("#" + btn); await pg.waitForTimeout(400); }
+        const w = `vz ${vz} Lernen ${KD.id}${clef ? " " + clef : ""}`;
+        const soll = [...learnCardsHtml(PACKS, clef, { state: { klasse: k } }, KD.id).matchAll(/data-vz="(\d+)"/g)].map((m) => m[1]);
+        const ist = await pg.evaluate(() => [...document.querySelectorAll("#view-learn [data-vz]")].map((e) => e.dataset.vz));
+        if (!soll.length || soll.some((x) => x !== String(vz))) errs.push(`${w}: in Node keine Tabelle mit vz ${vz} (${soll.join(", ")})`);
+        if (ist.join() !== soll.join()) errs.push(`${w}: Tabellen mit vz ${ist.join(", ") || "keine"} statt ${soll.join(", ")}`);
+        await chk(w); await demos("#view-learn", w);
+      }
+      await pg.click('.tab[data-view="home"]'); await pg.waitForTimeout(150);
     }
   }
   await ctx.close();
@@ -993,7 +1033,7 @@ async function stoffMeasure(browser, width, scheme) {
 // „Schwache Stellen“ mit jedem Eintrag „(gehört)“ einzeln (Welle 14, AP 6; PLAN Welle 14, Abschnitt 11; LESSONS
 // 04.12.2026): je Eintrag ein Spielstand mit nur diesem Eintrag (3× daneben), Statistik in der Breite width; geprüft
 // mit FIND und OVERLAP (wie oben), dazu ob der Eintrag dasteht. Die Breite des Namens und die Zahl seiner Zeilen stehen
-// in der Ausgabe.
+// in der Ausgabe. Seit Welle Kadenz (AP 7a) ebenso jeder statKey von „Kadenz und Akkordsymbole“ (kadenzStatKeys, vz 7).
 const SET_WEAK = async (key) => {
   const st = await import("./src/store.js");
   const s = JSON.parse(localStorage.getItem(st.KEY_V2) || "null") || st.fresh();
@@ -1017,7 +1057,11 @@ async function weakKeys(browser, width, scheme) {
   await pg.goto(BASE); await pg.waitForTimeout(500);
   const keys = alleStatKeys();
   if (!keys.length || keys.some((k) => !k.endsWith(" (gehört)"))) errs.push(`Einträge „(gehört)“: ${keys.join("; ")}`);
-  for (const key of keys) {
+  // Welle Kadenz, AP 7a: dazu jeder statKey von „Kadenz und Akkordsymbole“ bei vz 7 (kadenz-kern.alleStatKeys, z. B.
+  // „Symbol zu Moll (Bass)“, „Terz von Desm“, „Kadenz in Ces-Dur“), ebenso je Eintrag ein Spielstand
+  const kdKeys = kadenzStatKeys();
+  if (!kdKeys.length || kdKeys.some((k) => keys.includes(k))) errs.push(`Einträge „Kadenz“: ${kdKeys.join("; ")}`);
+  for (const key of [...keys, ...kdKeys]) {
     await pg.evaluate(SET_WEAK, key); await pg.reload(); await pg.waitForTimeout(250);
     await pg.click('.tab[data-view="stats"]'); await pg.waitForTimeout(250);
     const r = await pg.evaluate(WEAK_ROW);
@@ -1029,7 +1073,7 @@ async function weakKeys(browser, width, scheme) {
     lines.push(`${key}: ${r.w} px, ${r.lines} Zeile${r.lines > 1 ? "n" : ""}${hits.length ? `, ${hits.length} Treffer` : ""}`);
   }
   await ctx.close();
-  return { errs, lines: [`  Schwache Stellen ${width} px, ${keys.length} Einträge „(gehört)“ einzeln (Breite des Namens, Zeilen): ${lines.join(" · ")}`] };
+  return { errs, lines: [`  Schwache Stellen ${width} px, ${keys.length} Einträge „(gehört)“ und ${kdKeys.length} der Kadenz einzeln (Breite des Namens, Zeilen): ${lines.join(" · ")}`] };
 }
 
 // Welle 15 E, AP 4: Vorschlag der Lehrkraft zum Wiederholen (vorschlagStates; Probe-Stände aus vorschlagProbe in
