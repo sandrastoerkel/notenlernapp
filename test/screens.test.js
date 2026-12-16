@@ -909,7 +909,9 @@ test("KADENZ_MIT_VZ nennt alle Stufen des Pakets; statKeys bei vz 7 umfassen die
 test("ueberlauf.mjs: Kadenz-Stufen mit vz 2 und 7 (Aufgabe aus dem Vorrat), Lerntafel „Kadenz“ bei vz 7, Jahrgang über „dran“, jeder statKey einzeln", () => {
   const u = code(src("ueberlauf.mjs"));
   assert.match(u, /const VZ_LEVELS = \[\.\.\.DK\.levels\.filter\(\(l\) => STUFEN_MIT_VZ\.includes\(l\.no\)\), \.\.\.KD_VZ\];/);
-  assert.match(u, /if \(KD_VZ\.length !== KADENZ_MIT_VZ\.length\) throw/);
+  // geändert (Nacharbeit nach der Prüfung AP 7a, C2): auch KD_VZ.length !== KD.levels.length bricht ab, wie in
+  // pruefung.mjs (vorher nur die Länge von KADENZ_MIT_VZ – eine Liste ohne eine Stufe des Pakets blieb unbemerkt)
+  assert.match(u, /if \(KD_VZ\.length !== KADENZ_MIT_VZ\.length \|\| KD_VZ\.length !== KD\.levels\.length\) throw new Error\(/);
   assert.match(u, /const KD_KEYS = \(l, vz\) => new Set\(kadenzVorrat\(l\.no, vz\)\.map\(\(it\) => it\.key\)\);/);
   assert.match(u, /if \(KD_VZ\.includes\(l\)\) \{ if \(!it \|\| !KD_KEYS\(l, vz\)\.has\(it\.key\)\) errs\.push\(/);
   // Lerntafel bei der größten Auswahl, je Schlüssel, Tabellen gegen learnCardsHtml, alle Vorführungen
@@ -917,6 +919,8 @@ test("ueberlauf.mjs: Kadenz-Stufen mit vz 2 und 7 (Aufgabe aus dem Vorrat), Lern
   assert.match(u, /await pg\.click\(`#ltab-\$\{KD\.id\}`\);/);
   assert.match(u, /learnCardsHtml\(PACKS, clef, \{ state: \{ klasse: k \} \}, KD\.id\)/);
   assert.match(u, /if \(ist\.join\(\) !== soll\.join\(\)\) errs\.push\(/);
+  // Node rechnet mindestens eine Tabelle mit genau diesem vz nach (Gegenprobe R1 nach AP 7a: ohne die Zeile blieb es grün)
+  assert.match(u, /if \(!soll\.length \|\| soll\.some\(\(x\) => x !== String\(vz\)\)\) errs\.push\(`\$\{w\}: in Node keine Tabelle mit vz/);
   // beide Schlüssel (Gegenprobe M10 AP 7a: nur Violinschlüssel blieb grün)
   const tafel = u.slice(u.indexOf("if (vz === VZ_WERTE[VZ_WERTE.length - 1]) {"), u.indexOf('await pg.click(\'.tab[data-view="home"]\')', u.indexOf("if (vz === VZ_WERTE[VZ_WERTE.length - 1]) {")));
   assert.match(tafel, /const clefs = \(await visible\("#lClefs"\)\) \? \[\["lTreble", "treble"\], \["lBass", "bass"\]\] : \[\[null, null\]\];/);
@@ -926,6 +930,8 @@ test("ueberlauf.mjs: Kadenz-Stufen mit vz 2 und 7 (Aufgabe aus dem Vorrat), Lern
   assert.match(u, /for \(const p of \[DK, KD\]\) for \(const l of p\.levels\.filter\(\(x\) => x\.no > \(dranFor\(j\)\[p\.id\] \|\| 0\)\)\)/);
   // „Schwache Stellen“: jeder Eintrag „(gehört)“ und jeder statKey der Kadenz
   assert.match(u, /const kdKeys = kadenzStatKeys\(\);/);
+  // Einträge der Kadenz: nicht leer und keiner wie bei „Hören“ (Gegenprobe R2 nach AP 7a: ohne die Zeile blieb es grün)
+  assert.match(u, /const kdKeys = kadenzStatKeys\(\);\n\s*if \(!kdKeys\.length \|\| kdKeys\.some\(\(k\) => keys\.includes\(k\)\)\) errs\.push\(/);
   assert.match(u, /for \(const key of \[\.\.\.keys, \.\.\.kdKeys\]\) \{/);
   // VZ_PROBE ohne die Voreinstellung: vz 2 und 7 (die Voreinstellung läuft in allen Stufen)
   assert.deepEqual(VZ_PROBE.filter((v) => v !== VZ_STANDARD), [VZ_WERTE[0], VZ_WERTE.at(-1)]);
@@ -957,6 +963,27 @@ test("pruefung.mjs: Szene „kadenz“ am Ende – vz 2, 4, 7, Reiter „Kadenz�
   // levelScenes ohne Wahlen wie bisher (Bildnamen der Szenen „noten-lesen“, „dreiklaenge“, „hoeren“ unverändert)
   assert.match(p, /async function levelScenes\(pg, shot, l, \{ pre = "", zusatz = "", pruefe = null \} = \{\}\) \{\n\s*const id = pre \+ l\.id, t = title\(l\.id\) \+ zusatz;/);
   assert.equal((p.match(/if \(pruefe\) await pruefe\(\d\);/g) || []).length, 2);
+  // Nacharbeit nach der Prüfung AP 7a (Opus ersatzweise): Gegenproben, die grün blieben
+  const ls = p.slice(p.indexOf("async function levelScenes("), p.indexOf("\n}\n", p.indexOf("async function levelScenes(")));
+  // B1: pruefe(n) erst, wenn die n-te Aufgabe mit offenen Hilfen dasteht (pruefe(2) vor goOn prüfte die erste noch einmal)
+  assert.match(ls, /await startRound\(pg\); await openHelps\(pg\);\n\s*if \(pruefe\) await pruefe\(1\);/);
+  assert.match(ls, /await goOn\(pg\); await openHelps\(pg\);\n\s*if \(pruefe\) await pruefe\(2\);/);
+  // R3: openLevel bekommt die ID der Stufe, nicht den Bildnamen mit pre
+  assert.match(ls, /\n\s*await openLevel\(pg, l\.id\);\n/);
+  assert.doesNotMatch(ls, /openLevel\(pg, id\)/);
+  // B3: Bildname der Lerntafeln mit Auswahl, Paket und Schlüssel (ohne -${wort} überschriebe „bass“ das Bild „violin“) …
+  assert.match(sc, /await shot\(pg, `vz-\$\{vz\}-lernen-\$\{KD\.id\}-\$\{wort\}`, /);
+  // … und shot meldet jeden Namen, der je Ordner (Variante) zum zweiten Mal kommt – über alle Szenen
+  assert.match(p, /const TAKEN = \{\};/);
+  assert.match(p, /const taken = \(TAKEN\[look\.dir\] \|\|= new Set\(\)\);/);
+  const sh = p.slice(p.indexOf("const shot = async (pg, file, desc) => {"), p.indexOf("const { no } = names.get(file);"));
+  assert.match(sh, /if \(taken\.has\(file\)\) errors\.push\([^\n]*zweimal[^\n]*\);\n\s*taken\.add\(file\);/);
+  assert.match(p, /process\.exit\(errors\.length \? 1 : 0\);/);
+  // C4: der Untertitel, den die Beschreibungen nennen, wird auf der Startseite gesucht (vor levelScenes)
+  assert.match(sc, /const sub = norm\(l\.subtitle\(\{ state: st \}\)\);/);
+  assert.match(sc, /if \(!sub \|\| !zeile\.includes\(sub\)\) errors\.push\(/);
+  assert.match(sc, /zusatz: `, Tonarten bis \$\{vz\} Vorzeichen \(„\$\{sub\}“\)`/);
+  assert.ok(sc.indexOf("zeile.includes(sub)") < sc.indexOf("await levelScenes("), "erst den Untertitel prüfen, dann die Szenen");
 });
 
 test("vorschlag.mjs: längste Auswahl auf „Für Lehrkräfte“ mit allen Stufen ohne Hilfen angehakt (STOFF_IDS, seit Welle Kadenz 41, darunter die Kadenz ohne Hilfen)", () => {
@@ -967,6 +994,11 @@ test("vorschlag.mjs: längste Auswahl auf „Für Lehrkräfte“ mit allen Stufe
   // jedes noch nicht angehakte „alle“ wird angeklickt (Gegenprobe M19 AP 7a: ohne die Schleife blieb es grün)
   assert.match(teil5, /for \(let i = 0; i < await alle\.count\(\); i\+\+\) if \(!\(await alle\.nth\(i\)\.isChecked\(\)\)\) \{ await alle\.nth\(i\)\.click\(\);/);
   assert.ok(teil5.indexOf("await alle.nth(i).click()") < teil5.indexOf("const haken"), "erst anhaken, dann zählen");
+  // jedes Paket der Karte aufklappen und prüfen, dass keins zu ist, bevor gezählt und die Breite gemessen wird
+  // (Gegenprobe B2 nach AP 7a: ohne die Schleife blieb es grün, b1 galt dann mit zugeklappten Paketen)
+  assert.match(teil5, /const auf = t\.pg\.locator\("#tStoff \.st-details"\);\n\s*for \(let i = 0; i < await auf\.count\(\); i\+\+\) \{\n\s*if \(!\(await auf\.nth\(i\)\.evaluate\(\(x\) => x\.open\)\)\) \{ await t\.pg\.locator\("#tStoff \.st-details > summary"\)\.nth\(i\)\.click\(\);/);
+  assert.match(teil5, /const zu = await t\.pg\.locator\("#tStoff \.st-details:not\(\[open\]\)"\)\.count\(\);\n\s*if \(zu\) err\(/);
+  assert.ok(teil5.indexOf("const auf =") < teil5.indexOf("const zu =") && teil5.indexOf("const zu =") < teil5.indexOf("const haken"), "erst aufklappen, dann prüfen, dann zählen");
   assert.match(teil5, /if \(haken\.join\(\) !== STOFF_IDS\.join\(\)\) err\(/);
   assert.match(teil5, /if \(!kl \|\| \(kl\.stoff \|\| \[\]\)\.join\(\) !== STOFF_IDS\.join\(\)\) err\(/);
   // die Häkchen kommen vor der Messung der Breite (b1)

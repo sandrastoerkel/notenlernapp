@@ -478,7 +478,7 @@ const FIRST_SCREEN = ["notenwerte-6", ...DK.levels.map((l) => l.id), ...KD.level
 // Stufen von „Dreiklänge“ (STUFEN_MIT_VZ) und, seit Welle Kadenz, von „Kadenz und Akkordsymbole“ (KADENZ_MIT_VZ) mit
 // Tonarten-Auswahl (Untertitel als Funktion, PLAN Abschnitt 6) – Eigenschaft geprüft
 const KD_VZ = KD.levels.filter((l) => KADENZ_MIT_VZ.includes(l.no));
-if (KD_VZ.length !== KADENZ_MIT_VZ.length) throw new Error(`ueberlauf.mjs: KADENZ_MIT_VZ nennt ${KADENZ_MIT_VZ.length} Stufen, im Paket sind es ${KD_VZ.length}`);
+if (KD_VZ.length !== KADENZ_MIT_VZ.length || KD_VZ.length !== KD.levels.length) throw new Error(`ueberlauf.mjs: KADENZ_MIT_VZ nennt ${KADENZ_MIT_VZ.length} Stufen, davon im Paket ${KD_VZ.length}, das Paket hat ${KD.levels.length}`);
 const VZ_LEVELS = [...DK.levels.filter((l) => STUFEN_MIT_VZ.includes(l.no)), ...KD_VZ];
 // Aufgaben einer Kadenz-Stufe bei vz: die Einträge (key) aus dem Vorrat des Pakets (kadenz-kern.vorrat)
 const KD_KEYS = (l, vz) => new Set(kadenzVorrat(l.no, vz).map((it) => it.key));

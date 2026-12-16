@@ -1098,7 +1098,12 @@ const SCENES = [
           const key = await pg.evaluate(async () => { const e = await import("./src/engine.js"); const q = e.currentQuestion(); return q && q.item ? q.item.key : null; });
           if (!keys.has(key)) errors.push(`kadenz vz ${vz} ${l.id} Aufgabe ${n}: ${key} nicht im Vorrat bei vz ${vz}`);
         };
-        await levelScenes(pg, shot, l, { pre: `vz-${vz}-`, zusatz: `, Tonarten bis ${vz} Vorzeichen („${norm(l.subtitle({ state: st }))}“)`, pruefe });
+        // der Untertitel, den jede Beschreibung nennt, steht so auf der Startseite (wie ueberlauf.mjs; Nacharbeit C4 AP 7a)
+        const sub = norm(l.subtitle({ state: st }));
+        await pg.click('.tab[data-view="home"]'); await pg.waitForTimeout(200);
+        const zeile = norm(await pg.evaluate((id) => (document.querySelector(`#levelList .level[data-id="${id}"]`) || {}).textContent, l.id));
+        if (!sub || !zeile.includes(sub)) errors.push(`kadenz vz ${vz} ${l.id}: Untertitel „${sub}“ nicht auf der Startseite („${zeile}“)`);
+        await levelScenes(pg, shot, l, { pre: `vz-${vz}-`, zusatz: `, Tonarten bis ${vz} Vorzeichen („${sub}“)`, pruefe });
       }
     }
   }],

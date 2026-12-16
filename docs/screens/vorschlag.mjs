@@ -214,6 +214,9 @@ async function lehrkraftUndDialoge(name) {
       const alle = t.pg.locator("#tStoff [data-lk-all]");
       for (let i = 0; i < await alle.count(); i++) if (!(await alle.nth(i).isChecked())) { await alle.nth(i).click(); await t.pg.waitForTimeout(40); }
       await t.pg.waitForTimeout(150);
+      // die Breite b1 gilt nur mit allen Paketen offen (Gegenprobe B2 nach AP 7a: ohne Aufklappen blieb es grün)
+      const zu = await t.pg.locator("#tStoff .st-details:not([open])").count();
+      if (zu) err(`Seite „Für Lehrkräfte“ ${width} px, längste Auswahl: ${zu} Pakete der Karte „Vorschlag zum Wiederholen“ zugeklappt`);
       const haken = await t.pg.evaluate(() => [...document.querySelectorAll("#tStoff [data-lk-id]")].filter((c) => c.checked).map((c) => c.dataset.lkId));
       if (haken.join() !== STOFF_IDS.join()) err(`Seite „Für Lehrkräfte“ ${width} px, längste Auswahl: ${haken.length} Häkchen statt ${STOFF_IDS.length}`);
       const lnk = norm(await t.pg.evaluate(() => document.querySelector("#tLink").textContent));
