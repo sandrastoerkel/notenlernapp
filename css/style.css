@@ -907,6 +907,49 @@ svg.ok .beam { fill: var(--ok); } svg.bad .beam { fill: var(--bad); }
    den Stufen (Sandra 08.12.2026) */
 .st-pack-btn { justify-self: start; margin-bottom: 4px; }
 
+/* ===== Kadenz (Welle Kadenz, AP 4; nur Klassen mit dem Vorsatz kd-) ===== */
+/* Steht vor „Hören: Baukasten“: test/css.test.js verlangt die fünf Abschnitte der Welle 13 als letzte und
+   test/packs/hoeren.test.js die vier Abschnitte „Hören: …“ direkt vor „Lehrkräfte: Tonarten“. Hilfen
+   (src/packs/kadenz-hilfen.js), Vorführungen und Lerntafeln (src/packs/kadenz-demo.js), die Lücke der Kadenz-Zeile
+   (src/chord.js chordRowSvg). Farben nur über Tokens (hell und dunkel). */
+/* „?“ in der Lücke: in der Schrift der Akkordsymbole (wie .dk-satz-symbol; so gemessen in AP 1) */
+.kd-luecke { font-family: var(--display); font-weight: 700; font-size: 16px; fill: var(--ink); }
+/* Hilfen: Regel „C = C-Dur-Dreiklang · Cm = c-Moll-Dreiklang“ unter den Tabellen, Schema der Kadenz über der Stufen-Tabelle */
+.kd-hilfe-regel, .kd-hilfe-stufen, .kd-hilfe-namen { margin: 0; font-size: .8rem; line-height: 1.35; text-align: center; overflow-wrap: anywhere; }
+.kd-hilfe-regel { font-weight: 700; margin-top: 6px; }
+.kd-hilfe-schema { display: grid; gap: 2px; justify-items: center; margin-bottom: 6px; }
+.kd-hilfe-stufen { font-family: var(--display); font-weight: 800; font-size: .95rem; }
+.kd-hilfe-namen { color: var(--muted); }
+/* Vorführungen: Färbung wie bei „Dreiklänge“ – kd-demo-s1/-s2 färbt einen ganzen Akkord bzw. ein Symbol (über --ink),
+   Ringe, Klammern, Zahlen und Beschriftungen tragen die Klasse ihres Schritts (kd-demo-t1 violett, kd-demo-t2 grün),
+   hervorgehoben kd-demo-an. Die Bühne enthält nur .demo-staff und .demo-keys (order im Abschnitt „Vorführung“). */
+.kd-demo-s1 { --ink: var(--step1); }
+.kd-demo-s2 { --ink: var(--step2); }
+.kd-demo-ring { fill: none; stroke-width: 2.2; }
+.kd-demo-klammer { fill: none; stroke-width: 1.8; }
+.kd-demo-ring.kd-demo-t1, .kd-demo-klammer.kd-demo-t1 { stroke: var(--step1); }
+.kd-demo-ring.kd-demo-t2, .kd-demo-klammer.kd-demo-t2 { stroke: var(--step2); }
+.kd-demo-label, .kd-demo-nr, .kd-demo-stufe { font-family: var(--display); font-weight: 800; font-size: 14px; }
+/* Rand in der Farbe der Karte: Notenlinien laufen nicht durch Beschriftungen und Zahlen */
+.kd-demo-label, .kd-demo-nr { paint-order: stroke; stroke: var(--surface); stroke-width: 3.5px; stroke-linejoin: round; }
+.kd-demo-nr { fill: var(--muted); }
+.kd-demo-nr.kd-demo-an { font-size: 16px; fill: var(--fg); }
+.kd-demo-label.kd-demo-t1, .kd-demo-nr.kd-demo-t1 { fill: var(--step1-ink); }
+.kd-demo-label.kd-demo-t2, .kd-demo-nr.kd-demo-t2 { fill: var(--step2-ink); }
+.kd-demo-stufe { fill: var(--muted); }
+.kd-demo-stufe.kd-demo-an { fill: var(--fg); }
+/* Lerntafeln: Reihe der sechs Dreiklänge mit Symbolen, Tabellen zentriert, bei 320 px ohne Überlauf */
+.kd-tafel { min-width: 0; }
+.kd-tafel-reihe svg { width: 100%; height: auto; display: block; }
+.kd-tafel-wrap { display: grid; gap: 4px; justify-items: center; min-width: 0; overflow-wrap: anywhere; }
+.kd-tafel-cap { margin: 0; font-size: .8rem; font-weight: 700; color: var(--muted); }
+.kd-tafel-tab { border-collapse: collapse; font-size: .85rem; max-width: 100%; }
+.kd-tafel-tab th, .kd-tafel-tab td { padding: 3px 6px; border-bottom: 1px solid var(--line); text-align: left; }
+.kd-tafel-tab th { font-size: .78rem; color: var(--muted); }
+.kd-tafel-tab tr:last-child td { border-bottom: 0; }
+.kd-tafel-sym { font-weight: 800; white-space: nowrap; }
+@media (max-width: 380px) { .kd-tafel-tab th, .kd-tafel-tab td { padding: 3px 4px; } }
+
 /* ===== Hören: Baukasten (Welle 14, AP 1; nur Klassen mit dem Vorsatz hr-bk-) ===== */
 /* Steht vor den Abschnitten der Welle 13, nicht am Dateiende: test/css.test.js verlangt die fünf Abschnitte der Welle 13
    als letzte (vorhandene Tests bleiben unverändert). „▶ Nochmal anhören“ (#pHear) über den Antworten: Knopf in voller
