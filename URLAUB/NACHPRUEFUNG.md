@@ -112,3 +112,10 @@ Regeln für jeden Eintrag: Ja/Nein-Frage mit eigenem Startzustand; nennt Welle, 
 - **Startzustand: Zweig `welle-kadenz` 9f003d7, `src/packs/kadenz-kern.js`.** Sind die Formfragen ohne Sandra in Ordnung: `kadenzVon` liefert `{ chords, syms }`, Knöpfe als Liste, `KADENZ_STUFEN` = [1, 4, 5, 1] zusätzlich exportiert, feste Reihenfolge der Vorräte, `vorrat`/`statOf` nur mit Zahlen 1–8? (nichts sichtbar; Bericht `berichte/2026-12-16_Lauf_WelleKadenz_AP2.md`)
 - **Startzustand: Zweig `welle-kadenz` 9f003d7, `test/packs/kadenz-kern.test.js`.** Reicht die Ersatzprüfung durch Opus (18 Gegenproben, 15 rot, 2 gleichwertig, 1 Lücke behoben) für AP 2, bis Fable nachgeprüft hat?
 
+## Welle Kadenz – AP 3 (Zweig `welle-kadenz` 8d9a616, 16.12.2026; Prüfung Opus ersatzweise A0 B1 C5 – **Fable prüft nach**)
+- **Startzustand: Dreiklänge 13, beliebige Aufgabe, Hilfen aufgeklappt.** Ist die zugeklappte zweite Hilfe „Noch ein Weg: der Leitton“ mit deinem Satz und dem Zusatz „Schreib ihn mit dem nächsten Notennamen.“ so in Ordnung? (Prüfer fragt, ob „nächsthöheren“ eindeutiger wäre)
+- **Startzustand: Dreiklänge 13, Hilfe „Noch ein Weg: der Leitton“ aufgeklappt, dann „Nächste Aufgabe“.** Ist es in Ordnung, dass sich die Leitton-Hilfe bei jeder neuen Aufgabe wieder zuklappt?
+- **Startzustand: Lernen, Reiter „Tonhöhen“, Tafel „Vorzeichen ♯ und ♭“ (Violin- oder Bassschlüssel).** Passt der Satz unter der Liste der 21 Namen: „In manchen Liederbüchern steht B für H: Im englischen Sprachraum heißt unser H „B“, und unser B heißt dort „B flat“. Notenheld benutzt die deutschen Namen.“?
+- **Startzustand: Zweig `welle-kadenz` 8d9a616, `css/style.css`.** Ist der Klassenname `dk-hilfe-leitton` statt `dk-leitton` (Plan) in Ordnung? (nichts sichtbar; nötig wegen `test/css.test.js:251`)
+- **Startzustand: Dreiklänge 13 bei 320 px in Chromium und WebKit.** Lässt sich die Leitton-Hilfe auf- und zuklappen, ohne dass die Vorführung endet oder die Runde weiterschaltet? ([OFFEN]: im Duet-Kanal am 16.12. keine Test-Browser; nur im Code geprüft)
+
