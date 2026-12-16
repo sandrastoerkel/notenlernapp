@@ -102,6 +102,35 @@ test("Paket: id, Titel, 8 Stufen kadenz-1 … -8, Eingaben, Hilfen und Vorführu
   ]);
 });
 
+// Prüfung AP 5, B1 (Gegenproben M03, M04): Die Startkarte zeigt die Zeile der Aufgabe zum ersten Eintrag des Vorrats
+// ohne Lösung (F11, Abschnitt 3) – dieselbe Zeile wie q.svg, nicht q.revealSvg
+test("Startkarte: l.example = Zeile der Aufgabe zum ersten Eintrag, ohne Lösung (1/2 kein Symbol, 3/4 nur das Symbol, 5/6 kein Kopf, 7/8 „?“ ohne Symbol)", () => {
+  for (const l of kadenz.levels) {
+    const it = l.items[0], q = frageZu(l, 4, 0, l.items.length, 0);
+    assert.equal(q.item, it, l.id);
+    assert.equal(l.example, q.svg, `${l.id}: Startkarte = Zeile der Aufgabe`);
+    assert.notEqual(l.example, q.revealSvg, `${l.id}: Startkarte ist nicht die aufgelöste Zeile`);
+    const t = textIn(l.example);
+    if (l.no <= 2) {
+      assert.ok(l.example.includes("notehead"), `${l.id}: Säule fehlt`);
+      assert.ok(!wort(t, it.sym), `${l.id}: Symbol ${it.sym} auf der Startkarte`);
+      assert.ok(!/\p{L}/u.test(t), `${l.id}: Text auf der Startkarte: ${t.trim()}`);
+    } else if (l.no <= 4) {
+      assert.ok(!l.example.includes("notehead"), `${l.id}: Kopf auf der Startkarte`);
+      assert.ok(wort(t, it.sym), `${l.id}: Symbol ${it.sym} fehlt`);
+      assert.equal(t.replace(/[^\p{L}]/gu, ""), it.sym, `${l.id}: nur das Symbol (Buchstaben der Zeile)`);
+    } else if (l.no <= 6) {
+      assert.ok(!l.example.includes("notehead"), `${l.id}: Kopf auf der Startkarte`);
+      assert.ok(!wort(t, it.sym), `${l.id}: Symbol ${it.sym} auf der Startkarte`);
+      assert.ok(!/\p{L}/u.test(t), `${l.id}: Text auf der Startkarte: ${t.trim()}`);
+    } else {
+      assert.ok(l.example.includes(">?<"), `${l.id}: „?“ in der Lücke`);
+      for (const s of it.syms) assert.ok(!wort(t, s), `${l.id}: ${s} auf der Startkarte`);
+      assert.ok(!/\p{L}/u.test(t), `${l.id}: Text auf der Startkarte: ${t.trim()}`);
+    }
+  }
+});
+
 test("question kommt ohne ctx und ohne Spielstand aus (Voreinstellung bis 4 Vorzeichen); q.item ist ein Eintrag des Vorrats, statKey aus statOf", () => {
   for (const l of kadenz.levels) {
     for (const ctx of [undefined, {}, { notes: {}, round: [] }, { state: null }]) {
@@ -215,7 +244,7 @@ function stufenKnoepfeOk(no, q, it) {
   assert.deepEqual(stufen.map((s) => li(sc[s])), stufen.map((s) => li(sc[s])).slice().sort((a, b) => a - b));
   assert.ok(roots.includes(gName(g)));
   assert.equal(set.answer, symbolVon(g, typVon(no >= 7 ? it.chords[it.fehlt] : it.notes)));
-  return { set, letters: roots.map((r) => LETTERS.indexOf(r[0])), a: li(g) };
+  return { set, letters: roots.map((r) => LETTERS.indexOf(r[0])), a: li(g), stufen: stufen.map((x) => x + 1), deg };
 }
 
 test("Z5: Stufen-Knöpfe (6, 7 Schritt 2, 8) – alle drei Grundtöne aus der Tonleiter von k, Stammton-Reihenfolge, Antwort auf jedem Platz", () => {
@@ -228,15 +257,21 @@ test("Z5: Stufen-Knöpfe (6, 7 Schritt 2, 8) – alle drei Grundtöne aus der To
   }
 });
 
-test("Z5: die Antwort folgt nicht aus der Lage der Grundtöne – Nachbar-Anteil ≤ 1/5 (6, 7, 8), unterer/oberer Nachbar ≤ 1/2 (7, 8); 2000 Züge je vz", () => {
+// Paare der beiden anderen Stufen (Prüfung AP 5, B2; Gegenproben M24, M25 mit festem rand): je Stufe der Antwort kommen
+// alle 15 Paare der übrigen sechs Stufen vor, keines öfter als doppelt so oft wie gleich verteilt (1/15)
+test("Z5: die Antwort folgt nicht aus der Lage der Grundtöne – Nachbar-Anteil ≤ 1/5 (6, 7, 8), unterer/oberer Nachbar ≤ 1/2 (7, 8), alle 15 Paare der anderen Stufen je Stufe ≤ 2/15; 2000 Züge je vz", () => {
   for (const no of [6, 7, 8]) for (const vz of [2, 4, 7]) {
     const rand = lcg(101 + 7 * no + vz);
     let prev = null, n = 0, mitte = 0;
     const unten = { 1: [0, 0], 2: [0, 0] };
+    const paare = {};
     for (let i = 0; i < 2000; i++) {
       const q = L[no].question(prev, { state: stateVz(vz), rand });
-      const it = q.item, { letters, a } = stufenKnoepfeOk(no, q, it);
+      const it = q.item, { letters, a, stufen, deg } = stufenKnoepfeOk(no, q, it);
       const has = (d) => letters.includes((a + d + 7) % 7);
+      const paar = stufen.filter((d) => d !== deg).sort((x, y) => x - y).join("+");
+      assert.equal(paar.split("+").length, 2, `${L[no].id} ${it.key}: ${stufen}`);
+      (paare[deg] ||= {})[paar] = (paare[deg][paar] || 0) + 1;
       n++;
       if (has(-1) && has(1)) mitte++;
       if (no >= 7) {
@@ -248,6 +283,15 @@ test("Z5: die Antwort folgt nicht aus der Lage der Grundtöne – Nachbar-Anteil
       prev = q;
     }
     assert.ok(mitte / n <= 1 / 5, `${L[no].id} vz ${vz}: Nachbarn ${mitte}/${n}`);
+    // Stufe 6: Stufen I bis VI der Antwort; 7/8: IV und V
+    assert.deepEqual(Object.keys(paare).map(Number), no === 6 ? [1, 2, 3, 4, 5, 6] : [4, 5], `${L[no].id} vz ${vz}`);
+    for (const [deg, z] of Object.entries(paare)) {
+      const m = Object.values(z).reduce((x, y) => x + y, 0), werte = Object.values(z);
+      const erwartet = [1, 2, 3, 4, 5, 6, 7].filter((d) => d !== +deg)
+        .flatMap((d, i, r) => r.slice(i + 1).map((e) => `${d}+${e}`)).sort();
+      assert.deepEqual(Object.keys(z).sort(), erwartet, `${L[no].id} vz ${vz}, Stufe ${deg}: Paare`);
+      assert.ok(Math.max(...werte) <= (2 * m) / 15, `${L[no].id} vz ${vz}, Stufe ${deg}: ${Math.max(...werte)} von ${m}`);
+    }
     if (no >= 7) for (const [f, [x, m]] of Object.entries(unten)) {
       assert.ok(m > 0 && x / m <= 1 / 2, `${L[no].id} vz ${vz}, fehlt ${f}: ${x}/${m}`);
     }
@@ -310,6 +354,39 @@ test("Z7: nie dieselbe Aufgabe direkt hintereinander, auch nicht im anderen Schl
   // pick allein: auch mit prev als Eintrag (statt Aufgabe)
   const items = vorrat(1, 2);
   for (const it of items) for (let i = 0; i < 20; i++) assert.notEqual(pick(items, 1, it).task, it.task);
+});
+
+// Prüfung AP 5, B3 (Gegenproben M01 „immer der erste Eintrag der Gruppe“, M27 „Gruppe gleich verteilt statt
+// pickAmong“): wie dreiklang.test.js „gewichtete Auswahl“ – je Stufe eine Gruppe (statKey) unsicher, die anderen sicher
+test("gewichtete Auswahl (ctx.notes): eine unsichere Gruppe kommt deutlich öfter als gleich verteilt, jeder Eintrag jeder Gruppe kommt vor; ohne notes nach Größe der Gruppe (Stufen 1, 5, 7 bei vz 2)", () => {
+  const heute = "2026-12-16";
+  for (const no of [1, 5, 7]) {
+    const items = vorrat(no, 2), groups = [...new Set(items.map((it) => statOf(no, it)))];
+    const schwach = groups[groups.length - 1], G = groups.length;
+    assert.ok(G >= 4, `Stufe ${no}: ${G} Gruppen`);
+    const notes = Object.fromEntries(groups.map((g) => [g, g === schwach
+      ? { ok: 1, bad: 9, hist: "0000000001", last: heute }
+      : { ok: 10, bad: 0, hist: "1111111111", last: heute }]));
+    const rand = lcg(29 + no), n = 4000, gesehen = new Set();
+    let hit = 0, prev = null;
+    for (let i = 0; i < n; i++) {
+      const q = L[no].question(prev, { state: stateVz(2), notes, rand, heute });
+      if (prev) assert.notEqual(q.item.task, prev.item.task, `Stufe ${no}`);
+      gesehen.add(q.item.key);
+      if (q.statKey === schwach) hit++;
+      prev = q;
+    }
+    // gleich verteilt wären etwa 1/G; gewichtet (unsicher 4 gegen sicher 1, 30 % Zufall) deutlich mehr
+    assert.ok(hit / n > 1.5 / G, `Stufe ${no}: „${schwach}“ ${hit}/${n} bei ${G} Gruppen`);
+    // in jeder Gruppe gleich verteilt: jeder Eintrag des Vorrats kommt vor (auch in den sicheren Gruppen)
+    const fehlt = items.filter((it) => !gesehen.has(it.key)).map((it) => it.key);
+    assert.deepEqual(fehlt, [], `Stufe ${no}: nie gezogen`);
+    // ohne notes: Anteil der Gruppe = ihr Anteil am Vorrat (±0,05)
+    const anteil = items.filter((it) => statOf(no, it) === schwach).length / items.length;
+    let plain = 0;
+    for (let i = 0; i < n; i++) if (statOf(no, pick(items, no, null, { rand })) === schwach) plain++;
+    assert.ok(Math.abs(plain / n - anteil) < 0.05, `Stufe ${no}: ohne notes ${plain / n}, Vorrat ${anteil}`);
+  }
 });
 
 /* ---------- Texte je Stufe (Abschnitt 3), aus music.js nachgerechnet ---------- */
