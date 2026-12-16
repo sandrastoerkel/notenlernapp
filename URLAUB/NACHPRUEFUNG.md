@@ -127,3 +127,13 @@ Regeln für jeden Eintrag: Ja/Nein-Frage mit eigenem Startzustand; nennt Welle, 
 - **Startzustand: Liste PLAN Welle Kadenz „Umgesetzt AP 4“, neue Texte.** Sind die Texte der Vorführungen 1/3/5/7 und die drei Einleitungen der Lerntafeln so in Ordnung? (Entwurf, ohne Sandra geschrieben)
 - **Startzustand: Kadenz 7 mit Hilfen, Vorführung „So findest du den fehlenden Akkord“.** Ist es richtig, dass am Ende der fehlende Akkord klingt (in der Lerntafel „Die einfache Kadenz“ am Ende die Tonika)?
 - **Startzustand: Zweig `welle-kadenz` 81248a6.** Reicht die Ersatzprüfung durch Opus (18 Gegenproben, 18 rot) für AP 4, bis Fable nachgeprüft hat?
+
+## Welle Kadenz – AP 5 (Zweig `welle-kadenz` 4f08796, 16.12.2026; Prüfung Opus ersatzweise A0 B3 C5 → B nachgearbeitet – **Fable prüft nach**)
+- **Startzustand: Kadenz 1 bis 8 (sichtbar ab AP 6), Startkarte, Fragen, Rückmeldungen.** Sind alle Texte des Pakets so in Ordnung (Entwurf ohne Sandra, Liste in PLAN Welle Kadenz „Umgesetzt AP 5“)?
+- **Startzustand: Kadenz 1, Startkarte und Rückmeldung nach falscher Antwort.** Ist „Tonname“ statt „Buchstabe“ (Plan) richtig, weil Fis, Es und B keine einzelnen Buchstaben sind?
+- **Startzustand: Kadenz 5 oder 6, Rückmeldung nach falscher Antwort.** Passt der Satz „… ist G, eine Hauptstufe, also ein Dur-Dreiklang: G = G – H – D.“ (bei Nebenstufen „… also ein Moll-Dreiklang: …“)? (Prüfung C4, vorher zwei Doppelpunkte)
+- **Startzustand: Kadenz 6, Startkarte.** Ist der Hinweis „wie Stufe 5“ in Ordnung, obwohl er alle sechs C-Dur-Symbole nennt und damit die C-Dur-Aufgaben dieser Stufe ohne Hilfen verrät (12 von 108 bei 4 Vorzeichen)? (Prüfung C2)
+- **Startzustand: Kadenz 6, Aufgabe nach der I. Stufe.** Ist es in Ordnung, dass die I. Stufe am Namen der Tonart abzulesen ist (etwa 1 von 6 Aufgaben)? (Prüfung C3, plangetreu)
+- **Startzustand: Kadenz 5 mit Hilfen, Vorführung „So findest du das Symbol einer Stufe“, 7 Vorzeichen.** Ist es in Ordnung, dass der Dreiklang in 26 von 180 Aufgaben (über 2 bis 7 Vorzeichen 105 von 720) noch eine Oktave unter dem eingekreisten Ton steht, weil er sonst an das Symbol stößt? (AP-4-Prüfung C1, in AP 5 teilweise behoben)
+- **Startzustand: Kadenz 7 oder 8.** Ist es in Ordnung, dass die Antwort immer ein Dur-Akkord ist und damit nur auf den Dur-Plätzen der sechs Knöpfe stehen kann (den Grundton muss man trotzdem in der Tonleiter finden)?
+- **Startzustand: Zweig `welle-kadenz` 4f08796.** Reicht die Ersatzprüfung durch Opus (29 Gegenproben: 22 rot, 6 grün → nach Nacharbeit 6/6 rot, 1 gleichwertig) für AP 5, bis Fable nachgeprüft hat?

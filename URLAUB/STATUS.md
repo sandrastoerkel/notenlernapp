@@ -1,13 +1,13 @@
 # Notenheld – Status Urlaubs-Lauf
 
 ## Sperre
-Lauf gestartet 2026-12-16 15:06 UTC (23:06 KL, Duet-Kanal, Paket 5 von 8) – Welle Kadenz AP 5
+frei
 
 ## Jetzt dran (höchstens 5 Zeilen)
-- **Live: `main` e933afe = Welle 15 H** (Cache -27). Arbeitszweig **`welle-kadenz`** 81248a6 (gepusht): Plan + AP 1–4 fertig (AP 4 Opus ersatzweise A0 B0 C4; C1 Oktavlage Vorführung 5 in AP 5 mitnehmen, C2 auf NACHPRUEFUNG)
-- Nächstes Arbeitspaket: **Welle Kadenz AP 5 „Stufen“** (`src/packs/kadenz.js`, noch nicht in `PACKS`) nach `docs/PLAN.md` Welle Kadenz §3 und §11; ohne Browser machbar; danach AP 6 Einbindung, AP 7a, AP 7b (Läufe)
-- **Vor `main` (spätestens AP 7b) Browser nachholen:** AP-3-B1 (Hilfe 13 bei 320 px Chromium + WebKit auf-/zuklappen, Breite ab 600 px, Tafel „Vorzeichen“ 320 px) und AP-4-Liste (`berichte/2026-12-16_Lauf_WelleKadenz_AP4.md`: Lerntafeln Kadenz 320/420 hell/dunkel, Tafel 2 vz 7 eine oder zwei Tabellen, Vorführungen 1/3/5/7, `.kd-luecke`, `kadenzSchema`-Umbruch, Klaviatur Ces-Dur); `ueberlauf.mjs` 320/420. Browser: `node $(npm root -g)/playwright/cli.js install chromium webkit firefox` (im Duet-Kanal gesperrt)
-- Offen: Fable-Nachprüfung 15 H, Plan Kadenz, AP 1–4 (Limit bis 18.12. 20:00 KL); C aus 15 E; C3 aus AP 3 (`texte.test.js:18` „Fehler“ als Wort); [OFFEN] Zweige `welle-15g`, `welle-16`, `welle-15e`, `welle-15h-css` löschen (API 403 bisher)
+- **Live: `main` e933afe = Welle 15 H** (Cache -27). Arbeitszweig **`welle-kadenz`** 4f08796 (gepusht): Plan + AP 1–5 fertig (AP 5 Opus ersatzweise A0 B3 C5, B nachgearbeitet; C1–C5 auf NACHPRUEFUNG)
+- Nächstes Arbeitspaket: **Welle Kadenz AP 6 „Einbindung“** (`kadenz` in `PACKS`, `LEARN_TABS`, `klasse.js`, `#tVzNote`, fremde Testlisten nach `docs/PLAN.md` Welle Kadenz §11 AP 6); ohne Browser machbar; danach AP 7a, AP 7b (Läufe)
+- **Vor `main` (spätestens AP 7b) Browser nachholen:** AP-3-B1 (Hilfe 13 bei 320 px Chromium + WebKit auf-/zuklappen, Breite ab 600 px, Tafel „Vorzeichen“ 320 px), AP-4-Liste (`berichte/2026-12-16_Lauf_WelleKadenz_AP4.md`) und AP-5-Liste (`berichte/2026-12-16_Lauf_WelleKadenz_AP5.md`: Startkarten 1–8, Zeile 7/8 bei 320 px, Stufe 5 Wechsel Namensraster → Knöpfe, Knöpfe 6–8, Klang 7/8); `ueberlauf.mjs` 320/420. Browser: `node $(npm root -g)/playwright/cli.js install chromium webkit firefox` (im Duet-Kanal gesperrt)
+- Offen: Fable-Nachprüfung 15 H, Plan Kadenz, AP 1–5 (Limit bis 18.12. 20:00 KL); C aus 15 E; C3 aus AP 3 (`texte.test.js:18` „Fehler“ als Wort); [OFFEN] Zweige `welle-15g`, `welle-16`, `welle-15e`, `welle-15h-css` löschen (API 403 bisher)
 
 ## Einträge (ein Eintrag je Lauf, höchstens ca. 500 Zeichen)
 
@@ -52,3 +52,5 @@ Lauf gestartet 2026-12-16 15:06 UTC (23:06 KL, Duet-Kanal, Paket 5 von 8) – We
 **Lauf 2026-12-16 21:51 – 2026-12-16 22:10 KL (Duet-Kanal, Paket 2 von 8) – Welle Kadenz AP 3 Leitton-Hilfe + „B für H“** – Opus-Bau e5bf009 (`leittonHilfe()` zugeklappt in Dreiklänge 13, `B_FUER_H` in Tafel „Vorzeichen“, Klasse `dk-hilfe-leitton` statt `dk-leitton` wegen `css.test.js:251`), 628dcc2, 8d9a616; gepusht. `npm test` 1311/0; 50 Dateien einzeln 0 rot; `vergleich e933afe` 8 Unterschiede, nur Dreiklänge 13 `helps` (wie Plan). Gegenproben 13/13 + 14/14 rot. **Fable im Limit → Opus ersatzweise: A0 B1 C5**, Fable prüft nach. **[OFFEN] Browser:** `playwright … install chromium webkit firefox` → „Download failure, code=1“. Bericht `berichte/2026-12-16_Lauf_WelleKadenz_AP3.md`.
 
 **Lauf 2026-12-16 22:34 – 2026-12-16 23:05 KL (Duet-Kanal, Paket 4 von 8) – Welle Kadenz AP 4 Hilfen, Vorführungen, Lerntafeln** – Opus-Bau de7338e, 74e3bfe, 20654d6, fe9d26a (`kadenz-hilfen.js`, `kadenz-demo.js`, CSS „Kadenz“ `kd-`; C1/C5 aus AP 3; `helpFrom` Stufe 1/2 für Ces-Dur), 81248a6; gepusht. `npm test` 1344/0; 52 Dateien einzeln 0 rot; `vergleich e933afe` 8 Unterschiede, nur Dreiklänge 13 `helps` (wie AP 3). Gegenproben 25/25 + 18/18 rot. **Fable im Limit → Opus ersatzweise: A0 B0 C4**, Fable prüft nach. **[OFFEN] Browser** (Liste im Bericht). Bericht `berichte/2026-12-16_Lauf_WelleKadenz_AP4.md`.
+
+**Lauf 2026-12-16 23:06 – 2026-12-17 00:05 KL (Duet-Kanal, Paket 5 von 8) – Welle Kadenz AP 5 Stufen** – Opus-Bau 69a3200 (`kadenz.js` 8 Stufen, nicht in `PACKS`, `kadenz.test.js`), a7bad5b (C1 Vorführung 5, 26/180 bei vz 7 bleiben tiefer), f600c5d; Nacharbeit 834a8e1, 5843061, 4f08796; gepusht. `npm test` 1371/0; 53 Dateien einzeln 0 rot; `vergleich e933afe` 8 Unterschiede, nur Dreiklänge 13 `helps`. Gegenproben 35/35 rot. **Fable im Limit → Opus ersatzweise: A0 B3 C5** (B = fehlende Tests, nachgearbeitet, 6/6 rot), Fable prüft nach. **[OFFEN] Browser** (Liste im Bericht). Bericht `berichte/2026-12-16_Lauf_WelleKadenz_AP5.md`.
