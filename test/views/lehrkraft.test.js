@@ -265,6 +265,39 @@ test("Seite „Für Lehrkräfte“: der Satz steht unter den Zeilen der Pakete i
   } finally { globalThis.document = alt; }
 });
 
+/* ---------- Welle Kadenz, AP 6: Satz unter den Tonarten und Zeile „Kadenz und Akkordsymbole“ (neue Fälle) ---------- */
+test("Welle Kadenz: #tVzNote – erster Satz unverändert, zweiter Satz „Ebenso für alle Stufen von „Kadenz und Akkordsymbole“.“", () => {
+  const note = html.match(/<p class="small muted lk-vz-note" id="tVzNote">([\s\S]*?)<\/p>/);
+  assert.ok(note, "#tVzNote mit den Klassen wie bisher");
+  assert.equal(plainText(note[1]), "Gilt für die Stufen 9 bis 16 von „Dreiklänge“. Ebenso für alle Stufen von „Kadenz und Akkordsymbole“.");
+  // der Paketname im Satz ist der Titel des Pakets (kein eigener Text)
+  assert.ok(note[1].includes(`„${PACKS.find((p) => p.id === "kadenz").title}“`));
+  // genau einmal auf der Seite, in der Karte „Was ist dran?“ unter der Auswahl #tVz
+  const card = html.slice(html.indexOf("<h3>Was ist dran?</h3>"), html.indexOf("<h3>Link für die Klasse</h3>"));
+  assert.equal(html.split('id="tVzNote"').length - 1, 1);
+  assert.ok(card.indexOf('id="tVz"') < card.indexOf('id="tVzNote"'));
+});
+
+test("Welle Kadenz: Karte „Was ist dran?“ hat die Zeile „Kadenz und Akkordsymbole“ zwischen „Dreiklänge“ und „Hören“, Auswahl „noch nichts“ bis Stufe 8", () => {
+  const alt = globalThis.document;
+  try {
+    const els = fakeDom();
+    initLehrkraft({ packs: PACKS, show() {}, renderTop() {} });
+    const h = els.get("#tDran").innerHTML;
+    const zeilen = [...h.matchAll(/<span class="dran-pack">([^<]*)<\/span>\s*<select data-pack="([^"]+)">([\s\S]*?)<\/select>/g)];
+    assert.deepEqual(zeilen.map((m) => m[2]), PACKS.map((p) => p.id));
+    const kd = zeilen.find((m) => m[2] === "kadenz");
+    assert.equal(kd[1], "Kadenz und Akkordsymbole");
+    const ids = zeilen.map((m) => m[2]);
+    assert.equal(ids.indexOf("kadenz"), ids.indexOf("dreiklang") + 1);
+    assert.equal(ids.indexOf("hoeren"), ids.indexOf("kadenz") + 1);
+    const werte = [...kd[3].matchAll(/<option value="(\d+)">/g)].map((m) => +m[1]);
+    assert.deepEqual(werte, [0, 1, 2, 3, 4, 5, 6, 7, 8]);
+    // Voreinstellung: Jahrgang 5 und 6 „noch nichts“, ab 7 alle acht (mit und ohne Musisches Gymnasium)
+    for (const j of [5, 6, 7, 8, 13]) for (const mug of [false, true]) assert.equal(presetForm(j, mug).dran.kadenz, j >= 7 ? 8 : 0, `${j} ${mug}`);
+  } finally { globalThis.document = alt; }
+});
+
 /* ---------- Welle 15 F, AP 2: Karte „In mebis als Lernpaket“ (PLAN Welle 15 F, „Texte“, freigegeben 09.12.2026) ---------- */
 import {
   MEBIS_TITEL, MEBIS_TEXT, MEBIS_KNOPF, MEBIS_SO, MEBIS_ERSTELLT, MEBIS_NICHT, mebisKlasse, saveZip, mebisLaden,

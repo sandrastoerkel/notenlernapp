@@ -659,12 +659,12 @@ export const eigenDran = (jahrgang, zweig = null) => Object.fromEntries(PACKS.ma
 // K6, Zeile auf der Karte, gesperrte Stufen), rechnet die Probe mit den Funktionen der App nach und bricht ab, wenn der
 // Stand nicht ist, wofür er gebraucht wird:
 // - lang: der längste klasseText (geprüft gegen alle Jahrgänge × Zweig × Voreinstellung/eigene Auswahl × Tonarten mit
-//   allen 37 Stufen im Vorschlag); kein QR-Code (qrSvg null)
+//   allen Stufen im Vorschlag (37, seit Welle Kadenz 41)); kein QR-Code (qrSvg null)
 // - dialoge: neuer Vorschlag mit eigener anderer Auswahl (STOFF_NOTE_NEU + STOFF_NOTE_ERSETZT, dazu die längste Zeile
 //   „Bisher“), neuer Vorschlag ohne eigene Auswahl (STOFF_NOTE_NEU), Link ohne Vorschlag (STOFF_NOTE_ENTFAELLT),
 //   „Jahrgang entfernen“ mit Vorschlag (STOFF_NOTE_ENTFAELLT); jeder Link fragt (nicht sameKlasse)
-// - karten: „gleich“ (alle Stufen offen, alle 37 vorgeschlagen und angehakt, je Stufe die meisten Marken: beste Runde,
-//   ↻ wieder dran, Vorschlag), „teil“ (alle offen, jede zweite Stufe vorgeschlagen) und „mit gesperrten“ (Jahrgang 5, alle 37 vorgeschlagen, ein Teil gesperrt, mindestens
+// - karten: „gleich“ (alle Stufen offen, alle vorgeschlagen und angehakt, je Stufe die meisten Marken: beste Runde,
+//   ↻ wieder dran, Vorschlag), „teil“ (alle offen, jede zweite Stufe vorgeschlagen) und „mit gesperrten“ (Jahrgang 5, alle vorgeschlagen, ein Teil gesperrt, mindestens
 //   zwei – Mehrzahl in K3 –, mindestens eine offen)
 // - startseite: Stand mit dem längsten klasseText (Startseite klasseHint, Statistik klasseNote)
 export function vorschlagProbe(base = BASE, heute = today()) {

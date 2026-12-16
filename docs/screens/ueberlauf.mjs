@@ -45,7 +45,7 @@
 // NUR_STOFF=1: nur die Zustände „Wiederholen nach Stoff“ und ihre Messung (Welle 15 C).
 //
 // Welle 15 C, AP 6: „Wiederholen nach Stoff“ (stoffStates): Auswahlkarte mit allen Paketen aufgeklappt und allen
-// Beschriftungen (STOFF_IDS, 37) bei „alle Stufen offen“ (unlockAll im Stand) und einmal mit Jahrgang 7, in dem ein Teil
+// Beschriftungen (STOFF_IDS; 37, seit Welle Kadenz 41) bei „alle Stufen offen“ (unlockAll im Stand) und einmal mit Jahrgang 7, in dem ein Teil
 // gesperrt ist (eine gesperrte Stufe gemerkt), „Vorschlag für Jahrgang 7“, eine Stoff-Runde bis zur Ergebniskarte und
 // „Noch eine Runde“ bis zur zweiten, „Auswahl ändern“, die Startseite mit „Dieses Paket wiederholen“ im offenen Paket
 // (und in allen Paketen; der Knopf startet eine Runde nur aus seinem Paket und ändert die gemerkte Auswahl nicht) und
@@ -364,7 +364,7 @@ const MIXED_CHECK = async () => {
 
 // Probe-Stände „Wiederholen nach Stoff“ (Welle 15 C, AP 6), alle aus fresh(); ihre Bedeutung prüft stoffStates vor dem
 // Lauf in der Seite mit STOFF_EXPECT (Funktionen der App).
-// - STOFF_ALLE: „Alle Stufen offen“ im Stand (unlockAll), nichts gewählt → alle 37 Stufen wählbar
+// - STOFF_ALLE: „Alle Stufen offen“ im Stand (unlockAll), nichts gewählt → alle Stufen wählbar (STOFF_IDS; seit Welle Kadenz 41)
 // - stoffJahrgang(): Jahrgang 7 (Voreinstellung aus dranFor) → ein Teil der Stufen ohne Hilfen gesperrt; gemerkt sind
 //   die erste offene und die erste gesperrte Stufe (die gesperrte steht gewählt und grau da); due: dazu ist die erste
 //   offene Stufe seit gestern fällig (Karte „Heute“ mit vier Knöpfen)
@@ -880,7 +880,7 @@ async function stoffStates(pg, chk, errs) {
     if (want !== got) errs.push(`${w}: gespielt ${got} statt Plan ${want}`);
   };
 
-  // 1. alle Stufen offen (unlockAll im Stand), nichts gewählt; dann je Paket „alle“ → alle 37 gewählt
+  // 1. alle Stufen offen (unlockAll im Stand), nichts gewählt; dann je Paket „alle“ → alle gewählt (seit Welle Kadenz 41)
   await setState(STOFF_ALLE());
   let e = await expect();
   if (e.levels.length !== STOFF_IDS.length || e.levels.some((l) => !l.open) || e.chosen.length) throw new Error(`ueberlauf.mjs: Stand „alle offen“ – ${e.levels.filter((l) => l.open).length} von ${e.levels.length} offen, ${e.chosen.length} gewählt`);
@@ -1034,11 +1034,11 @@ async function weakKeys(browser, width, scheme) {
 
 // Welle 15 E, AP 4: Vorschlag der Lehrkraft zum Wiederholen (vorschlagStates; Probe-Stände aus vorschlagProbe in
 // spiel.mjs: aus fresh(), Einstellung über uebernimmKlasse, Bedeutung vorher mit den Funktionen der App nachgerechnet):
-// Seite „Für Lehrkräfte“ mit allen Paketen der Karte „Vorschlag zum Wiederholen“ aufgeklappt und allen 37 Häkchen, dann
-// der Fall „kein Code“ (Jahrgang 13, MuG, eigene Auswahl in allen Paketen, Tonarten bis 7, alle 37: QR_TOO_LONG);
+// Seite „Für Lehrkräfte“ mit allen Paketen der Karte „Vorschlag zum Wiederholen“ aufgeklappt und allen Häkchen (seit Welle Kadenz 41), dann
+// der Fall „kein Code“ (Jahrgang 13, MuG, eigene Auswahl in allen Paketen, Tonarten bis 7, alle Stufen (seit Welle Kadenz 41): QR_TOO_LONG);
 // der Dialog mit dem längsten klasseText und jedem Zusatz K6 (neu + „wird ersetzt“ mit der längsten Zeile „Bisher“, neu,
 // „entfällt“ über einen Link ohne Vorschlag und über „Jahrgang entfernen“); die Auswahlkarte mit Vorschlag – gleich
-// (alle offen, Marke „Vorschlag“ an allen 37 hinter „beste Runde“ und „↻ wieder dran“), geändert (ein Häkchen weg,
+// (alle offen, Marke „Vorschlag“ an allen (41) hinter „beste Runde“ und „↻ wieder dran“), geändert (ein Häkchen weg,
 // K2), zurückgeholt (#stLk, K1, Fokus), mit gesperrten (Jahrgang 5: K1 + K3, dann ein Häkchen weg: K2 + K3, die
 // längste Zeile) – jeweils gegen STOFF_EXPECT (stoffCardDiff mit Vorschlag); Startseite und Statistik mit dem längsten
 // klasseText. Dazu Überlauf und Überlappung wie überall und in der Ausgabe die Höhe von #stLkInfo und #stLk (Prüfung
@@ -1080,7 +1080,7 @@ async function vorschlagStates(browser, width, scheme) {
     return { e, card };
   };
 
-  // 1. Seite „Für Lehrkräfte“: alle Pakete der Karte auf, alle 37 Häkchen; dann „kein Code“. Nichts im Speicher ändert sich.
+  // 1. Seite „Für Lehrkräfte“: alle Pakete der Karte auf, alle Häkchen (seit Welle Kadenz 41); dann „kein Code“. Nichts im Speicher ändert sich.
   await pg.goto(BASE); await pg.waitForTimeout(400);
   await pg.goto(BASE + "#lehrkraft"); await appear("#tStoff");
   const vorher = await stand();
@@ -1095,10 +1095,10 @@ async function vorschlagStates(browser, width, scheme) {
   const ticks = await pg.evaluate("[...document.querySelectorAll('#tStoff [data-lk-id]')].filter((c) => c.checked).map((c) => c.dataset.lkId)");
   if (ticks.join() !== STOFF_IDS.join()) errs.push(`Lehrkraft ${width} px: ${ticks.length} Häkchen statt ${STOFF_IDS.length}`);
   const link1 = await text("#tLink"), k1 = parseLink(link1.slice(link1.indexOf("#")), PACKS);
-  if (!k1 || (k1.stoff || []).join() !== STOFF_IDS.join()) errs.push(`Lehrkraft ${width} px: Link ohne alle 37 Stufen (${link1})`);
+  if (!k1 || (k1.stoff || []).join() !== STOFF_IDS.join()) errs.push(`Lehrkraft ${width} px: Link ohne alle ${STOFF_IDS.length} Stufen (${link1})`);
   if ((await text("#tStoffZahl")) !== P.lehrkraft.alle) errs.push(`Lehrkraft ${width} px: „${await text("#tStoffZahl")}“ statt „${P.lehrkraft.alle}“`);
   if (k1 && (await text("#tWhat")) !== norm(klasseText(k1))) errs.push(`Lehrkraft ${width} px: #tWhat „${await text("#tWhat")}“`);
-  await chk("Lehrkraft-Seite, alle Pakete auf, alle 37 Häkchen");
+  await chk("Lehrkraft-Seite, alle Pakete auf, alle Häkchen (seit Welle Kadenz 41)");
   await pg.selectOption("#tJahrgang", "13"); await pg.check("#tMug"); await pg.waitForTimeout(80);
   const ed = eigenDran(13, "mug");
   for (const p of PACKS) await pg.selectOption(`#tDran select[data-pack="${p.id}"]`, String(ed[p.id]));
@@ -1107,7 +1107,7 @@ async function vorschlagStates(browser, width, scheme) {
   if (!k2 || norm(klasseText(k2)) !== norm(P.lehrkraft.langText)) errs.push(`Lehrkraft ${width} px „kein Code“: Einstellung „${k2 && klasseText(k2)}“ statt „${P.lehrkraft.langText}“`);
   if (!(await text("#tQr")).includes(P.lehrkraft.qrTooLong)) errs.push(`Lehrkraft ${width} px „kein Code“: Hinweis QR_TOO_LONG fehlt`);
   if ((await pg.locator("#tQr svg").count()) !== 0) errs.push(`Lehrkraft ${width} px „kein Code“: trotzdem ein QR-Code`);
-  await chk("Lehrkraft-Seite, kein Code (längster Link, alle 37)");
+  await chk(`Lehrkraft-Seite, kein Code (längster Link, alle ${STOFF_IDS.length})`);
   if ((await stand()) !== vorher) errs.push(`Lehrkraft ${width} px: gespeicherter Stand hat sich geändert`);
   mass.push(`Lehrkraft-Link ${link2.length} Zeichen (kein Code)`);
 
@@ -1128,7 +1128,7 @@ async function vorschlagStates(browser, width, scheme) {
 
   // 3. Auswahlkarte mit Vorschlag
   await setState(P.karten.gleich);
-  let c = (await openStoffCard(pg), await cardCheck("Karte gleich (K1), alle offen, Marke an allen 37"));
+  let c = (await openStoffCard(pg), await cardCheck(`Karte gleich (K1), alle offen, Marke an allen ${STOFF_IDS.length}`));
   if (!c.e.lk || !c.e.lk.gleich || c.card.levels.filter((l) => l.lk).length !== STOFF_IDS.length) errs.push(`Vorschlag ${width} px: Karte „gleich“ – ${c.card.levels.filter((l) => l.lk).length} Marken`);
   const weg = STOFF_IDS[1];
   await pg.click(`#pStoff [data-st-id="${weg}"]`); await pg.waitForTimeout(200);

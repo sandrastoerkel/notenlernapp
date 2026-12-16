@@ -44,9 +44,10 @@ src/
                         (rein, seit Welle 13; vorher Teil von packs/akkorde.js); seit Welle Kadenz (AP 1) auch die
                         Notenzeile mit mehreren Akkorden und Taktstrichen (chordRowSvg)
   packs/index.js        Registry aller Themenpakete (PACKS; ihre Reihenfolge gilt für Startseite, Lernen, Statistik:
-                        Noten lesen, Notenwerte, Ganz- und Halbtonschritte, Intervalle, Tonleitern, Dreiklänge, Hören;
-                        Intervalle vor Tonleitern seit Welle 11, Hören als sechstes Paket seit Welle 14, Ganz- und
-                        Halbtonschritte als drittes von sieben Paketen seit Welle 16)
+                        Noten lesen, Notenwerte, Ganz- und Halbtonschritte, Intervalle, Tonleitern, Dreiklänge,
+                        Kadenz und Akkordsymbole, Hören; Intervalle vor Tonleitern seit Welle 11, Hören als sechstes
+                        Paket seit Welle 14, Ganz- und Halbtonschritte als drittes von sieben Paketen seit Welle 16,
+                        Kadenz als siebtes von acht Paketen zwischen Dreiklänge und Hören seit Welle Kadenz AP 6)
   packs/noten.js        Paket „Noten lesen“ (seit Welle 12: 15 Stufen, erst mit Hilfen, dann ohne; Vorzeichen in beiden
                         Schlüsseln; Aufgaben, Rückmeldungen, Hinweise)
   packs/noten-lage.js   Rechenkern „Noten lesen“: Lage, Bezugston, Stammton, Namen und Lage als Text (rein, seit Welle 12)
@@ -68,12 +69,11 @@ src/
   packs/dreiklang-demo.js   Vorführungen und Lerntafeln „Dreiklänge“ (Bilder rein; seit Welle 13)
   packs/kadenz.js       Paket „Kadenz und Akkordsymbole“ (seit Welle Kadenz AP 5: 8 Stufen, erst mit Hilfen, dann
                         ohne; Akkordsymbol Dur/Moll, Terz zum Symbol, Haupt- und Nebenstufen, Kadenz I – IV – V – I;
-                        noch nicht in PACKS, Einbindung in AP 6)
+                        in PACKS seit AP 6)
   packs/kadenz-kern.js  Rechenkern „Kadenz und Akkordsymbole“: Akkordsymbol (C, Am), Vorräte je Tonarten-Auswahl,
-                        Kadenz I – IV – V – I, Knöpfe, statKeys, Marken (rein, seit Welle Kadenz AP 2; noch nicht in
-                        PACKS, das Paket kommt in AP 5/6)
+                        Kadenz I – IV – V – I, Knöpfe, statKeys, Marken (rein, seit Welle Kadenz AP 2)
   packs/kadenz-hilfen.js Hilfen „Kadenz“: HILFEN je Stufe 1, 3, 5, 7, Symbol-Regel, Kadenz-Schema, Marken der
-                        Hilfe-Klaviatur (rein, seit Welle Kadenz AP 4; noch nicht in PACKS)
+                        Hilfe-Klaviatur (rein, seit Welle Kadenz AP 4)
   packs/kadenz-demo.js  Vorführungen 1, 3, 5, 7 und Lerntafeln „Kadenz“ (Bilder rein, seit Welle Kadenz AP 4)
   packs/hoeren.js       Paket „Hören“ (seit Welle 14: 10 Stufen, erst hören, dann antworten; Ganz-/Halbtonschritt,
                         Rhythmus, Intervalle bis zur Quinte, groß/klein/rein, Dur oder Moll; erst mit Hilfen, dann ohne)
@@ -367,10 +367,12 @@ sie als `pack.learn`), `symbolReihe`, `stufenTafel(vz)` (zwei Tabellen, Schalter
 Aufgabe), die Zahl darunter bei `nrY(Tonleiter ∪ Akkord)`.
 **Paket „Kadenz und Akkordsymbole“ (seit Welle Kadenz, AP 5; PLAN Welle Kadenz, Abschnitte 3, 6 und 7).**
 `packs/kadenz.js`, Paketobjekt `{ id: "kadenz", title: "Kadenz und Akkordsymbole", short: "Kadenz", subtitle, levels,
-learn: boards(), blitz: null }`; noch nicht in `PACKS` (AP 6). 8 Stufen `kadenz-1` … `-8` in vier Paaren (mit Hilfen
+learn: boards(), blitz: null }`; in `PACKS` seit AP 6 (zwischen „Dreiklänge“ und „Hören“), Reiter „Kadenz“ in
+`LEARN_TABS`. 8 Stufen `kadenz-1` … `-8` in vier Paaren (mit Hilfen
 → ohne): 1/2 Akkordsymbol zum Dreiklang (`choices`, `symbolKnoepfe`), 3/4 Terz zum Symbol (`letters`, `acc`,
 `namesOnly`; Zeile: nur das Symbol über der leeren Zeile), 5/6 Haupt- und Nebenstufen (5 `letters` mit Schritt 1
-Namensraster und Schritt 2 „G · Gm“; 6 `choices`, `stufenKnoepfe`; Zeile: leere Zeile mit Vorzeichnung), 7/8 Kadenz
+Namensraster und Schritt 2 „G · Gm“, seit AP 6 `q.answer` = Antwort von Schritt 1 (Grundton als Name), `q.note`
+= Grundton, `namesOnly` – wie die übrigen Stufen mit Namensraster; 6 `choices`, `stufenKnoepfe`; Zeile: leere Zeile mit Vorzeichnung), 7/8 Kadenz
 mit Lücke (`choices`; 7 Schritt 1 Knöpfe I bis VII, Schritt 2 und 8 `stufenKnoepfe`; Zeile: `chordRowSvg` in der
 Breite `KADENZ_W`, vor der Antwort ohne Symbole und mit „?“ in der Lücke). Alle Stufen lesen die Auswahl über
 `vzOf(ctx.state)` (`KADENZ_MIT_VZ`), `level.items` = `vorrat(no)` (Voreinstellung). Felder je Aufgabe: `q.item`
@@ -626,7 +628,7 @@ Voraussetzungen (seit Welle 11, Schritt 5): Jedes Paket hat eine Tabelle `VORAUS
 `{ needs, stepNeeds, skill, guess }`), die beim Bau der Stufen eingemischt wird. Die Werte folgen der Tabelle in
 `docs/PLAN.md` (Welle 11, Abschnitt 1, an den Aufgabenvorräten nachgeprüft; für „Noten lesen“ und die Kanten der
 anderen Pakete dorthin seit Welle 12: PLAN, Welle 12, Abschnitt 7; für „Hören“ PLAN, Welle 14, Abschnitt 7);
-`test/repeat.test.js` prüft alle 74 Stufen als Ganzes (seit Welle 14; vorher 64, davor 54). Keine Kante eines
+`test/repeat.test.js` prüft alle 82 Stufen als Ganzes (seit Welle Kadenz AP 6; Welle 14 bis 16: 74, vorher 64, davor 54); für „Kadenz“ PLAN, Welle Kadenz, Abschnitt 7. Keine Kante eines
 anderen Pakets zeigt auf „Hören“ (Test in `test/hoeren-jahrgang.test.js`). Regeln: Ohne `needs` gilt die Voreinstellung, die nächste frühere Stufe **ohne Hilfen** im
 selben Paket (gibt es keine: keine Voraussetzung); ein gesetztes `needs` ersetzt sie ganz (`needs: []` = keine)
 und steht nur dort, wo die Voreinstellung etwas anderes ergäbe. Jedes Ziel gibt es, es ist eine Stufe ohne
@@ -910,7 +912,8 @@ mit deren Buchstaben (Entscheidung Sandra nach M3, `wahlOf`); als Lerntafel ohne
 hörst du Dur und Moll · Grundschlag und Rhythmus · So hörst du einen Rhythmus. Voraussetzungen und Kasten wie überall
 (Kasten: die Stufen 2, 4, 6, 8, 10). CSS in vier Abschnitten „Hören: Baukasten / Schritte / Hilfen / Vorführung“
 (`hr-bk-`, `hr-schritt-`, `hr-hilfe-`, `hr-demo-`) als Block direkt vor „Lehrkräfte: Tonarten“. Zahlen der App
-seitdem: 74 Stufen, höchstens 222 Sterne, Karteikasten 37 Stufen.
+seitdem: 74 Stufen, höchstens 222 Sterne, Karteikasten 37 Stufen; seit Welle Kadenz (AP 6, Paket „Kadenz und
+Akkordsymbole“ mit 8 Stufen): 82 Stufen, höchstens 246 Sterne, Karteikasten 41 Stufen.
 
 ## Merksprüche (`src/sprueche.js`, seit Welle 10)
 
@@ -1441,7 +1444,8 @@ Lernen (`src/views/learn.js`, seit Welle 11, Schritt 2, W3; reine Teile getestet
 - Reiter je Inhalt `LEARN_TABS`: Tonhöhen (`noten`) · Notenwerte · Takt · Tonschritte (`schritte`, seit Welle 16: die
   beiden Tafeln „Bauplan Dur“ je Schlüssel, deshalb mit Schlüsselwahl; „Tonleitern“ hat seitdem keine) · Intervalle ·
   Tonleitern · Dreiklänge
-  (`dreiklang`, seit Welle 13; vorher `akkorde`) · Hören (`hoeren`, seit Welle 14: sieben Tafeln ohne Schlüssel,
+  (`dreiklang`, seit Welle 13; vorher `akkorde`) · Kadenz (`kadenz`, seit Welle Kadenz AP 6: Tafeln „So liest du ein
+  Akkordsymbol“ und „Die einfache Kadenz“ je Schlüssel, deshalb mit Schlüsselwahl) · Hören (`hoeren`, seit Welle 14: sieben Tafeln ohne Schlüssel,
   Abspielknöpfe mit `data-play`, drei davon Vorführungen), Reihenfolge wie `PACKS`, „Takt“ hinter „Notenwerte“ (Test). Ein Reiter mit der `id` eines Pakets
   zeigt dessen Tafeln ohne eigenes `tab`; „Tonhöhen“ zeigt zusätzlich die Notenzeile zum Antippen und „Alle
   Namen zeigen“. `learnCardsHtml(packs, clef, c, tab)` und `mountCards(packs, clef, root, tab)` nehmen den
@@ -1464,7 +1468,8 @@ seiner Voreinstellung. Auswahl Jahrgang 5 bis 13, Kästchen „Musisches Gymnasi
 anderes hängt davon ab.“ (`HOEREN_HINWEIS`; die Zusage prüft `test/hoeren-jahrgang.test.js`: keine Kante auf
 `hoeren-*`, keine fremde Stufe öffnet sich über „Hören“)), seit Welle 13 darunter „Tonarten bei
 Stufendreiklängen und Dominantseptakkord“ (`#tVz`, `vzOptions()`: „bis 2 Vorzeichen“ … „bis 7 Vorzeichen“, Hinweis
-„Gilt für die Stufen 9 bis 16 von „Dreiklänge“.“); ein Wechsel von Jahrgang oder Zweig setzt die Auswahl auf die
+„Gilt für die Stufen 9 bis 16 von „Dreiklänge“. Ebenso für alle Stufen von „Kadenz und Akkordsymbole“.“, der zweite
+Satz seit Welle Kadenz AP 6); ein Wechsel von Jahrgang oder Zweig setzt die Auswahl auf die
 Voreinstellung (`presetForm`, Tonarten bis 4 Vorzeichen), der Knopf „Voreinstellung für Jahrgang n“ ist nur bei
 eigener Auswahl aktiv (`isPreset`, auch bei geänderter Tonarten-Auswahl). Link: `linkFor(base, form, packs)` über `klasse.buildLink` (nur Abweichungen von der
 Voreinstellung), Basis `baseOf(location)` = `origin + pathname`; dazu `removeLinkFor(base)` (`#klasse=keine`).
@@ -1486,7 +1491,8 @@ attribute `data-lk-pack`, `data-lk-all`, `data-lk-id`, `data-lk-count`; je Stufe
 danach Fokus auf das erste „alle“). Jahrgang, Zweig und „Voreinstellung für Jahrgang n“ lassen den Vorschlag stehen
 (F7, `mitStoff`); jedes Öffnen beginnt ohne Vorschlag, alles zugeklappt. Mit allen Paketen weit weg von der
 Voreinstellung **und** vielen vorgeschlagenen Paketen passt der Link nicht mehr in einen Code (`QR_TOO_LONG`, Zahlen
-in PLAN Welle 15 E, 3.5); der Link selbst funktioniert. Kopfsatz T1: „Der Link enthält nur den Jahrgang, die Auswahl
+in PLAN Welle 15 E, 3.5; seit Welle Kadenz AP 6 mit acht Paketen schon ab drei Paketen weit weg von der Voreinstellung bei
+allen vorgeschlagenen Stufen, gemessen in `test/views/lehrkraft.test.js`); der Link selbst funktioniert. Kopfsatz T1: „Der Link enthält nur den Jahrgang, die Auswahl
 der Stufen, die Auswahl der Tonarten und Ihren Vorschlag zum Wiederholen – keine Namen, keine Ergebnisse.“
 
 Statistik (`src/views/stats.js`, seit Paket F) exportiert reine Hilfsfunktionen
@@ -1836,16 +1842,18 @@ Leitsatz: Der Jahrgang ordnet und öffnet, er sperrt nie etwas.
   Musisches Gymnasium ab Jahrgang 6 Intervalle 10, ab Jahrgang 7 Dreiklänge 16 (mit den Umkehrungen des
   Dominantseptakkords). Seit Welle 14 „Hören“: Jahrgang 5 bis Stufe 4 (Ganz- und Halbtonschritt, Rhythmus), ab
   Jahrgang 6 alle 10 (LehrplanPLUS Mu6: Intervalle bis zur Quinte und Dur/Moll „nach dem Höreindruck“), im
-  Musischen Gymnasium gleich. `dranFor(jahrgang, zweig)` gibt eine Kopie.
+  Musischen Gymnasium gleich. Seit Welle Kadenz (AP 6) „Kadenz und Akkordsymbole“: Jahrgang 5 und 6 0, ab Jahrgang 7
+  alle 8 (LehrplanPLUS Mu7, Lernbereich 4: „Einfache Kadenz, Haupt- und Nebenstufen“, Akkordsymbole), im Musischen
+  Gymnasium gleich. `dranFor(jahrgang, zweig)` gibt eine Kopie.
 - Ältere Einstellungen ohne `hoeren` (seit Welle 14, kanonische Form wie `vz`): Gelesen wird `dran` nur über
   `dranBis(k, packId)`: ganze Zahl ≥ 0 aus `k.dran[packId]`; fehlt sie und steht `packId` in `NEU_SEIT_W14 =
-  ["hoeren"]`, die Voreinstellung des Jahrgangs und Zweigs; sonst 0 (für die fünf alten Pakete wie bisher). Benutzt
+  ["hoeren", "kadenz"]` (`kadenz` seit Welle Kadenz AP 6, ebenso für Einstellungen ohne `kadenz`), die Voreinstellung des Jahrgangs und Zweigs; sonst 0 (für die fünf alten Pakete wie bisher). Benutzt
   von `dranOf`, `sameKlasse`, `eigen` und `store.klasseDran`; beim Laden wird nichts umgestellt und nichts
   gespeichert. Ein schon bestätigter Link von vor Welle 14 fragt nicht noch einmal (`sameKlasse` über `dranBis`),
   ein alter Link ohne `hoeren` ergibt die Voreinstellung; `buildLink` nennt `hoeren` nur bei Abweichung. Die
-  Hochwassermarke `klasseOffen.hoeren` hebt `setKlasse`/`clearKlasse` über `dranBis`. Längster Link mit sieben
-  Paketen (seit Welle 16): 159 Zeichen, QR-Code Version 9 (gemessen in `test/packs/hoeren.test.js`; bis Welle 15 mit
-  sechs Paketen 148 Zeichen, Version 8). `schritte` steht nicht in `NEU_SEIT_W14`: ein fehlender Schlüssel ergibt 0
+  Hochwassermarke `klasseOffen.hoeren` hebt `setKlasse`/`clearKlasse` über `dranBis`. Längster Link mit acht
+  Paketen (seit Welle Kadenz AP 6): 168 Zeichen, QR-Code Version 9 (gemessen in `test/packs/hoeren.test.js`; mit
+  sieben Paketen seit Welle 16 159 Zeichen, Version 9; bis Welle 15 mit sechs Paketen 148 Zeichen, Version 8). `schritte` steht nicht in `NEU_SEIT_W14`: ein fehlender Schlüssel ergibt 0
   (die Umstellung trägt ihn aus `tonleitern` ein, siehe „Ganz- und Halbtonschritte vor Intervalle 3“).
 - Alte Links mit `dran=tonleitern:n` (seit Welle 16): `n` wird mit den neuen Nummern gelesen (kein Umrechnen in
   `parseLink`); `n` = 11 … 13 ist ungültig (vorhandener Hinweis); `schritte` kommt aus der Voreinstellung des
@@ -2238,8 +2246,8 @@ Karteikasten, dieselben Zusagen mit dem echten Paket über `load`), `test/packs/
 `test/packs/noten-demo.test.js` (Bilderfolge jeder Vorführung für jede Note ihrer Stufen, Beispiele gegen
 `staffPos`).
 
-Seit Welle 11: `test/repeat.test.js` (Karteikasten, die Tabelle der Voreinstellungen aller Stufen – seit Welle 14
-74 –,
+Seit Welle 11: `test/repeat.test.js` (Karteikasten, die Tabelle der Voreinstellungen aller Stufen – seit Welle Kadenz AP 6
+82, Welle 14 bis 16: 74 –,
 Graph ohne Kreis, „Grundlagen wiederholen“, Fehlermuster), `test/repeat.sim.test.js` (Lauf über 40 Tage mit
 verstellter Uhr, rein, mit echten Paketen und örtlichem Datum in Kuala Lumpur und Bayern; zu keinem Zeitpunkt
 schließt sich eine offene Stufe), `test/klasse.test.js` (Tabelle, `parseLink` mit fehlerhaften Links,
@@ -2354,7 +2362,7 @@ in `npm test`; Aufruf bei laufendem Server, Adresse über `BASE=…`, eigener Br
   alle Jahrgänge × Zweig × Auswahl × Tonarten, kein QR-Code, jeder Zusatz K6 = `klasseStoffNote`, jeder Link fragt),
   `eigenDran`, `KLASSE_DIALOG`, `klasseDialogDiff`, `MISS` (Überlauf-Messung ohne Überlappung, für alle Motoren); die
   reinen in `test/screens.test.js` getestet (die Karte auch gegen `stoffCardHtml` im Ersatz-DOM). `ueberlauf.mjs`
-  (`vorschlagStates` je Breite, `NUR_VORSCHLAG=1`): Lehrkraft-Seite mit allen 37 Häkchen und „kein Code“, Dialog mit
+  (`vorschlagStates` je Breite, `NUR_VORSCHLAG=1`): Lehrkraft-Seite mit allen Häkchen (37, seit Welle Kadenz AP 6: 41) und „kein Code“, Dialog mit
   jedem Zusatz K6 und dem längsten `klasseText`, Auswahlkarte gleich / geändert / zurückgeholt / mit gesperrten
   (K1 + K3, K2 + K3), Startseite und Statistik mit dem längsten `klasseText`; nach `#klasse=99` wartet es auf die
   Leiste (bis 15 s) statt fester 400 ms. `vorschlag.mjs`: der Weg Lehrkraft → Link → Dialog → Karte → Häkchen → `#stLk`,

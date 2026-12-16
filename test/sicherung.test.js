@@ -1039,3 +1039,48 @@ test("Welle 15 E, Z9: mergeImport – der Vorschlag des Geräts bleibt, die Ausw
   // reset nach mergeImport behält ihn
   assert.deepEqual(reset(neu).klasse.stoff, geraet.klasse.stoff);
 });
+
+// Welle Kadenz, AP 6 – Z8 (neuer Fall, vorhandene Erwartungen bleiben): kein neues Spielstand-Feld. Ein Stand mit
+// gespielten Stufen des Pakets „Kadenz“ (Sterne, Karteikasten, Vorschlag, Jahrgang mit dran.kadenz) liest sich über die
+// Sicherungsdatei zurück; STAND_FELDER, FELD_OK und SICHERUNG_FORMAT bleiben wie seit Welle 15 E.
+import { statOf as kadenzStat, vorrat as kadenzVorrat } from "../src/packs/kadenz.js";
+import { enter as repEnter, applyReview as repReview, markPracticed as repPracticed, setStoff as repStoff } from "../src/repeat.js";
+
+test("Welle Kadenz, Z8: Stand mit kadenz-n (levels, notes, rep, stoff, geuebt, klasse.dran.kadenz) – Rundlauf über backupText/readBackup, Format 1–3 laden gleich, keine neuen Felder", () => {
+  const now = new KLDate("2026-12-16T08:00:00Z");
+  // keine neuen Felder: dieselben Listen und dasselbe Format wie seit Welle 15 E
+  assert.equal(SICHERUNG_FORMAT, 3);
+  assert.deepEqual(STAND_FELDER, [...Object.keys(fresh()), "stoff", "geuebt"]);
+  assert.deepEqual(Object.keys(FELD_OK).sort(), [...STAND_FELDER].sort());
+  const s = gespielt();
+  const t = (d) => new Date(`2026-12-${String(d).padStart(2, "0")}T10:00:00Z`);
+  // nur über die echten Schreibwege der App
+  recordRound(s, "kadenz-1", 9, t(10));
+  recordRound(s, "kadenz-2", 10, t(10));
+  recordRound(s, "kadenz-5", 6, t(11));
+  recordRound(s, "kadenz-8", 3, t(12));
+  for (const no of [1, 2, 5, 7]) recordAnswer(s, kadenzStat(no, kadenzVorrat(no)[0]), no !== 5, 3.5, t(12));
+  repEnter(s, "kadenz-2", "2026-12-10");
+  repReview(s, [{ id: "kadenz-2", n: 10, ok: 10 }], "2026-12-11");
+  repEnter(s, "kadenz-6", "2026-12-12");
+  repStoff(s, PACKS, ["kadenz-2", "kadenz-6", "kadenz-8"]);
+  repPracticed(s, [{ id: "kadenz-6", n: 4, ok: 3 }], "2026-12-13");
+  setKlasse(s, { jahrgang: 7, zweig: null, dran: { noten: 15, dreiklang: 16, kadenz: 8, hoeren: 10 } });
+  assert.equal(s.klasse.dran.kadenz, 8);
+  assert.ok(s.levels["kadenz-2"] && s.rep["kadenz-2"] && s.rep["kadenz-6"] && s.geuebt["kadenz-6"], "Probe-Stand trägt Kadenz-Einträge");
+  assert.deepEqual(s.stoff, ["kadenz-2", "kadenz-6", "kadenz-8"]);
+  assert.equal(standOk(s), true);
+  const datei = JSON.parse(backupText(s, now));
+  assert.equal(datei.format, 3);
+  assert.deepEqual(Object.keys(datei.stand).filter((k) => !STAND_FELDER.includes(k)), []);
+  const r = readBackup(JSON.stringify(datei), BOX, now);
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.stand, snap(s));
+  assert.equal(r.stand.klasse.dran.kadenz, 8);
+  assert.deepEqual(r.stand.rep["kadenz-2"], snap(s.rep["kadenz-2"]));
+  // Dateien Format 1 und 2 (ältere Apps) laden in dieser App denselben Stand
+  for (const format of [1, 2]) assert.deepEqual(readBackup(JSON.stringify({ ...datei, format }), BOX, now).stand, snap(s), `Format ${format}`);
+  // die Kadenz-Stufen im Kasten gehören zu BOX (Stufen ohne Hilfen)
+  for (const id of ["kadenz-2", "kadenz-4", "kadenz-6", "kadenz-8"]) assert.ok(BOX.includes(id), id);
+  for (const id of ["kadenz-1", "kadenz-3", "kadenz-5", "kadenz-7"]) assert.equal(BOX.includes(id), false, id);
+});
