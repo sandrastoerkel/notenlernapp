@@ -10382,7 +10382,7 @@ zeigt.
 
 - **Leitton-Hilfe, Dreiklänge 13** (Sandra 10.12.2026, Punkt 10: „kommt als **zweite Hilfe zum Aufklappen**“; „die
   Quinten-Regel bleibt der Weg“): In der Tabelle der Hilfen von Stufe 13 nach `symbolZeile()` ein eigenes
-  `<details class="dk-leitton">` (zu Beginn zugeklappt), Titel „Noch ein Weg: der Leitton“, Inhalt Sandras Satz „Die
+  `<details class="dk-leitton">` (gebaut als `dk-hilfe-leitton`, siehe „Umgesetzt AP 3“) (zu Beginn zugeklappt), Titel „Noch ein Weg: der Leitton“, Inhalt Sandras Satz „Die
   Terz des Dominantseptakkords ist der Leitton – einen Halbton darüber liegt der Grundton der Tonart.“ und der Zusatz
   „Schreib ihn mit dem nächsten Notennamen.“ – **ohne Beispiel mit Tonart** (Planprüfung C1: „G7: Terz H … → C-Dur“
   verriete bei jeder G7-Aufgabe die Antwort von Schritt 2; C-Dur ist in jeder Auswahl). Ehrlich dazu: Die schon
@@ -10432,7 +10432,7 @@ AP; **Ausnahme, weil die APs nacheinander laufen** (wie Welle 14: PRECACHE in AP
 `src/mebis-paket.js` – je neuer Datei die eine Zeile in `PRECACHE` bzw. `PAKET_DATEIEN` im AP, das die Datei anlegt
 (sonst wird `test/sw.test.js` rot), die Zeile `CACHE` nur in AP 7a. `docs/ARCHITEKTUR.md`: jedes AP schreibt seine Felder
 sofort dazu (LESSONS), AP 7a fasst zusammen. Ebenso nacheinander geteilt (Planprüfung C5): `css/style.css` (AP 3 nur
-`.dk-leitton` im vorhandenen Abschnitt „Dreiklänge: Hilfen“; AP 4 ein neuer Abschnitt „Kadenz“ mit Vorsatz `kd-`
+`.dk-leitton` (gebaut als `dk-hilfe-leitton`, siehe „Umgesetzt AP 3“) im vorhandenen Abschnitt „Dreiklänge: Hilfen“; AP 4 ein neuer Abschnitt „Kadenz“ mit Vorsatz `kd-`
 **vor** „Lehrkräfte: Tonarten“, weil `test/css.test.js:255` die fünf Abschnitte aus Welle 13 als letzte der Datei
 verlangt), `test/screens.test.js` (AP 6 die Zahlen 37 → 41, AP 7b/7a die Skript-Regeln), `test/engine.test.js` (AP 1
 eigene Tests, AP 6 nur `:1533-1537`). Findet AP 6 über einen Test über alle `PACKS` (`texte.test.js`, `glyphen.test.js`
@@ -10469,7 +10469,7 @@ committen. Nach jedem AP: `npm test`, jede Testdatei einzeln mit `timeout 120`, 
 
 **AP 3 – Nachträge Dreiklänge 13 und „B für H“** (Abschnitt 9)
 - `src/packs/dreiklang-hilfen.js` (`leittonHilfe`), `src/packs/dreiklang.js` (nur `H[13]`), `src/packs/noten-demo.js`
-  (`B_FUER_H`, `vorzeichenTafel`), `css/style.css` (nur `.dk-leitton`, falls nötig).
+  (`B_FUER_H`, `vorzeichenTafel`), `css/style.css` (nur `.dk-leitton` (gebaut als `dk-hilfe-leitton`, siehe „Umgesetzt AP 3“), falls nötig).
 - Tests: `test/packs/dreiklang-hilfen.test.js` (Z11, neu), `test/packs/dreiklang.test.js:103` (geändert, markiert;
   `dreiklang.test.js:50` ändert erst AP 6),
   `test/packs/noten-demo.test.js` (neu: Satz in der Tafel, beide Schlüssel).
@@ -10909,6 +10909,16 @@ der inneren Hilfe kann die Vorführung also nicht beenden und die Runde nicht we
 [OFFEN] Browser-Prüfung Hilfe 13 bei 320 px (Chromium, WebKit): auf- und zuklappen, Vorführung läuft weiter, Bild
 ansehen, Breite der Hilfe neben der Klaviatur ab 600 px; dazu `node docs/screens/ueberlauf.mjs` (Texte geändert). Test-
 Browser ließen sich im Container nicht laden (PLAYWRIGHT_DOWNLOAD_HOST gesperrt).
+
+### Geprüft AP 3 (Opus ersatzweise, Fable im Limit bis 18.12., prüft nach): A0 B1 C5
+
+Urteil „bestanden mit Hinweisen“ (unabhängiger Opus, hat den Bau nicht gesehen; Bericht `URLAUB/berichte/2026-12-16_Pruefung_Opus_WelleKadenz_AP3.md`, Zweig `urlaub`). Prüfer: `npm test` 1311/1311; 50 Testdateien einzeln mit `timeout 120`, 0 rot; `vergleich.mjs e933afe` 592 Runden, 25218 Zustände, 8 mit Unterschied, alle `dreiklang-13`, nur Feld `helps` (wie Z1/§11). 14 eigene Gegenproben in einer Kopie, 14 rot. Klasse `dk-hilfe-leitton` statt `dk-leitton`: richtig (`test/css.test.js:251`). Musiktheorie (Terz von V7 = Leitton, nächster Buchstabe) und Zusagen stimmen.
+- **B1 (offen, kein Code-Befund)** Browser-Prüfung vor dem Push auf `main`: Hilfe 13 bei 320 px in Chromium und WebKit auf- und zuklappen (auch Enter/Leertaste, während die Runde wartet; Vorführung läuft weiter), Bild ansehen (Abstand über dem Titel, Marker in WebKit); Breite neben der Klaviatur ab 600 px (`max-width: 24em`, ungemessen); Tafel „Vorzeichen ♯ und ♭“ in beiden Schlüsseln bei 320 px; `ueberlauf.mjs` `BREITEN=320` und `BREITEN=420`. Im Container am 16.12. nicht möglich (Test-Browser ließen sich nicht laden).
+- **C1** Z11 (`test/packs/dreiklang-hilfen.test.js:171`, `:206-209`) kennt nur großgeschriebene Notennamen; „Terz h → c“ bliebe grün. Vorschlag: kleine Formen mitprüfen (ohne Artikel „des“).
+- **C2** behoben: PLAN §9/§11 nennen jetzt den gebauten Klassennamen.
+- **C3** älter als AP 3: `test/texte.test.js:18` fängt „Fehler“ nur als „fehler!“. Vorschlag: als Wort prüfen, Status-ID `"fehler"` aus `src/scorm.js` vorher ausnehmen.
+- **C4** für Sandras Nachprüf-Liste: „mit dem nächsten Notennamen“ (nächsthöheren?); innere Hilfe klappt bei jeder neuen Aufgabe wieder zu.
+- **C5** Zusage „Notenheld benutzt die deutschen Namen.“ ohne Test über alle `PACKS` (Vorschlag für AP 4 oder AP 6).
 
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
