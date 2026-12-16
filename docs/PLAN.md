@@ -10554,7 +10554,9 @@ committen. Nach jedem AP: `npm test`, jede Testdatei einzeln mit `timeout 120`, 
   „Umgesetzt AP 7a“; `CLAUDE.md` „Stand“ nur durch den Koordinator.
 
 **AP 7b – Läufe und Bilder** (keine Datei außer Zahlen in PLAN „Umgesetzt AP 7b“ und `HANDOFF.md`; Befunde gehen als
-kleines Korrektur-AP zurück)
+kleines Korrektur-AP zurück; Ausnahme, nachgetragen nach der Prüfung AP 7a: AP 7b erzeugt die README-Bilder
+`docs/screens/lernen-*.png` und `docs/screens/start-*.png` mit `screenshots.mjs` neu und committet sie, wie „Umgesetzt
+AP 7a“ sie zurückstellt)
 - Läufe: `ueberlauf.mjs` `BREITEN=320` und `BREITEN=420` (je mindestens 30 Minuten Zeitlimit, im Hintergrund),
   `mebis.mjs` und `vorschlag.mjs` in Chromium, WebKit, Firefox; `pruefung.mjs`; Bilder ansehen: Kadenz-Zeile Ces-Dur
   und Cis-Dur bei 320 px (beide Schlüssel, hell/dunkel), Lerntafel 2 bei vz 7, Startkarten 1–8 mit und ohne Empfehlung.
@@ -11456,6 +11458,35 @@ ohne 8, M24 `alleStatKeys` bei vz 6, M25 `kadenzTafel` mit festem `data-vz="4"`,
   Bilder ansehen und committen.
 - Wahlweise `node docs/screens/uhr40.mjs` (berührt Kadenz nicht; als Probe, dass nichts anderes bricht).
 - Dazu die offenen Punkte aus „Umgesetzt AP 5“ und „Umgesetzt AP 6“ ([OFFEN] Browser).
+
+#### Nacharbeit nach Prüfung (Opus ersatzweise, A0 B3 C5)
+
+Unabhängiger Opus (Fable im Limit bis 18.12., prüft nach), Diff `bab86cd..a65cdbb`. Nacharbeit im Commit 9dadde1
+(Skripte und `test/screens.test.js`), kein Browser im Lauf.
+- **B1** `pruefung.mjs` `levelScenes`: Test verlangt `startRound; openHelps` → `pruefe(1)` und `goOn; openHelps` →
+  `pruefe(2)` direkt nacheinander (vorher blieb `pruefe(2)` vor `goOn` grün und prüfte die erste Aufgabe zweimal).
+- **B2** `vorschlag.mjs` Teil 5: neue Meldung, wenn vor dem Zählen und vor der Breite `b1` noch ein Paket der Karte
+  „Vorschlag zum Wiederholen“ zu ist (`#tStoff .st-details:not([open])`); Test verlangt Aufklapp-Schleife (`const auf`)
+  und diese Prüfung vor `const haken`.
+- **B3** Test verlangt den Bildnamen `vz-${vz}-lernen-${KD.id}-${wort}` und die schon vorhandene Meldung in `shot`
+  (seit Welle 16, Commit 2b7b94d: `TAKEN[look.dir]`, je Ordner = Variante über alle Szenen; jeder doppelte Name wird
+  Fehler, Ausgang 1). Keine Szene nutzt einen Namen absichtlich zweimal (die Läufe seit Welle 16 meldeten keinen).
+- **C1** Tests für die drei grünen Veränderungen: R1 Zeile „in Node keine Tabelle …“ (`ueberlauf.mjs`), R2 Wächter
+  `kdKeys` (nicht leer, keiner wie bei „Hören“), R3 `openLevel(pg, l.id)` in `levelScenes` (nicht der Bildname mit `pre`).
+- **C2** `ueberlauf.mjs` bricht wie `pruefung.mjs` auch bei `KD_VZ.length !== KD.levels.length` ab. Geänderte
+  Erwartung: der Test „ueberlauf.mjs: Kadenz-Stufen …“ verlangt die verschärfte Bedingung (Grund: eine Liste ohne eine
+  Stufe des Pakets blieb vorher unbemerkt). Probe in einer Kopie mit `KADENZ_MIT_VZ` ohne 8: `ueberlauf.mjs` bricht vor
+  dem Browser ab („nennt 7 Stufen, davon im Paket 7, das Paket hat 8“).
+- **C4** Szene „kadenz“ in `pruefung.mjs`: vor `levelScenes` steht der Untertitel `norm(l.subtitle({ state: st }))`
+  in der Zeile der Stufe auf der Startseite (wie `ueberlauf.mjs`), sonst Fehler; die Beschreibungen nennen denselben
+  Wert. Der Untertitel steht nur auf der Startseite, nicht auf der Startkarte – daher dort geprüft.
+- **C3** Ausnahme für die README-Bilder in AP 7b (Abschnitt 11) nachgetragen. C5 ohne Änderung.
+- Gegenproben (Kopie `/tmp/nh-fix`, je eine Veränderung, `test/screens.test.js`): R1, R2, R3, B1 (`pruefe(2)` vor
+  `goOn`), B2 (Aufklapp-Schleife weg), B3 (`-${wort}` weg), C2 (nur Länge von `KADENZ_MIT_VZ`), dazu die neuen
+  Prüfungen selbst (Meldung „zugeklappt“ weg, Doppelt-Meldung in `shot` weg, Untertitel-Prüfung weg): **10 von 10 rot**.
+- Läufe: `npm test` **1382/1382** (Testzahl gleich, nur Prüfungen in bestehenden Tests); 53 Testdateien einzeln mit
+  `timeout 120`, 0 rot; `node --check` für die drei Skripte ohne Befund; `vergleich.mjs e933afe`: 592 verglichen,
+  8 mit Unterschied, alle `dreiklang-13`, nur `helps`.
 
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
