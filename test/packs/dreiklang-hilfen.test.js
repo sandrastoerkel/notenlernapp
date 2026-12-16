@@ -166,9 +166,13 @@ test("Keine Hilfe hängt von der Aufgabe ab: Tabelle der Engine-Hilfen gleich ü
 
 /* ---------- Welle Kadenz, AP 3: Leitton-Hilfe der Stufe 13 (PLAN Welle Kadenz, Abschnitt 9; Zusage Z11) ---------- */
 
-// Tonnamen als ganze Wörter (alle 35 Namen aus gName, auch mit Doppelvorzeichen) und Namen der 15 Dur-Tonarten
+// Tonnamen als ganze Wörter (alle 35 Namen aus gName, auch mit Doppelvorzeichen) und Namen der 15 Dur-Tonarten.
+// geändert (Welle Kadenz, AP 4, Prüfung AP 3 C1): dazu die Namen in Kleinschreibung (h, c, fis, es …), wie Tonnamen in
+// Sätzen oft stehen („Terz h → c“); ausgenommen „des“, das im Text als Artikel steht („Die Terz des
+// Dominantseptakkords“). Nur verschärft: alles, was vorher auffiel, fällt weiter auf.
 const TONNAMEN = LETTERS.flatMap((l) => [-2, -1, 0, 1, 2].map((a) => gName(N(l, 4, a))));
-const nenntTon = (t) => TONNAMEN.filter((x) => new RegExp(`(^|[^\\p{L}])${x}([^\\p{L}]|$)`, "u").test(t));
+const KLEIN = TONNAMEN.map((x) => x.toLowerCase()).filter((x) => x !== "des");
+const nenntTon = (t) => [...new Set([...TONNAMEN, ...KLEIN])].filter((x) => new RegExp(`(^|[^\\p{L}])${x}([^\\p{L}]|$)`, "u").test(t));
 
 test("Leitton-Hilfe: eigenes <details> zu Beginn zugeklappt, Titel und Sandras Satz mit Zusatz", () => {
   const h = hilfen.leittonHilfe();
@@ -207,4 +211,8 @@ test("Z11: Leitton-Hilfe stimmt in allen 15 Dur-Tonarten und nennt keine Tonart,
   // Gegenprobe der Prüfung selbst: ein Beispiel mit Tonart fällt auf
   const bsp = `${t} Beispiel: G7, Terz H, darüber C → C-Dur.`;
   assert.ok(/\d/.test(bsp) && nenntTon(bsp).length > 0 && bsp.includes("C-Dur"));
+  // geändert (Welle Kadenz, AP 4, C1): auch klein geschriebene Tonnamen fallen auf, der Artikel „des“ nicht
+  assert.deepEqual(nenntTon(`${t} Terz h → c`).sort(), ["c", "h"]);
+  assert.deepEqual(nenntTon("Die Terz des Akkords"), []);
+  assert.deepEqual(nenntTon("darüber fis, dann es").sort(), ["es", "fis"]);
 });
