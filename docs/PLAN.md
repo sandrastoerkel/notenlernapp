@@ -11356,6 +11356,108 @@ Kadenz ab Jahrgang 6, `dranMitNeuen` nur „hoeren“, Reiter „Kadenzen“, Ma
   Voreinstellung („Jetzt dran“ in Jahrgang 7); der Vorschlag für Jahrgang 7 nennt jetzt auch kadenz-2 und kadenz-6 →
   NACHPRUEFUNG.
 
+### Umgesetzt AP 7a „Skripte, Cache, Doku“ (Opus, 16.12.2026, Urlaubs-Lauf)
+
+Zweig `welle-kadenz` ab bab86cd; Commits eb21a14 (Prüfskripte und `test/screens.test.js`), 0f59776 (Cache und
+`test/sw.test.js`), 8d64e51 (README, KONZEPT, ARCHITEKTUR), 5db05ed (Tests aus den Gegenproben), dazu der Commit mit
+diesem Eintrag und `HANDOFF.md`. Kein Browser im Lauf (Playwright und Browser fehlen hier; Läufe in AP 7b). Keine
+App-Datei außer `sw.js` geändert, kein neuer App-Text, `CLAUDE.md` nicht angefasst (Koordinator).
+
+**Gebaut**
+- `docs/screens/ueberlauf.mjs`: `KD = packById("kadenz")`; `KD_VZ` = Stufen aus `KADENZ_MIT_VZ` (`kadenz-kern.js`,
+  alle acht; Abbruch, wenn die Zahl nicht passt); `VZ_LEVELS` = Dreiklänge aus `STUFEN_MIT_VZ` **und** `KD_VZ`, je mit
+  vz 2 und 7. Bei Kadenz-Stufen muss die gestellte Aufgabe (`q.item.key`) im Vorrat `kadenz-kern.vorrat(no, vz)` liegen
+  (`KD_KEYS`), bei Dreiklängen bleibt „höchstens vz Vorzeichen“. Bei vz 7 (`VZ_WERTE` letzter Wert) der Reiter
+  „Kadenz“ in „Lernen“ in beiden Schlüsseln: jede Tabelle mit `data-vz` wie `learnCardsHtml(PACKS, clef, { state }, "kadenz")`
+  in Node, dazu Überlauf und jede Vorführung. `START_CARDS` und `FIRST_SCREEN` enden mit allen acht Kadenz-Startkarten
+  (Abschnitt 3: erster Knopf im ersten Bildschirm). Jahrgang 5, 7 und 9: Stufen über „dran“ für `[DK, KD]`. „Schwache
+  Stellen“: zu den Einträgen „(gehört)“ jeder Eintrag aus `kadenz-kern.alleStatKeys()` (59; Abbruch, wenn leer oder
+  mit den Einträgen „(gehört)“ überschneidend).
+- `docs/screens/pruefung.mjs`: Ziel `/tmp/notenheld-pruefung-wkadenz/`, Titel „(Welle Kadenz)“; neue letzte Szene
+  „kadenz“: für vz aus `VZ_PROBE` (2, 4, 7; Jahrgang 13, MuG, alles offen) der Reiter „Kadenz“ je Schlüssel (Tabellen
+  gegen `learnCardsHtml`, Bilder `vz-<n>-lernen-kadenz-violin|bass`) und jede Stufe aus `KD_VZ` über
+  `levelScenes(pg, shot, l, { pre, zusatz, pruefe })` (Bildnamen `vz-<n>-kadenz-…`, Untertitel im Text; `pruefe(1)` und
+  `pruefe(2)` prüfen die Aufgabe gegen den Vorrat). `levelScenes` ohne Wahlen wie vorher (Bildnamen der anderen
+  Szenen unverändert). Abbruch, wenn `KADENZ_MIT_VZ` nicht alle Stufen des Pakets nennt.
+- `docs/screens/vorschlag.mjs`: zur längsten Auswahl auf „Für Lehrkräfte“ (Teil 5) gehören alle Häkchen der Karte
+  „Vorschlag zum Wiederholen“ (alle Pakete aufgeklappt, „alle“ je Paket); Häkchen und Link müssen genau `STOFF_IDS`
+  (41) tragen, dann wird die Breite gemessen; Ausgabe „längste Auswahl mit n Häkchen, Link L Zeichen“.
+- `docs/screens/screenshots.mjs`: **unverändert**. Das Skript nimmt Reiter und Stufen aus dem Code (`PACKS`,
+  Reiterleiste der App); die README-Bilder `lernen-*.png` und `start-*.png` zeigen die Reiterleiste bzw. die
+  Paketliste und sind deshalb in AP 7b mit Browser neu zu erzeugen (wie Welle 16, Commit 2b7b94d) – keine Code-Änderung
+  nötig.
+- `docs/screens/spiel.mjs`: unverändert (`STOFF_IDS` aus `PACKS` ergibt schon 41).
+- `sw.js`: `CACHE` = `notenheld-v0.2.0-28` (die vier Kadenz-Module standen seit AP 5/6 in `PRECACHE`).
+- Doku: `README.md` (Einleitung, Cache-Zeile mit „live auf `main` noch -27“, Absatz Welle Kadenz „noch nicht live“,
+  Skript-Zeilen, Lehrkraft-Absatz mit Voreinstellung Jahrgang 5/6 nichts, ab 7 alle acht, Reiter, Paketliste mit
+  „Kadenz und Akkordsymbole“ als 7., „Hören“ als 8.), `docs/KONZEPT.md` (Abschnitt „Kadenz und Akkordsymbole“,
+  Tonarten-Auswahl, „das achte von acht Paketen“, Ausbau-Liste), `docs/ARCHITEKTUR.md` („Welle Kadenz in Kürze“ oben,
+  Cache -28 mit den vier Dateien, Absätze zu `ueberlauf.mjs`, `pruefung.mjs`, `vorschlag.mjs`), `HANDOFF.md` (neuer
+  Abschnitt „Stand (16.12.2026)“).
+
+**Geänderte Erwartungen** (im Test markiert „geändert (Welle Kadenz, AP 7a)“)
+- `test/screens.test.js` `START_CARDS` und `FIRST_SCREEN`: Die Muster verlangen jetzt am Ende
+  `, ...KD.levels.map((l) => l.id)` hinter den Stufen von „Dreiklänge“ (vorher endeten beide Listen mit `DK`). Grund:
+  Plan Abschnitt 3 (Startkarten 1–8 im ersten Bildschirm); verschärft, nichts gelockert – die Stellen für „Dreiklänge“
+  bleiben verlangt.
+- `test/screens.test.js` Ziel von `pruefung.mjs`: `-w15e` → `-wkadenz`, Titel „(Welle 15 E)“ → „(Welle Kadenz)“.
+  Grund: Plan AP 7a (Ziel `/tmp/notenheld-pruefung-wkadenz/`).
+
+**Neue Tests**
+- `test/screens.test.js` (5): keine Kadenz-ID von Hand in `docs/screens/*.mjs` (auch nicht zusammengesetzt), Paket nur
+  über `packById("kadenz")` (Ausnahme: der Szenenname in `pruefung.mjs`), `KD`/`KD_VZ` in `ueberlauf.mjs` und
+  `pruefung.mjs`; `KADENZ_MIT_VZ` = alle Stufen des Pakets, `alleStatKeys()` ohne Doppel, getrennt von den Einträgen
+  „(gehört)“, umfasst `statOf` jeder Auswahl vz 2 bis 7 (darunter „Symbol zu Moll (Bass)“ und „Kadenz in Ces-Dur“),
+  Lerntafeln „Kadenz“ mit `data-vz` = vz für jede Auswahl und beide Schlüssel; die Stellen in `ueberlauf.mjs`
+  (VZ_LEVELS, KD_KEYS, Lerntafel bei vz 7 in beiden Schlüsseln, `[DK, KD]`, `kdKeys`); Szene „kadenz“ als letzte nach
+  „vorschlag“ (vz aus `VZ_PROBE`, beide Schlüssel, Vergleich mit `learnCardsHtml`, Aufgabe im Vorrat, genau zwei
+  `pruefe`-Aufrufe in `levelScenes`, Abbruch bei falschem `KADENZ_MIT_VZ`); `vorschlag.mjs` Teil 5 hakt alle an, bevor
+  gezählt und gemessen wird, Häkchen und Link = `STOFF_IDS`, Kadenz mit 4 Stufen im Kasten, `STOFF_IDS` 41.
+- `test/sw.test.js` (1): „Cache-Version seit Welle Kadenz … mindestens -28, die vier Module im Cache“ (zusammenhängend
+  direkt nach `dreiklang-demo.js`, `hoeren.js` direkt danach).
+
+**Messungen (Node, ohne Browser)**
+- `kadenz-kern.alleStatKeys()`: 59 Einträge (bei vz 7); `hoeren.alleStatKeys()`: 16. `learnCardsHtml` Reiter „Kadenz“:
+  bei vz 2, 4 und 7 je Schlüssel 3 Tabellen, alle mit diesem vz. `STOFF_IDS`: 41.
+- Probelauf der Skripte mit einem Ersatz-Playwright, das beim Start des Browsers abbricht (Kopie in `/tmp`, nicht im
+  Repo): `ueberlauf.mjs`, `pruefung.mjs`, `screenshots.mjs`, `uhr40.mjs` laufen durch den ganzen Kopf (Listen, Abbrüche
+  bei falschen Stufen) und brechen erst beim Start des Browsers ab; `vorschlag.mjs` meldet je Motor „nicht startbar“,
+  `mebis.mjs` „nicht installiert“. `node --check` für die drei geänderten Skripte ohne Befund.
+
+**Läufe (16.12.2026)**
+- `npm test`: **1382 Tests, 1382 grün, 0 rot** (vor AP 7a: 1376; +5 `screens.test.js`, +1 `sw.test.js`).
+- Jede Testdatei einzeln mit `timeout 120 node --test`: 53 Dateien, zusammen 1382 Tests, 0 rot, kein Zeitlimit.
+- `node docs/screens/vergleich.mjs e933afe`: alt 592 Runden / 25218 Zustände, neu 656 Runden / 28142 Zustände, je 0
+  nicht fertig; „nur im neuen Stand: kadenz-1 … kadenz-8“; 592 verglichen, 8 mit Unterschied, alle `dreiklang-13`, nur
+  Feld `helps` (aus AP 3) – wie nach AP 6.
+
+**Gegenproben** (Kopie `/tmp/nh-mut` aus `git archive HEAD`, je eine Veränderung, betroffene Testdatei): zuerst
+**23 von 29 rot**; grün blieben M10 (Lerntafel in `ueberlauf.mjs` nur im Violinschlüssel), M18 (Szene „kadenz“ nur
+Violinschlüssel), M19 (`vorschlag.mjs` ohne die Schleife, die „alle“ anhakt), M27 (Abbruch bei falschem
+`KADENZ_MIT_VZ` in `pruefung.mjs` entfernt), M28 (Szene „kadenz“ ohne Vorrat-Prüfung), M29 (Szene „kadenz“ ohne
+Vergleich der Tabellen) → jede wurde eine Prüfung in den neuen Tests (Commit 5db05ed); danach **29 von 29 rot**.
+Die übrigen: M1 Cache -27, M2 `kadenz-demo.js` nicht im Cache (3 rot), M3 `hoeren.js` vor `kadenz.js`, M4 Ziel
+`-w15e`, M5 `FIRST_SCREEN` ohne Kadenz, M6 `START_CARDS` ohne Kadenz, M7 `VZ_LEVELS` ohne `KD_VZ`, M8 Vorrat-Prüfung in
+`ueberlauf.mjs` aus, M9 Lerntafel bei vz 2 statt 7, M11 Tabellen-Vergleich aus, M12 Jahrgang nur `[DK]`, M13 „Schwache
+Stellen“ ohne Kadenz, M14 `pruefe(2)` fehlt, M15 `levelScenes` mit anderem `pre`, M16 Szene ohne vz 4, M17 Szene ohne
+`pruefe`, M20 `vorschlag.mjs` ohne Link-Prüfung, M21 `"kadenz-3"` von Hand, M22 Paket-ID von Hand, M23 `KADENZ_MIT_VZ`
+ohne 8, M24 `alleStatKeys` bei vz 6, M25 `kadenzTafel` mit festem `data-vz="4"`, M26 Abbruch in `ueberlauf.mjs` entfernt
+– je 1 rot (M2: 3).
+
+**[OFFEN] für AP 7b** (Browser; bei laufendem `python3 -m http.server 8080` im Repo):
+- `BREITEN=320 node docs/screens/ueberlauf.mjs` und `BREITEN=420 node docs/screens/ueberlauf.mjs` (nebeneinander im
+  Hintergrund, Zeitlimit mindestens 30 Minuten; Laufzeit seit Welle Kadenz nicht gemessen: acht Stufen mehr, vz 2 und
+  7 für acht Stufen, Lerntafeln, 59 Einträge „Schwache Stellen“ je Breite); vorher `node docs/screens/ueberlauf.mjs
+  --selftest`. Neu verlangt und möglicherweise rot: Kadenz-Startkarten 1–8 im ersten Bildschirm (`FIRST_SCREEN`) – ein
+  Treffer dort ist ein Befund an den Startkarten, nicht am Skript.
+- `node docs/screens/vorschlag.mjs` und `node docs/screens/mebis.mjs` (je Chromium, WebKit, Firefox).
+- `node docs/screens/pruefung.mjs` (→ `/tmp/notenheld-pruefung-wkadenz/`), Bilder ansehen: Kadenz-Zeile Ces-Dur und
+  Cis-Dur bei 320 px (beide Schlüssel, hell/dunkel), Lerntafel 2 bei vz 7, Startkarten 1–8 mit und ohne Empfehlung.
+- `node docs/screens/screenshots.mjs` (README-Bilder neu: Reiterleiste „Lernen“ mit „Kadenz“, Paketliste), danach die
+  Bilder ansehen und committen.
+- Wahlweise `node docs/screens/uhr40.mjs` (berührt Kadenz nicht; als Probe, dass nichts anderes bricht).
+- Dazu die offenen Punkte aus „Umgesetzt AP 5“ und „Umgesetzt AP 6“ ([OFFEN] Browser).
+
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
 - **Kollegentest in einem echten mebis-Kurs (Lehrkraft-Check)** – erst wenn die App fertig entwickelt ist, nicht nach 15 F. [OFFEN Sandra]
