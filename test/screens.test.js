@@ -917,6 +917,10 @@ test("ueberlauf.mjs: Kadenz-Stufen mit vz 2 und 7 (Aufgabe aus dem Vorrat), Lern
   assert.match(u, /await pg\.click\(`#ltab-\$\{KD\.id\}`\);/);
   assert.match(u, /learnCardsHtml\(PACKS, clef, \{ state: \{ klasse: k \} \}, KD\.id\)/);
   assert.match(u, /if \(ist\.join\(\) !== soll\.join\(\)\) errs\.push\(/);
+  // beide Schlüssel (Gegenprobe M10 AP 7a: nur Violinschlüssel blieb grün)
+  const tafel = u.slice(u.indexOf("if (vz === VZ_WERTE[VZ_WERTE.length - 1]) {"), u.indexOf('await pg.click(\'.tab[data-view="home"]\')', u.indexOf("if (vz === VZ_WERTE[VZ_WERTE.length - 1]) {")));
+  assert.match(tafel, /const clefs = \(await visible\("#lClefs"\)\) \? \[\["lTreble", "treble"\], \["lBass", "bass"\]\] : \[\[null, null\]\];/);
+  assert.match(tafel, /for \(const \[btn, clef\] of clefs\) \{/);
   assert.match(u, /await chk\(w\); await demos\("#view-learn", w\);\n\s*\}\n\s*await pg\.click\('\.tab\[data-view="home"\]'\)/);
   // Startseite mit Jahrgang: auch die Stufen der Kadenz über „dran“ unter „Darüber hinaus“
   assert.match(u, /for \(const p of \[DK, KD\]\) for \(const l of p\.levels\.filter\(\(x\) => x\.no > \(dranFor\(j\)\[p\.id\] \|\| 0\)\)\)/);
@@ -941,6 +945,13 @@ test("pruefung.mjs: Szene „kadenz“ am Ende – vz 2, 4, 7, Reiter „Kadenz�
   assert.match(sc, /await pg\.click\(`#ltab-\$\{KD\.id\}`\);/);
   assert.match(sc, /learnCardsHtml\(PACKS, clef, \{ state: st \}, KD\.id\)/);
   assert.match(sc, /for \(const l of KD_VZ\) \{/);
+  // Gegenproben AP 7a (M18, M28, M29 blieben grün): beide Schlüssel, Lerntafeln gegen learnCardsHtml, Aufgabe im Vorrat
+  assert.match(sc, /for \(const \[btn, clef, wort\] of \[\["#lTreble", "treble", "violin"\], \["#lBass", "bass", "bass"\]\]\) \{/);
+  assert.match(sc, /if \(!soll\.length \|\| soll\.some\(\(x\) => x !== String\(vz\)\) \|\| ist\.join\(\) !== soll\.join\(\)\) errors\.push\(/);
+  assert.match(sc, /if \(!keys\.has\(key\)\) errors\.push\(/);
+  assert.match(sc, /const key = await pg\.evaluate\(async \(\) => \{ const e = await import\("\.\/src\/engine\.js"\); const q = e\.currentQuestion\(\); return q && q\.item \? q\.item\.key : null; \}\);/);
+  // Abbruch vor dem Lauf, wenn KADENZ_MIT_VZ nicht alle Stufen des Pakets nennt (Gegenprobe M27)
+  assert.match(p, /if \(KD_VZ\.length !== KADENZ_MIT_VZ\.length \|\| KD_VZ\.length !== KD\.levels\.length\) throw new Error\(/);
   assert.match(sc, /new Set\(kadenzVorrat\(l\.no, vz\)\.map\(\(it\) => it\.key\)\)/);
   assert.match(sc, /await levelScenes\(pg, shot, l, \{ pre: `vz-\$\{vz\}-`, zusatz: [^\n]*, pruefe \}\);/);
   // levelScenes ohne Wahlen wie bisher (Bildnamen der Szenen „noten-lesen“, „dreiklaenge“, „hoeren“ unverändert)
@@ -953,6 +964,9 @@ test("vorschlag.mjs: längste Auswahl auf „Für Lehrkräfte“ mit allen Stufe
   assert.match(v, /import \{[^}]*\bSTOFF_IDS\b[^}]*\} from "\.\/spiel\.mjs";/);
   const teil5 = v.slice(v.indexOf("async function lehrkraftUndDialoge"), v.indexOf("/* 6. Probe-Dialoge"));
   assert.match(teil5, /const alle = t\.pg\.locator\("#tStoff \[data-lk-all\]"\);/);
+  // jedes noch nicht angehakte „alle“ wird angeklickt (Gegenprobe M19 AP 7a: ohne die Schleife blieb es grün)
+  assert.match(teil5, /for \(let i = 0; i < await alle\.count\(\); i\+\+\) if \(!\(await alle\.nth\(i\)\.isChecked\(\)\)\) \{ await alle\.nth\(i\)\.click\(\);/);
+  assert.ok(teil5.indexOf("await alle.nth(i).click()") < teil5.indexOf("const haken"), "erst anhaken, dann zählen");
   assert.match(teil5, /if \(haken\.join\(\) !== STOFF_IDS\.join\(\)\) err\(/);
   assert.match(teil5, /if \(!kl \|\| \(kl\.stoff \|\| \[\]\)\.join\(\) !== STOFF_IDS\.join\(\)\) err\(/);
   // die Häkchen kommen vor der Messung der Breite (b1)
