@@ -43,6 +43,7 @@ export const PAKET_DATEIEN = Object.freeze([
   "./src/packs/dreiklang-kern.js",
   "./src/packs/dreiklang-hilfen.js",
   "./src/packs/dreiklang-demo.js",
+  "./src/packs/kadenz.js",
   "./src/packs/kadenz-kern.js",
   "./src/packs/kadenz-hilfen.js",
   "./src/packs/kadenz-demo.js",
