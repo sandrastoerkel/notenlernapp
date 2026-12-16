@@ -1,7 +1,7 @@
 # Notenheld – Status Urlaubs-Lauf
 
 ## Sperre
-frei
+Lauf Duet-Kanal Paket 7 von 8, Start 2026-12-16 16:48 UTC (2026-12-17 00:48 KL)
 
 ## Jetzt dran (höchstens 5 Zeilen)
 - **Live: `main` e933afe = Welle 15 H** (Cache -27). Arbeitszweig **`welle-kadenz`** bab86cd (gepusht): Plan + AP 1–6 fertig (AP 6 „Einbindung“ Opus ersatzweise A0 B0 C4; C2/C3 behoben, C1/C4 auf NACHPRUEFUNG). Paket `kadenz` ist jetzt in `PACKS`, Reiter „Kadenz“, Jahrgang 7
