@@ -1,7 +1,7 @@
 # Notenheld – Status Urlaubs-Lauf
 
 ## Sperre
-frei
+Lauf gestartet 2026-12-16 15:06 UTC (23:06 KL, Duet-Kanal, Paket 5 von 8) – Welle Kadenz AP 5
 
 ## Jetzt dran (höchstens 5 Zeilen)
 - **Live: `main` e933afe = Welle 15 H** (Cache -27). Arbeitszweig **`welle-kadenz`** 81248a6 (gepusht): Plan + AP 1–4 fertig (AP 4 Opus ersatzweise A0 B0 C4; C1 Oktavlage Vorführung 5 in AP 5 mitnehmen, C2 auf NACHPRUEFUNG)
