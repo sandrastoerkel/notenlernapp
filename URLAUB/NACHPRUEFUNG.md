@@ -145,3 +145,8 @@ Regeln für jeden Eintrag: Ja/Nein-Frage mit eigenem Startzustand; nennt Welle, 
 - **Startzustand: Für Lehrkräfte, Jahrgang 7, „Vorschlag für Jahrgang 7“.** Ist es in Ordnung, dass der Vorschlag jetzt auch Kadenz 2 und Kadenz 6 nennt, obwohl sie in Jahrgang 7 neu sind? (Prüfung C4, wie Dreiklänge 10 und 12)
 - **Startzustand: Jahrgang 7, Lehrkraft-Link mit Voreinstellung.** Ist es in Ordnung, dass Vorschläge zum Wiederholen jetzt höchstens zwei weit entfernte Pakete in einem QR-Code fassen (vorher drei; Link 159 → 168 Zeichen)?
 - **Startzustand: Zweig `welle-kadenz` bab86cd.** Reicht die Ersatzprüfung durch Opus (Gegenproben 12/12 und 4/4 rot) für AP 6, bis Fable nachgeprüft hat?
+
+## Welle Kadenz – AP 7a (Zweig `welle-kadenz` b49b71d, 17.12.2026; Prüfung Opus ersatzweise A0 B3 C5 – **Fable prüft nach**)
+- **Startzustand: Zweig `welle-kadenz` b49b71d.** Reicht die Ersatzprüfung durch Opus (Gegenproben Bau 29/29, Prüfer 4/10 → nach Nacharbeit 10/10 rot) für AP 7a, bis Fable nachgeprüft hat?
+- **Startzustand: Startseite bei 320 × 640, Kadenz-Stufen 1–8.** Soll der erste Knopf jeder Kadenz-Startkarte im ersten Bildschirm liegen (neu von `ueberlauf.mjs` verlangt, wie bei Dreiklänge; noch nicht gemessen)?
+

@@ -1,13 +1,13 @@
 # Notenheld – Status Urlaubs-Lauf
 
 ## Sperre
-Lauf Duet-Kanal Paket 7 von 8, Start 2026-12-16 16:48 UTC (2026-12-17 00:48 KL)
+frei
 
 ## Jetzt dran (höchstens 5 Zeilen)
-- **Live: `main` e933afe = Welle 15 H** (Cache -27). Arbeitszweig **`welle-kadenz`** bab86cd (gepusht): Plan + AP 1–6 fertig (AP 6 „Einbindung“ Opus ersatzweise A0 B0 C4; C2/C3 behoben, C1/C4 auf NACHPRUEFUNG). Paket `kadenz` ist jetzt in `PACKS`, Reiter „Kadenz“, Jahrgang 7
-- Nächstes Arbeitspaket: **Welle Kadenz AP 7a „Skripte, Cache, Doku“** (`ueberlauf.mjs`, `pruefung.mjs`, `vorschlag.mjs`, `screenshots.mjs`, `test/screens.test.js`, `sw.js` CACHE -28, README/KONZEPT/ARCHITEKTUR/HANDOFF; PLAN §11 AP 7a); Bau ohne Browser machbar, Läufe in AP 7b
-- **Vor `main` (AP 7b) Browser nachholen:** AP-3-B1 (Hilfe 13 bei 320 px Chromium + WebKit auf-/zuklappen, Tafel „Vorzeichen“ 320 px), AP-4/AP-5-Listen (`berichte/2026-12-16_Lauf_WelleKadenz_AP4.md`, `…_AP5.md`), AP-6-Liste (`berichte/2026-12-17_Lauf_WelleKadenz_AP6.md`: Reiter „Kadenz“ 320 px, Jahrgang 7 „Jetzt dran“, Lehrkraft-Seite 320 px WebKit); `ueberlauf.mjs` 320/420, `mebis.mjs` 3 Motoren. Browser: `node $(npm root -g)/playwright/cli.js install chromium webkit firefox` (im Duet-Kanal gesperrt)
-- Offen: Fable-Nachprüfung 15 H, Plan Kadenz, AP 1–6 (Limit bis 18.12. 20:00 KL); C aus 15 E; C3 aus AP 3 (`texte.test.js:18` „Fehler“ als Wort); [OFFEN] Zweige `welle-15g`, `welle-16`, `welle-15e`, `welle-15h-css` löschen (API 403 bisher)
+- **Live: `main` e933afe = Welle 15 H** (Cache -27). Arbeitszweig **`welle-kadenz`** b49b71d (gepusht): Plan + AP 1–7a fertig (AP 7a Opus ersatzweise A0 B3 C5, alles behoben; Cache im Zweig -28). Nur noch Browser-Läufe fehlen
+- Nächstes Arbeitspaket: **Welle Kadenz AP 7b „Läufe und Bilder“** (braucht Browser: `node $(npm root -g)/playwright/cli.js install chromium webkit firefox`, im Duet-Kanal gesperrt). Liste mit Befehlen: `berichte/2026-12-17_Lauf_WelleKadenz_AP7a.md`; dazu die Listen aus AP 3–6 (`…_AP3.md`, `…_AP4.md`, `…_AP5.md`, `…_AP6.md`). README-Bilder mit `screenshots.mjs` neu und committen (Ausnahme im PLAN AP 7b)
+- Danach: Befunde als kleines Korrektur-AP, Prüfung der ganzen Welle aus drei Perspektiven (Fable, wenn wieder frei), bei A0 B0 Push auf `main` (Cache -28), `CLAUDE.md` „Stand“ nachziehen (Prüfung C5)
+- Offen: Fable-Nachprüfung 15 H, Plan Kadenz, AP 1–7a (Limit bis 18.12. 20:00 KL); C aus 15 E; C3 aus AP 3 (`texte.test.js:18` „Fehler“ als Wort); [OFFEN] Zweige `welle-15g`, `welle-16`, `welle-15e`, `welle-15h-css` löschen (API 403 bisher)
 
 ## Einträge (ein Eintrag je Lauf, höchstens ca. 500 Zeichen)
 
@@ -56,3 +56,5 @@ Lauf Duet-Kanal Paket 7 von 8, Start 2026-12-16 16:48 UTC (2026-12-17 00:48 KL)
 **Lauf 2026-12-16 23:06 – 2026-12-17 00:05 KL (Duet-Kanal, Paket 5 von 8) – Welle Kadenz AP 5 Stufen** – Opus-Bau 69a3200 (`kadenz.js` 8 Stufen, nicht in `PACKS`, `kadenz.test.js`), a7bad5b (C1 Vorführung 5, 26/180 bei vz 7 bleiben tiefer), f600c5d; Nacharbeit 834a8e1, 5843061, 4f08796; gepusht. `npm test` 1371/0; 53 Dateien einzeln 0 rot; `vergleich e933afe` 8 Unterschiede, nur Dreiklänge 13 `helps`. Gegenproben 35/35 rot. **Fable im Limit → Opus ersatzweise: A0 B3 C5** (B = fehlende Tests, nachgearbeitet, 6/6 rot), Fable prüft nach. **[OFFEN] Browser** (Liste im Bericht). Bericht `berichte/2026-12-16_Lauf_WelleKadenz_AP5.md`.
 
 **Lauf 2026-12-17 00:03 – 2026-12-17 00:50 KL (Duet-Kanal, Paket 6 von 8) – Welle Kadenz AP 6 Einbindung** – Opus-Bau b3524ee, 8cda8c6, 3f03a2f (`kadenz` in `PACKS` vor Hören, Reiter, Jahrgang 7, `NEU_SEIT_W14`, Satz `#tVzNote`, 54 Erwartungen markiert; `kadenz-5` `q.answer` = Grundton), bab86cd; gepusht. `npm test` 1376/0; 53 Dateien einzeln 0 rot; `vergleich e933afe` nur Dreiklänge 13 `helps`. Link 159 → 168, QR 9. Gegenproben 12/12 + 4/4 rot. **Opus ersatzweise: A0 B0 C4**, Fable prüft nach. **[OFFEN] Browser.** Bericht `berichte/2026-12-17_Lauf_WelleKadenz_AP6.md`.
+
+**Lauf 2026-12-17 00:46 – 2026-12-17 01:25 KL (Duet-Kanal, Paket 7 von 8) – Welle Kadenz AP 7a Skripte, Cache, Doku** – Opus-Bau eb21a14, 0f59776, 8d64e51, 5db05ed, b5dd4ef, a65cdbb (Skripte mit Kadenz, Cache -28, README/KONZEPT/ARCHITEKTUR/HANDOFF); gepusht. `npm test` 1382/0; 53 Dateien einzeln 0 rot; `vergleich e933afe` nur Dreiklänge 13 `helps`. **Opus ersatzweise: A0 B3 C5** (B = Prüfungen in Skripten ohne Test) → 9dadde1, b49b71d; Gegenproben 29/29 + 10/10 rot. Fable prüft nach. **[OFFEN] Browser** = AP 7b. Bericht `berichte/2026-12-17_Lauf_WelleKadenz_AP7a.md`.
