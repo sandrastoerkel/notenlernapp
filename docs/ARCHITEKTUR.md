@@ -69,6 +69,9 @@ src/
   packs/kadenz-kern.js  Rechenkern „Kadenz und Akkordsymbole“: Akkordsymbol (C, Am), Vorräte je Tonarten-Auswahl,
                         Kadenz I – IV – V – I, Knöpfe, statKeys, Marken (rein, seit Welle Kadenz AP 2; noch nicht in
                         PACKS, das Paket kommt in AP 5/6)
+  packs/kadenz-hilfen.js Hilfen „Kadenz“: HILFEN je Stufe 1, 3, 5, 7, Symbol-Regel, Kadenz-Schema, Marken der
+                        Hilfe-Klaviatur (rein, seit Welle Kadenz AP 4; noch nicht in PACKS)
+  packs/kadenz-demo.js  Vorführungen 1, 3, 5, 7 und Lerntafeln „Kadenz“ (Bilder rein, seit Welle Kadenz AP 4)
   packs/hoeren.js       Paket „Hören“ (seit Welle 14: 10 Stufen, erst hören, dann antworten; Ganz-/Halbtonschritt,
                         Rhythmus, Intervalle bis zur Quinte, groß/klein/rein, Dur oder Moll; erst mit Hilfen, dann ohne)
   packs/hoeren-kern.js  Rechenkern „Hören“: Vorräte, Intervalle (IV), Takte und Ablenker, Klang (hearOf/playOf),
@@ -342,6 +345,20 @@ sechs Stufen gewählter Stufen von `k`, Reihenfolge der Stammtöne, je Dur und M
 Moll (Bass)“, „Terz von Am“, „IV. Stufe als Symbol“, „Kadenz in D-Dur“), `alleStatKeys()` (alle bei vz 7, 59);
 `SCHRITTE`/`ART` (Marken der Vorführungen: „1 · Dur oder Moll“/„2 · Symbol“, „1 · Dur oder Moll“/„2 · Terz“,
 „1 · Grundton“/„2 · Symbol“, „1 · Stufe“/„2 · Symbol“). Tests: `test/packs/kadenz-kern.test.js`.
+**Hilfen, Vorführungen, Lerntafeln „Kadenz“ (seit Welle Kadenz, AP 4; PLAN Welle Kadenz, Abschnitt 4).**
+`packs/kadenz-hilfen.js` (rein): `HILFEN` {1, 3, 5, 7} je `{ helps, helpsTitle, helpText, helpTable }` (Felder wie
+`level.*`, AP 5 setzt sie an die Stufen; `helpTable` ohne Bezug zur Aufgabe: Terzen-/Typen-/Stufen-Tabelle aus
+`dreiklang-hilfen.js`, dazu `symbolRegel()` „C = C-Dur-Dreiklang · Cm = c-Moll-Dreiklang“ und `kadenzSchema()`
+„I – IV – V – I“ / „Tonika – Subdominante – Dominante – Tonika“), `FUNKTIONEN`, `HILFE_TEXT`, `hilfeMarken(no, item)`
+→ Felder für q (Zusage Z6): 1/2 `helpMarks` = die drei Töne, 3/4 nur der Grundton; `helpFrom` = C auf oder unter dem
+tiefsten markierten Ton; 5–8 keine Marken. Klassen `kd-hilfe-`. `packs/kadenz-demo.js` (Bilder rein, Format von
+`demo.js`; Notensatz nur über `chord.js`): `symbolDemo` (Vorführung 1), `terzDemo` (3), `stufeDemo` (5), `kadenzDemo`
+(7), `VORFUEHRUNGEN` {1, 3, 5, 7} (q → Bilder aus `q.item`), `kadenzFolge(k, clef)` (Kadenz ohne Lücke, Lerntafel 3),
+`tonleiter`/`leiterXs`/`leiterX0` (Tonleiter-Reihe in der Breite `KADENZ_W`), `nrY`; Lerntafeln `boards()` (je
+Schlüssel „So liest du ein Akkordsymbol“, „Haupt- und Nebenstufen als Akkordsymbol“, „Die einfache Kadenz“; AP 5 setzt
+sie als `pack.learn`), `symbolReihe`, `stufenTafel(vz)` (zwei Tabellen, Schalter `TAFEL2_GETRENNT`), `kadenzTafel(vz)`,
+`BEISPIELE`, `TAFEL_TEXTE`, `boardHtml`, `mountBoard`. Klassen `kd-demo-`, `kd-tafel-`; CSS-Abschnitt „Kadenz“ (vor
+„Hören: Baukasten“). Tests: `test/packs/kadenz-hilfen.test.js`, `test/packs/kadenz-demo.test.js`.
 Die Frage „Welche Stellung?“ nimmt `INVERSION_LABELS` („Grundstellung“, „Sextakkord (1. Umkehrung)“,
 „Quartsextakkord (2. Umkehrung)“, `cols: 1`; seit Welle 10, jetzt in `dreiklang-kern.js`; `INVERSIONS` in `music.js`
 bleibt für die Rückmeldungen). Die Stufe „Quintenzirkel“ des alten Pakets entfällt mit Welle 13; die Ring-Tafel

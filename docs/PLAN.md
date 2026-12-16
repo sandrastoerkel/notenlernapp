@@ -10920,6 +10920,142 @@ Urteil „bestanden mit Hinweisen“ (unabhängiger Opus, hat den Bau nicht gese
 - **C4** für Sandras Nachprüf-Liste: „mit dem nächsten Notennamen“ (nächsthöheren?); innere Hilfe klappt bei jeder neuen Aufgabe wieder zu.
 - **C5** Zusage „Notenheld benutzt die deutschen Namen.“ ohne Test über alle `PACKS` (Vorschlag für AP 4 oder AP 6).
 
+### Umgesetzt AP 4 „Hilfen, Vorführungen, Lerntafeln Kadenz“ (Opus, 16.12.2026, Urlaubs-Lauf)
+
+Zweig `welle-kadenz` ab 8d9a616. Commits: de7338e (Code, CSS, `sw.js`/`mebis-paket.js`), 74e3bfe (Tests der Hilfen und
+Korrektur `helpFrom`), 20654d6 (Tests der Vorführungen und Lerntafeln, C1, C5), dazu der Commit mit diesem Eintrag und
+ARCHITEKTUR. Nur die Dateien aus der Liste von AP 4: neu `src/packs/kadenz-hilfen.js`, `src/packs/kadenz-demo.js`,
+`test/packs/kadenz-hilfen.test.js`, `test/packs/kadenz-demo.test.js`; `css/style.css` (nur der neue Abschnitt
+„Kadenz“, Klassen `kd-`), `sw.js` und `src/mebis-paket.js` je zwei Zeilen (die beiden neuen Module hinter
+`kadenz-kern.js`, `CACHE` unverändert), `test/packs/dreiklang-hilfen.test.js` (C1), `docs/ARCHITEKTUR.md`,
+`docs/PLAN.md`. Nicht in `PACKS` registriert (AP 5/6); kein neues Spielstand- oder Engine-Feld.
+
+Gebaut wie Abschnitt 4:
+- `kadenz-hilfen.js`: `HILFEN` {1, 3, 5, 7} je `{ helps, helpsTitle, helpText, helpTable }` (Arten, Überschriften und
+  Texte wörtlich aus der Tabelle in Abschnitt 4; die Zahlen 4 und 3 aus `TRIAD_TYPES.dur.steps`), `symbolRegel()`
+  („C = C-Dur-Dreiklang · Cm = c-Moll-Dreiklang“, aus `akkordSymbol` und `triadName`), `kadenzSchema()` („I – IV – V –
+  I“ über „Tonika – Subdominante – Dominante – Tonika“, aus `KADENZ_STUFEN`), `FUNKTIONEN`, `hilfeMarken(no, item)`
+  (Felder für q, Z6: 1/2 die drei Töne der Zeile, 3/4 nur der Grundton, 5–8 keine Marken; `helpFrom` = das C auf oder
+  unter dem tiefsten markierten Ton).
+- `kadenz-demo.js`: Vorführungen 1 `symbolDemo` (5 Bilder: Frage → violett beide Terzen mit Klammern „groß (4)“/„klein
+  (3)“ → grün Ring um den Grundton → grün das Symbol → Ergebnis), 3 `terzDemo` (5 Bilder: nur das Symbol, Klaviatur
+  blass → violett Symbol und Grundton in Noten, Taste des Grundtons → grün die Terz, Halbtöne ab der Starttaste
+  gezählt → grün der ganze Dreiklang → Ergebnis), 5 `stufeDemo` (5 Bilder: leere Zeile mit Vorzeichnung → Tonleiter
+  mit I bis VII → die Stufe (Kopf, Ring, Zahl) → grün ihr Dreiklang mit Symbol an der Stelle der Stufe → Ergebnis),
+  7 `kadenzDemo` (8 Bilder: Kadenz-Zeile mit Lücke → Tonleiter mit Ringen um I, IV, V → Stufen I IV V I unter den
+  Säulen, die fehlende hervorgehoben → die vier Akkorde nacheinander in Grün mit Symbol und eigenem Klang → Ergebnis);
+  `VORFUEHRUNGEN` (q → Bilder nur aus `q.item`). Lerntafeln `boards()` je Schlüssel in der Reihenfolge von Abschnitt
+  4: „So liest du ein Akkordsymbol“ (Vorführung, Beispiele C und Am, darunter `B_FUER_H`), „Haupt- und Nebenstufen als
+  Akkordsymbol“ (ohne Vorführung: Reihe der sechs Dreiklänge I–VI von C-Dur mit Symbol und Stufe, Hauptstufen
+  hervorgehoben, darunter die Tabellen für die Auswahl `vzOf(ctx.state)`), „Die einfache Kadenz“ (Vorführung
+  `kadenzFolge`, Beispiele C-Dur und Es-Dur, darunter Tabelle „Tonart · Kadenz“). Notensatz nur über `chord.js`
+  (`chordSvg`, `symbolSvg`, `chordRowSvg`, `KADENZ_X`); Ringe über `kopfX`, Zahlen über den Köpfen (`nrY`).
+- `css/style.css`: Abschnitt „Kadenz“ (`.kd-luecke`, `.kd-hilfe-*`, `.kd-demo-*`, `.kd-tafel-*`), nur Tokens.
+
+**Abweichungen vom Plan:**
+- CSS-Abschnitt „Kadenz“ steht vor „Hören: Baukasten“, nicht direkt vor „Lehrkräfte: Tonarten“: dort wäre
+  `test/packs/hoeren.test.js` („die vier Abschnitte „Hören: …“ als Block direkt vor „Lehrkräfte: Tonarten““) rot
+  geworden (beim Bau gesehen: 1310/1311). Test nicht geändert; Wirkung auf die Darstellung keine (nur `kd-`-Klassen).
+- Breite der Vorführungen 5 und 7: `KADENZ_W` (394) statt der Breite von `stufenReihe` (352), damit Tonleiter und
+  Kadenz-Zeile in Vorführung 7 gleich groß sind; Abstand der Köpfe wie `stufenReihe` höchstens 38, mit 7 Vorzeichen
+  enger (32,67). [OFFEN] Browser-Messung.
+- Vorführung 1: „Dur: nur der Tonname“ / „Moll: Tonname und „m““ statt „Buchstabe“ (wie die Hilfe-Texte und der
+  Leitgedanke: Fis und Es sind mehr als ein Buchstabe); die Terzen-Zeile nennt die Halbtöne („Unten groß (4), oben
+  klein (3): Dur.“).
+- Vorführung 7 hat zwei Bilder mehr als skizziert: die Frage (Zeile mit Lücke) und „Hier fehlt die ⟨R⟩. Stufe: ⟨G⟩.“
+  (Stufen unter den Säulen), damit Schritt 1 („1 · Stufe“) eine eigene Antwort zeigt.
+- Lerntafel 1 zeigt Vorführung 3 (Symbol → Töne: „liest“), nicht Vorführung 1 (Töne → Symbol); Beispiele C und Am aus
+  dem Vorrat der Stufe 3.
+- Lerntafel 2: zwei Tabellen „Hauptstufen I · IV · V“ und „Nebenstufen II · III · VI“, **vorläufig ohne Messung**
+  (kein Browser im Lauf), Schalter `TAFEL2_GETRENNT` in `kadenz-demo.js`. [OFFEN] Browser-Messung vz 7 bei 320 px; passt
+  eine Tabelle, kann auf eine zusammengelegt werden (Schalter auf `false`, ein Test erwartet dann eine Tabelle).
+- Gefunden vom neuen Test: Im Violinschlüssel liegt bei vz 6 und 7 ces' (Ces-Dur, MIDI 59) unter dem festen Anfang c'
+  der Hilfe-Klaviatur – in Stufe 1/2 fehlte die Taste. `hilfeMarken` setzt deshalb auch in 1/2 `helpFrom` (nachgerechnet:
+  zwei Oktaven reichen für alle Aufgaben bei vz 2 bis 7); Abschnitt 4 nannte `helpFrom` nur für Stufe 3.
+
+**Entschieden ohne Sandra:** Vorführungen ohne sichtbaren Titel (wie „Dreiklänge“; Titel nur im Kopf von
+`kadenz-demo.js`); Vorführung 1 ohne, Vorführung 3 mit Klaviatur; das Ergebnis von Vorführung 7 klingt den fehlenden
+Akkord, das der Lerntafel 3 die Tonika; Hauptstufen in der Reihe der Lerntafel 2 hervorgehoben (wie „Stufendreiklänge
+in Dur“); die Tabelle der Kadenz nennt die Symbole des Violinschlüssels (in beiden Schlüsseln gleich); Beispiel-Knöpfe
+„Beispiel 1“/„Beispiel 2“ bzw. „C-Dur“/„Es-Dur“ (Abschnitt 4).
+
+**Neue App-Texte** (Entwurf, Abschnitt 10; alle in Sandras Nachprüf-Liste):
+- Hilfen: die vier Überschriften und vier Texte aus Abschnitt 4 (wörtlich), „C = C-Dur-Dreiklang · Cm = c-Moll-Dreiklang“,
+  „I – IV – V – I“, „Tonika – Subdominante – Dominante – Tonika“.
+- Vorführung 1: „Welches Akkordsymbol hat dieser Dreiklang?“, „Unten ⟨groß|klein⟩ (⟨4|3⟩), oben ⟨…⟩: ⟨Dur|Moll⟩.“,
+  „Der unterste Ton ist der Grundton: ⟨G⟩.“, „⟨Dur: nur der Tonname|Moll: Tonname und „m“⟩ → ⟨S⟩.“, Ergebnis „⟨S⟩
+  (⟨C-Dur-Dreiklang⟩)“, Chips ⟨Dur|Moll⟩, ⟨S⟩.
+- Vorführung 3: „Welcher Ton ist die Terz von ⟨S⟩?“, „⟨S⟩: Grundton ⟨G⟩, ⟨Dur|„m“: Moll⟩.“, „⟨G⟩ + ⟨4|3⟩ Halbtöne →
+  ⟨T⟩“, „⟨S⟩ = ⟨Töne⟩“, Ergebnis „⟨S⟩: Terz ⟨T⟩“, Chips ⟨Dur|Moll⟩, „Terz ⟨T⟩“.
+- Vorführung 5: „⟨k⟩, ⟨R⟩. Stufe: Welches Akkordsymbol?“, „Die Tonleiter von ⟨k⟩, vom Grundton ⟨G⟩ an gezählt.“,
+  „⟨R⟩. Stufe: ⟨G⟩.“, „⟨Hauptstufe → Dur|Nebenstufe → Moll⟩: ⟨S⟩.“, Ergebnis „⟨R⟩. Stufe von ⟨k⟩: ⟨S⟩“, Notiz
+  „⟨Hauptstufe: Dur-Dreiklang|Nebenstufe: Moll-Dreiklang⟩, ⟨S⟩ = ⟨Töne⟩.“
+- Vorführung 7: „Kadenz in ⟨k⟩: Welcher Akkord fehlt?“, „Die Kadenz ist I – IV – V – I. Hauptstufen von ⟨k⟩: I ⟨…⟩, IV
+  ⟨…⟩, V ⟨…⟩.“, „Hier fehlt die ⟨R⟩. Stufe: ⟨G⟩.“, „⟨R⟩ (⟨Funktion⟩): ⟨S⟩.“ bzw. „… – dieser Akkord fehlte.“, Ergebnis
+  Kette „D – G – A – D“, Chips „⟨R⟩. Stufe“, ⟨S⟩, Notiz „I – IV – V – I in ⟨k⟩“; Lerntafel 3: „Die einfache Kadenz in
+  ⟨k⟩: I – IV – V – I.“, Chip „I – IV – V – I“, Notiz „Die einfache Kadenz in ⟨k⟩.“
+- Lerntafeln: Einleitungen „Das Akkordsymbol nennt den Grundton und das Tongeschlecht: Der Tonname (C, Fis, Es …) ist
+  der Grundton, ein „m“ heißt Moll. C ist der C-Dur-Dreiklang, Cm der c-Moll-Dreiklang.“, „Auf jeder Stufe der
+  Dur-Tonleiter steht ein Dreiklang. Die Hauptstufen I, IV und V sind Dur: nur der Tonname. Die Nebenstufen II, III und
+  VI sind Moll: Tonname und „m“.“, „Die einfache Kadenz verbindet die drei Hauptstufen: I – IV – V – I (Tonika –
+  Subdominante – Dominante – Tonika). Alle drei sind Dur-Dreiklänge.“; Überschriften „Hauptstufen I · IV · V“,
+  „Nebenstufen II · III · VI“, Kopfzeilen „Tonart“, „Kadenz“; „Dur-Tonarten bis ⟨n⟩ Vorzeichen:“ (wie „Dreiklänge“);
+  „?“ in der Lücke (AP 1). `B_FUER_H` unverändert aus AP 3.
+Wortliste (direkt an allen Bildern, Tafeln und Hilfen der neuen Module, dazu `test/texte.test.js` über `src/`): 0
+Treffer. Kombinierende Zeichen (`\p{M}`): 0.
+
+**Geänderte Testerwartungen** (nur verschärft):
+- `test/packs/dreiklang-hilfen.test.js` (C1 aus „Geprüft AP 3“): `nenntTon` prüft auch die Tonnamen in Kleinschreibung
+  (h, c, fis, es …), ohne den Artikel „des“; Liste ohne Doppelte (`gName` liefert für Doppelvorzeichen dieselben
+  Namen). Selbstprobe: „Terz h → c“ fällt auf, „Die Terz des Akkords“ nicht. Markiert „geändert (Welle Kadenz, AP 4)“.
+  Sonst keine vorhandene Erwartung geändert.
+
+**Tests neu** (33): `kadenz-hilfen.test.js` (14: Exporte, Art und Überschrift je Stufe, Tabellen aus den Bausteinen,
+Symbol-Regel und Kadenz-Schema mit `music.js` nachgerechnet, Texte mit nachgezählten Halbtönen und Haupt-/Nebenstufen
+an allen 15 Tonarten, keine Hilfe hängt von der Aufgabe oder von vz ab (`helpsHtml` über alle Aufgaben bei vz 2–7),
+**Z6** Stufe 1/2 genau die drei Töne und alle auf der Klaviatur, Stufe 3/4 nur der Grundton, nie Terz oder Quinte,
+5–8 ohne Marken, Tabellen 5/7 ohne Tonart und Symbol, Klassen, Wortliste, Glyphen, deutsche Namen);
+`kadenz-demo.test.js` (19: Exporte, `VORFUEHRUNGEN` nur aus `q.item`; jede Vorführung 1/3/5/7 für jede Aufgabe bei vz
+2–7 Bild für Bild mit `music.js` nachgerechnet (Texte, Töne, Ergebnis, Symbole, Schritt-Farben, gleiche Notenzeile,
+Ringe auf den Köpfen aus dem SVG, Klammern über ihren Köpfen, Zahlen unter den Köpfen bzw. an `KADENZ_X`, Höhe aus den
+Köpfen, Akkord an der Stelle seiner Stufe, gezählte Tasten); Tonleiter-Reihe; Lerntafeln Reihenfolge und Titel je
+Schlüssel; Tafel 1 mit `B_FUER_H` genau einmal nach der Vorführung in beiden Schlüsseln; Reihe C Dm Em F G Am;
+Tabellen für vz 2–7 (Reihenfolge C, ♯, ♭; Symbole nachgerechnet); Tafeln folgen `vzOf`; Vorführung der Tafel 3 für
+alle 15 Tonarten; `mountBoard` mit Ersatz-DOM; CSS-Abschnitt (Lage, nur `kd-`, nur Tokens, jede `kd-`-Klasse der
+Module hat eine Regel); Wortliste und Glyphen; **C5** deutsche Namen in den neuen Modulen (kein „Bb“, „B flat“ nur in
+`B_FUER_H`, jedes Symbol deutsch und zur Tonklasse passend) und über alle Pakete: Quelltext in `src/` ohne Kommentare
+und alle Lerntafeln aus `PACKS` – nicht über jede Aufgabe aller `PACKS` (die Texte entstehen dort aus `gName`; das
+deckt der Quelltext-Scan ab). „Ab“ als englischer Name wird in den Texten nicht gesucht (deutsches Wort „ab“), ein
+Symbol „Ab“ fiele bei der Tonklassen-Prüfung auf.
+
+**Gegenproben am Quelltext** (Kopie `/tmp/nh-mut-ap4`, eine Stelle je Lauf, drei Testdateien): 25 von 25 rot – Ring
+der Vorführung 1 auf der Terz; Tabellen-Symbol ohne „m“; `B_FUER_H` fehlt in Tafel 1; Kadenz-Tabelle mit falscher
+Tonart; Hilfe 3 markiert die Terz; Klasse `kd-demo-ring` umbenannt; Reihenfolge der Tafeln vertauscht; Leitton-Satz
+mit „(Terz h → c)“ (Z11 selbst rot); Akkord in Vorführung 5 an falscher Stelle; Stufen-Zahlen der Kadenz in fester
+Höhe; falsche fehlende Stufe im Text; Vorführung 3 zählt ab der Terz; Funktionsname der V vertauscht; Stufe 5 mit
+Klaviatur; `helpFrom` in 1/2 fehlt; Tafel 2 als eine Tabelle; Ring neben dem Kopf; Nebenstufen hervorgehoben;
+Farbwert im CSS-Abschnitt; Tafel 3 klingt am Ende die IV; Ergebnis-Chips vertauscht; Halbtonzahl im Hilfe-Text 3;
+Vorführung 3 zeigt die Terz schon in Schritt 1; Vorführung 1 zeigt das Symbol schon in Schritt 1; Tafel 2 liest vz
+nicht. Keine grüne Gegenprobe, also kein Test nachzutragen.
+
+**Läufe:** `npm test` vorher 1311 Tests, 1311 grün (50 Dateien), nachher **1344 Tests, 1344 grün** (52 Dateien); jede
+Datei einzeln mit `timeout 120`: 52, 0 rot; `node docs/screens/vergleich.mjs e933afe`: 592 Runden, 25218 Zustände, 8
+mit Unterschieden, alle `dreiklang-13` (je Eingabe × Folge × Fokus), ab Schritt 0, nur Feld `helps` („je Paket:
+dreiklang 8“) – unverändert seit AP 3, wie erwartet.
+
+**[OFFEN] Browser** (kein Browser im Lauf; erst nach der Registrierung in AP 5/6 in der App erreichbar, vorher nur über
+ein Prüfskript):
+- Lerntafeln „Kadenz“ in beiden Schlüsseln bei 320 und 420 px, hell und dunkel (Chromium, WebKit): Bild ansehen.
+- Lerntafel 2 bei vz 7 und 320 px: passt eine Tabelle „Tonart · I … VI“ (längste Zeile „Ces-Dur · Ces · Desm · Esm ·
+  Fes · Ges · Asm“)? Dann `TAFEL2_GETRENNT` auf `false`; sonst bleiben zwei Tabellen.
+- Reihe der Lerntafel 2: Abstand der Symbole (Em, Am) über den Säulen 38 px.
+- Vorführungen 1, 3, 5, 7: jedes Bild (Ringe, Klammern, Beschriftungen, Zahlen mit Rand, Färbung über `--ink`), Breite
+  394 bei 320 px; Tonleiter mit 7 Vorzeichen (Kopfabstand 32,67) lesbar, Zahlen I–VII ohne Überlappung.
+- `.kd-luecke` („?“ in der Lücke): Schrift und Lage in beiden Schlüsseln.
+- `kadenzSchema` bei 320 px: Umbruch von „Tonika – Subdominante – Dominante – Tonika“ in der Hilfen-Spalte.
+- Hilfe-Klaviatur Stufe 1 bei Ces-Dur im Violinschlüssel (vz 7): Ausschnitt mit ces' (`helpFrom` 48).
+- `node docs/screens/ueberlauf.mjs` (`BREITEN=320` und `BREITEN=420`) nach der Registrierung.
+
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
 - **Kollegentest in einem echten mebis-Kurs (Lehrkraft-Check)** – erst wenn die App fertig entwickelt ist, nicht nach 15 F. [OFFEN Sandra]
