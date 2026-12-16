@@ -11213,6 +11213,133 @@ die drei B sind fehlende Tests.
   53, 0 rot; `vergleich.mjs e933afe`: 592 Runden, 25218 Zustände, 8 mit Unterschied, alle `dreiklang-13`, nur `helps`.
 - Geänderte Erwartung: nur die Auflösung 5/6 (C4, Grund siehe oben). Offen für Sandra: C1 (Restfälle), C2, C3, C5.
 
+### Umgesetzt AP 6 „Einbindung“ (Opus, 16.12.2026, Urlaubs-Lauf)
+
+Zweig `welle-kadenz` ab 4f08796; Commits b3524ee (Registrierung, Jahrgang, Reiter, Satz, fremde Testlisten) und
+8cda8c6 (Tests Z8 und Lehrkraft-Seite, ARCHITEKTUR, Prüfskripte). Kein Browser im Lauf (siehe [OFFEN] unten).
+
+**Gebaut**
+- `src/packs/index.js`: `PACKS = [noten, notenwerte, schritte, intervalle, tonleitern, dreiklang, kadenz, hoeren]`
+  (F2: zwischen „Dreiklänge“ und „Hören“).
+- `src/views/learn.js`: `LEARN_TABS` um `{ id: "kadenz", label: "Kadenz" }` nach „Dreiklänge“ (Tafeln „So liest du ein
+  Akkordsymbol“ und „Die einfache Kadenz“ je Schlüssel, deshalb mit Schlüsselwahl; „Haupt- und Nebenstufen als
+  Akkordsymbol“ ohne Schlüssel).
+- `src/klasse.js`: `D5.kadenz = 0`, `D6.kadenz = 0`, `D7.kadenz = 8` (Jahrgänge danach erben D7; Musisches Gymnasium
+  gleich, `mug()` ändert `kadenz` nicht); Kommentar mit Quelle (LehrplanPLUS Gymnasium Bayern, Musik 7, Lernbereich 4,
+  „Aspekte der Harmonik: Einfache Kadenz, Haupt- und Nebenstufen“, Kompetenzerwartung mit Akkordsymbolen – wie in
+  Abschnitt 7 zitiert); `NEU_SEIT_W14 = ["hoeren", "kadenz"]` (ein gespeicherter Jahrgang oder Link ohne `kadenz`
+  ergibt die Voreinstellung, ein bestätigter Link fragt nicht noch einmal); Kommentare „alle acht“.
+- `index.html` `#tVzNote`: „Gilt für die Stufen 9 bis 16 von „Dreiklänge“. Ebenso für alle Stufen von „Kadenz und
+  Akkordsymbole“.“ (erster Satz unverändert; Entwurfstext, Abschnitt 10).
+- `src/sicherung.js`: **keine Änderung** – kein neues Spielstand-Feld; `STAND_FELDER`, `FELD_OK`,
+  `SICHERUNG_FORMAT` 3 bleiben (Z8, Test unten).
+- `docs/ARCHITEKTUR.md`: Paketliste mit „Kadenz und Akkordsymbole“, Reiter „Kadenz“, Satz unter den Tonarten, Jahrgang
+  (5/6: 0, ab 7: 8, `NEU_SEIT_W14`), längster Link 168/Version 9, Zahlen 82 Stufen / 246 Sterne / Kasten 41, „noch
+  nicht in PACKS“ entfernt, `q.answer` von Stufe 5.
+- **Ausnahme in `src/packs/kadenz.js`** (nach Abschnitt 11, AP 6: „fällt ein Test über alle `PACKS` rot, ist das ein
+  Befund an `kadenz*.js`“): `engine.test.js` „Stufen mit Namensraster: jede Antwort hat einen Knopf, Feedback mit
+  deutschem Namen“ war für `kadenz-5` rot – `q.answer` war die Zeichenkette des Symbols (Schritt 2), die Stufe hat aber
+  `input: "letters"`. Jetzt `q.answer` = Antwort von Schritt 1 (Grundton als `{ letter, acc }`), `q.note` = Grundton,
+  `q.namesOnly: true` – wie die anderen zweischrittigen Stufen mit Namensraster. Die Engine prüft zwei Schritte nur über
+  `q.steps` (`checkStep`); Verhalten der Runde unverändert. Ohne Sandra entschieden (Alternative wäre gewesen, den Test
+  über alle Pakete zu ändern – das verbietet der Plan).
+- `docs/screens/ueberlauf.mjs`, `docs/screens/spiel.mjs` (Datei sonst AP 7a): drei Beschriftungen von Prüfbildern
+  nannten „37“ von Hand → jetzt `${STOFF_IDS.length}`; Kommentare mit „37“ nennen „seit Welle Kadenz 41“. Keine Logik
+  geändert.
+
+**Geänderte Erwartungen** (je im Test markiert „geändert (Welle Kadenz, AP 6)“ mit Grund; 54 Marken in 18 Dateien)
+- Neues Paket in der Reihenfolge: `test/packs/hoeren.test.js` (Titel „seit Welle Kadenz das achte“, volle Liste),
+  `test/store.test.js` (`OLD_ORDER` und Reihenfolge), `test/packs/schritte.test.js`, `test/packs/tonleitern.test.js`
+  (volle Liste), `test/packs/dreiklang.test.js` (`PACKS.slice(-3)` = dreiklang, kadenz, hoeren; „drittletztes“),
+  `test/packs/kadenz.test.js` Test 1 (vorher „noch nicht in PACKS“, jetzt genau einmal zwischen Dreiklängen und Hören).
+- Zahlen 74 → 82 Stufen, 222 → 246 Sterne, 37 → 41 im Kasten: `test/noten-paket.test.js`, `test/repeat.test.js`
+  (`ids.length` 41, `ALL.length` 82), `test/screens.test.js` (`STOFF_IDS` 41, „Stufen 41 statt 41“, `stoffZahlText(41)`,
+  `levels.length` 41), `test/mebis-paket.test.js` (`faelle[2].stoff.length` 41), `test/views/practice.test.js` (Karte
+  „Wiederholen nach Stoff“ 41 Kästchen, gesperrt/abgewählt entsprechend), `test/views/stats.test.js` (82 Zeilen, 246,
+  Kachel „5 / 246“, `starsTotal` max 246), `test/klasse.test.js` (`WAEHLBAR` 41 mit `kadenz-2, -4, -6, -8`;
+  `klasseText` „41 Stufen“).
+- Tabellen je Stufe um Kadenz: `test/repeat.test.js` `NEEDS`, `STEP_NEEDS`, `SKILLS` (Werte wie Abschnitt 7; aus dem
+  Code nachgerechnet, gleich), `stoffSuggest` Jahrgang 7 + `kadenz-2`, `kadenz-6`; `test/engine.test.js`
+  `helpsTitle`-Liste (kadenz-1 „Hilfen: Klaviatur und Akkordsymbol“, -3 „Klaviatur und Terz“, -5 „Haupt- und
+  Nebenstufen“, -7 „Kadenz“), Zahl der Stufen mit Vorführung 34 → 38, `NOTEN_SCHRITTE` + kadenz-3/-5 `["names"]`;
+  `test/views/practice.test.js` Liste der zweischrittigen Stufen + kadenz-1/3/5/7, „Stufe n mit Hilfen üben“ +
+  2→1, 4→3, 6→5, 8→7.
+- Jahrgang: `test/klasse.test.js` `dranFor` je Jahrgang mit `kadenz` (0/0/8); Test „Marke“: `klasseOffen` lässt
+  Werte 0 weg (`raiseKlasseOffen`), deshalb Vergleich über `ohneNullen(dranFor(…))` und `klasseOffen.kadenz`
+  undefined in 5/6; `sections` Jahrgang 7 „Jetzt dran“ = Dreiklänge 9–14 **und** Kadenz 1–8 (Titel geändert),
+  „Geschafftes wandert“ mit kadenz-1…8; `test/hoeren-jahrgang.test.js` `NEU_SEIT_W14` = `["hoeren","kadenz"]`, Schleife
+  `dranBis` über die anderen Pakete: fehlender Schlüssel ergibt für Pakete in `NEU_SEIT_W14` die Voreinstellung, sonst
+  0; `test/views/home.test.js` `packShort` mit „Kadenz“, Jahrgang 5 „Darüber hinaus“ + `["kadenz", 8]`, Jahrgang 7
+  „Jetzt dran“ und `jetzt.groups` mit Kadenz 1–8, „alles geschafft“ mit kadenz-1…8 im Stand.
+- Lernen: `test/views/learn.test.js` Tafeln mit Vorführung + „So liest du ein Akkordsymbol“, „Die einfache Kadenz“ je
+  Schlüssel; Reiter-Namen mit „Kadenz“; Tafeln je Reiter (`want.kadenz`); `tabHasClef` „kadenz“ true; Liste aller
+  Reiter.
+- Kadenz selbst (wegen der Ausnahme oben): `test/packs/kadenz.test.js` „Texte Stufen 5 und 6“ (für Stufe 5 `q.answer`
+  = Grundton, `q.note`, `namesOnly`; `q.steps[1].answer` = Symbol) und „Zwei Schritte“ (`q.answer` = Antwort des
+  Schritts mit Namensraster, sonst Schritt 2).
+- Link-Längen, gemessen in Node (`test/packs/hoeren.test.js`, `test/views/lehrkraft.test.js`): längster Link mit
+  Voreinstellung aller Pakete 159 → **168** Zeichen, QR-Version **9** (blieb 9); Vorschlag Jahrgang 6 eigene Auswahl
+  99 → 109 bzw. 154 → 164 (Version 9); Voreinstellung 170 → 180 (9); längster ohne Vorschlag 159 → 168 (9); alle
+  Stufen 258 → 277 (kein Code). „Grenze“ (Pakete weit weg von der Voreinstellung, alle Stufen vorgeschlagen): vorher
+  1 → 180 (9), 2 → 195 (10), 3 → 210 (10), ab 4 kein Code; jetzt 1 → 189 (10), 2 → 204 (10), ab 3 kein Code (219,
+  234, 245, 256, 267, 277). Schmalstes Paket jetzt `kadenz` (Breite 71 statt 72): 184/195/206 (je Version 10), ab
+  4 Paketen kein Code (217, 232) – vorher passten 4. Der Link selbst funktioniert immer (siehe ARCHITEKTUR).
+
+**Neue Tests** (neue Fälle, keine Erwartung gelockert)
+- `test/hoeren-jahrgang.test.js` (Z9): „dranBis(k, "kadenz") = Wert bzw. Voreinstellung (5, 6: 0; ab 7: 8) für jeden
+  Jahrgang × Zweig × Wert“; „Stand ohne dran.kadenz – Abschnitte (7 jetzt, ab 8 gewesen, 5/6 hinaus), kein neuer
+  Dialog, nichts schließt sich“ (aus `memStorage` geladen, `sameKlasse` in beide Richtungen, `buildLink`, `clearKlasse`).
+- `test/sicherung.test.js` (Z8): Stand aus `gespielt()` plus `kadenz-n` über die echten Schreibwege (`recordRound`,
+  `recordAnswer` mit `statOf`, `enter`, `applyReview`, `setStoff`, `markPracticed`, `setKlasse` mit `dran.kadenz` 8) →
+  `backupText` → `readBackup` gleich; Format 1 und 2 laden denselben Stand; `STAND_FELDER`, `FELD_OK`,
+  `SICHERUNG_FORMAT` 3 unverändert; Kadenz 2/4/6/8 in `boxIds`, 1/3/5/7 nicht.
+- `test/views/lehrkraft.test.js`: `#tVzNote` (Wortlaut beider Sätze, Paketname = `title`, genau einmal, unter `#tVz`);
+  Karte „Was ist dran?“ mit der Zeile „Kadenz und Akkordsymbole“ zwischen „Dreiklänge“ und „Hören“, Auswahl 0 bis 8,
+  Voreinstellung 5/6 → 0, ab 7 → 8 (beide Zweige). Bestehende Tests zum ersten Satz (`dreiklang.test.js`,
+  `lehrkraft.test.js` „Auswahl #tVz …“) unverändert grün.
+
+**Lücken in der Dateiliste von AP 6** (rot nach der Registrierung, nicht in der Liste oben in Abschnitt 11; jede
+geänderte Stelle steht oben unter „Geänderte Erwartungen“): `test/engine.test.js` `helpsTitle`-Liste und Zahl der
+Stufen mit Vorführung (34); `test/klasse.test.js` „Marke“, `sections` Jahrgang 7, „Geschafftes wandert“;
+`test/hoeren-jahrgang.test.js` Schleife `dranBis`; `test/repeat.test.js` `stoffSuggest` Jahrgang 7;
+`test/screens.test.js` Meldung „Stufen 41 statt 41“; `test/views/practice.test.js` Liste der zweischrittigen Stufen
+und „mit Hilfen üben“; `test/views/home.test.js` „alles geschafft“ Jahrgang 7; `test/views/stats.test.js`
+`starsTotal`; `test/packs/kadenz.test.js` Test 1. Die Suche nach weiteren Listen (`grep -rn "hoeren\"\]\|\"dreiklang\",
+\"hoeren\"\|PACKS.length\|slice(-" test docs/screens`) fand zusätzlich nur Stellen, die grün bleiben
+(`css.test.js:255`, `screens.test.js:148`, `repeat.test.js:1839`, `engine.test.js`-Slices, `lehrkraft.test.js:809`,
+`noten.test.js:12`, `home.test.js:156/368/484/491`, `practice.test.js:188`, `pruefung.mjs:135`).
+
+**Zahlen aus dem Code nachgezählt** (Abschnitt 11 „Zahlen nachzählen“): 82 Stufen (noten 15, notenwerte 10, schritte 3,
+intervalle 10, tonleitern 10, dreiklang 16, kadenz 8, hoeren 10), 246 Sterne, 41 im Kasten – wie im Plan. `needsOf`,
+`stepNeeds` und `skill` der Kadenz-Stufen aus dem Code = Tabelle Abschnitt 7.
+
+**Läufe (16.12.2026)**
+- `npm test`: **1376 Tests, 1376 grün, 0 rot** (vor AP 6: 1371; +2 Z9, +1 Z8, +2 Lehrkraft-Seite).
+- Jede Testdatei einzeln mit `timeout 120 node --test`: 53 Dateien, zusammen 1376 Tests, 0 rot, kein Zeitlimit.
+- `node docs/screens/vergleich.mjs e933afe`: alt 592 Runden / 25218 Zustände, neu 656 Runden / 28142 Zustände, je 0
+  nicht fertig; „nur im neuen Stand: kadenz-1 … kadenz-8“; 592 Runden verglichen, 8 mit Unterschied, alle
+  `dreiklang-13`, nur Feld `helps` (aus AP 3) – wie erwartet.
+- Gegenproben in einer Kopie (`/tmp/nh-mut`, `git archive HEAD`, je ganzes `npm test`): **12 von 12 rot** – M1 kadenz
+  nicht in `PACKS` (49 rot), M2 kadenz hinter „Hören“ (15), M3 Jahrgang 7 `kadenz: 7` (8), M4 Jahrgang 6 `kadenz: 8`
+  (11), M5 Jahrgang 5 `kadenz: 2` (7), M6 `kadenz` nicht in `NEU_SEIT_W14` (3, die Z9-Tests), M7 Reiter „Kadenz“ fehlt
+  (5), M8 Satz „Ebenso für …“ fehlt (1, neuer Test), M9 `STUFE` = `/^[a-z]+-\d$/` (ohne Ziffernfolge; 13 rot, u. a.
+  echte Stände mit `noten-15`; der Z8-Fall selbst bleibt dabei grün, weil `kadenz-1` … `-8` einstellig sind), M10
+  `STUFE` lehnt `kadenz-` ab (6, darunter Z8), M11 `q.answer` von Stufe 5 wieder das Symbol (3, darunter die
+  Namensraster-Eigenschaft über alle `PACKS`), M12 Reiter „Kadenz“ vor „Dreiklänge“ (1).
+
+**[OFFEN] Browser** (kein Browser im Lauf; jetzt in der App erreichbar – für AP 7b):
+- `node docs/screens/ueberlauf.mjs` mit `BREITEN=320` und `BREITEN=420` (neues Paket, Lehrkraft-Seite mit 41 Häkchen).
+- Reiter „Kadenz“ in „Lernen“ bei 320 px: Leiste wischbar, kein Seitenüberlauf, Schlüsselwahl sichtbar.
+- Startseite mit Jahrgang 7: „Jetzt dran“ mit Dreiklänge 9–14 und Kadenz 1–8; Jahrgang 5/6 Kadenz unter „Darüber
+  hinaus“.
+- Seite „Für Lehrkräfte“ bei 320 px: Zeile „Kadenz und Akkordsymbole“ (WebKit-Breite wie 15 H), Satz unter den
+  Tonarten in zwei Sätzen.
+- `docs/screens/mebis.mjs` in Chromium, WebKit, Firefox.
+- Weiter offen aus „Umgesetzt AP 5“: Startkarten 1–8 bei 320 × 640, Zeilen 7/8 (`KADENZ_W` 394), Stufe 3/4, Wechsel in
+  Stufe 5, sechs Knöpfe 6–8, Knöpfe I bis VII in Stufe 7, Klang 7/8 nacheinander, Statistik-Zeilen und Gruppe
+  „Kadenz und Akkordsymbole“ bei 320 px, Vorführung 5, Hilfen 1/3/5/7 bei 320 und 420 px.
+- `HANDOFF.md` hat noch keinen Abschnitt für Welle Kadenz (Stand 15.12.2026); nachzuziehen in AP 7a.
+
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
 - **Kollegentest in einem echten mebis-Kurs (Lehrkraft-Check)** – erst wenn die App fertig entwickelt ist, nicht nach 15 F. [OFFEN Sandra]
