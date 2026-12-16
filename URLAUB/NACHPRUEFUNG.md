@@ -137,3 +137,11 @@ Regeln für jeden Eintrag: Ja/Nein-Frage mit eigenem Startzustand; nennt Welle, 
 - **Startzustand: Kadenz 5 mit Hilfen, Vorführung „So findest du das Symbol einer Stufe“, 7 Vorzeichen.** Ist es in Ordnung, dass der Dreiklang in 26 von 180 Aufgaben (über 2 bis 7 Vorzeichen 105 von 720) noch eine Oktave unter dem eingekreisten Ton steht, weil er sonst an das Symbol stößt? (AP-4-Prüfung C1, in AP 5 teilweise behoben)
 - **Startzustand: Kadenz 7 oder 8.** Ist es in Ordnung, dass die Antwort immer ein Dur-Akkord ist und damit nur auf den Dur-Plätzen der sechs Knöpfe stehen kann (den Grundton muss man trotzdem in der Tonleiter finden)?
 - **Startzustand: Zweig `welle-kadenz` 4f08796.** Reicht die Ersatzprüfung durch Opus (29 Gegenproben: 22 rot, 6 grün → nach Nacharbeit 6/6 rot, 1 gleichwertig) für AP 5, bis Fable nachgeprüft hat?
+
+## Welle Kadenz – AP 6 (Zweig `welle-kadenz` bab86cd, 17.12.2026; Prüfung Opus ersatzweise A0 B0 C4 – **Fable prüft nach**)
+- **Startzustand: Für Lehrkräfte, Karte zur Auswahl der Tonarten.** Passt der neue zweite Satz unter der Auswahl „Ebenso für alle Stufen von „Kadenz und Akkordsymbole“.“? (Entwurf ohne Sandra)
+- **Startzustand: Für Lehrkräfte, Auswahl der Tonarten.** Soll die Beschriftung „Tonarten bei Stufendreiklängen und Dominantseptakkord“ um „und Kadenz“ ergänzt werden? (Prüfung C1; nicht geändert, weil Tests den ersten Satz prüfen)
+- **Startzustand: Gerät mit einem Klassen-Link für Jahrgang 7 mit eigener Auswahl, angenommen vor dem Update.** Ist es in Ordnung, dass nach dem Update Kadenz 1–8 als Voreinstellung unter „Jetzt dran“ stehen? (Prüfung C4, Entscheidung F14)
+- **Startzustand: Für Lehrkräfte, Jahrgang 7, „Vorschlag für Jahrgang 7“.** Ist es in Ordnung, dass der Vorschlag jetzt auch Kadenz 2 und Kadenz 6 nennt, obwohl sie in Jahrgang 7 neu sind? (Prüfung C4, wie Dreiklänge 10 und 12)
+- **Startzustand: Jahrgang 7, Lehrkraft-Link mit Voreinstellung.** Ist es in Ordnung, dass Vorschläge zum Wiederholen jetzt höchstens zwei weit entfernte Pakete in einem QR-Code fassen (vorher drei; Link 159 → 168 Zeichen)?
+- **Startzustand: Zweig `welle-kadenz` bab86cd.** Reicht die Ersatzprüfung durch Opus (Gegenproben 12/12 und 4/4 rot) für AP 6, bis Fable nachgeprüft hat?
