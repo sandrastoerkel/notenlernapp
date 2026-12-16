@@ -119,3 +119,11 @@ Regeln für jeden Eintrag: Ja/Nein-Frage mit eigenem Startzustand; nennt Welle, 
 - **Startzustand: Zweig `welle-kadenz` 8d9a616, `css/style.css`.** Ist der Klassenname `dk-hilfe-leitton` statt `dk-leitton` (Plan) in Ordnung? (nichts sichtbar; nötig wegen `test/css.test.js:251`)
 - **Startzustand: Dreiklänge 13 bei 320 px in Chromium und WebKit.** Lässt sich die Leitton-Hilfe auf- und zuklappen, ohne dass die Vorführung endet oder die Runde weiterschaltet? ([OFFEN]: im Duet-Kanal am 16.12. keine Test-Browser; nur im Code geprüft)
 
+
+## Welle Kadenz – AP 4 (Zweig `welle-kadenz` 81248a6, 16.12.2026; Prüfung Opus ersatzweise A0 B0 C4 – **Fable prüft nach**)
+- **Startzustand: Lernen, Reiter „Kadenz“ (sichtbar ab AP 6), Tafel „Haupt- und Nebenstufen als Akkordsymbol“, Tonarten bis 7 Vorzeichen.** Sind zwei Tabellen „Hauptstufen I · IV · V“ und „Nebenstufen II · III · VI“ in Ordnung (ohne Messung gewählt; eine gemeinsame Tabelle ginge, wenn sie bei 320 px passt)?
+- **Startzustand: Kadenz 5 mit Hilfen, Vorführung „So findest du das Symbol einer Stufe“.** Ist es in Ordnung, dass der Dreiklang manchmal eine Oktave unter dem eingekreisten Ton der Tonleiter steht? (Prüfung C1; Vorschlag: Akkord in der Lage des Tonleitertons)
+- **Startzustand: Kadenz 3 mit Hilfen, Hilfen aufgeklappt.** Passt der Hilfetext mit „Die Starttaste („Start“, kurz „S“) zählt nicht.“, obwohl die Hilfe-Klaviatur vor der Antwort keine Starttaste zeigt? (Prüfung C2; Entwurf: „Der Grundton ist die Starttaste, er zählt nicht mit.“)
+- **Startzustand: Liste PLAN Welle Kadenz „Umgesetzt AP 4“, neue Texte.** Sind die Texte der Vorführungen 1/3/5/7 und die drei Einleitungen der Lerntafeln so in Ordnung? (Entwurf, ohne Sandra geschrieben)
+- **Startzustand: Kadenz 7 mit Hilfen, Vorführung „So findest du den fehlenden Akkord“.** Ist es richtig, dass am Ende der fehlende Akkord klingt (in der Lerntafel „Die einfache Kadenz“ am Ende die Tonika)?
+- **Startzustand: Zweig `welle-kadenz` 81248a6.** Reicht die Ersatzprüfung durch Opus (18 Gegenproben, 18 rot) für AP 4, bis Fable nachgeprüft hat?
