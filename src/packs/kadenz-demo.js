@@ -155,8 +155,9 @@ export function stufenLage(item, sc = tonleiter(item.k, item.clef)) {
 export function stufeDemo(item) {
   const clef = item.clef, k = item.k, sig = k.sig, deg = item.deg, R = ROMAN[deg - 1], g = gName(item.root), sym = item.sym;
   const sc = tonleiter(k, clef), x = leiterXs(sig)[deg - 1], notes = stufenLage(item, sc);
-  // Stufe unter dem Akkord in der Höhe der Zahlen unter der Tonleiter (springt nicht), tiefer nur unter einem tieferen
-  // Akkord
+  // Stufe unter dem Akkord in der Höhe der Zahlen unter der Tonleiter (springt nicht). Der Akkord reicht in keiner
+  // Aufgabe tiefer als Tonleiter und unterste Linie, auch nicht eine Oktave tiefer gesetzt (alle 720 Aufgaben bei vz 2–7
+  // nachgezählt, Prüfung AP 5, C1); er steht in nrY nur zur Absicherung.
   const y = nrY([...sc, ...notes], clef);
   const haupt = HAUPTSTUFEN.includes(deg - 1);
   const dreiklang = (step) => akkord(notes, clef, x, sig, step) + schild(sym, notes, clef, x, sig, step) + nr(R, x, y, step, true);

@@ -371,7 +371,9 @@ test("Texte Stufen 5 und 6: Stufe, Grundton, Haupt-/Nebenstufe und Funktion aus 
     assert.equal(typ, haupt ? "dur" : "moll", `${it.key}: Hauptstufen Dur, Nebenstufen Moll`);
     assert.equal(q.answer, S);
     assert.equal(q.display, `${R}. Stufe ${G} · ${haupt ? "Hauptstufe" : "Nebenstufe"} → ${S}${FN[deg] ? ` (${FN[deg]})` : ""}`);
-    assert.equal(q.reveal, `Richtig wäre: ${S}. Die ${R}. Stufe von ${k.name} ist ${G}, eine ${haupt ? "Hauptstufe: Dur-Dreiklang" : "Nebenstufe: Moll-Dreiklang"}: ${S} = ${nm(tri)}.`);
+    // geändert (Welle Kadenz, AP 5 Nacharbeit): „eine Hauptstufe, also ein Dur-Dreiklang:“ statt „eine Hauptstufe:
+    // Dur-Dreiklang:“ (zwei Doppelpunkte hintereinander lasen sich holprig; Prüfung AP 5, C4; Entwurf, Sandra prüft)
+    assert.equal(q.reveal, `Richtig wäre: ${S}. Die ${R}. Stufe von ${k.name} ist ${G}, eine ${haupt ? "Hauptstufe, also ein Dur-Dreiklang" : "Nebenstufe, also ein Moll-Dreiklang"}: ${S} = ${nm(tri)}.`);
     // Zeile vor der Antwort: leere Zeile mit der Vorzeichnung (kein Akkord, kein Symbol)
     assert.ok(!q.svg.includes("notehead") && !wort(textIn(q.svg), S), `${it.key}: Zeile vor der Antwort`);
     assert.ok(wort(textIn(q.revealSvg), S), `${it.key}: Symbol nach der Antwort`);

@@ -10186,8 +10186,9 @@ Fism → A, Desm → Fes, Gis → His). Auflösung wie 3.
   ⟨G⟩ ist die ⟨R⟩. Stufe von ⟨k⟩.“ / „Nicht ganz: ⟨G⟩ ist die ⟨R⟩. Stufe von ⟨k⟩.“
 - Schritt 2: „⟨R⟩. Stufe auf ⟨G⟩: Welches Akkordsymbol?“ – Knöpfe „⟨G⟩ · ⟨G⟩m“ (Dur zuerst).
 - richtig: „⟨R⟩. Stufe ⟨G⟩ · ⟨Hauptstufe|Nebenstufe⟩ → ⟨S⟩“ (I, IV, V mit Namen: „(Tonika)“, „(Subdominante)“,
-  „(Dominante)“ wie Dreiklänge 9); daneben: „Richtig wäre: ⟨S⟩. Die ⟨R⟩. Stufe von ⟨k⟩ ist ⟨G⟩, eine ⟨Hauptstufe:
-  Dur-Dreiklang|Nebenstufe: Moll-Dreiklang⟩: ⟨S⟩ = ⟨Töne⟩.“; Teilerfolg: „Das Symbol stimmt, der Grundton nicht: Die
+  „(Dominante)“ wie Dreiklänge 9); daneben: „Richtig wäre: ⟨S⟩. Die ⟨R⟩. Stufe von ⟨k⟩ ist ⟨G⟩, eine ⟨Hauptstufe,
+  also ein Dur-Dreiklang|Nebenstufe, also ein Moll-Dreiklang⟩: ⟨S⟩ = ⟨Töne⟩.“ (Nacharbeit AP 5, Prüfung C4; vorher
+  „eine Hauptstufe: Dur-Dreiklang: …“); Teilerfolg: „Das Symbol stimmt, der Grundton nicht: Die
   ⟨R⟩. Stufe von ⟨k⟩ ist ⟨G⟩ → ⟨S⟩.“
 - Nach der Antwort: Säule mit Vorzeichnung und Symbol, Töne zusammen.
 
@@ -11094,7 +11095,8 @@ Gebaut wie Abschnitte 3, 6 und 7:
 **C1 aus „Geprüft AP 4“ (Vorführung 5):** `stufeDemo` setzt den Dreiklang jetzt in die Lage des Tonleitertons, den
 Bild 3 einkreist (`stufenLage`), solange sein höchster Kopf unter dem Band der Symbole bleibt (`unterSymbol`: Oberkante
 des Kopfs nicht über `SYMBOL_INK.bottom`); die Zahl unter dem Akkord steht bei `nrY(Tonleiter ∪ Akkord)`, also so tief
-wie die Zahlen der Tonleiter (springt nicht nach oben). Gezählt im Test über jede Aufgabe: eine Oktave tiefer bleiben
+wie die Zahlen der Tonleiter (springt nicht nach oben; in allen 720 Aufgaben bei vz 2–7 bestimmt die Tonleiter allein
+die Höhe, der Akkord reicht nie tiefer – Prüfung AP 5, C1). Gezählt im Test über jede Aufgabe: eine Oktave tiefer bleiben
 bei vz 2/3/4/5/6/7 noch 10/12/14/21/22/26 Aufgaben (vorher bei vz 7: 64 von 180). **[OFFEN]** Die übrigen Fälle (Akkord
 oben in Lage 11 bis 13) stießen in der Lage des Tons an das Symbol oder lägen über der Zeile; eine tiefere Tonleiter
 ginge über `DEMO_H` hinaus. Sandra entscheidet, ob das so bleibt (Vorschlag: so lassen, die Vorführung nennt die Töne

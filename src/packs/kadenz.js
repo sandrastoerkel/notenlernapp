@@ -158,7 +158,7 @@ const stufenBasis = (no, it) => {
     ...base(no, it), svg: leer(it.clef, sig), revealSvg: mitSymbol(it.notes, it.sym, it.clef, sig),
     answer: it.sym,
     display: `${R}. Stufe ${g} · ${haupt ? "Hauptstufe" : "Nebenstufe"} → ${it.sym}${funktion(it.deg)}`,
-    reveal: `Richtig wäre: ${it.sym}. Die ${R}. Stufe von ${it.k.name} ist ${g}, eine ${haupt ? "Hauptstufe: Dur-Dreiklang" : "Nebenstufe: Moll-Dreiklang"}: ${it.sym} = ${namen(it.notes)}.`,
+    reveal: `Richtig wäre: ${it.sym}. Die ${R}. Stufe von ${it.k.name} ist ${g}, eine ${haupt ? "Hauptstufe, also ein Dur-Dreiklang" : "Nebenstufe, also ein Moll-Dreiklang"}: ${it.sym} = ${namen(it.notes)}.`,
   };
 };
 const stufeZweiSchritte = (no) => (it) => {
