@@ -10482,6 +10482,8 @@ committen. Nach jedem AP: `npm test`, jede Testdatei einzeln mit `timeout 120`, 
   `B_FUER_H`, `chordRowSvg`, `KADENZ_X`).
 - `css/style.css`: nur Klassen mit Vorsatz `kd-` (`kd-luecke`, `kd-demo-…`, `kd-hilfe-…`, `kd-tafel`), Farben nur über
   Tokens (hell und dunkel; `test/css.test.js`).
+- Nachtrag (Prüfung AP 4, C3): AP 4 ändert dazu `test/packs/dreiklang-hilfen.test.js` (Z11 mit kleinen Tonnamen, C1 aus
+  der Prüfung AP 3; nur verschärft, markiert).
 - Tests neu: `test/packs/kadenz-hilfen.test.js`, `test/packs/kadenz-demo.test.js` (jedes Bild jeder Vorführung aus
   `music.js` nachgerechnet; Marken über die Köpfe im SVG, nicht über feste x – Regel CLAUDE.md; Tabelle für vz 2–7).
 - Wortliste (`test/texte.test.js`) und Glyphen (`test/glyphen.test.js`) über die neuen Module direkt (Import), da sie
@@ -10949,7 +10951,7 @@ Gebaut wie Abschnitt 4:
   Akkordsymbol“ (ohne Vorführung: Reihe der sechs Dreiklänge I–VI von C-Dur mit Symbol und Stufe, Hauptstufen
   hervorgehoben, darunter die Tabellen für die Auswahl `vzOf(ctx.state)`), „Die einfache Kadenz“ (Vorführung
   `kadenzFolge`, Beispiele C-Dur und Es-Dur, darunter Tabelle „Tonart · Kadenz“). Notensatz nur über `chord.js`
-  (`chordSvg`, `symbolSvg`, `chordRowSvg`, `KADENZ_X`); Ringe über `kopfX`, Zahlen über den Köpfen (`nrY`).
+  (`chordSvg`, `symbolSvg`, `chordRowSvg`, `KADENZ_X`); Ringe über `kopfX`, Zahlen unter den Köpfen (`nrY`; Prüfung AP 4, C4).
 - `css/style.css`: Abschnitt „Kadenz“ (`.kd-luecke`, `.kd-hilfe-*`, `.kd-demo-*`, `.kd-tafel-*`), nur Tokens.
 
 **Abweichungen vom Plan:**
@@ -11055,6 +11057,14 @@ ein Prüfskript):
 - `kadenzSchema` bei 320 px: Umbruch von „Tonika – Subdominante – Dominante – Tonika“ in der Hilfen-Spalte.
 - Hilfe-Klaviatur Stufe 1 bei Ces-Dur im Violinschlüssel (vz 7): Ausschnitt mit ces' (`helpFrom` 48).
 - `node docs/screens/ueberlauf.mjs` (`BREITEN=320` und `BREITEN=420`) nach der Registrierung.
+
+### Geprüft AP 4 (Opus ersatzweise, Fable im Limit bis 18.12., prüft nach): A0 B0 C4
+
+Urteil „bestanden mit Hinweisen“ (unabhängiger Opus, hat den Bau nicht gesehen; Bericht `URLAUB/berichte/2026-12-16_Pruefung_Opus_WelleKadenz_AP4.md`, Zweig `urlaub`). Prüfer: `npm test` 1344/1344; 52 Testdateien einzeln mit `timeout 120`, 0 rot; `vergleich.mjs e933afe` 592 Runden, 25218 Zustände, 8 mit Unterschied, alle `dreiklang-13`, nur Feld `helps` (aus AP 3). 18 eigene Gegenproben in einer Kopie, 18 rot. Musiktheorie bei vz 7 nachgerechnet (Kadenz-Tabelle 15 Tonarten, Haupt- und Nebenstufen, deutsche Namen, `B_FUER_H`): stimmt. Z6 erfüllt; `helpFrom` in Stufe 1/2 (Ces-Dur) richtig, verrät nichts. Nur erlaubte Dateien; CSS-Abweichung (vor „Hören: Baukasten“) begründet.
+- **C1 (offen, Nachprüfliste)** `kadenz-demo.js:146-157`: Vorführung 5 setzt den Dreiklang in 64 von 180 Aufgaben (vz 7) eine Oktave unter dem Ton, den Bild 3 in der Tonleiter einkreist; die Zeile mit der Stufenzahl springt. Vorschlag: Akkord in der Lage des Tonleitertons setzen – in AP 5 mitnehmen, wenn die Vorführung an echte Aufgaben gebunden wird.
+- **C2 (offen, Nachprüfliste)** `kadenz-hilfen.js:35`: Hilfetext 3 nennt die „Starttaste“, die Hilfe-Klaviatur zeigt vor der Antwort keine. Entwurf: „Der Grundton ist die Starttaste, er zählt nicht mit.“ (Wortlaut des Plans §4, Sandra entscheidet).
+- **C3** behoben: §11 AP 4 nennt jetzt `test/packs/dreiklang-hilfen.test.js`.
+- **C4** behoben: „Zahlen unter den Köpfen (`nrY`)“.
 
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
