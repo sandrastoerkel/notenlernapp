@@ -6,6 +6,15 @@ es gibt keine npm-Abhängigkeiten. Die App braucht einen Webserver (ES-Module un
 Service Worker laufen nicht über `file://`): `npm run dev` oder
 `python3 -m http.server 8080`.
 
+**Welle Kadenz in Kürze** (Zweig `welle-kadenz` ab `main` e933afe, AP 1 bis 7a gebaut, noch nicht live; PLAN „Welle
+„Kadenz + Akkordsymbole““): Notenzeile mit mehreren Akkorden (`chordRowSvg` in `src/chord.js`) und Akkorde
+nacheinander im Klang (`q.playChords`, Engine „Akkorde nacheinander“); Rechenkern `packs/kadenz-kern.js`; Hilfen,
+Vorführungen und Lerntafeln `packs/kadenz-hilfen.js`, `packs/kadenz-demo.js`; Paket `packs/kadenz.js` (8 Stufen) in
+`PACKS` zwischen „Dreiklänge“ und „Hören“, Reiter „Kadenz“, Jahrgang (5/6: 0, ab 7: 8, `NEU_SEIT_W14`), Satz
+`#tVzNote`; Nachträge Dreiklänge 13 (`leittonHilfe`) und `B_FUER_H`; Prüfskripte und Cache `notenheld-v0.2.0-28`
+(AP 7a). Kein neues Spielstand-Feld, `SICHERUNG_FORMAT` bleibt 3, keine Umstellung alter Stände; 82 Stufen, 41 im
+Kasten. Einzelheiten in den Abschnitten unten.
+
 ## Verzeichnisse
 
 ```
@@ -1939,7 +1948,7 @@ hell).
 erscheinen), jeder Eintrag als Datei existiert und die Cache-Version seit Welle 11 mindestens
 `notenheld-v0.2.0-14` ist, seit Welle 13 mindestens `-16`, seit Welle 14 mindestens `-17`, seit Welle 15 C `-19`, seit Welle 15 D `-20` mit
 `src/sicherung.js`, seit der Folgekorrektur C-N1 bis C-N3 `-21`, seit der Korrektur iPhone (10.12.2026) `-22`, seit Welle 15 F `-23` mit `src/zip.js`, `src/scorm.js`
-und `src/mebis-paket.js`, seit Welle 15 G `-24`, seit Welle 16 `-25`, seit Welle 15 E `-26`, seit Welle 15 H `-27` (Stand: `notenheld-v0.2.0-27`; seit Welle 14 mit den vier Dateien des Pakets „Hören“; seit Welle 13 mit
+und `src/mebis-paket.js`, seit Welle 15 G `-24`, seit Welle 16 `-25`, seit Welle 15 E `-26`, seit Welle 15 H `-27`, seit Welle Kadenz (AP 7a, auf dem Zweig `welle-kadenz`, noch nicht live) `-28` (Stand: `notenheld-v0.2.0-28`; seit Welle Kadenz mit den vier Dateien des Pakets „Kadenz und Akkordsymbole“ – `kadenz.js`, `kadenz-kern.js`, `kadenz-hilfen.js`, `kadenz-demo.js`, zwischen `dreiklang-demo.js` und `hoeren.js`; seit Welle 14 mit den vier Dateien des Pakets „Hören“; seit Welle 13 mit
 `src/chord.js` und den vier Dateien des Pakets „Dreiklänge“, ohne `src/packs/akkorde.js`; seit Welle 12 mit
 `src/packs/noten-lage.js`, `noten-hilfen.js` und `noten-demo.js`). Beim Aktivieren löscht der Worker alte Caches
 der App und übernimmt die offenen Seiten (`clients.claim`). Im mebis-Modus registriert `app.js` keinen Worker (das
@@ -2289,7 +2298,7 @@ in `npm test`; Aufruf bei laufendem Server, Adresse über `BASE=…`, eigener Br
   „Darüber hinaus“ (Stufe 16 über `openLevel`). Seit Welle 16 (AP 3) die Tonleitern-Startkarten früherer Bedeutung
   über `renamed(…, RENAMED_SCHRITTE, …)` mit Prüfung der Eigenschaft (`TL_MORE` = früher Tonleitern 10, mit Zusatz zum
   Aufklappen `hintMore`; `TL_NEEDY` = früher Tonleitern 12, mit Empfehlung); acht Reiter in „Lernen“ über
-  `LEARN_TABS`. `test/screens.test.js` verlangt: keine Tonleitern- oder Schritte-ID von Hand in `docs/screens/*.mjs`. Nicht geprüft: senkrechtes Abschneiden, Text über
+  `LEARN_TABS`. `test/screens.test.js` verlangt: keine Tonleitern- oder Schritte-ID von Hand in `docs/screens/*.mjs`. Seit Welle Kadenz (AP 7a): `KD = packById("kadenz")`; alle Stufen aus `KADENZ_MIT_VZ` (`kadenz-kern.js`, alle acht) gehören mit den Stufen 9 bis 16 von „Dreiklänge“ zu `VZ_LEVELS` (vz 2 und 7); bei Kadenz muss die gestellte Aufgabe (`q.item.key`) im Vorrat `kadenz-kern.vorrat(no, vz)` liegen (statt „höchstens vz Vorzeichen“); bei vz 7 der Reiter „Kadenz“ in „Lernen“ in beiden Schlüsseln (jede Tabelle mit `data-vz` wie `learnCardsHtml(…, "kadenz")`, dazu Überlauf und jede Vorführung); `START_CARDS` und `FIRST_SCREEN` mit allen acht Kadenz-Startkarten; Jahrgang 5, 7 und 9 je Paket `[DK, KD]` über `dranFor`; in „Schwache Stellen“ jeder Eintrag aus `kadenz-kern.alleStatKeys()` (59, getrennt von den Einträgen „(gehört)“). Keine Kadenz-ID von Hand (`test/screens.test.js`); die Laufzeit beider Breiten ist seitdem nicht gemessen ([OFFEN], AP 7b). Nicht geprüft: senkrechtes Abschneiden, Text über
   einem SVG (die Beschriftungen der Notenkarte liegen gewollt auf dem Rand der Notenzeile), Flächen von Elementen
   mit Inhalt (Karten, Knöpfe), Pseudo-Elemente (`::before`, `::after`). Vor jedem Release laufen lassen. Anlässe:
   Die Zählleiste der Hilfen in Notenwerte 8 ragte bei 320 px 26 px über ihren Rahmen; seitdem hat `.nw-count`
@@ -2303,8 +2312,8 @@ in `npm test`; Aufruf bei laufendem Server, Adresse über `BASE=…`, eigener Br
   Aufgaben), vorbereitete Spielstände mit erfundenen Zahlen (Fälligkeit erfundener Kasten-Einträge höchstens im
   Abstand des Fachs, `kommt(fach, n)`; vor dem Lauf mit `due`/`reviewPlan` der App geprüft, nach jeder Runde
   „Wiederholen“ die gesehenen Stufen gegen den Plan; ein doppelter Bildname ist ein Fehler). Ausgabe nach `OUT`
-  (Vorgabe seit Welle 15 E `/tmp/notenheld-pruefung-w15e/`, in Welle 16 `-w16`, von Welle 14 bis 15 G `-w14`, nicht im
-  Repo; seit Welle 15 E die Szene „vorschlag“ am Ende; seit Welle 16
+  (Vorgabe seit Welle Kadenz `/tmp/notenheld-pruefung-wkadenz/`, in Welle 15 E bis 15 H `-w15e`, in Welle 16 `-w16`, von Welle 14 bis 15 G `-w14`, nicht im
+  Repo; seit Welle 15 E die Szene „vorschlag“, seit Welle Kadenz danach als letzte die Szene „kadenz“ (vz 2, 4, 7 aus `VZ_PROBE`: Reiter „Kadenz“ je Schlüssel mit `data-vz` wie `learnCardsHtml`, jede Stufe aus `KADENZ_MIT_VZ` über `levelScenes(pg, shot, l, { pre, zusatz, pruefe })` mit Bildnamen `vz-<n>-…` und Prüfung, dass die Aufgabe im Vorrat `kadenz-kern.vorrat(no, vz)` liegt); seit Welle 16
   Probe-Stände und Startkarten mit Tonleitern-Stufen früherer Bedeutung über `renamed(…, RENAMED_SCHRITTE, …)`; seit Welle 14 mit Hörprobe und den Szenen
   „hoeren“, „hoeren-ohne-ton“, „notenwerte-grundschlag“; Hörstufen starten über „Ton einschalten und starten“; Szenen „dreiklaenge“, „dreiklaenge-vz“
   (Stufen 9 bis 16 mit vz 2, 4, 7), „umstellung-dreiklang“, „jahrgang-7-hinaus“, „lehrkraft-vz“) mit `index.md` (Commit, Nummer, Name und Inhalt jedes Bildes);
@@ -2372,6 +2381,7 @@ in `npm test`; Aufruf bei laufendem Server, Adresse über `BASE=…`, eigener Br
   schon zu breite Seite ist seitdem eine Abweichung, kein Hinweis) –, und jeder Dialog aus `vorschlagProbe().dialoge`
   bei 320 × 568 und 320 × 640: ohne Rollen beide Knöpfe ganz zu sehen, ganz gerollt kein Text unter der Knopfzeile
   (`DIALOG_KNOEPFE`, `dialogKnoepfeDiff` in `spiel.mjs`; Abbruch, wenn bei 320 × 568 kein Probe-Dialog rollt).
+  Seit Welle Kadenz (AP 7a) gehören zur längsten Auswahl auf „Für Lehrkräfte“ auch alle Häkchen der Karte „Vorschlag zum Wiederholen“ (alle Pakete aufgeklappt, „alle“ je Paket); die Häkchen und der Link müssen genau `STOFF_IDS` (41) tragen.
   `mebis.mjs` legt seit 15 E ein Paket mit Vorschlag an. `pruefung.mjs`: Szene „vorschlag“.
 - `mebis.mjs` (seit Welle 15 F, AP 4): der ganze Weg des Lernpakets in jedem Motor, den Playwright hat (`ENGINE`,
   Voreinstellung `chromium,webkit,firefox`; ein fehlender Motor wird als „nicht installiert“ genannt): Seite „Für
