@@ -789,7 +789,9 @@ nacheinander mit Namen; gezählt wird mit Namen, nicht mit Zahlen), `vorzeichenD
 mit Vorzeichen“ (Rahmen um den Kopf, dann um das Zeichen; eine Oktave Klaviatur, Stammton violett, Note mit
 Vorzeichen grün). Jedes Teil der Bühne hat ein `order` (unter 600 px ist die Bühne `display: contents`). Lerntafeln
 im Reiter „Tonhöhen“ je Schlüssel (`TAFELN`, `BEISPIELE`, `boards`): So liest du eine Note · Merkhilfen · So zählst
-du vom Bezugston · Vorzeichen ♯ und ♭ (Regel und die 21 Namen als Tabelle „ohne · mit ♯ · mit ♭“) · So liest du
+du vom Bezugston · Vorzeichen ♯ und ♭ (`vorzeichenTafel`: Regel und die 21 Namen als Tabelle „ohne · mit ♯ · mit ♭“,
+darunter seit Welle Kadenz (AP 3) in beiden Schlüsseln der Satz `B_FUER_H` „In manchen Liederbüchern steht B für H …“;
+ab AP 4 liest ihn auch die Tafel „So liest du ein Akkordsymbol“) · So liest du
 eine Note mit Vorzeichen; Tafeln mit Vorführung tragen `data-nl-board="lage|zaehlen|vorzeichen"`, die Tafel mit
 `spruch: true` wird nach einer neuen Wahl des Spruchs neu aufgesetzt.
 
@@ -817,7 +819,10 @@ jeder Eintrag mit `key` und `task` = `key` ohne Schlüssel, `pick` nimmt nach ei
 item)`; Namen `INVERSION_LABELS`, `D7_LABELS`, `D7_STELLUNGEN`, `DEGREE_TYPES`, `triadLabel`. Hilfen
 (`dreiklang-hilfen.js`, für jede Aufgabe einer Stufe gleich, ohne Hervorhebung, Klassen `dk-hilfe-`): `terzTabelle`,
 `typenTabelle(types)`, `stellungTabelle`, `terzenreihe`, `stufenTabelle` (gedreht, Hauptstufen I, IV, V hinterlegt),
-`symbolZeile`, `d7TerzenZeile`, `d7StellungTabelle`; die Klaviatur der Stufe 11 markiert nur den Grundton der Tonart
+`symbolZeile`, `d7TerzenZeile`, `d7StellungTabelle`, seit Welle Kadenz (AP 3) `leittonHilfe` (`<details
+class="dk-hilfe-leitton">`, zu Beginn zugeklappt, Titel `LEITTON_TITEL` „Noch ein Weg: der Leitton“, Text `LEITTON_SATZ`
+und `LEITTON_ZUSATZ`, ohne Tonart, Symbol oder Ton; nur in der Hilfe der Stufe 13 nach `symbolZeile`, helpText von 13
+unverändert; das innere `<details>` löst kein `toggle` am äußeren `.helps` aus); die Klaviatur der Stufe 11 markiert nur den Grundton der Tonart
 (`q.helpOctaves` 3, `q.helpFit` bis zur Septime, siehe Engine). Vorführungen (`dreiklang-demo.js`, je höchstens 5
 bzw. 6 Bilder, Marken im SVG der Notenzeile, Klassen `dk-demo-`): `terzenDemo`, `stellungDemo`, `grundtonDemo`,
 `stufenDemo`, `d7Demo`, `symbolDemo`, `d7StellungDemo`; Ringe um einen Kopf über seine Lage im Satz (`kopfX` mit

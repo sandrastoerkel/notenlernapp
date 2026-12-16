@@ -10838,6 +10838,78 @@ Gegenproben von AP 2 danach erneut: 24 von 25 rot (M6 gleichwertig wie oben). Da
 grün**; 50 Testdateien einzeln mit `timeout 120`, 0 rot; `vergleich.mjs e933afe` 592 Runden, 25218 Zustände, kein
 Unterschied.
 
+### Umgesetzt AP 3 „Nachträge Dreiklänge 13 und „B für H““ (Opus, 16.12.2026, Urlaubs-Lauf)
+
+Zweig `welle-kadenz`. Commits: e5bf009 (Code, CSS, Tests), dazu der Commit mit diesem Eintrag und ARCHITEKTUR. Nur die
+Dateien aus der Liste von AP 3 (`src/packs/dreiklang-hilfen.js`, `src/packs/dreiklang.js` nur `H[13]`,
+`src/packs/noten-demo.js`, `css/style.css` nur im Abschnitt „Dreiklänge: Hilfen“, die drei Testdateien,
+`docs/ARCHITEKTUR.md`, `docs/PLAN.md`). Keine neue Datei, `sw.js`/`mebis-paket.js` und `CACHE` unverändert, kein
+neues Spielstand- oder Engine-Feld, die Tafel „So liest du ein Akkordsymbol“ nicht angefasst (AP 4).
+
+Gebaut wie Abschnitt 9:
+- `dreiklang-hilfen.js`: `leittonHilfe()` = `<details class="dk-hilfe-leitton">` (ohne `open`, also zu Beginn
+  zugeklappt) mit `<summary>` „Noch ein Weg: der Leitton“ und einem Absatz aus Sandras Satz „Die Terz des
+  Dominantseptakkords ist der Leitton – einen Halbton darüber liegt der Grundton der Tonart.“ und dem Zusatz „Schreib
+  ihn mit dem nächsten Notennamen.“; die drei Texte als `LEITTON_TITEL`, `LEITTON_SATZ`, `LEITTON_ZUSATZ` exportiert.
+  Kein Beispiel mit Tonart (Planprüfung C1).
+- `dreiklang.js`: nur `H[13].helpTable` = `symbolZeile() + leittonHilfe()`; helpText von 13 unverändert.
+- `noten-demo.js`: `B_FUER_H` (Wortlaut des Entwurfs aus Abschnitt 9, unverändert) als eigener Absatz `<p
+  class="small">` in `vorzeichenTafel` nach dem Raster der 21 Namen; die Tafel ist in beiden Schlüsseln dieselbe.
+- `css/style.css`: im Abschnitt „Dreiklänge: Hilfen“ vier Regeln `.dk-hilfe-leitton`, `.dk-hilfe-leitton-titel`
+  (Zeiger, fett, `--muted`, offen `--fg`), `.dk-hilfe-leitton-text`; Schrift .8rem wie die Tabellen, `max-width: 24em`,
+  damit der Satz ab 600 px die Klaviatur in der Spalte daneben nicht schmal drückt (nicht gemessen, siehe [OFFEN]).
+
+**Abweichung vom Plan:** Klasse `dk-hilfe-leitton` statt `dk-leitton`. Grund: `test/css.test.js:251` verlangt im
+Abschnitt „Dreiklänge: Hilfen“ nur Klassen mit dem Vorsatz `dk-hilfe-`, und der Kopf von `dreiklang-hilfen.js` sowie
+`dreiklang-hilfen.test.js` („Klassen: nur dk-hilfe-“) legen denselben Vorsatz für alle Hilfen fest. Mit `.dk-leitton`
+im CSS wäre ein vorhandener Test rot geworden; der Plan hatte den Vorsatz übersehen. Wirkung: keine auf Texte.
+
+**Entschieden ohne Sandra:** nur die Lage des Satzes „B für H“ (eigener Absatz direkt unter dem Raster der 21 Namen,
+normale statt graue Schrift, weil er Inhalt ist und kein Hinweis) und die Darstellung der Leitton-Hilfe (Titel grau
+wie die anderen Beschriftungen der Hilfen, Satz und Zusatz in einem Absatz). **Neue App-Texte:** nur die drei aus
+Abschnitt 9 (Titel, Sandras Satz, Zusatz) und `B_FUER_H`, alle wörtlich aus dem Plan. Wortliste (`test/texte.test.js`):
+0 Treffer; „Notenheld“ in `B_FUER_H` ist dort ausdrücklich erlaubt (`(?<!noten)held`). Glyphen (`test/glyphen.test.js`
+über alle Hilfen und Lerntafeln aus `PACKS`): grün.
+
+**Geänderte Testerwartungen:**
+- `test/packs/dreiklang.test.js:103` (jetzt :104): `L[13].helpTable()` = `symbolZeile() + leittonHilfe()` statt
+  `symbolZeile()` – die neue Hilfe gehört in diese Tabelle (Abschnitt 9); markiert „geändert (Welle Kadenz, AP 3)“.
+  `dreiklang.test.js:50` unverändert (AP 6).
+- `test/packs/dreiklang-hilfen.test.js`: Liste `ALLE` um `leittonHilfe` erweitert (markiert), damit die Prüfungen über
+  alle Hilfen (Export, gleiche Ausgabe, keine Farbwerte/`style`, Klassen nur `dk-hilfe-`, keine Klassen der
+  Denkschritte) auch sie erfassen; die Tag-Prüfung dieses Tests zählt jetzt auch `details` und `summary`. Beides
+  verschärft, nichts gelockert. Vorab `grep -rn` nach `symbolZeile`, `helpTable`, „Alle 21 Namen“, `vorzeichenTafel`,
+  `dk-hilfe-` in `test/` und `docs/screens/`: sonst keine Liste, die Hilfe 13 oder die Tafel festhält.
+
+**Tests neu** (3): `dreiklang-hilfen.test.js` „Leitton-Hilfe: eigenes <details> …“ (Form, zugeklappt, genau ein
+`details`, Titel und ganzer Text wörtlich, in Stufe 13 nach `symbolZeile`, in keiner anderen Stufe) und **Z11** (in
+allen 15 Dur-Tonarten: ein Halbton über der Terz von `d7(k)`, auf dem nächsten Notennamen geschrieben, ist der
+Grundton der Tonart – Buchstabe, Vorzeichen und `gName`, über `midi` gerechnet, nicht über `symbol`; der Text der
+Hilfe nennt keine der 15 Tonarten, kein „Dur“/„Moll“, keine Ziffer, also kein Symbol „…7“, und keinen der 35
+Tonnamen als Wort; Selbstprobe: ein Beispiel „G7 … C-Dur“ fällt auf); `noten-demo.test.js` „Tafel „Vorzeichen ♯ und
+♭“: Satz „B für H“ …“ (Wortlaut, je Schlüssel genau einmal, nach „Alle 21 Namen:“ und dem Raster, in keiner anderen
+Tafel von „Noten lesen“).
+
+**Gegenproben am Quelltext** (Kopie `/tmp/nh-mut`, eine Stelle je Lauf, drei Testdateien): 13 von 13 rot – `details`
+offen; `H[13]` ohne Leitton-Hilfe; Beispiel „G7, Terz H, darüber C → C-Dur“ (Plan-Gegenprobe Z11; Z11 selbst rot);
+Beispiel nur „(Terz H → C)“ (Z11 selbst rot); Klasse `dk-leitton`; Leitton-Hilfe auch in Stufe 11; `</details>`
+fehlt; Satz ohne Zusatz; `B_FUER_H` fehlt in der Tafel; Satz vor dem Raster; Satz nur im Violinschlüssel; „B flat“
+ohne Anführungszeichen; Satz zweimal.
+
+**Läufe:** `npm test` vorher 1308 Tests, 1308 grün (Stand „Geprüft AP 2“), nachher **1311 Tests, 1311 grün**, 50
+Testdateien (unverändert); jede Datei einzeln mit `timeout 120`: 50, 0 rot; `node docs/screens/vergleich.mjs e933afe`:
+592 Runden, 25218 Zustände, 8 mit Unterschieden, alle `dreiklang-13` (je Eingabe × Folge × Fokus), ab Schritt 0, nur
+Feld `helps` („je Paket: dreiklang 8“) – wie erwartet (Z1).
+
+**Im Code statt im Browser geprüft:** `engine.js:847` setzt `ui.helps.ontoggle` nur am äußeren `<details class="helps">`;
+`toggle` steigt nicht auf, und selbst wenn, ruft der Handler `resume` nur, wenn `ui.helps` zu ist – Auf- und Zuklappen
+der inneren Hilfe kann die Vorführung also nicht beenden und die Runde nicht weiterschalten (die Zeilenangabe
+`engine.js:817` aus Abschnitt 9 ist inzwischen `:847`).
+
+[OFFEN] Browser-Prüfung Hilfe 13 bei 320 px (Chromium, WebKit): auf- und zuklappen, Vorführung läuft weiter, Bild
+ansehen, Breite der Hilfe neben der Klaviatur ab 600 px; dazu `node docs/screens/ueberlauf.mjs` (Texte geändert). Test-
+Browser ließen sich im Container nicht laden (PLAYWRIGHT_DOWNLOAD_HOST gesperrt).
+
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
 - **Kollegentest in einem echten mebis-Kurs (Lehrkraft-Check)** – erst wenn die App fertig entwickelt ist, nicht nach 15 F. [OFFEN Sandra]
