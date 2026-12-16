@@ -11359,8 +11359,7 @@ Kadenz ab Jahrgang 6, `dranMitNeuen` nur „hoeren“, Reiter „Kadenzen“, Ma
 ### Umgesetzt AP 7a „Skripte, Cache, Doku“ (Opus, 16.12.2026, Urlaubs-Lauf)
 
 Zweig `welle-kadenz` ab bab86cd; Commits eb21a14 (Prüfskripte und `test/screens.test.js`), 0f59776 (Cache und
-`test/sw.test.js`), 8d64e51 (README, KONZEPT, ARCHITEKTUR), 5db05ed (Tests aus den Gegenproben), dazu der Commit mit
-diesem Eintrag und `HANDOFF.md`. Kein Browser im Lauf (Playwright und Browser fehlen hier; Läufe in AP 7b). Keine
+`test/sw.test.js`), 8d64e51 (README, KONZEPT, ARCHITEKTUR), 5db05ed (Tests aus den Gegenproben), b5dd4ef (dieser Eintrag) und der Commit mit `HANDOFF.md`. Kein Browser im Lauf (Playwright und Browser fehlen hier; Läufe in AP 7b). Keine
 App-Datei außer `sw.js` geändert, kein neuer App-Text, `CLAUDE.md` nicht angefasst (Koordinator).
 
 **Gebaut**
