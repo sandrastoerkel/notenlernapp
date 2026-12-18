@@ -22,7 +22,7 @@ import { B_FUER_H } from "./noten-demo.js";
 import { DEMO_X, DEMO_H, KLAMMER_X, kopfX, reiheXs, STUFEN_TONIKA, STUFEN_W } from "./dreiklang-demo.js";
 import { triadLabel, tonarten, keyBySig } from "./dreiklang-kern.js";
 import { HAUPTSTUFEN, NEBENSTUFEN } from "./dreiklang-hilfen.js";
-import { akkordSymbol, kadenzVon, vorrat, SCHRITTE, KADENZ_STUFEN, CLEFS } from "./kadenz-kern.js";
+import { akkordSymbol, kadenzVon, vorrat, SCHRITTE, KADENZ_STUFEN, KADENZ_FORMEL, CLEFS } from "./kadenz-kern.js";
 import { FUNKTIONEN } from "./kadenz-hilfen.js";
 
 export { DEMO_H };
@@ -192,12 +192,12 @@ function kadenzBilder(k, clef, fehlt) {
   const haupt = KADENZ_STUFEN.slice(0, 3);
   const frames = [];
   if (fehlt === null) {
-    frames.push({ step: 0, text: `Die einfache Kadenz in ${k.name}: I – IV – V – I.`, body: z(chordRowSvg([null, null, null, null], clef, { keySig: sig, gap: "" })) });
+    frames.push({ step: 0, text: `Die einfache Kadenz in ${k.name}: ${KADENZ_FORMEL}.`, body: z(chordRowSvg([null, null, null, null], clef, { keySig: sig, gap: "" })) });
   } else {
     frames.push({ step: 0, text: `Kadenz in ${k.name}: Welcher Akkord fehlt?`,
       body: z(chordRowSvg(chords.map((notes, j) => (j === fehlt ? null : { notes })), clef, { keySig: sig })) });
   }
-  frames.push({ step: 1, text: `Die Kadenz ist I – IV – V – I. Hauptstufen von ${k.name}: ${haupt.map((d) => `${ROMAN[d - 1]} ${gName(sc[d - 1])}`).join(", ")}.`,
+  frames.push({ step: 1, text: `Die Kadenz ist ${KADENZ_FORMEL}. Hauptstufen von ${k.name}: ${haupt.map((d) => `${ROMAN[d - 1]} ${gName(sc[d - 1])}`).join(", ")}.`,
     tones: haupt.map((d) => sc[d - 1]), body: z(leiterBild(k, clef, haupt)) });
   if (fehlt !== null) {
     const R = roem[fehlt];
@@ -212,8 +212,8 @@ function kadenzBilder(k, clef, fehlt) {
   const kette = syms.join(" – ");
   frames.push({ step: 3, tones: fehlt === null ? chords[0] : chords[fehlt], together: true,
     result: fehlt === null
-      ? { title: kette, chips: chips(roem.join(" – "), kette), note: `Die einfache Kadenz in ${k.name}.` }
-      : { title: kette, chips: chips(`${roem[fehlt]}. Stufe`, syms[fehlt]), note: `${roem.join(" – ")} in ${k.name}` },
+      ? { title: kette, chips: chips(KADENZ_FORMEL, kette), note: `Die einfache Kadenz in ${k.name}.` }
+      : { title: kette, chips: chips(`${roem[fehlt]}. Stufe`, syms[fehlt]), note: `${KADENZ_FORMEL} in ${k.name}` },
     body: z(reihe(3, -1) + zahlen(3, 0)) });
   return { steps: SCHRITTE.kadenz.slice(), frames };
 }
@@ -295,7 +295,7 @@ export const TAFEL_TEXTE = {
     vor: (clef, ctx) => { const vz = vzOf(ctx && ctx.state); return symbolReihe(clef) + auswahl(vz) + stufenTafel(vz); },
   },
   kadenz: {
-    intro: "Die einfache Kadenz verbindet die drei Hauptstufen: I – IV – V – I (Tonika – Subdominante – Dominante – Tonika). Alle drei sind Dur-Dreiklänge.",
+    intro: `Die einfache Kadenz verbindet die drei Hauptstufen: ${KADENZ_FORMEL} (Tonika – Subdominante – Dominante – Tonika). Alle drei sind Dur-Dreiklänge.`,
     nach: (clef, ctx) => { const vz = vzOf(ctx && ctx.state); return auswahl(vz) + kadenzTafel(vz); },
   },
 };

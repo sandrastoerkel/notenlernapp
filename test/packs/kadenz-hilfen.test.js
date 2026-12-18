@@ -13,6 +13,9 @@ import { N, MAJOR_KEYS, ROMAN, midi, gName, dia } from "../../src/music.js";
 import { helpsHtml, helpKeysHtml, helpFrom, helpOctaves, HELP_FROM } from "../../src/engine.js";
 
 const VZS = [2, 3, 4, 5, 6, 7];
+// Die Formel „I – IV – V – I“ ganz unteilbar: geschützte Leerzeichen (U+00A0) auf beiden Seiten jedes Strichs, hier von
+// Hand geschrieben, nicht aus KADENZ_FORMEL (Korrektur-AP nach Prüfung AP 7b, B2)
+const FORMEL = "I\u00a0–\u00a0IV\u00a0–\u00a0V\u00a0–\u00a0I";
 const text = (h) => h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 // markierte Tasten (MIDI) einer Klaviatur
 const marken = (svg) => [...svg.matchAll(/class="[wb]key mark[^"]*" data-midi="(\d+)"/g)].map((m) => +m[1]).sort((a, b) => a - b);
@@ -76,7 +79,9 @@ test("Symbol-Regel: C = C-Dur-Dreiklang · Cm = c-Moll-Dreiklang, mit music.js n
 
 test("Kadenz-Schema: I – IV – V – I, darunter Tonika – Subdominante – Dominante – Tonika; ohne Tonart", () => {
   const h = H.kadenzSchema();
-  assert.equal(h, '<div class="kd-hilfe-schema"><p class="kd-hilfe-stufen">I – IV – V – I</p><p class="kd-hilfe-namen">Tonika – Subdominante – Dominante – Tonika</p></div>');
+  // geändert (Welle Kadenz, Korrektur-AP): Zeile der Stufen unteilbar (Prüfung AP 7b, B2); die Namen darunter bleiben
+  // teilbar (sie brechen über css .kd-hilfe-namen text-wrap: balance ausgewogen um, B2/K2)
+  assert.equal(h, `<div class="kd-hilfe-schema"><p class="kd-hilfe-stufen">${FORMEL}</p><p class="kd-hilfe-namen">Tonika – Subdominante – Dominante – Tonika</p></div>`);
   assert.deepEqual(H.FUNKTIONEN, { 1: "Tonika", 4: "Subdominante", 5: "Dominante" });
   for (const k of MAJOR_KEYS) assert.ok(!text(h).includes(k.name) && !text(h).includes(gName(k.tonic) + " "), k.name);
   assert.ok(!/Dur|Moll/.test(text(h)));
@@ -87,7 +92,8 @@ test("Texte je Stufe (Abschnitt 4), Halbtöne mit music.js nachgezählt", () => 
     1: "Zähle die Halbtöne von Ton zu Ton: 4 = große Terz, 3 = kleine Terz. Der Tonname im Symbol (C, Fis, Es …) ist der Grundton, in Grundstellung der unterste Ton. Moll bekommt ein „m“.",
     3: "Ohne „m“: über dem Grundton eine große Terz (4 Halbtöne). Mit „m“: eine kleine Terz (3 Halbtöne). Die Starttaste („Start“, kurz „S“) zählt nicht.",
     5: "Zähle vom Grundton der Tonart, er ist die I. Stufe. Hauptstufen I, IV, V: Dur. Nebenstufen II, III, VI: Moll, mit „m“.",
-    7: "Die einfache Kadenz hat vier Akkorde: I – IV – V – I. I, IV und V sind die Hauptstufen, alle drei Dur.",
+    // geändert (Welle Kadenz, Korrektur-AP): Formel unteilbar (Prüfung AP 7b, B2/K1: „I – IV / – V – I“ bei 320 px)
+    7: `Die einfache Kadenz hat vier Akkorde: ${FORMEL}. I, IV und V sind die Hauptstufen, alle drei Dur.`,
   });
   // große Terz = 4, kleine = 3 Halbtöne (C – E, C – Es)
   assert.equal(midi(N("E", 4)) - midi(N("C", 4)), 4);

@@ -15,7 +15,7 @@ import { pickAmong } from "../adapt.js";
 import { vzOf } from "../klasse.js";
 import { triadLabel, terzen, keyBySig } from "./dreiklang-kern.js";
 import {
-  akkordSymbol, vorrat, kadenzVon, symbolKnoepfe, stufenKnoepfe, statOf, KADENZ_MIT_VZ, KADENZ_STUFEN,
+  akkordSymbol, vorrat, kadenzVon, symbolKnoepfe, stufenKnoepfe, statOf, KADENZ_MIT_VZ, KADENZ_STUFEN, KADENZ_FORMEL,
 } from "./kadenz-kern.js";
 import { HILFEN, FUNKTIONEN, hilfeMarken } from "./kadenz-hilfen.js";
 import { VORFUEHRUNGEN, boards } from "./kadenz-demo.js";
@@ -180,7 +180,8 @@ const stufeAufgabe = (no, rand) => (it) => ({
 
 /* ---------- Stufen 7, 8: fehlende Stufe → Symbol ---------- */
 
-const KADENZ_ROEM = KADENZ_STUFEN.map((d) => ROMAN[d - 1]).join(" – ");
+// „I – IV – V – I“ ganz unteilbar aus dem Kern (Korrektur-AP nach Prüfung AP 7b, B2)
+const KADENZ_ROEM = KADENZ_FORMEL;
 const kadenzBasis = (no, it, rand) => {
   const deg = KADENZ_STUFEN[it.fehlt], R = ROMAN[deg - 1], sym = it.syms[it.fehlt], kette = it.syms.join(" – ");
   return {
@@ -219,7 +220,7 @@ const TIPPEN = "Tippe den ganzen Namen an oder schreib ihn.";
 // make(rand) → Aufgabe aus einem Eintrag; rand für die Knöpfe der Stufen 6, 7, 8 (stufenKnoepfe). wort: Untertitel.
 const RAW = [
   { title: "Akkordsymbole Dur und Moll", input: "choices", wort: "Akkorde", make: () => symbolZweiSchritte(1),
-    hint: "Das Akkordsymbol nennt den Grundton. Dur: nur der Tonname, z. B. C. Moll: dazu ein „m“, z. B. Cm." },
+    hint: "Das Akkordsymbol nennt den Grundton. Dur: nur der Tonname, z.\u00a0B. C. Moll: dazu ein „m“, z.\u00a0B. Cm." },
   { title: "Akkordsymbole Dur und Moll ohne Hilfen", input: "choices", wort: "Akkorde", make: () => symbolAufgabe(2),
     hint: "Grundton unten, dann Dur oder Moll: C oder Cm." },
   { title: "Akkordsymbol: die Terz", input: "letters", acc: true, namesOnly: true, wort: "Aufgaben", make: () => terzZweiSchritte(3),
@@ -228,9 +229,9 @@ const RAW = [
     hint: `${am.sym}: Grundton ${gName(am.root)}, darüber eine ${am.type === "moll" ? "kleine" : "große"} Terz. ${TIPPEN}` },
   { title: "Haupt- und Nebenstufen", input: "letters", acc: true, namesOnly: true, wort: "Aufgaben", make: () => stufeZweiSchritte(5), hint: STUFEN_SATZ },
   { title: "Haupt- und Nebenstufen ohne Hilfen", input: "choices", wort: "Aufgaben", make: (rand) => stufeAufgabe(6, rand), hint: STUFEN_SATZ },
-  { title: "Kadenz I – IV – V – I", input: "choices", wort: "Kadenzen", make: (rand) => kadenzZweiSchritte(7, rand),
+  { title: `Kadenz ${KADENZ_FORMEL}`, input: "choices", wort: "Kadenzen", make: (rand) => kadenzZweiSchritte(7, rand),
     hint: `Die einfache Kadenz: ${KADENZ_ROEM}, in C-Dur ${C_KADENZ.join(" – ")}. Ein Akkord fehlt.` },
-  { title: "Kadenz I – IV – V – I ohne Hilfen", input: "choices", wort: "Kadenzen", make: (rand) => kadenzAufgabe(8, rand),
+  { title: `Kadenz ${KADENZ_FORMEL} ohne Hilfen`, input: "choices", wort: "Kadenzen", make: (rand) => kadenzAufgabe(8, rand),
     hint: "Mal fehlt die IV., mal die V. Stufe. Welches Symbol gehört in die Lücke?" },
 ];
 

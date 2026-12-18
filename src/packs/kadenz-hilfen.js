@@ -9,7 +9,7 @@
 import { N, midi, triadName, TRIAD_TYPES } from "../music.js";
 import { terzTabelle, typenTabelle, stufenTabelle } from "./dreiklang-hilfen.js";
 import { TYPEN_DUR_MOLL } from "./dreiklang-kern.js";
-import { akkordSymbol, KADENZ_STUFEN } from "./kadenz-kern.js";
+import { akkordSymbol, KADENZ_STUFEN, KADENZ_FORMEL } from "./kadenz-kern.js";
 
 /* ---------- Bausteine ---------- */
 
@@ -20,10 +20,10 @@ export const symbolRegel = () => `<p class="kd-hilfe-regel">${["dur", "moll"].ma
 
 // Namen der Hauptstufen in der Kadenz (wie Dreiklänge 9: „(Tonika)“, „(Subdominante)“, „(Dominante)“)
 export const FUNKTIONEN = Object.freeze({ 1: "Tonika", 4: "Subdominante", 5: "Dominante" });
-const ROEM = { 1: "I", 4: "IV", 5: "V" };
-// Zeile „I – IV – V – I“, darunter „Tonika – Subdominante – Dominante – Tonika“ (aus KADENZ_STUFEN); ohne Tonart
+// Zeile „I – IV – V – I“ (KADENZ_FORMEL, unteilbar), darunter „Tonika – Subdominante – Dominante – Tonika“ (aus
+// KADENZ_STUFEN; bricht bei 320 px ausgewogen um, css .kd-hilfe-namen text-wrap: balance); ohne Tonart
 export const kadenzSchema = () => `<div class="kd-hilfe-schema">`
-  + `<p class="kd-hilfe-stufen">${KADENZ_STUFEN.map((d) => ROEM[d]).join(" – ")}</p>`
+  + `<p class="kd-hilfe-stufen">${KADENZ_FORMEL}</p>`
   + `<p class="kd-hilfe-namen">${KADENZ_STUFEN.map((d) => FUNKTIONEN[d]).join(" – ")}</p></div>`;
 
 /* ---------- Hilfen je Stufe (Abschnitt 4, Tabelle) ---------- */
@@ -34,7 +34,7 @@ export const HILFE_TEXT = Object.freeze({
   1: `Zähle die Halbtöne von Ton zu Ton: ${GROSS} = große Terz, ${KLEIN} = kleine Terz. Der Tonname im Symbol (C, Fis, Es …) ist der Grundton, in Grundstellung der unterste Ton. Moll bekommt ein „m“.`,
   3: `Ohne „m“: über dem Grundton eine große Terz (${GROSS} Halbtöne). Mit „m“: eine kleine Terz (${KLEIN} Halbtöne). Die Starttaste („Start“, kurz „S“) zählt nicht.`,
   5: "Zähle vom Grundton der Tonart, er ist die I. Stufe. Hauptstufen I, IV, V: Dur. Nebenstufen II, III, VI: Moll, mit „m“.",
-  7: "Die einfache Kadenz hat vier Akkorde: I – IV – V – I. I, IV und V sind die Hauptstufen, alle drei Dur.",
+  7: `Die einfache Kadenz hat vier Akkorde: ${KADENZ_FORMEL}. I, IV und V sind die Hauptstufen, alle drei Dur.`,
 });
 const hilfe = (helps, helpsTitle, no, helpTable) => Object.freeze({ helps: Object.freeze(helps), helpsTitle, helpText: HILFE_TEXT[no], helpTable });
 // Felder wie level.helps, level.helpsTitle, level.helpText, level.helpTable (engine.helpsHtml); AP 5 setzt sie mit der

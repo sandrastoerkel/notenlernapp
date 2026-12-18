@@ -22,6 +22,9 @@ import { marksHtml, sayHtml, toneSteps } from "../../src/demo.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const VZS = [2, 3, 4, 5, 6, 7];
+// Die Formel „I – IV – V – I“ ganz unteilbar: geschützte Leerzeichen (U+00A0) auf beiden Seiten jedes Strichs, hier von
+// Hand geschrieben, nicht aus KADENZ_FORMEL (Korrektur-AP nach Prüfung AP 7b, B2)
+const FORMEL = "I\u00a0–\u00a0IV\u00a0–\u00a0V\u00a0–\u00a0I";
 const stateVz = (vz) => ({ ...fresh(), klasse: { jahrgang: 7, zweig: null, dran: {}, ...(vz === 4 ? {} : { vz }) } });
 const key = (n) => `${n.letter}${n.octave}${n.acc}`;
 const keys = (ns) => (ns || []).map(key);
@@ -339,7 +342,8 @@ test("7. So findest du den fehlenden Akkord: Tonleiter mit I, IV, V, die Lücke,
     for (const c of kad) assert.equal(typVon(c.notes), "dur", msg);
     const fr = d.frames;
     assert.equal(fr[0].text, `Kadenz in ${k.name}: Welcher Akkord fehlt?`, msg);
-    assert.equal(fr[1].text, `Die Kadenz ist I – IV – V – I. Hauptstufen von ${k.name}: I ${gName(sc[0])}, IV ${gName(sc[3])}, V ${gName(sc[4])}.`, msg);
+    // geändert (Welle Kadenz, Korrektur-AP): Formel unteilbar (Prüfung AP 7b, B2/C4); Wortlaut sonst gleich
+    assert.equal(fr[1].text, `Die Kadenz ist ${FORMEL}. Hauptstufen von ${k.name}: I ${gName(sc[0])}, IV ${gName(sc[3])}, V ${gName(sc[4])}.`, msg);
     assert.equal(fr[2].text, `Hier fehlt die ${RK[f]}. Stufe: ${gName(sc[f === 1 ? 3 : 4])}.`, msg);
     for (let j = 0; j < 4; j++) {
       assert.equal(fr[3 + j].text, `${RK[j]} (${FUNKTION[j]}): ${kad[j].sym}${j === f ? " – dieser Akkord fehlte." : "."}`, msg);
@@ -347,7 +351,8 @@ test("7. So findest du den fehlenden Akkord: Tonleiter mit I, IV, V, die Lücke,
     const res = fr[7].result;
     assert.equal(res.title, kette, msg);
     assert.deepEqual(res.chips.map((x) => x.text), [`${RK[f]}. Stufe`, kad[f].sym], msg);
-    assert.equal(res.note, `I – IV – V – I in ${k.name}`, msg);
+    // geändert (Welle Kadenz, Korrektur-AP): Formel unteilbar (Prüfung AP 7b, B2)
+    assert.equal(res.note, `${FORMEL} in ${k.name}`, msg);
     assert.deepEqual(keys(fr[7].tones), keys(kad[f].notes), msg);
     // Frage: drei Akkorde an KADENZ_X, an der Stelle des fehlenden keine Köpfe, dort das Fragezeichen; kein Symbol
     const h0 = kopfMitten(fr[0].body);
@@ -538,7 +543,8 @@ test("Vorführung der Lerntafel 3: die einfache Kadenz ohne Lücke (7 Bilder), A
   for (const clef of ["treble", "bass"]) for (const k of MAJOR_KEYS) {
     const d = D.kadenzFolge(k, clef), msg = `${clef} ${k.name}`, kad = kadenzAus(k, clef), kette = kad.map((c) => c.sym).join(" – ");
     gemeinsam(d, ["1 · Stufe", "2 · Symbol"], 7, KADENZ_W, msg);
-    assert.equal(d.frames[0].text, `Die einfache Kadenz in ${k.name}: I – IV – V – I.`);
+    // geändert (Welle Kadenz, Korrektur-AP): Formel unteilbar (Prüfung AP 7b, B2/C4); Wortlaut sonst gleich
+    assert.equal(d.frames[0].text, `Die einfache Kadenz in ${k.name}: ${FORMEL}.`);
     assert.deepEqual(kopfMitten(d.frames[0].body), [], msg);
     assert.equal((d.frames[0].body.match(/class="kd-luecke"/g) || []).length, 0, "leere Takte ohne Fragezeichen");
     for (let j = 0; j < 4; j++) {
@@ -549,7 +555,8 @@ test("Vorführung der Lerntafel 3: die einfache Kadenz ohne Lücke (7 Bilder), A
     }
     const res = d.frames.at(-1).result;
     assert.equal(res.title, kette, msg);
-    assert.deepEqual(res.chips.map((x) => x.text), ["I – IV – V – I", kette], msg);
+    // geändert (Welle Kadenz, Korrektur-AP): Formel unteilbar (Prüfung AP 7b, B2)
+    assert.deepEqual(res.chips.map((x) => x.text), [FORMEL, kette], msg);
     assert.equal(res.note, `Die einfache Kadenz in ${k.name}.`, msg);
     assert.deepEqual(keys(d.frames.at(-1).tones), keys(kad[0].notes), msg);
   }

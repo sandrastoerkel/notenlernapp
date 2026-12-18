@@ -7,9 +7,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import kadenz, { pick, subtitleOf } from "../../src/packs/kadenz.js";
-import { vorrat, statOf, KADENZ_MIT_VZ } from "../../src/packs/kadenz-kern.js";
+import { vorrat, statOf, KADENZ_MIT_VZ, KADENZ_FORMEL, FORMEL_STRICH } from "../../src/packs/kadenz-kern.js";
 import { HILFEN } from "../../src/packs/kadenz-hilfen.js";
-import { VORFUEHRUNGEN } from "../../src/packs/kadenz-demo.js";
+import { VORFUEHRUNGEN, kadenzFolge, boards } from "../../src/packs/kadenz-demo.js";
 import { PACKS } from "../../src/packs/index.js";
 import { VZ_WERTE } from "../../src/klasse.js";
 import { fresh } from "../../src/store.js";
@@ -28,6 +28,9 @@ const MIT = [1, 3, 5, 7];
 const VZS = [2, 3, 4, 5, 6, 7];
 const stateVz = (vz) => ({ ...fresh(), klasse: { jahrgang: 7, zweig: null, dran: {}, ...(vz === 4 ? {} : { vz }) } });
 const key = (n) => `${n.letter}${n.octave}${n.acc}`;
+// Die Formel „I – IV – V – I“ ganz unteilbar: geschützte Leerzeichen (U+00A0) auf beiden Seiten jedes Strichs, hier von
+// Hand geschrieben, nicht aus KADENZ_FORMEL (Korrektur-AP nach Prüfung AP 7b, B2)
+const FORMEL = "I\u00a0–\u00a0IV\u00a0–\u00a0V\u00a0–\u00a0I";
 const nm = (ns) => ns.map(gName).join(" – ");
 const semi = (a, b) => (((midi(b) - midi(a)) % 12) + 12) % 12;
 const li = (n) => LETTERS.indexOf(n.letter);
@@ -102,7 +105,9 @@ test("Paket: id, Titel, 8 Stufen kadenz-1 … -8, Eingaben, Hilfen und Vorführu
   // Titel nach Abschnitt 2; ohne Hilfen „… ohne Hilfen“
   assert.deepEqual(kadenz.levels.map((l) => l.title), [
     "Akkordsymbole Dur und Moll", "Akkordsymbole Dur und Moll ohne Hilfen", "Akkordsymbol: die Terz", "Akkordsymbol: die Terz ohne Hilfen",
-    "Haupt- und Nebenstufen", "Haupt- und Nebenstufen ohne Hilfen", "Kadenz I – IV – V – I", "Kadenz I – IV – V – I ohne Hilfen",
+    // geändert (Welle Kadenz, Korrektur-AP): Formel in den Titeln 7 und 8 mit geschützten Leerzeichen (Prüfung AP 7b,
+    // B2/K1: bei 320 px brach „Kadenz I – IV – / V – I ohne Hilfen“ mitten in der Formel); Wortlaut sonst gleich
+    "Haupt- und Nebenstufen", "Haupt- und Nebenstufen ohne Hilfen", `Kadenz ${FORMEL}`, `Kadenz ${FORMEL} ohne Hilfen`,
   ]);
 });
 
@@ -487,8 +492,10 @@ test("Texte Stufen 7 und 8: die Kadenz I – IV – V – I aus degreeTriad, feh
     assert.ok(it.fehlt === 1 || it.fehlt === 2);
     const deg = degs[it.fehlt], R = ROMAN[deg - 1], S = syms[it.fehlt], kette = syms.join(" – ");
     assert.equal(q.answer, S);
-    assert.equal(q.display, `${kette} (I – IV – V – I)`);
-    assert.equal(q.reveal, `Richtig wäre: ${S}. Die Kadenz in ${k.name}: ${kette} (I – IV – V – I). Die ${R}. Stufe ist ${gName(tris[it.fehlt][0])}, ein Dur-Dreiklang (${FN[deg]}).`);
+    // geändert (Welle Kadenz, Korrektur-AP): Formel in Anzeige und Rückmeldung unteilbar (Prüfung AP 7b, B2/K1:
+    // „… (I – / IV – V – I)“ bei 320 px); Wortlaut sonst gleich
+    assert.equal(q.display, `${kette} (${FORMEL})`);
+    assert.equal(q.reveal, `Richtig wäre: ${S}. Die Kadenz in ${k.name}: ${kette} (${FORMEL}). Die ${R}. Stufe ist ${gName(tris[it.fehlt][0])}, ein Dur-Dreiklang (${FN[deg]}).`);
     // vor der Antwort kein Symbol, im leeren Takt das „?“; danach alle vier Symbole
     for (const s of syms) assert.ok(!wort(textIn(q.svg), s), `${it.key}: ${s} vor der Antwort`);
     assert.ok(q.svg.includes(">?<"), `${it.key}: „?“ in der Lücke`);
@@ -498,7 +505,8 @@ test("Texte Stufen 7 und 8: die Kadenz I – IV – V – I aus degreeTriad, feh
     assert.equal(s1.prompt, `Kadenz in ${k.name}: Welche Stufe fehlt?`);
     assert.deepEqual(s1.choices, ROMAN);
     assert.equal(s1.answer, R);
-    assert.deepEqual([s1.ok, s1.bad], [`Richtig: Die Kadenz ist I – IV – V – I, hier fehlt die ${R}.`, `Nicht ganz: Die Kadenz ist I – IV – V – I, hier fehlt die ${R}.`]);
+    // geändert (Welle Kadenz, Korrektur-AP): Formel unteilbar (Prüfung AP 7b, B2); Wortlaut sonst gleich
+    assert.deepEqual([s1.ok, s1.bad], [`Richtig: Die Kadenz ist ${FORMEL}, hier fehlt die ${R}.`, `Nicht ganz: Die Kadenz ist ${FORMEL}, hier fehlt die ${R}.`]);
     assert.equal(s2.prompt, `${R}. Stufe von ${k.name}: Welches Akkordsymbol?`);
     assert.equal(q.partial, `Das Symbol stimmt, die Stufe nicht: Hier fehlt die ${R}. Stufe → ${S}.`);
   }, VZS);
@@ -512,13 +520,15 @@ test("Hinweise der Startkarten (Abschnitt 3; Stufe 1 „Tonname“ statt „Buch
   const am = degreeTriad(c, 6);
   assert.deepEqual([gName(am[0]), typVon(am)], ["A", "moll"]);
   const STUFEN = "Hauptstufen I, IV und V sind Dur, in C-Dur C, F, G. Nebenstufen II, III und VI sind Moll: Dm, Em, Am.";
+  // geändert (Welle Kadenz, Korrektur-AP): Stufe 1 „z.\u00a0B.“ (Prüfung AP 7b, B2/K3: bei 320 px brach „z. / B. C.“),
+  // Stufe 7 Formel unteilbar (B2/K1); Wortlaut sonst gleich
   assert.deepEqual(kadenz.levels.map((l) => l.hint), [
-    "Das Akkordsymbol nennt den Grundton. Dur: nur der Tonname, z. B. C. Moll: dazu ein „m“, z. B. Cm.",
+    "Das Akkordsymbol nennt den Grundton. Dur: nur der Tonname, z.\u00a0B. C. Moll: dazu ein „m“, z.\u00a0B. Cm.",
     "Grundton unten, dann Dur oder Moll: C oder Cm.",
     "Ohne „m“ liegt über dem Grundton eine große Terz, mit „m“ eine kleine. Tippe den ganzen Namen an oder schreib ihn.",
     "Am: Grundton A, darüber eine kleine Terz. Tippe den ganzen Namen an oder schreib ihn.",
     STUFEN, STUFEN,
-    `Die einfache Kadenz: I – IV – V – I, in C-Dur ${[1, 4, 5, 1].map(sym).join(" – ")}. Ein Akkord fehlt.`,
+    `Die einfache Kadenz: ${FORMEL}, in C-Dur ${[1, 4, 5, 1].map(sym).join(" – ")}. Ein Akkord fehlt.`,
     "Mal fehlt die IV., mal die V. Stufe. Welches Symbol gehört in die Lücke?",
   ]);
 });
@@ -704,4 +714,64 @@ test("Wortliste und kombinierende Zeichen: direkt an allen Texten und Zeilen des
   }
   // Gegenprobe der Muster
   assert.ok(FORBIDDEN.test("Fehler") && !FORBIDDEN.test("Notenheld") && MARK.test("é"));
+});
+
+/* ---------- Formel „I – IV – V – I“ und „z. B.“ unteilbar (Korrektur-AP nach Prüfung AP 7b, B2) ---------- */
+
+// Jede Schreibung der Formel (Strich oder Bindestrich, beliebige Leerzeichen; \s umfasst U+00A0) und jedes „z. B.“
+const FORMEL_IRGENDWIE = /I\s*[–-]\s*IV\s*[–-]\s*V\s*[–-]\s*I(?![A-Za-z])/g;
+const ZB_IRGENDWIE = /z\.\s*B\./g;
+
+test("Korrektur-AP: KADENZ_FORMEL ist „I – IV – V – I“ mit geschützten Leerzeichen um jeden Strich", () => {
+  assert.equal(FORMEL_STRICH, "\u00a0–\u00a0");
+  assert.equal(KADENZ_FORMEL, FORMEL);
+  assert.equal(KADENZ_FORMEL.replace(/\u00a0/g, " "), "I – IV – V – I");
+  assert.ok(!/ /.test(KADENZ_FORMEL), "kein gewöhnliches Leerzeichen in der Formel");
+});
+
+test("Korrektur-AP: in allen Texten des Pakets (Titel, Hinweise, Hilfen, jede Aufgabe bei vz 2–7, Vorführungen, Lerntafeln) steht die Formel nur unteilbar, „z. B.“ nur als „z.\u00a0B.“", () => {
+  // kadenz.subtitle („… Kadenz I–IV–V–I“, ohne Leerzeichen, PLAN Abschnitt 2) zeigt keine Ansicht der App (nur
+  // level.subtitle erscheint, src/views/home.js); er bleibt hier außen vor und wird unten einzeln festgehalten
+  assert.equal(kadenz.subtitle, "Akkordsymbole in Dur und Moll, Haupt- und Nebenstufen, Kadenz I–IV–V–I");
+  const out = [kadenz.title, kadenz.short];
+  for (const l of kadenz.levels) {
+    out.push(l.title, l.hint, l.example, startHint(l), ...VZS.map((vz) => l.subtitle({ state: stateVz(vz) })));
+    if (l.helps) out.push(l.helpsTitle, l.helpText, l.helpTable());
+  }
+  const bilder = (d) => { for (const f of d.frames) out.push(f.text || "", JSON.stringify(f.result || null)); };
+  for (const no of NOS) alle(no, (q) => {
+    out.push(q.prompt, q.display, q.reveal, q.partial || "", q.svg, q.revealSvg, ...(q.choices || []));
+    for (const st of q.steps || []) out.push(st.prompt, st.ok || "", st.bad || "", ...(st.choices || []));
+    if (L[no].helps) out.push(helpsHtml(L[no], q));
+    if (L[no].demo) bilder(L[no].demo(q));
+  }, VZS);
+  for (const clef of ["treble", "bass"]) for (const k of MAJOR_KEYS) bilder(kadenzFolge(k, clef));
+  for (const c of boards()) for (const vz of VZS) out.push(c.title, c.render({ state: stateVz(vz) }));
+  let formeln = 0, zb = 0;
+  for (const s of out) {
+    for (const m of s.matchAll(FORMEL_IRGENDWIE)) { formeln++; assert.equal(m[0], FORMEL, s.slice(0, 200)); }
+    for (const m of s.matchAll(ZB_IRGENDWIE)) { zb++; assert.equal(m[0], "z.\u00a0B.", s.slice(0, 200)); }
+  }
+  // Die Formel kommt wirklich vor: Titel 7 und 8, Hinweis 7, Hilfetext und Schema 7, Anzeige, Rückmeldung, Schritt 1,
+  // Vorführung 7 und Lerntafel 3 (Text, Chip, Anmerkung, Einleitung); „z. B.“ zweimal im Hinweis 1 (dazu startHint)
+  assert.ok(formeln >= 2000, `${formeln} Formeln`); // beim Bau 2520
+  assert.ok(zb >= 4, `${zb} „z. B.“`);
+  // Gegenproben der Muster: teilbare Schreibungen fallen auf
+  for (const t of ["I – IV – V – I", "I\u00a0– IV\u00a0– V\u00a0– I", "I –\u00a0IV –\u00a0V –\u00a0I", "I-IV-V-I"]) {
+    assert.notEqual([...t.matchAll(FORMEL_IRGENDWIE)].map((m) => m[0])[0] ?? null, FORMEL, t);
+    assert.equal([...t.matchAll(FORMEL_IRGENDWIE)].length, 1, t);
+  }
+  assert.deepEqual([..."z. B. C".matchAll(ZB_IRGENDWIE)].map((m) => m[0]), ["z. B."]);
+});
+
+test("Korrektur-AP: im Quelltext des Pakets steht die Formel nirgends teilbar hingeschrieben (außer in Kommentaren)", () => {
+  const dateien = ["kadenz.js", "kadenz-kern.js", "kadenz-hilfen.js", "kadenz-demo.js"];
+  for (const f of dateien) {
+    const code = readFileSync(new URL(`../../src/packs/${f}`, import.meta.url), "utf8")
+      .replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/[^\n]*/g, "$1");
+    for (const muster of ["I – IV", "IV – V", "V – I", "z. B."]) assert.ok(!code.includes(muster), `${f}: „${muster}“`);
+    // die Formel aus den Stufen nur über KADENZ_FORMEL (kein ROMAN[…].join(" – ") an KADENZ_STUFEN)
+    assert.ok(!/KADENZ_STUFEN\.map\([^)]*ROMAN[^;]*join\(" – "\)/.test(code), `${f}: Formel aus KADENZ_STUFEN mit teilbarem Strich`);
+    assert.ok(!/roem\.join\(" – "\)/.test(code), `${f}: roem.join mit teilbarem Strich`);
+  }
 });

@@ -919,7 +919,9 @@ svg.ok .beam { fill: var(--ok); } svg.bad .beam { fill: var(--bad); }
 .kd-hilfe-regel { font-weight: 700; margin-top: 6px; }
 .kd-hilfe-schema { display: grid; gap: 2px; justify-items: center; margin-bottom: 6px; }
 .kd-hilfe-stufen { font-family: var(--display); font-weight: 800; font-size: .95rem; }
-.kd-hilfe-namen { color: var(--muted); }
+/* Namen der Kadenz bei 320 px ausgewogen umbrechen, nicht „Tonika“ allein in der zweiten Zeile (Korrektur-AP nach
+   Prüfung AP 7b, B2/K2) */
+.kd-hilfe-namen { color: var(--muted); text-wrap: balance; }
 /* Vorführungen: Färbung wie bei „Dreiklänge“ – kd-demo-s1/-s2 färbt einen ganzen Akkord bzw. ein Symbol (über --ink),
    Ringe, Klammern, Zahlen und Beschriftungen tragen die Klasse ihres Schritts (kd-demo-t1 violett, kd-demo-t2 grün),
    hervorgehoben kd-demo-an. Die Bühne enthält nur .demo-staff und .demo-keys (order im Abschnitt „Vorführung“). */

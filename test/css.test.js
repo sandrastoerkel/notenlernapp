@@ -344,3 +344,10 @@ test("Welle 15 H: Knopfzeile im Dialog bleibt unten stehen – sticky, Polster d
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   for (const id of ["klasseDialog", "sicherungDialog"]) assert.match(html, new RegExp(`<dialog class="klasse-dialog" id="${id}"[\\s\\S]*?<div class="row klasse-actions">`), id);
 });
+
+test("Welle Kadenz, Korrektur-AP: Namen unter der Kadenz-Formel (Hilfe Stufe 7) brechen ausgewogen um – text-wrap: balance", () => {
+  // Prüfung AP 7b, B2/K2: bei 320 px stand „Tonika“ allein in der zweiten Zeile
+  const r = regel(".kd-hilfe-namen");
+  assert.ok(r, "Regel .kd-hilfe-namen");
+  assert.match(r, /text-wrap: balance;/);
+});
