@@ -1,13 +1,12 @@
 # Notenheld – Status Urlaubs-Lauf
 
 ## Sperre
-Lauf 2026-12-18 20:20 UTC (2026-12-19 04:20 KL), Cloud, Opus koordiniert – Welle Kadenz Korrektur-AP
+frei
 
 ## Jetzt dran (höchstens 5 Zeilen)
-- **Live: `main` e933afe = Welle 15 H** (Cache -27). Arbeitszweig **`welle-kadenz`** ef63721 (gepusht): Plan + AP 1–7b fertig; AP 7b alle Browser-Läufe grün (Chromium, WebKit, Firefox im Container installierbar), Fable A0 B2 C7
-- Nächstes Arbeitspaket: **Welle Kadenz kleines Korrektur-AP** nach PLAN „Geprüft AP 7b“ (Formel „I – IV – V – I“ unteilbar aus einer Konstante, `text-wrap: balance` für `.kd-hilfe-namen`, `z.\u00a0B.`; geänderte Testerwartungen melden; Läufe und Bilder bei 320 px). Bericht `berichte/2026-12-18_Lauf_WelleKadenz_AP7b.md`
-- Browser: `node $(npm root -g)/playwright/cli.js install webkit firefox` (Chromium ist da); `ueberlauf` 320/420 nebeneinander je ~21 min
-- Danach: Prüfung der ganzen Welle aus drei Perspektiven (Fable), bei A0 B0 Push auf `main` (Cache -28), `CLAUDE.md` „Stand“ nachziehen
+- **Live: `main` e933afe = Welle 15 H** (Cache -27). Arbeitszweig **`welle-kadenz`** c5cff71 (gepusht): Plan + AP 1–7b + Korrektur-AP fertig, Fable A0 B0 C5
+- Nächstes Arbeitspaket: **Prüfung der ganzen Welle Kadenz aus drei Perspektiven (Fable)**; vorher als Mini-Commit C1–C4 aus PLAN „Geprüft Korrektur-AP“ (Namenszeile `\u00a0– `, Test über `keepTogether`/`keepStufe`, CSS-Test schärfen, ARCHITEKTUR); bei A0 B0 Push auf `main` (Cache -28), Pages-Deploy und live `sw.js` prüfen, `CLAUDE.md` „Stand“ nachziehen
+- Browser: `node $(npm root -g)/playwright/cli.js install webkit firefox` (Chromium ist da); `ueberlauf` 320/420 nebeneinander je ~20 min
 - Offen: Fable-Nachprüfung 15 H, Plan Kadenz, AP 1–7a; C aus 15 E; C3 aus AP 3; Fragen 18.12. (Taste „H“, README-Bilder); [OFFEN] Zweige `welle-15g`, `welle-16`, `welle-15e`, `welle-15h-css` löschen (API 403 bisher)
 
 ## Einträge (ein Eintrag je Lauf, höchstens ca. 500 Zeichen)
@@ -61,3 +60,5 @@ Lauf 2026-12-18 20:20 UTC (2026-12-19 04:20 KL), Cloud, Opus koordiniert – Wel
 **Lauf 2026-12-17 00:46 – 2026-12-17 01:25 KL (Duet-Kanal, Paket 7 von 8) – Welle Kadenz AP 7a Skripte, Cache, Doku** – Opus-Bau eb21a14, 0f59776, 8d64e51, 5db05ed, b5dd4ef, a65cdbb (Skripte mit Kadenz, Cache -28, README/KONZEPT/ARCHITEKTUR/HANDOFF); gepusht. `npm test` 1382/0; 53 Dateien einzeln 0 rot; `vergleich e933afe` nur Dreiklänge 13 `helps`. **Opus ersatzweise: A0 B3 C5** (B = Prüfungen in Skripten ohne Test) → 9dadde1, b49b71d; Gegenproben 29/29 + 10/10 rot. Fable prüft nach. **[OFFEN] Browser** = AP 7b. Bericht `berichte/2026-12-17_Lauf_WelleKadenz_AP7a.md`.
 
 **Lauf 2026-12-18 22:20 – 2026-12-18 23:40 KL (Cloud, Opus koordiniert) – Welle Kadenz AP 7b Läufe und Bilder** – WebKit/Firefox installiert. Opus-Bau 922c154 (README-Bilder), 592e782, dfa59ff; gepusht. `npm test` 1382/0, 53 Dateien einzeln 0 rot; `vergleich e933afe` nur Dreiklänge 13 `helps`; `ueberlauf` 320/420 je 0 Treffer (1229 s); `vorschlag` 3 Motoren 0 Abweichungen; `mebis` 3×105 ok; `pruefung` 1656 Bilder. **Fable: A0 B2 C7** → B1 behoben ef63721, B2 = Korrektur-AP (Umbrüche K1–K3). Bericht `berichte/2026-12-18_Lauf_WelleKadenz_AP7b.md`.
+
+**Lauf 2026-12-19 04:20 – 2026-12-19 05:20 KL (Cloud, Opus koordiniert) – Welle Kadenz Korrektur-AP** – Opus-Bau 776c3c8, 9db536e (Formel aus `KADENZ_FORMEL`, nach dem Strich U+2060 – geschütztes Leerzeichen allein brach weiter um; `z.\u00a0B.`; `text-wrap: balance`), cb0ae48, 3ee97c7, c5cff71; gepusht. `npm test` 1386/0; 53 Dateien einzeln 0 rot; `vergleich e933afe` nur Dreiklänge 13 `helps`; `ueberlauf` 320/420 je 0; Formel bei 320 px in Chromium/WebKit je 42× einzeilig. 11 geänderte Erwartungen gemeldet. Gegenproben 18/18 rot. **Fable: A0 B0 C5**. Bericht `berichte/2026-12-19_Lauf_WelleKadenz_Korrektur-AP.md`.

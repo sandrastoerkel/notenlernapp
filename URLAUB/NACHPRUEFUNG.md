@@ -156,3 +156,8 @@ Regeln für jeden Eintrag: Ja/Nein-Frage mit eigenem Startzustand; nennt Welle, 
 - **Startzustand: Zweig `welle-kadenz` ef63721, iPhone hochkant, Kadenz Stufe 7, Frage offen.** Ist das „?“ über der Lücke (etwa 6 px hoch) für ein Kind gut zu sehen?
 - **Startzustand: Zweig `welle-kadenz` ef63721, Kadenz Stufe 1 in Ces-Dur, Hilfe-Klaviatur offen.** Soll die Taste von ces' weiter „H“ heißen (die Klaviatur benennt Tasten, nicht Töne; so seit Welle 13)?
 - **Startzustand: README auf GitHub nach dem Live-Gang der Welle.** Ist es in Ordnung, dass nur die Bilder `lernen-*` und `start-*` neu gerendert sind und die übrigen acht alt bleiben?
+
+## Welle Kadenz – Korrektur-AP (Zweig `welle-kadenz` c5cff71, 19.12.2026; Prüfung Fable A0 B0 C5)
+- **Startzustand: Zweig `welle-kadenz` c5cff71, iPhone hochkant in Safari, Kadenz Stufe 8 in Ces-Dur, nach der Antwort.** Steht „I – IV – V – I“ in Titel und Rückmeldung auf einer Zeile? (Chromium und WebKit bei 320 px: ja, Bilder des Laufs; iPhone nicht geprüft)
+- **Startzustand: Zweig `welle-kadenz` c5cff71, iPhone mit VoiceOver, Kadenz Stufe 7, Titel vorlesen lassen.** Liest VoiceOver die Formel ohne Zusatzlaut (unsichtbarer Wortverbinder U+2060 nach jedem Strich)?
+- **Startzustand: Zweig `welle-kadenz` c5cff71, 320 px, Kadenz Stufe 7, Hilfen offen.** Ist es in Ordnung, dass die zweite Zeile der Namen mit „–“ beginnt („Tonika – Subdominante / – Dominante – Tonika“)? (Fable C1 schlägt den Strich ans Zeilenende vor; nächstes Arbeitspaket)
