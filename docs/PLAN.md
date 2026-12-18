@@ -11681,6 +11681,18 @@ Zeichen zwischen den Wörtern.
 - Ketten der Akkordsymbole („Ces – Fes – Ges – Ces“) bleiben teilbar (nicht Teil von B2); in den Bildern bei 320 px
   ungeteilt.
 
+### Geprüft Korrektur-AP (Fable, 19.12.2026): A0 B0 C5
+
+Diff `ef63721..3ee97c7`, unabhängig vom Bau. `npm test` selbst 1386/0; Logs des Baus gelesen (`ueberlauf` 320/420 je 0, `vergleich e933afe` nur `dreiklang-13` `helps`, Formel-Messung je Motor 42 × einzeilig, Gegenproben 18/18 rot); vier Bilder in Chromium und WebKit angesehen (Formel einzeilig, kein Ersatzkästchen für U+2060). Eigene Gegenproben 8/10 rot (R6, R7 grün → C2, C3). Die Abweichung vom Plan (U+2060 nach dem Strich, Regel LB12a) ist begründet und belegt.
+
+- C1 `kadenz-hilfen.js:27` (und Einleitung Lerntafel 3, `kadenz-demo.js:298`): Namenszeile beginnt bei 320 px mit „–“ („Tonika – Subdominante / – Dominante – Tonika“). Fix: `.join("\u00a0– ")`; Erwartung `kadenz-hilfen.test.js:85` ändern und melden; bei 320 px neu messen.
+- C2 Anzeigeweg über `engine.keepTogether`/`keepStufe` ohne Test (Gegenprobe R7 grün). Fix: im Rundum-Test (`kadenz.test.js:735`) jeden Titel durch beide schicken und gegen die Formel prüfen.
+- C3 `test/css.test.js:348` bemerkt keine spätere Regel, die `text-wrap` an `.kd-hilfe-namen` aufhebt (R6 grün). Fix: keine weitere Regel mit `.kd-hilfe-namen` setzt `text-wrap`.
+- C4 `docs/ARCHITEKTUR.md:347/364`: `KADENZ_FORMEL`, `FORMEL_STRICH` und die unteilbare Zeile nachtragen.
+- C5 [OFFEN] VoiceOver/Safari am iPhone: wird U+2060 stumm übergangen (Sandra); Symbolketten und „z. B.“ in anderen Paketen bleiben teilbar (bekannt).
+
+Urteil zur Welle: bereit für die abschließende Prüfung aus drei Perspektiven; C1–C4 vorher als Mini-Commit.
+
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
 - **Kollegentest in einem echten mebis-Kurs (Lehrkraft-Check)** – erst wenn die App fertig entwickelt ist, nicht nach 15 F. [OFFEN Sandra]
