@@ -47,9 +47,12 @@ function stufenAkkord(k, deg, clef) {
 // Stufen der einfachen Kadenz (Sandra 10.12.2026, Punkt 8: I – IV – V – I in Dur, alle Akkorde in Grundstellung)
 export const KADENZ_STUFEN = Object.freeze([1, 4, 5, 1]);
 // Die Formel „I – IV – V – I“ für alle Texte des Pakets (Titel, Hinweis, Rückmeldung, Hilfen, Vorführung, Lerntafel),
-// ganz unteilbar: geschützte Leerzeichen auf beiden Seiten jedes Strichs, damit sie bei 320 px nie mitten in der
-// Formel umbricht (Korrektur-AP nach Prüfung AP 7b, B2). Texte nennen die Formel nur über diese Konstante.
-export const FORMEL_STRICH = "\u00a0–\u00a0";
+// ganz unteilbar, damit sie bei 320 px nie mitten in der Formel umbricht (Korrektur-AP nach Prüfung AP 7b, B2): vor
+// dem Strich ein geschütztes Leerzeichen, nach dem Strich der unsichtbare Wortverbinder U+2060 und ein geschütztes
+// Leerzeichen. Nur „\u00a0–\u00a0“ reicht nicht: nach einem Strich darf der Browser auch vor einem geschützten
+// Leerzeichen umbrechen (Unicode-Zeilenumbruch, Regel LB12a; in Chromium und WebKit bei 320 px gesehen, „(I – / IV –
+// V – I)“). Wie keepTogether in engine.js („as–\u2060c'“). Texte nennen die Formel nur über diese Konstante.
+export const FORMEL_STRICH = "\u00a0–\u2060\u00a0";
 export const KADENZ_FORMEL = KADENZ_STUFEN.map((d) => ROMAN[d - 1]).join(FORMEL_STRICH);
 // Die Kadenz der Dur-Tonart k im Schlüssel clef: chords = vier Akkorde (je drei Noten, Grundstellung, jeder einzeln
 // mit placeLow gesetzt), syms = ihre Symbole (alle drei Hauptstufen sind Dur). Der letzte Akkord ist derselbe wie der

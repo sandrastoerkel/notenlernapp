@@ -22,9 +22,10 @@ import { marksHtml, sayHtml, toneSteps } from "../../src/demo.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const VZS = [2, 3, 4, 5, 6, 7];
-// Die Formel „I – IV – V – I“ ganz unteilbar: geschützte Leerzeichen (U+00A0) auf beiden Seiten jedes Strichs, hier von
-// Hand geschrieben, nicht aus KADENZ_FORMEL (Korrektur-AP nach Prüfung AP 7b, B2)
-const FORMEL = "I\u00a0–\u00a0IV\u00a0–\u00a0V\u00a0–\u00a0I";
+// Die Formel „I – IV – V – I“ ganz unteilbar: vor jedem Strich ein geschütztes Leerzeichen (U+00A0), danach der
+// Wortverbinder U+2060 und ein geschütztes Leerzeichen; hier von Hand geschrieben, nicht aus KADENZ_FORMEL
+// (Korrektur-AP nach Prüfung AP 7b, B2)
+const FORMEL = "I\u00a0–\u2060\u00a0IV\u00a0–\u2060\u00a0V\u00a0–\u2060\u00a0I";
 const stateVz = (vz) => ({ ...fresh(), klasse: { jahrgang: 7, zweig: null, dran: {}, ...(vz === 4 ? {} : { vz }) } });
 const key = (n) => `${n.letter}${n.octave}${n.acc}`;
 const keys = (ns) => (ns || []).map(key);

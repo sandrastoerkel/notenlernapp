@@ -28,9 +28,10 @@ const MIT = [1, 3, 5, 7];
 const VZS = [2, 3, 4, 5, 6, 7];
 const stateVz = (vz) => ({ ...fresh(), klasse: { jahrgang: 7, zweig: null, dran: {}, ...(vz === 4 ? {} : { vz }) } });
 const key = (n) => `${n.letter}${n.octave}${n.acc}`;
-// Die Formel „I – IV – V – I“ ganz unteilbar: geschützte Leerzeichen (U+00A0) auf beiden Seiten jedes Strichs, hier von
-// Hand geschrieben, nicht aus KADENZ_FORMEL (Korrektur-AP nach Prüfung AP 7b, B2)
-const FORMEL = "I\u00a0–\u00a0IV\u00a0–\u00a0V\u00a0–\u00a0I";
+// Die Formel „I – IV – V – I“ ganz unteilbar: vor jedem Strich ein geschütztes Leerzeichen (U+00A0), danach der
+// Wortverbinder U+2060 und ein geschütztes Leerzeichen; hier von Hand geschrieben, nicht aus KADENZ_FORMEL
+// (Korrektur-AP nach Prüfung AP 7b, B2)
+const FORMEL = "I\u00a0–\u2060\u00a0IV\u00a0–\u2060\u00a0V\u00a0–\u2060\u00a0I";
 const nm = (ns) => ns.map(gName).join(" – ");
 const semi = (a, b) => (((midi(b) - midi(a)) % 12) + 12) % 12;
 const li = (n) => LETTERS.indexOf(n.letter);
@@ -718,14 +719,15 @@ test("Wortliste und kombinierende Zeichen: direkt an allen Texten und Zeilen des
 
 /* ---------- Formel „I – IV – V – I“ und „z. B.“ unteilbar (Korrektur-AP nach Prüfung AP 7b, B2) ---------- */
 
-// Jede Schreibung der Formel (Strich oder Bindestrich, beliebige Leerzeichen; \s umfasst U+00A0) und jedes „z. B.“
-const FORMEL_IRGENDWIE = /I\s*[–-]\s*IV\s*[–-]\s*V\s*[–-]\s*I(?![A-Za-z])/g;
+// Jede Schreibung der Formel (Strich oder Bindestrich, beliebige Leerzeichen und Wortverbinder; \s umfasst U+00A0,
+// nicht U+2060) und jedes „z. B.“
+const FORMEL_IRGENDWIE = /I[\s\u2060]*[–-][\s\u2060]*IV[\s\u2060]*[–-][\s\u2060]*V[\s\u2060]*[–-][\s\u2060]*I(?![A-Za-z])/g;
 const ZB_IRGENDWIE = /z\.\s*B\./g;
 
-test("Korrektur-AP: KADENZ_FORMEL ist „I – IV – V – I“ mit geschützten Leerzeichen um jeden Strich", () => {
-  assert.equal(FORMEL_STRICH, "\u00a0–\u00a0");
+test("Korrektur-AP: KADENZ_FORMEL ist „I – IV – V – I“, um jeden Strich unteilbar (U+00A0 davor, U+2060 und U+00A0 danach)", () => {
+  assert.equal(FORMEL_STRICH, "\u00a0–\u2060\u00a0");
   assert.equal(KADENZ_FORMEL, FORMEL);
-  assert.equal(KADENZ_FORMEL.replace(/\u00a0/g, " "), "I – IV – V – I");
+  assert.equal(KADENZ_FORMEL.replace(/\u2060/g, "").replace(/\u00a0/g, " "), "I – IV – V – I");
   assert.ok(!/ /.test(KADENZ_FORMEL), "kein gewöhnliches Leerzeichen in der Formel");
 });
 
@@ -757,7 +759,8 @@ test("Korrektur-AP: in allen Texten des Pakets (Titel, Hinweise, Hilfen, jede Au
   assert.ok(formeln >= 2000, `${formeln} Formeln`); // beim Bau 2520
   assert.ok(zb >= 4, `${zb} „z. B.“`);
   // Gegenproben der Muster: teilbare Schreibungen fallen auf
-  for (const t of ["I – IV – V – I", "I\u00a0– IV\u00a0– V\u00a0– I", "I –\u00a0IV –\u00a0V –\u00a0I", "I-IV-V-I"]) {
+  // (auch „\u00a0–\u00a0“ ohne Wortverbinder: nach dem Strich bricht der Browser trotzdem um, Bild in PLAN)
+  for (const t of ["I – IV – V – I", "I\u00a0– IV\u00a0– V\u00a0– I", "I –\u00a0IV –\u00a0V –\u00a0I", "I-IV-V-I", "I\u00a0–\u00a0IV\u00a0–\u00a0V\u00a0–\u00a0I"]) {
     assert.notEqual([...t.matchAll(FORMEL_IRGENDWIE)].map((m) => m[0])[0] ?? null, FORMEL, t);
     assert.equal([...t.matchAll(FORMEL_IRGENDWIE)].length, 1, t);
   }
