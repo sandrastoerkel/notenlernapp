@@ -7,6 +7,8 @@
 
 - **13.12.2026, Plan Welle 15 E (Abschnitt 9):** Texte T1–T9/K1–K6 (Entwurf), Kennzeichnung von Stufen über „dran“ auf der Lehrkraft-Seite, Lesbarkeit des Hex-Links, Test mit einer echten Klasse – gebaut wird mit der Voreinstellung des Plans.
 
+- **18.12.2026, Welle Kadenz AP 7b (ef63721):** (1) Hilfe-Klaviatur bei Ces-Dur: Taste von ces' heißt „H“ – so lassen oder einen Satz „Ces klingt auf der Taste H“ ergänzen? (2) README-Bilder: alle zwölf neu rendern oder nur die vier aus AP 7b? Gebaut wird mit dem Stand, der sich am leichtesten zurücknehmen lässt (nichts geändert, 4 neu).
+
 ## Entschieden von Sandra (im Chat während des Urlaubs-Laufs)
 
 - **13.12.2026, Wortliste:** Die Liste „verbotene Wörter“ gilt nicht mehr (in den pädagogischen Leitlinien schon am 02.12.2026 entfernt). Läufe werten solche Wörter nicht mehr als Befund und legen deswegen keine Fragen mehr an. Die veralteten Zeilen in `CLAUDE.md` und die zugehörigen Wortprüfungen in Tests/Skripten dürfen in einem späteren Arbeitspaket entfernt werden (Sandras Ja).

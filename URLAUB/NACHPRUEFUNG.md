@@ -150,3 +150,9 @@ Regeln für jeden Eintrag: Ja/Nein-Frage mit eigenem Startzustand; nennt Welle, 
 - **Startzustand: Zweig `welle-kadenz` b49b71d.** Reicht die Ersatzprüfung durch Opus (Gegenproben Bau 29/29, Prüfer 4/10 → nach Nacharbeit 10/10 rot) für AP 7a, bis Fable nachgeprüft hat?
 - **Startzustand: Startseite bei 320 × 640, Kadenz-Stufen 1–8.** Soll der erste Knopf jeder Kadenz-Startkarte im ersten Bildschirm liegen (neu von `ueberlauf.mjs` verlangt, wie bei Dreiklänge; noch nicht gemessen)?
 
+
+## Welle Kadenz – AP 7b Läufe und Bilder (Zweig `welle-kadenz` ef63721, 18.12.2026; Prüfung Fable A0 B2 C7)
+- **Startzustand: Zweig `welle-kadenz` ef63721, iPhone hochkant, Kadenz Stufe 7 bei 7 Vorzeichen (Ces-Dur).** Ist die Kadenz-Zeile mit etwa 8 px hohen Notenköpfen gut lesbar? (Opus und Fable: klein, aber lesbar, Bild 320 px)
+- **Startzustand: Zweig `welle-kadenz` ef63721, iPhone hochkant, Kadenz Stufe 7, Frage offen.** Ist das „?“ über der Lücke (etwa 6 px hoch) für ein Kind gut zu sehen?
+- **Startzustand: Zweig `welle-kadenz` ef63721, Kadenz Stufe 1 in Ces-Dur, Hilfe-Klaviatur offen.** Soll die Taste von ces' weiter „H“ heißen (die Klaviatur benennt Tasten, nicht Töne; so seit Welle 13)?
+- **Startzustand: README auf GitHub nach dem Live-Gang der Welle.** Ist es in Ordnung, dass nur die Bilder `lernen-*` und `start-*` neu gerendert sind und die übrigen acht alt bleiben?
