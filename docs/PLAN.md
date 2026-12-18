@@ -11652,7 +11652,12 @@ Zeichen zwischen den Wörtern.
 - Zusätzlich `vergleich.mjs ef63721` (Stand vor diesem AP): 656 verglichen, **16 mit Unterschied: 8 × `kadenz-7`
   Feld `helps`, 8 × `kadenz-8` Feld `fb`** – nur Textfelder der Kadenz, wie erwartet.
 - `ueberlauf.mjs --selftest`: „Selbsttest Überlappung: in Ordnung“.
-- `ueberlauf.mjs` 320/420: Zahlen im nächsten Commit.
+- `BREITEN=320` und `BREITEN=420 node docs/screens/ueberlauf.mjs` nebeneinander im Hintergrund (`timeout 3000`,
+  Chromium, Stand 9db536e; daneben liefen zeitweise Gegenproben und Einzeltests): **320 px (dunkel): 0 Treffer (davon
+  0 Überlappung), 0 Konsolenfehler; 420 px (hell): 0 Treffer (0 Überlappung), 0 Konsolenfehler**, beide Ausgang 0,
+  Laufzeit **1202 s bzw. 1203 s**. Kadenz-Startkarten 320 × 640 mit Empfehlung 458/528, 412/482, 454/524, 435/505,
+  430/500, 435/505, 431/501, 436/506 (gleich wie AP 7b), alle im ersten Bildschirm; Hörprobe 320: 51 vor / 59 nach,
+  420: 51 / 60. (Ein erster Lauf auf 776c3c8 wurde abgebrochen, als die Dateien mitten im Lauf auf 9db536e wechselten.)
 - Bilder und Messung bei 320 × 640 (hell, Faktor 2) in **Chromium 158.0.8127.107 und WebKit 26.6** (eigenes Skript
   `/tmp/claude-0/…/kformel.mjs`, nicht im Repo; Stufen aus `PACKS` über `want`, Stand aus `fresh()` mit Jahrgang 13
   MuG, vz 7, alle Stufen offen; Aufgaben in Ces-Dur, Bassschlüssel; misst jede sichtbare Formel und jedes „z. B.“ über
