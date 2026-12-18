@@ -11595,6 +11595,87 @@ Server `python3 -m http.server 8080` im Repo. Zeiten aus `date` vor und nach jed
   `ueberlauf` 320/420, Bilder Titel 8, Rückmeldung 7/8, Hilfen 7, Lerntafel 3 bei 320 px in Chromium und WebKit; dann
   Prüfung der ganzen Welle aus drei Perspektiven.
 
+### Umgesetzt Korrektur-AP (Opus, 19.12.2026, Urlaubs-Lauf)
+
+Zweig `welle-kadenz` ab ef63721; Commits 776c3c8 (Konstante, Stellen, CSS, Tests) und 9db536e (Wortverbinder, siehe
+Abweichung). Auftrag: „Geprüft AP 7b“ B2 mit C4, C5 (nur Kadenz) und C6. Wortlaut aller Texte gleich, nur die
+Zeichen zwischen den Wörtern.
+
+**Geändert**
+- `src/packs/kadenz-kern.js`: neu `FORMEL_STRICH = "\u00a0–\u2060\u00a0"` und `KADENZ_FORMEL` (aus `KADENZ_STUFEN` und
+  `ROMAN`). Alle Texte des Pakets nennen die Formel nur noch darüber: `kadenz.js` `KADENZ_ROEM` (Anzeige, Rückmeldung
+  7/8, Schritt 1 von 7, Hinweis 7) und die Titel 7/8; `kadenz-hilfen.js` Zeile `.kd-hilfe-stufen` des Schemas und
+  `HILFE_TEXT[7]`; `kadenz-demo.js` Bild 1 der Lerntafel 3, Bild 2 der Vorführung 7, Chip und Anmerkung im Ergebnis
+  (bisher `roem.join(" – ")`), Einleitung der Lerntafel 3. Weitere Stellen gesucht (`grep "IV – V"` über `src/`):
+  nur Kommentare. `kadenz.subtitle` („… Kadenz I–IV–V–I“, ohne Leerzeichen) zeigt keine Ansicht der App
+  (nur `level.subtitle` erscheint, `src/views/home.js`) – unverändert, im Test einzeln festgehalten.
+- `kadenz.js` Hinweis Stufe 1: zweimal `z.\u00a0B.` (C5: `dreiklang.js:375`, `practice.js:110`, `noten.js:274` nicht
+  angefasst – nicht diesem AP zugeteilt).
+- `css/style.css`: `.kd-hilfe-namen { … text-wrap: balance; }`.
+- **Abweichung vom Plan (B2):** `\u00a0–\u00a0` allein hält die Formel **nicht** zusammen. Nach einem Strich (Klasse BA)
+  erlaubt der Unicode-Zeilenumbruch einen Umbruch auch vor einem geschützten Leerzeichen (Regel LB12a). Gemessen mit
+  776c3c8 bei 320 px in Chromium 158 und WebKit 26.6: Titel 8, Rückmeldung 8 („(I – / IV – V – I)“), Schritt 1 von 7,
+  Hilfetext 7 und Bild 1 der Lerntafel 3 weiter zweizeilig. Deshalb nach dem Strich der unsichtbare Wortverbinder
+  U+2060 (wie `keepTogether` in `engine.js` bei „as–\u2060c'“). Danach jede Formel einzeilig (unten).
+
+**Geänderte Erwartungen** (je im Test markiert „geändert (Welle Kadenz, Korrektur-AP)“, Grund: Formel unteilbar bzw.
+„z.\u00a0B.“, Prüfung AP 7b B2/K1–K3; Wortlaut sonst gleich; Erwartung jeweils mit von Hand geschriebener Konstante
+`FORMEL = "I\u00a0–\u2060\u00a0IV…"`, nicht aus dem Code)
+- `test/packs/kadenz.test.js`: Titelliste (Titel 7 und 8); `q.display` und `q.reveal` Stufe 7/8; `s1.ok`/`s1.bad`
+  Stufe 7; Hinweise Stufe 1 (`z.\u00a0B.` zweimal) und Stufe 7.
+- `test/packs/kadenz-hilfen.test.js`: `kadenzSchema()` (Zeile der Stufen; Namen darunter unverändert);
+  `HILFE_TEXT[7]`.
+- `test/packs/kadenz-demo.test.js`: Vorführung 7 Bild 2 (`fr[1].text`) und Anmerkung (`res.note`); Lerntafel 3 Bild 1
+  (`frames[0].text`) und Chip (`res.chips`).
+- Keine Erwartung gelockert; die Einleitung der Lerntafel 3 hatte bisher keinen Test (jetzt im Rundum-Test).
+
+**Neue Tests** (`npm test` 1382 → 1386)
+- `kadenz.test.js`: „KADENZ_FORMEL ist … um jeden Strich unteilbar“; Rundum-Test über alle Texte des Pakets (Titel,
+  Hinweise, `startHint`, Untertitel, Hilfen samt `helpsHtml` je Aufgabe, jede Aufgabe jeder Stufe bei vz 2–7 mit
+  Schritten, Vorführungen je Aufgabe, `kadenzFolge` je Tonart und Schlüssel, alle Lerntafeln bei vz 2–7): jede
+  Schreibung der Formel (Strich oder Bindestrich, beliebige Leerzeichen/U+2060) ist genau `FORMEL`, jedes „z. B.“ ist
+  `z.\u00a0B.`; mindestens 2000 Formeln (erste Fassung: 2520) und 4 „z. B.“; Gegenproben der Muster (auch
+  `\u00a0–\u00a0` ohne Wortverbinder fällt auf). Quelltext-Test: in `kadenz*.js` außerhalb von Kommentaren kein
+  „I – IV“, „IV – V“, „V – I“, „z. B.“ und kein `roem.join(" – ")`/`KADENZ_STUFEN.map(…ROMAN…).join(" – ")`.
+- `test/css.test.js`: `.kd-hilfe-namen` hat `text-wrap: balance`.
+- Gegenproben in einer Kopie (`/tmp/claude-0/…/mut`, nie im Arbeitsbaum), je nur die Kadenz-Tests und
+  `css.test.js`: **18 von 18 rot** (Konstante mit Leerzeichen; nur vor dem Strich geschützt; Vorschlag B2 ohne
+  Wortverbinder; ein Strich teilbar; `KADENZ_ROEM` wieder `join`; Titel 7, Titel 8, Hinweis 7, Hilfetext 7, Bild 1
+  Lerntafel, Bild 2 Vorführung, Einleitung Lerntafel je hingeschrieben; Schema, Chip, Anmerkung wieder `join`; je
+  ein „z. B.“ teilbar; CSS ohne `balance`). Die Einleitung der Lerntafel 3 fällt nur durch die neuen Tests auf.
+
+**Läufe** (Stand 9db536e, Server `python3 -m http.server 8080`)
+- `npm test`: **1386 Tests, 1386 grün, 0 rot**.
+- 53 Testdateien einzeln mit `timeout 120 node --test`: **zusammen 1386 Tests, 0 rote Dateien** (94 s).
+- `vergleich.mjs e933afe`: alt 592 Runden / 25218 Zustände, neu 656 / 28142, je 0 nicht fertig; nur neu
+  `kadenz-1 … -8`; 592 verglichen, **8 mit Unterschied, alle `dreiklang-13`, Feld `helps`** (wie AP 7b, gewollt AP 3).
+- Zusätzlich `vergleich.mjs ef63721` (Stand vor diesem AP): 656 verglichen, **16 mit Unterschied: 8 × `kadenz-7`
+  Feld `helps`, 8 × `kadenz-8` Feld `fb`** – nur Textfelder der Kadenz, wie erwartet.
+- `ueberlauf.mjs --selftest`: „Selbsttest Überlappung: in Ordnung“.
+- `ueberlauf.mjs` 320/420: Zahlen im nächsten Commit.
+- Bilder und Messung bei 320 × 640 (hell, Faktor 2) in **Chromium 158.0.8127.107 und WebKit 26.6** (eigenes Skript
+  `/tmp/claude-0/…/kformel.mjs`, nicht im Repo; Stufen aus `PACKS` über `want`, Stand aus `fresh()` mit Jahrgang 13
+  MuG, vz 7, alle Stufen offen; Aufgaben in Ces-Dur, Bassschlüssel; misst jede sichtbare Formel und jedes „z. B.“ über
+  `Range.getClientRects`, Log `kformel.log`): Titel 7 und 8, Startkarte 1, Frage und Rückmeldung 8, Hilfen 7, Rückmeldung
+  7 nach Schritt 1 und 2, Lerntafel 3 Bild 1 und letztes Bild. **Jede Formel einzeilig, jedes „z.\u00a0B.“ einzeilig,
+  Seite 320 px breit, in beiden Motoren, keine Konsolenfehler.** Angesehen: Titel 8 „Kadenz I – IV – V – I / ohne
+  Hilfen“, Rückmeldung 8 „Ces – Fes – Ges – Ces / (I – IV – V – I). Die IV. …“, Schritt 1 „Nicht ganz: Die Kadenz ist /
+  I – IV – V – I, hier fehlt die IV.“, Hilfetext „… vier Akkorde: / I – IV – V – I. …“, Lerntafel „Die einfache Kadenz in
+  C-Dur: / I – IV – V – I.“, Chip „I – IV – V – I“, Startkarte 1 „z. B. C.“ und „z. B. Cm.“ ungeteilt.
+  `.kd-hilfe-namen` (254 px, `text-wrap: balance` in beiden Motoren wirksam): „Tonika – Subdominante / – Dominante –
+  Tonika“ – nicht mehr „Tonika“ allein; die zweite Zeile beginnt mit dem Strich (Leerzeichen vor dem Strich ist
+  teilbar). Lesbar; Urteil: kein Hindernis (wahlweise später `\u00a0– ` zwischen den Namen, dann „… Subdominante – /
+  Dominante – Tonika“ – Frage an die Prüfung/Sandra, nicht gebaut). Zum Vergleich mit 776c3c8 (nur `\u00a0`): Bilder
+  `bilder-v1-nbsp/`, dort zweizeilig.
+
+**[OFFEN]**
+- Am iPhone (Sandra): Formel und „z. B.“ in Safari ungeteilt? (WebKit 26.6 im Container ja.)
+- Firefox nicht angesehen (nicht verlangt).
+- K4 (Taste ces' heißt „H“) und README-Bilder (C2): Fragen an Sandra, unverändert.
+- Gleiche Schreibung „z. B.“ in `dreiklang.js:375`, `practice.js:110`, `noten.js:274` (C5) – eigener Punkt.
+- Ketten der Akkordsymbole („Ces – Fes – Ges – Ces“) bleiben teilbar (nicht Teil von B2); in den Bildern bei 320 px
+  ungeteilt.
+
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
 - **Kollegentest in einem echten mebis-Kurs (Lehrkraft-Check)** – erst wenn die App fertig entwickelt ist, nicht nach 15 F. [OFFEN Sandra]
