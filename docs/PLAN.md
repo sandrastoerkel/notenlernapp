@@ -11488,6 +11488,88 @@ Unabhängiger Opus (Fable im Limit bis 18.12., prüft nach), Diff `bab86cd..a65c
   `timeout 120`, 0 rot; `node --check` für die drei Skripte ohne Befund; `vergleich.mjs e933afe`: 592 verglichen,
   8 mit Unterschied, alle `dreiklang-13`, nur `helps`.
 
+### Umgesetzt AP 7b „Läufe und Bilder“ (Opus, 18.12.2026, Urlaubs-Lauf)
+
+Zweig `welle-kadenz` ab b49b71d. Keine App-Datei, kein Skript, kein Test geändert; nur die README-Bilder
+`docs/screens/lernen-{hell,dunkel}.png` und `start-{hell,dunkel}.png` (Commit 922c154), dieser Eintrag und `HANDOFF.md`.
+Browser: Playwright 1.63.0 mit Chromium 158.0.8127.107, WebKit 26.6, Firefox 155.0 (headless, Container mit 2 Kernen);
+Server `python3 -m http.server 8080` im Repo. Zeiten aus `date` vor und nach jedem Lauf.
+
+**Läufe**
+- `npm test`: **1382 Tests, 1382 grün, 0 rot** (128 s).
+- Jede Testdatei einzeln mit `timeout 120 node --test`: **53 Dateien, zusammen 1382 Tests, 0 rot**, kein Zeitlimit (117 s).
+- `node docs/screens/vergleich.mjs e933afe`: alt 592 Runden / 25218 Zustände, neu 656 / 28142, je 0 nicht fertig; nur
+  neu `kadenz-1` … `kadenz-8`; 592 verglichen, **8 mit Unterschied, alle `dreiklang-13`, nur Feld `helps`** (AP 3, gewollt).
+- `node docs/screens/ueberlauf.mjs --selftest`: „Selbsttest Überlappung: in Ordnung“.
+- `BREITEN=320` und `BREITEN=420 node docs/screens/ueberlauf.mjs` nebeneinander im Hintergrund (`timeout 3600`, Chromium):
+  **320 px (dunkel): 0 Treffer (davon 0 Überlappung), 0 Konsolenfehler; 420 px (hell): 0 Treffer (0 Überlappung),
+  0 Konsolenfehler**, beide Ausgang 0, Laufzeit **je 1229 s** (gut 20 Minuten; nebeneinander auf 2 Kernen). Startkarten
+  320 × 640 mit Empfehlung (oberer Rand erster Knopf/„Runde starten“): kadenz-1 458/528, -2 412/482, -3 454/524,
+  -4 435/505, -5 430/500, -6 435/505, -7 431/501, -8 436/506; ohne Empfehlung 411, 364, 406, 387, 383, 387, 364, 369 –
+  **alle acht im ersten Bildschirm** (Grenze 580; `FIRST_SCREEN` ohne Treffer). „Schwache Stellen“ mit den 59 Einträgen
+  der Kadenz bei 320 und 420 px ohne Treffer. Hörprobe 320: 51 Klänge vor / 58 nach der Antwort; 420: 51 / 59.
+- `node docs/screens/vorschlag.mjs` (Chromium, WebKit, Firefox je 320 und 420 px, dazu Lehrkraft-Seite 320–414 px und
+  Dialoge): **„3 Motoren × 2 Breiten …, 0 Abweichungen“**, Ausgang 0, 139 s; längste Auswahl mit 41 Häkchen, Link 251
+  Zeichen; Seite „Für Lehrkräfte“ in allen drei Motoren bei 320/360/375/390/414 px so breit wie das Fenster.
+- `node docs/screens/mebis.mjs`: **chromium 105 ok, 0 Fehler; webkit 105 ok, 0 Fehler; firefox 105 ok, 0 Fehler**
+  (385 s), Ausgang 0.
+- `node docs/screens/pruefung.mjs`: **1656 Bilder (828 Ansichten × 2) und 494 Teilbilder** in
+  `/tmp/notenheld-pruefung-wkadenz/` (2030 s), Ausgang 0, keine Fehlermeldung; Hörprobe 36 vor / 38 nach der Antwort.
+- `node docs/screens/screenshots.mjs`: 12 Bilder geschrieben (9 s). Committet nur `lernen-*` und `start-*` (Umfang AP 7b);
+  die übrigen acht (`blitz`, `sichern`, `statistik`, `ueben`) wichen ebenfalls ab (21 000–34 000 Pixel, ganze Fläche,
+  vermutlich Schriftglättung des neueren Chromium) und wurden verworfen (`git checkout`).
+- Eigene Prüfskripte nur in `/tmp/claude-0/` (nicht im Repo): `kzeile.mjs`/`kzoom.mjs` (Kadenz-Zeile mit erzwungener
+  Aufgabe über eine abgefangene `kadenz.js`), `punkte.mjs` (Punkte aus den Listen AP 3–6), `karten.mjs` (Startkarten).
+
+**Angesehen und gemessen** (Urteil wie eine Lehrkraft am Gerät; Bilder siehe Bericht des Laufs)
+- **Risiko 1, Kadenz-Zeile bei 320 px** (Chromium, Stufe 7 Frage und Stufe 8 nach der Antwort, Ces-Dur und Cis-Dur,
+  beide Schlüssel, hell und dunkel, 16 Bilder, dazu 4-fach vergrößert): Zeile 262 px breit (Maßstab 0,665 von 394),
+  **Kopfhöhe 8,1 px**; nichts abgeschnitten, Seite 320 px breit, 7 ♭/♯ der Vorzeichnung in richtiger Lage und lesbar,
+  Akkorde richtig gesetzt (Ces – Fes – Ges – Ces, Cis – Fis – Gis – Cis), „?“ in der Lücke und die vier Symbole nach der
+  Antwort sichtbar. Klein, aber lesbar – **keine Änderung an `KADENZ_STEP` nötig** (Urteil; am iPhone [OFFEN Sandra]).
+- **Lerntafel 2 bei vz 7** (Chromium und WebKit, 320 und 420 px, hell und dunkel, beide Schlüssel): beide Tabellen
+  passen (320 px: 158/187/207 px in 254 px). Probeweise **eine** Tabelle mit allen sechs Stufen: 320 px **254 von 254 px**
+  (genau am Rand, Spalten zusammengedrückt), 420 px 313 von 354 px → `TAFEL2_GETRENNT` bleibt `true`. Symbole der Reihe
+  (Dm, Em) bei 320 px etwa 9 px auseinander, lesbar.
+- **Startkarten 1–8** mit und ohne Empfehlung, 320 × 640, hell und dunkel (32 Bilder): Lage wie `ueberlauf.mjs`, nichts
+  überlappt.
+- **Reiter „Kadenz“ in „Lernen“** (Chromium, WebKit): Leiste 949 px in 288 px (wischbar), Seite 320 px breit,
+  Schlüsselwahl sichtbar.
+- **Startseite**: Jahrgang 7 „Jetzt dran“ Dreiklänge 9–16 und Kadenz 1–8, „Schon dran gewesen“ Dreiklänge 1–8;
+  Jahrgang 5 und 6 Kadenz 1–8 unter „Darüber hinaus“ (Chromium, WebKit).
+- **„Für Lehrkräfte“ 320 px** (Chromium, WebKit, hell/dunkel): Zeile „Kadenz und Akkordsymbole“ 254/254 px, Seite 320 px;
+  Satz unter den Tonarten in zwei Sätzen („Gilt für die Stufen 9 bis 16 von „Dreiklänge“. Ebenso für alle Stufen von
+  „Kadenz und Akkordsymbole“.“).
+- **Dreiklänge 13, innere Hilfe „Leitton“** (Chromium, WebKit, 320 und 700 px): auf- und zuklappen lässt die Hilfen offen
+  und die Aufgabe gleich; bei 700 px Satz 307 px rechts neben der Klaviatur (319 px), nicht schmal gedrückt.
+- **Klang nach der Antwort** (Ersatz-`AudioContext` aus `spiel.mjs`, Chromium, vz 4): Stufen 1–6 ein Akkord (3 Töne),
+  Stufen 7/8 vier Akkorde (12 Töne) mit Einsätzen 0, 1, 2, 3 s (`CHORDS_GAP` 1000).
+- **Hilfe-Klaviatur Stufe 1, Ces-Dur im Violinschlüssel, vz 7**: Ausschnitt ab A, die Taste von ces' (beschriftet „H“)
+  ist markiert.
+- `pruefung.mjs`-Bilder: Vorführung 7 (vz 7), Stufe 5 nach Schritt 1 (Namensraster, 320 dunkel), Stufe 7 Frage mit
+  offenen Hilfen (320 dunkel) ohne Befund.
+
+**Befunde → kleines Korrektur-AP** (alles Darstellung, nichts rot; Texte nur nach Sandras Ja)
+- **K1** Titel `src/packs/kadenz.js:231/233` „Kadenz I – IV – V – I (ohne Hilfen)“ bricht bei 320 px mitten in der Formel
+  („Kadenz I – IV – / V – I ohne Hilfen“); ebenso die Rückmeldung von Stufe 7/8 („… (I – / IV – V – I)“, aus
+  `KADENZ_ROEM`, `kadenz.js:183`) und der Hilfetext Stufe 7 („I – IV / – V – I“). Vorschlag: geschützte Leerzeichen vor
+  „–“ in der Formel (`\u00a0–`), Text sonst gleich. Bilder `kzeile/hell-violin-Ces-kadenz-8-antwort.png`, `320-dunkel/813`.
+- **K2** `kadenzSchema` (`src/packs/kadenz-hilfen.js:25`) bei 320 px: „Tonika – Subdominante – Dominante –“ / „Tonika“
+  (letztes Wort allein). Vorschlag wie K1 (geschütztes Leerzeichen vor dem letzten „–“) oder Umbruch nach
+  „Subdominante –“. Bild `320-dunkel/813-vz-7-kadenz-7-frage.png`.
+- **K3** Hinweis Stufe 1 (`kadenz.js:222`) „z. B. C.“ bricht bei 320 px zwischen „z.“ und „B.“. Vorschlag „z.\u00a0B.“.
+  Bild `karten/light-mit-kadenz-1.png`.
+- **K4** (Frage an Sandra, kein Fehler) Hilfe-Klaviatur bei Ces-Dur: die Taste für ces' trägt die Beschriftung „H“
+  (Klaviatur beschriftet nur weiße Tasten mit ihrem Stammnamen, wie seit Welle 13). Bild `punkte/chromium-kadenz1-Ces-hilfe.png`.
+
+**[OFFEN]**
+- `node docs/screens/uhr40.mjs` (wahlweise) nicht gelaufen.
+- Vorführung 5: die 26 Fälle bei vz 7 mit Akkord eine Oktave tiefer nicht einzeln angesehen (nur die Bilder aus
+  `pruefung.mjs`).
+- Stufe 5: Fokus nach dem Wechsel Namensraster → Knöpfe nicht gemessen (nur Bild).
+- Eigene Punkte (`punkte.mjs`, `kzeile.mjs`, `karten.mjs`) nur in Chromium und WebKit, nicht in Firefox.
+- Am Gerät (iPhone, Sandra): Kadenz-Zeile mit 8 px hohen Köpfen lesbar?
+
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
 - **Kollegentest in einem echten mebis-Kurs (Lehrkraft-Check)** – erst wenn die App fertig entwickelt ist, nicht nach 15 F. [OFFEN Sandra]
