@@ -1,7 +1,7 @@
 # Notenheld – Status Urlaubs-Lauf
 
 ## Sperre
-frei
+Lauf 2026-12-18 20:20 UTC (2026-12-19 04:20 KL), Cloud, Opus koordiniert – Welle Kadenz Korrektur-AP
 
 ## Jetzt dran (höchstens 5 Zeilen)
 - **Live: `main` e933afe = Welle 15 H** (Cache -27). Arbeitszweig **`welle-kadenz`** ef63721 (gepusht): Plan + AP 1–7b fertig; AP 7b alle Browser-Läufe grün (Chromium, WebKit, Firefox im Container installierbar), Fable A0 B2 C7
