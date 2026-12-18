@@ -11542,8 +11542,10 @@ Server `python3 -m http.server 8080` im Repo. Zeiten aus `date` vor und nach jed
   „Kadenz und Akkordsymbole“.“).
 - **Dreiklänge 13, innere Hilfe „Leitton“** (Chromium, WebKit, 320 und 700 px): auf- und zuklappen lässt die Hilfen offen
   und die Aufgabe gleich; bei 700 px Satz 307 px rechts neben der Klaviatur (319 px), nicht schmal gedrückt.
-- **Klang nach der Antwort** (Ersatz-`AudioContext` aus `spiel.mjs`, Chromium, vz 4): Stufen 1–6 ein Akkord (3 Töne),
-  Stufen 7/8 vier Akkorde (12 Töne) mit Einsätzen 0, 1, 2, 3 s (`CHORDS_GAP` 1000).
+- **Klang nach der Antwort** im Browser: **[OFFEN]** – das Log des eigenen Skripts (`punkte.log`) endet mit Ausgang 1
+  (kadenz-1 „Schritt 2 kam nicht“, Abbruch bei kadenz-3 mit `TypeError` in `answerQuestion` des Skripts); belegt ist
+  der Klang nur durch die Unit-Tests (`test/packs/kadenz.test.js:619`, `test/engine.test.js:3348`) und die Hörprobe in
+  `ueberlauf.mjs`/`pruefung.mjs` (Zahlen oben). (Prüfung AP 7b B1)
 - **Hilfe-Klaviatur Stufe 1, Ces-Dur im Violinschlüssel, vz 7**: Ausschnitt ab A, die Taste von ces' (beschriftet „H“)
   ist markiert.
 - `pruefung.mjs`-Bilder: Vorführung 7 (vz 7), Stufe 5 nach Schritt 1 (Namensraster, 320 dunkel), Stufe 7 Frage mit
@@ -11569,6 +11571,29 @@ Server `python3 -m http.server 8080` im Repo. Zeiten aus `date` vor und nach jed
 - Stufe 5: Fokus nach dem Wechsel Namensraster → Knöpfe nicht gemessen (nur Bild).
 - Eigene Punkte (`punkte.mjs`, `kzeile.mjs`, `karten.mjs`) nur in Chromium und WebKit, nicht in Firefox.
 - Am Gerät (iPhone, Sandra): Kadenz-Zeile mit 8 px hohen Köpfen lesbar?
+
+### Geprüft AP 7b (Fable, 18.12.2026): A0 B2 C7
+
+- **B1** Zeile „Klang nach der Antwort“ ohne Log → oben auf **[OFFEN]** gesetzt (behoben im selben Lauf).
+- **B2** Der Vorschlag „`\u00a0` vor dem Strich“ behebt K1/K2 nicht (zwei der drei K1-Umbrüche und K2 liegen *nach* dem
+  Strich). Richtig fürs Korrektur-AP: Formel ganz unteilbar (`\u00a0–\u00a0`) aus **einer** Konstante – `kadenz.js:183`,
+  `:231`, `:233`, `kadenz-hilfen.js:25`, `:37`, `kadenz-demo.js:195`, `:200`, `:298` (C4: dieselbe Formel steht dort
+  hingeschrieben, Umbruch auch in der Lerntafel „… in C-Dur: I – / IV – V – I.“); K2 über
+  `.kd-hilfe-namen { text-wrap: balance }` (`css/style.css:918`), ersatzweise `–\u00a0Tonika`; K3 `z.\u00a0B.`
+  (`kadenz.js:222`, zweimal; C5: gleiche Schreibung in `dreiklang.js:375`, `practice.js:110`, `noten.js:274`).
+- **C1** Angaben ohne eigenes Log (Browser-Versionen, WebKit-Punkte aus `punkte.mjs`, `kzeile` 262 px/8,1 px, `karten`,
+  Hilfe-Klaviatur) stammen aus Bildern; die Bilder passen dazu (262/394 = 0,665). Künftig je Lauf ein eigenes Log.
+- **C2** README-Bilder: neu gerendert nur `lernen-*`/`start-*`, inhaltlich ohne Kadenz (Reiter bis „Tonschri…“,
+  Startseite Jahrgang 6); Abweichung zur alten Fassung über die ganze Fläche (Schriftglättung). Jetzt 4 neu, 8 alt –
+  Frage an Sandra, ob alle zwölf oder keines neu.
+- **C3** „?“ über der Lücke (Stufe 7, 320 px) etwa 6 px hoch – am Gerät ansehen (Nachprüf-Liste).
+- **C6** `\u00a0` ändert Testerwartungen: `test/packs/kadenz.test.js:105/490/491/501/516/521`,
+  `kadenz-hilfen.test.js:79/90`, `kadenz-demo.test.js:342/350/541/552` – im Korrektur-AP einzeln melden.
+- **C7** K4 (Taste ces' heißt „H“): musikalisch vertretbar (Klaviatur benennt Tasten), Frage an Sandra, kein Hindernis.
+- Kadenz-Zeile mit 8 px hohen Köpfen bei 320 px: **kein Hindernis** (Probe am iPhone bleibt offen).
+- Korrektur-AP danach: `npm test`, Dateien einzeln, `vergleich.mjs e933afe` (zusätzlich nur Textfelder `kadenz-*`),
+  `ueberlauf` 320/420, Bilder Titel 8, Rückmeldung 7/8, Hilfen 7, Lerntafel 3 bei 320 px in Chromium und WebKit; dann
+  Prüfung der ganzen Welle aus drei Perspektiven.
 
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
