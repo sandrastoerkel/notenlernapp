@@ -11865,8 +11865,8 @@ in die Tonika und verminderte Quinte zwischen Terz und Septime: später, in den 
 15 („Hören 2 („Kadenz hören“) nutzt `q.playChords` und `chordRowSvg`; dort zu planen“). Zweig `welle-hoeren2` ab
 `origin/main` 94c6d11 (Welle Kadenz, live). Alle Zeilenangaben: Stand 94c6d11. Cache dieser Welle:
 **`notenheld-v0.2.0-29`**. Offene Fragen sind von Fable mit der eigenen Empfehlung entschieden (Abschnitt 14; kommen
-auf `URLAUB/NACHPRUEFUNG.md` unter „Entschieden ohne Sandra“). Planprüfung vor dem Bau durch einen unabhängigen Agenten
-(Punkt 1 der Entscheidungen).
+auf `URLAUB/NACHPRUEFUNG.md` unter „Entschieden ohne Sandra“). Planprüfung durch einen unabhängigen Opus-Agenten am
+19.12.2026: **A0 B3 C4**, eingearbeitet (Abschnitt 16).
 
 **Kurz:** Ein neues, neuntes Paket **„Hören 2“** (`klang`, Kurzname und Reiter „Hören 2“) ganz hinten, nach „Hören“, mit
 **8 Stufen** in vier Paaren (mit Hilfen → ohne Hilfen): Intervalle im Zusammenklang, erst der Abstand (1/2), dann groß,
@@ -11887,7 +11887,7 @@ des Dominantseptakkords steht dort nicht wörtlich; in App und Doku heißt es we
 ### 1. Ausgangslage – Abgleich mit dem Code (94c6d11)
 
 Gezählt am 19.12.2026 mit `npm test`, mit `node` über `PACKS` und mit einem Skript im Scratch-Ordner (Befehle jeweils
-genannt; der Bau zählt in AP 5 neu, bei Abweichung gilt der Code):
+genannt; der Bau zählt in AP 5a neu, bei Abweichung gilt der Code):
 - `npm test`: **1388 Tests, 1388 grün** (`# pass 1388`, `# fail 0`), 53 Testdateien
   (`ls test/*.test.js test/*/*.test.js | wc -l`).
 - Pakete (`src/packs/index.js:16`; gezählt mit `PACKS` und `repeat.inBox`): noten 15 Stufen (7 ohne Hilfen),
@@ -11979,7 +11979,7 @@ T = Zahl der Dur-Tonarten = 2 · vz + 1 (`tonarten(vz).length`: 5 / 9 / 15 bei v
 - Bei vz 5 bis 7 gibt es gleich klingende Tonarten (Fis/Ges, H/Ces, Cis/Des): bei vz 7 klingen 12 der 15 Tonarten
   verschieden (Skript, Abschnitt 5). „Nie dieselbe Aufgabe direkt hintereinander“ vergleicht deshalb, was man hört
   (`klangKey`, wie „Hören“; Z7).
-- Zusammen danach (Formel, in AP 5 nachzählen): **90 Stufen, 45 ohne Hilfen** (Karteikasten), höchstens 270 Sterne.
+- Zusammen danach (Formel, in AP 5a nachzählen): **90 Stufen, 45 ohne Hilfen** (Karteikasten), höchstens 270 Sterne.
 - Freischaltung der Reihe nach (ab 8 von 10 in der Stufe davor), kein `requires`, wie in allen Paketen.
 - `twoSteps: true` an 3, 5, 7. `guess: true` an 6 (nur zwei Knöpfe, einschrittig; Regel „guess genau die Stufen mit nur
   zwei Knöpfen“, `hoeren.js:172-175`; `test/repeat.test.js:568` zählt sie auf).
@@ -12112,7 +12112,9 @@ Keine Vorführung zeigt vor der Antwort etwas (Vorführen geht erst nach der Ant
 4. „So löst sich der Dominantseptakkord auf“ (Vorführung 5 in C-Dur, Beispiel Leitton)
 5. „Die Kadenz hören“ (Satz der Hilfe 7, `kadenzSchema()`, vier Knöpfe „▶ I – IV – V – I“ … in C-Dur)
 6. „So hörst du die Kadenz“ (Vorführung 7 in C-Dur, Folge I – IV – V – I)
-Drei Tafeln mit Vorführung (2, 4, 6) – `test/views/learn.test.js:44-58` zählt sie auf (AP 5).
+Drei Tafeln mit Vorführung (2, 4, 6) – `test/views/learn.test.js:44-58` zählt sie auf (AP 5a). Die Tafeln tragen ein
+eigenes Attribut **`data-kl-board`**, nicht `data-demo-board`: `learn.test.js:56-59` erwartet dieses Attribut genau
+einmal auf der ganzen Seite (die Intervall-Tafel findet nur sich selbst; Planprüfung C4).
 
 ### 5. Klang und Notensatz
 
@@ -12154,7 +12156,7 @@ dieselben Startwerte wie `q.playChords` ([OFFEN Hörprobe], F12).
   8: `hearChords` = alle vier. `playChords` = alle vier.
 - Über die Planung (`hearEvents` → `sound`): Hörsperre bis zum Ende des Klangs (`hearMs`), „Nochmal anhören“ (Taste W),
   „Nächste Aufgabe“, Ansichtswechsel und „Ton aus“ beenden ihn – wie jeder Hörklang (Z10). Die Hörprobe der
-  Browser-Skripte (`hoerprobe`, `spiel.mjs:169-203`) vergleicht mit `hearEvents` und `hearChanged` und prüft den neuen
+  Browser-Skripte (`HOERPROBE` `spiel.mjs:138-166`, `hoerprobe` `:169`, `HOERCHECK` `:184 ff.`) vergleicht mit `hearEvents` und `hearChanged` und prüft den neuen
   Klang damit von selbst; AP 6a belegt das mit einer Zählung („n Klangfolgen vor der Antwort“).
 
 **Zeile vor der Antwort:** 1–4 `leereZeile()` (Breite 320); 5–8 die leere Zeile in der Breite der Zeile danach
@@ -12170,7 +12172,7 @@ In 5/6 dazu zwei Ringe um die Köpfe der gehörten Stimme (Klasse `kl-schritt-ri
 CLAUDE.md); ein Test prüft jeden Ring gegen den Kopf im SVG, für jeden Eintrag bei vz 7.
 
 **Maße, auf die sich Schritte verlassen:** `KADENZ_X`, `KADENZ_W`, `SYMBOL_Y`, Zeilenhöhe 122 (alle aus `chord.js` und
-`staff.js`, unverändert); AP 2 (Zeilen, Ringe) und AP 3 (Vorführungen) lesen nur sie. Die Lagen legt AP 2 fest
+`staff.js`, unverändert); AP 2 (Zeilen, Ringe) und AP 3b (Vorführungen) lesen nur sie. Die Lagen legt AP 2 fest
 (`D7_LAGE = [-3, 3]`, `TONIKA_LAGE = [-4, 2]`, exportiert); wer sie nach der Messung ändert, ändert nur diese Konstanten.
 
 **Messung in AP 2** (einmaliges Skript im Scratch-Ordner, Tinte 4-fach, Chromium und WebKit; LESSONS „an der Tinte,
@@ -12257,7 +12259,9 @@ sperrt nichts.
 
 **Seite „Für Lehrkräfte“:** neue Zeile „Hören 2“ in „Was ist dran?“ (aus `PACKS`, keine Änderung an `lehrkraft.js`).
 `HOEREN_HINWEIS` bleibt Zeichen für Zeichen und steht weiter als Letztes unter den Paketen – „Hören braucht Ton …“
-gilt dem Wortlaut nach für beide Zeilen („Hören“ und „Hören 2“); die Tests `lehrkraft.test.js:231-266` bleiben
+gilt dem Wortlaut nach für beide Zeilen („Hören“ und „Hören 2“; der Satz steht dann direkt unter der Zeile „Hören 2“).
+Der Kommentar `lehrkraft.js:62-63` („meint seine Zeile darüber“) wird in AP 5b angepasst („meint die Zeilen der
+Hörpakete darüber“) – nur der Kommentar, kein Code (Planprüfung C4). Die Tests `lehrkraft.test.js:231-266` bleiben
 unverändert. Satz `#tVzNote` wird zu: „Gilt für die Stufen 9 bis 16 von „Dreiklänge“. Ebenso für alle Stufen von
 „Kadenz und Akkordsymbole“. Ebenso für die Stufen 5 bis 8 von „Hören 2“.“ – die ersten zwei Sätze bleiben Zeichen für
 Zeichen; der Test `lehrkraft.test.js:269-279` vergleicht den ganzen Satz und wird geändert (markiert, Grund: dritter
@@ -12272,19 +12276,19 @@ ohne eine Zeile neuen Code (Z13).
 
 | Nr. | Zusage | Test | Gegenprobe (muss rot werden) |
 |---|---|---|---|
-| Z1 | Bisheriges Verhalten bleibt: jede Runde jeder alten Stufe wie in 94c6d11 | `node docs/screens/vergleich.mjs 94c6d11` nach jedem AP: 0 Unterschiede in allen acht alten Paketen; nach AP 5 „nur im neuen Stand: klang-1 … -8“ | `hearChordsOf` liefert je Aufruf ein frisches `[]` (Hören 3 und 7 klängen beim Schrittwechsel neu) |
+| Z1 | Bisheriges Verhalten bleibt: jede Runde jeder alten Stufe wie in 94c6d11 | `node docs/screens/vergleich.mjs 94c6d11` nach jedem AP: 0 Unterschiede in allen acht alten Paketen; nach AP 5a „nur im neuen Stand: klang-1 … -8“ | `hearChordsOf` liefert je Aufruf ein frisches `[]` (Hören 3 und 7 klängen beim Schrittwechsel neu) |
 | Z2 | „Erst hören“: Vor der Antwort zeigt keine Aufgabe des Pakets eine Note, ein Symbol oder eine Vorzeichnung; die Knöpfe sind bei jeder Aufgabe einer Stufe (je Schritt) dieselben | `test/packs/klang.test.js`, jeder Eintrag jeder Stufe bei vz 2, 4, 7 | Zeile vor der Antwort mit `keySig` |
 | Z3 | Die Sätze zur Auflösung stimmen in jeder Tonart: Leitton = Terz des Dominantseptakkords = VII. Stufe; einen Halbton und einen Notennamen darüber der Grundton der Tonika; Septime = IV. Stufe, einen Halbton und einen Notennamen darunter die Terz der Tonika; Terz–Septime 6 Halbtöne über 5 Stufen (verminderte Quinte), Ziel 4 Halbtöne über 3 Stufen (große Terz); IV. Stufe 5, V. Stufe 7 Halbtöne über dem Grundton der Tonika, IV → V ein Ganzton; I, IV, V Dur, alle in Grundstellung – aus `music.js` neu gerechnet (`majorScale`, `midi`, `dia`), nicht mit den Funktionen des Kerns | `test/packs/klang-kern.test.js`, jeder Eintrag bei jedem vz 2–7 | Septime als VI. Stufe; Tonika eine Oktave tiefer; IV und V vertauscht |
 | Z4 | Lagen und Satz: jeder Kopf der Stufen 5/6 in Lage −3 bis 10, der Stufen 7/8 in −4 bis 10 (`staffPos`); mit Vorzeichnung kein Vorzeichen an einer Note; jeder Ring sitzt auf seinem Kopf | wie Z3 (Ringe gegen die Köpfe im SVG) | `TONIKA_LAGE` `[-2, 4]`; Ring mit festem x |
-| Z5 | Die Antwort ist gleich verteilt und nicht aus den Knöpfen ableitbar: je Tonart Leitton und Septime je einmal; je Tonart jede der vier Folgen einmal; in Stufe 7 ist nach Schritt 1 jeder der zwei Knöpfe in Schritt 2 gleich oft richtig | `klang-kern.test.js` (Zählung über den Vorrat je vz) | `FOLGEN` ohne `[4, 4]` und `[5, 5]` (Schritt 2 folgte aus Schritt 1) |
+| Z5 | Die Antwort ist gleich verteilt und nicht aus den Knöpfen ableitbar: je Tonart Leitton und Septime je einmal; je Tonart jede der vier Folgen einmal; in Stufe 7 ist nach Schritt 1 jeder der zwei Knöpfe in Schritt 2 gleich oft richtig. **Bewusste Ausnahme Stufe 5** (F17): Schritt 2 folgt aus Schritt 1 über die Regel – Schritt 1 ist das Hören (Richtung), Schritt 2 das Benennen; der Test hält fest, dass Schritt 1 dort über den Vorrat gleich verteilt ist (je Tonart einmal aufwärts, einmal abwärts) | `klang-kern.test.js` (Zählung über den Vorrat je vz) | `FOLGEN` ohne `[4, 4]` und `[5, 5]` (Schritt 2 folgte aus Schritt 1) |
 | Z6 | Hörbeispiele der Hilfen klingen nie wie die Aufgabe: 1/3 Anfangston ≠ tiefster Ton der Aufgabe (MIDI), 5/7 Beispiel-Tonart klingt anders als die Tonart der Aufgabe; die Hilfen einer Stufe sind sonst für alle Aufgaben gleich | `test/packs/klang-hilfen.test.js`, jeder Eintrag bei vz 7 | `beispielTonart` immer C-Dur |
 | Z7 | Nie dieselbe Aufgabe direkt hintereinander – verglichen wird, was man hört (`klangKey`; Fis-Dur und Ges-Dur klingen gleich), 2000 Züge je Stufe und vz 2, 4, 7 | `klang.test.js` | `pick` vergleicht `key` |
 | Z8 | Kein neues Spielstand-Feld: `STAND_FELDER`, `FELD_OK`, `SICHERUNG_FORMAT` 3 unverändert; ein Stand mit gespielten `klang-n`, `rep`, `stoff`, `klasse.dran.klang` liest sich zurück (`backupText` → `readBackup`); Dateien Format 1–3 laden wie bisher | `test/sicherung.test.js` (neuer Fall, vorhandene Erwartungen bleiben) | Paket-ID `klang2` |
 | Z9 | Jahrgang: für jeden Jahrgang × Zweig × {gespeichert mit, ohne `dran.klang`} liefert `dranBis(k, "klang")` den Wert bzw. die Voreinstellung (5: 0, 6: 4, ab 7: 8); `sections` wie in Abschnitt 7; `sameKlasse` eines Stands ohne `dran.klang` mit dem Link desselben Jahrgangs ist wahr (kein neuer Dialog nach dem Update); keine Stufe wechselt durch das Update von offen zu gesperrt | `test/klasse.test.js`, `test/hoeren-jahrgang.test.js` (Fälle wie für „kadenz“, `:387-420`) | `"klang"` fehlt in `NEU_SEIT_W14` |
 | Z10 | Klang endet: `q.hearChords` läuft über die Planung; Hörsperre = `hearMs` der Ereignisse; „Nächste Aufgabe“, Ansichtswechsel, „Ton aus“ beenden ihn; Schritt 2 von Stufe 7 klingt beim Schrittwechsel genau einmal von selbst | `test/engine.test.js` mit Ersatz-AudioContext (wie Hörstufen und Z10 der Welle Kadenz) | Zweig über `playChord` je Klang mit Zeitgeber |
-| Z11 | „Wer nicht hören kann, überspringt diese Stufen; nichts anderes hängt davon ab.“ bleibt wahr mit zwei Hörpaketen: **Keine Stufe ohne `hear` hat eine Kante (needs, stepNeeds, requires) auf eine Stufe mit `hear`**, und kein Ergebnis in einer Hörstufe ändert `isUnlocked`, `sections`, `needsOf`, `basicsPlan` oder `basicsOffer` einer Stufe ohne `hear` – über alle `PACKS` | `test/hoeren-jahrgang.test.js:226-234` und `:256 ff.` **geändert** (Abschnitt 11, AP 5): „anderes Paket“ wird zu „Paket ohne Hörstufen“ (aus `level.hear` abgeleitet, nicht aus der ID); neu: jede Stufe von `klang` ist eine Hörstufe | `kadenz-8` bekommt `needs: ["klang-8"]` |
+| Z11 | „Wer nicht hören kann, überspringt diese Stufen; nichts anderes hängt davon ab.“ bleibt wahr mit zwei Hörpaketen: **Keine Stufe ohne `hear` hat eine Kante (needs, stepNeeds, requires) auf eine Stufe mit `hear`**, und kein Ergebnis in einer Hörstufe ändert `isUnlocked`, `sections`, `needsOf`, `basicsPlan` oder `basicsOffer` einer Stufe ohne `hear` – über alle `PACKS` | `test/hoeren-jahrgang.test.js:226-234` und `:256-279` **geändert** (Abschnitt 11, AP 5a): „anderes Paket“ wird zu „Stufe ohne `hear`“ (aus `level.hear` über alle `PACKS` abgeleitet, nicht aus der ID); damit die Zusage für beide Hörpakete gilt, laufen auch `hoerErgebnisse()` (`:237-245`) über die Hörstufen **beider** Pakete und `fremd` (`:269`) sowie der Vergleich `needsOf(PACKS, …)` gegen die Pakete ohne Hörstufen (Planprüfung B3); neu: jede Stufe von `klang` ist eine Hörstufe | `kadenz-8` bekommt `needs: ["klang-8"]` |
 | Z12 | „Ebenso für die Stufen 5 bis 8 von „Hören 2“.“: genau diese Stufen hängen von vz ab (Vorrat 1–4 für jedes vz derselbe; 300 Aufgaben mit vz 7 enthalten in 5–8 eine Tonart über 4 Vorzeichen), auch in `question` mit Spielstand | `klang.test.js`, `lehrkraft.test.js` (neu) | Stufe 7 nimmt `vorrat(7)` ohne vz |
-| Z13 | Ohne Ton kein Nachteil: alle acht Stufen `hear: true`; „Wiederholen“ ohne Ton bzw. ohne Web Audio lässt sie aus, sie bleiben fällig; Startkarte mit „Ton einschalten und starten“ | vorhandene Tests über `level.hear` (`hoeren-jahrgang.test.js:301-386`, `practice.test.js:169, :708`) laufen über `PACKS` und prüfen das Paket mit; dazu `klang.test.js` (alle `hear`) | Stufe 8 ohne `hear` |
+| Z13 | Ohne Ton kein Nachteil: alle acht Stufen `hear: true`; „Wiederholen“ ohne Ton bzw. ohne Web Audio lässt sie aus, sie bleiben fällig; Startkarte mit „Ton einschalten und starten“ | **Die vorhandenen Tests decken das neue Paket nicht** (Planprüfung B3): `test/hoeren-jahrgang.test.js` baut `HOER_IDS` (`:24`) und die Kasten-Stände (`KASTEN_ANDERE` `:284`, `kastenStaende()` `:287 ff.`) nur aus dem Paket `hoeren`. AP 5a leitet dort die Hörstufen aus `level.hear` über alle `PACKS` ab (geändert, markiert; Grund: zweites Hörpaket), sodass `:301-386` jede Teilmenge der Hörstufen beider Pakete im Kasten prüft; der feste Zähler (heute `32 * 3 * 3`: 2⁵ Teilmengen der fünf Hörstufen im Kasten) wird aus der Zahl der Hörstufen im Kasten neu gerechnet (2⁹ · 3 · 3 = 4608) und im Test begründet – läuft die Datei damit nicht unter `timeout 120`, bleiben die Teilmengen je Paket getrennt (2⁵ + 2⁴, mit dem jeweils anderen Paket ganz bzw. gar nicht im Kasten) und das steht in „Umgesetzt AP 5a“. Dazu `practice.test.js:706-712` (Zähler 10 → 18) und `klang.test.js` (alle `hear`) | `klang-8` ohne `hear` (muss in `hoeren-jahrgang.test.js` rot werden, nicht nur in `klang.test.js`) |
 | Z14 | „Nichts verlässt das Gerät“, „der Link enthält nur …“ bleiben wahr (kein Netzweg, keine Link-Angabe neu) | vorhandene Tests bleiben grün | – |
 
 ### 9. Nicht in dieser Welle
@@ -12335,7 +12339,7 @@ Hörbeispiele“), zählen nicht als neu.
 | T46 | Vorführungen: Marken | „1 · Richtung“ und „2 · Stimme“, „1 · Zweiter Akkord“ und „2 · Dritter Akkord“ (Vorführung 3: die von „Hören“) |
 | T47–T49 | Lerntafeln: Titel | „Intervalle im Zusammenklang“, „Dominantseptakkord und Tonika“, „Die Kadenz hören“ (die drei anderen tragen die Titel der Vorführungen) |
 | T50 | Lerntafel 1: Satz | „Zwei Töne zugleich: Du hörst denselben Abstand wie nacheinander – nur auf einmal.“ |
-| T51 | Lerntafeln 3 und 5 | Einleitungssätze (in AP 3 festgelegt und hier nachgetragen), Knöpfe „▶ ⟨F⟩“ |
+| T51 | Lerntafeln 3 und 5 | Einleitungssätze (in AP 3b festgelegt und hier nachgetragen), Knöpfe „▶ ⟨F⟩“ |
 | T52 | skill | „Intervalle im Zusammenklang hören“ |
 | T53 | statKeys 1–4 | Zusatz „ (im Zusammenklang)“ |
 | T54 | statKeys 5–8 | „Leitton (gehört)“, „Septime (gehört)“, „Folge ⟨F⟩ (gehört)“ |
@@ -12347,17 +12351,22 @@ den vorhandenen Bausteinen (`LEER_LABEL`, „Notenzeile“).
 
 ### 11. Arbeitspakete (nacheinander, je ein Lauf von etwa 1 Stunde für einen Opus-Bauer)
 
-Reihenfolge **AP 1 → AP 2 → AP 3 → AP 4 → AP 5 → AP 6a → AP 6b**, keine parallelen Schritte. Jede Datei gehört genau
+Reihenfolge **AP 1 → AP 2 → AP 3a → AP 3b → AP 4 → AP 5a → AP 5b → AP 6a → AP 6b** (neun Läufe; AP 3 und AP 5 nach
+der Planprüfung C3 geteilt), keine parallelen Schritte. Jede Datei gehört genau
 einem AP; **Ausnahmen, weil die APs nacheinander laufen** (wie Welle Kadenz): `sw.js` und `src/mebis-paket.js` – je
 neuer Datei die eine Zeile in `PRECACHE` bzw. `PAKET_DATEIEN` im AP, das die Datei anlegt (sonst wird
 `test/sw.test.js` rot; Stelle: nach den `hoeren-*`-Zeilen, `sw.js:51`, `mebis-paket.js:53` – die Tests vorher lesen),
-die Zeile `CACHE` nur in AP 6a; `css/style.css` (AP 2 der Abschnitt „Hören 2: Schritte“ `kl-schritt-`, AP 3 die Abschnitte „Hören 2: Hilfen“
-`kl-hilfe-` und „Hören 2: Vorführung“ `kl-demo-`; alle **vor** „Lehrkräfte: Tonarten“, wegen
+die Zeile `CACHE` nur in AP 6a; `css/style.css` (AP 2 der Abschnitt „Hören 2: Schritte“ `kl-schritt-`, AP 3a der Abschnitt „Hören 2: Hilfen“
+`kl-hilfe-`, AP 3b „Hören 2: Vorführung“ `kl-demo-`; alle **vor** „Lehrkräfte: Tonarten“, wegen
 `test/css.test.js:255`; Farben nur über Tokens, hell und dunkel); `docs/ARCHITEKTUR.md` (jedes AP schreibt seine Felder
-sofort dazu, AP 6a fasst zusammen); `test/screens.test.js` (AP 5 die Zahlen, AP 6a die Skript-Regeln);
-`test/engine.test.js` (nur AP 1). Findet AP 5 über einen Test über alle `PACKS` (`texte.test.js`, `glyphen.test.js`,
-`practice.test.js` …) einen Befund in `klang*.js`, darf AP 5 diese Datei berichtigen (in „Umgesetzt AP 5“ nennen);
-AP 3 und AP 4 prüfen Wortliste und Glyphen ihrer Module vorher direkt. `docs/PLAN.md`: jedes AP seinen Abschnitt
+sofort dazu, AP 6a fasst zusammen); `test/screens.test.js` (AP 5a die Zahlen und `:296`, AP 6a die Skript-Regeln);
+`test/engine.test.js` (**AP 1** die neu angehängten Tests; **AP 5a** nur die zwei Stellen `:528-546` und `:2495`, die
+sich durch die Registrierung ändern – ausdrücklich benannte Ausnahme, Planprüfung B2); `test/hoeren-jahrgang.test.js`,
+`test/klasse.test.js`, `test/repeat.test.js`, `test/views/home.test.js`, `test/views/lehrkraft.test.js` (AP 5a die
+Stellen, die durch die Registrierung rot werden, AP 5b die Stellen zu Jahrgang, Satz und Zusagen – je Stelle unten
+zugeordnet). Findet AP 5a oder 5b über einen Test über alle `PACKS` (`texte.test.js`, `glyphen.test.js`,
+`practice.test.js` …) einen Befund in `klang*.js`, darf es diese Datei berichtigen (in „Umgesetzt“ nennen);
+AP 3a, 3b und 4 prüfen Wortliste und Glyphen ihrer Module vorher direkt. `docs/PLAN.md`: jedes AP seinen Abschnitt
 „Umgesetzt AP n“, **sofort committen**, Zahlen langer Läufe als eigener Commit. Nach jedem AP: `npm test`, jede
 Testdatei einzeln mit `timeout 120`, `node docs/screens/vergleich.mjs 94c6d11`, unabhängige Prüfung vor dem nächsten AP.
 
@@ -12389,71 +12398,107 @@ Testdatei einzeln mit `timeout 120`, `node docs/screens/vergleich.mjs 94c6d11`, 
   `D7_LAGE`/`TONIKA_LAGE` und trägt es hier nach.
 - Erwartung: `vergleich.mjs` 0 Unterschiede.
 
-**AP 3 – Hilfen, Vorführungen, Lerntafeln** (ohne Registrierung)
-- Neu `src/packs/klang-hilfen.js` (`hilfeHtml`, `beispielTonart`, `HILFE_STUFEN`; liest `playBtn`, `ariaOf`,
+**AP 3a – Hilfen** (ohne Registrierung)
+- Neu `src/packs/klang-hilfen.js` (`hilfeHtml`, `beispielTonart`, `akkordBtn`, `HILFE_STUFEN`; liest `playBtn`, `ariaOf`,
   `beispielStart`, `GROSS_REIN`, `ueber` aus `hoeren-hilfen.js` und `kadenzSchema` aus `kadenz-hilfen.js`; `playBtn`
-  bekommt **keine** neue Option – der Knopf mit `data-chords` entsteht in `klang-hilfen.js` als `akkordBtn`), neu
-  `src/packs/klang-demo.js` (Vorführungen 3, 5, 7, `boards()`, `boardHtml`, `mountBoard`, `TAFELN`).
-- `css/style.css`: Abschnitte „Hören 2: Hilfen“ und „Hören 2: Vorführung“ (nur `kl-hilfe-…`, `kl-demo-…`); jedes neue
-  Element in der Bühne einer Vorführung bekommt ein eigenes `order` (LESSONS).
-- Tests neu: `test/packs/klang-hilfen.test.js` (Z6; jeder Knopf ergibt über `parsePlayAttr` einen gültigen Klang; die
-  Sätze der Hilfen 5 und 7 für alle 15 Tonarten aus `music.js` nachgerechnet), `test/packs/klang-demo.test.js` (jedes
-  Bild jeder Vorführung für jeden Eintrag bei vz 7: Töne, Texte, Ringe über die Köpfe im SVG).
-- Wortliste und Glyphen über die neuen Module direkt (Import). `sw.js`/`mebis-paket.js`: je zwei Zeilen.
+  bekommt **keine** neue Option – der Knopf mit `data-chords` entsteht in `klang-hilfen.js` als `akkordBtn`).
+- `css/style.css`: Abschnitt „Hören 2: Hilfen“ (nur `kl-hilfe-…`).
+- Test neu: `test/packs/klang-hilfen.test.js` (Z6; jeder Knopf ergibt über `parsePlayAttr` einen gültigen Klang; die
+  Sätze der Hilfen 5 und 7 für alle 15 Tonarten aus `music.js` nachgerechnet; Wortliste und Glyphen des Moduls direkt).
+- `sw.js`/`mebis-paket.js`: je eine Zeile. Erwartung `vergleich.mjs` 0 Unterschiede.
+
+**AP 3b – Vorführungen und Lerntafeln** (ohne Registrierung)
+- Neu `src/packs/klang-demo.js` (Vorführungen 3, 5, 7, `boards()`, `boardHtml`, `mountBoard`, `TAFELN`; liest
+  `klang-hilfen.js` für die Knöpfe der Tafeln 1, 3, 5). Tafeln mit **`data-kl-board`**, nicht `data-demo-board`
+  (Abschnitt 4, Planprüfung C4).
+- `css/style.css`: Abschnitt „Hören 2: Vorführung“ (nur `kl-demo-…`); jedes neue Element in der Bühne einer
+  Vorführung bekommt ein eigenes `order` (LESSONS).
+- Test neu: `test/packs/klang-demo.test.js` (jedes Bild jeder Vorführung für jeden Eintrag bei vz 7: Töne, Texte,
+  Ringe über die Köpfe im SVG; sechs Tafeln, drei mit `mount`; kein `data-demo-board` im Modul; Wortliste und Glyphen
+  direkt). Vorführung 3 klingt über die Planung (`planned`, `chord` wie `intervallDemo`) – `test/demo.test.js:180-190`
+  verlangt das Gegenteil für alle Pakete außer `hoeren` und wird in AP 5a geändert (dort genannt).
+- `sw.js`/`mebis-paket.js`: je eine Zeile. Erwartung `vergleich.mjs` 0 Unterschiede.
 
 **AP 4 – Stufen** (`klang.js`, noch nicht in `PACKS`)
 - Neu `src/packs/klang.js`: 8 Stufen (`RAW`, `H`, `VORAUSSETZUNGEN`, `subtitleOf`, `pick` über `klangKey`, `check`),
   Aufgaben und Texte aus Abschnitt 3, Paketobjekt `{ id: "klang", title: "Hören 2", short: "Hören 2", subtitle, levels,
   learn: boards(), blitz: null }`.
 - Neu `test/packs/klang.test.js` (importiert das Paket direkt): Z2, Z7, Z12 (Teil Stufen), Z13; Texte je
-  Stufe; zwei Schritte und Teilerfolg; Gleichheit der Stufen 1–4 mit Hören 5–8 bis auf Klang, Zeile, statKey; Höhe der
+  Stufe; zwei Schritte und Teilerfolg; Z5-Ausnahme Stufe 5 (F17); Gleichheit der Stufen 1–4 mit Hören 5–8 bis auf Klang, Zeile, statKey; Höhe der
   Zeile vor und nach der Antwort gleich (5–8: auch die Breite); Kanten-Form; Wortliste und Glyphen aller Texte.
 - `sw.js`/`mebis-paket.js`: je eine Zeile. Erwartung `vergleich.mjs` 0 Unterschiede.
 
-**AP 5 – Einbindung** (Paket registrieren; alle fremden Listen)
+**AP 5a – Registrierung und alle Listen, die dadurch rot werden** (Paket in `PACKS`, Reiter; Jahrgang noch nicht)
 - `src/packs/index.js` (`klang` nach `hoeren`), `src/views/learn.js` (nur `LEARN_TABS`: `{ id: "klang", label:
-  "Hören 2" }` nach „Hören“), `src/klasse.js` (`D5`/`D6`/`D7`, `NEU_SEIT_W14`, Kommentar mit Quelle), `index.html` (nur
-  `#tVzNote`), `docs/ARCHITEKTUR.md` (Paket, Jahrgang).
+  "Hören 2" }` nach „Hören“), `docs/ARCHITEKTUR.md` (Paket). **Zwischenzustand bis AP 5b:** `dranFor` kennt `klang` noch
+  nicht – das Paket steht in jedem Jahrgang unter „Darüber hinaus“ und ist nur der Reihe nach offen; die Tests sind
+  grün, der Stand wird nicht auf `main` gepusht (zwischen 5a und 5b kein Push).
 - Fremde Testlisten, die sich zwingend ändern (gesucht am 19.12.2026 mit `grep -rnE '\b(82|41|246)\b' test
   docs/screens/*.mjs` und `grep -rnE '"kadenz", ?"hoeren"|kadenz: ?[08], ?hoeren|"Kadenz", ?"Hören"|NEU_SEIT_W14|
-  slice\(-[0-9]\)|PACKS\.length|OLD_ORDER' test docs/screens/*.mjs`; Stand 94c6d11), je markiert „geändert (Welle
-  Hören 2, AP 5)“ mit Grund:
+  slice\(-[0-9]\)|PACKS\.length|OLD_ORDER' test docs/screens/*.mjs`; ergänzt nach der Planprüfung B1 um `grep -rn
+  '!== "hoeren"\|l\.hear\|level\.hear' test` und um Listen von Stufen-IDs; Stand 94c6d11), je markiert „geändert (Welle
+  Hören 2, AP 5a)“ mit Grund:
   - `test/packs/hoeren.test.js:39-41` (Titel „letztes Paket“ → vorletztes; Paketliste), `:881-899` (längster Link: neu
     messen, Erwartung 168 + Länge von `,klang:n` – [OFFEN] bis zur Messung, auch die QR-Version)
   - `test/store.test.js:589, :594` (`OLD_ORDER` und Paketliste um `klang`; Import `:17` ergänzen)
-  - `test/klasse.test.js:64-66` (`dranFor` je Jahrgang mit `klang`), `:626` (41 → 45), `:788` („41 Stufen“ → 45)
-  - `test/hoeren-jahrgang.test.js:48` (`NEU_SEIT_W14` = `["hoeren", "kadenz", "klang"]`), `:226-234` und `:256 ff.`
-    (Z11: „anderes Paket“ → „Paket ohne Hörstufen“; die Erwartung wird **nicht gelockert**, sie gilt jetzt für alle
-    Stufen ohne `hear` gegenüber allen Stufen mit `hear`; `ANDERE` `:23` bleibt für die Tests zu `dran.hoeren`)
-  - `test/views/lehrkraft.test.js:269-279` (ganzer Satz `#tVzNote` mit drittem Satz), `:949-995` (Längen 164, 180, 168,
-    277, Grenzen 189/204/219 …, „acht Pakete“: neu messen, [OFFEN] Werte; die Schleife `[1 … 8]` `:993` wird `[1 … 9]`)
-  - `test/views/practice.test.js:753-778` (41 → 45)
+  - `test/klasse.test.js:626` (41 → 45), `:788` („41 Stufen“ → 45)
+  - `test/hoeren-jahrgang.test.js:22-25` (`HOER_IDS` und die Pakete ohne Hörstufen aus `level.hear` über alle `PACKS`;
+    `ANDERE` bleibt für die Tests zu `dran.hoeren`), `:226-234` und `:256-279` (Z11: „anderes Paket“ → „Stufe ohne
+    `hear`“; `hoerErgebnisse()` `:237-245` und `fremd` `:269` über beide Hörpakete; die Erwartung wird **nicht
+    gelockert**), `:284-386` (Z13: Kasten-Stände über die Hörstufen beider Pakete, Zähler neu gerechnet und begründet)
+  - `test/views/lehrkraft.test.js:949-995` (Längen 164, 180, 168, 277, Grenzen 189/204/219 …, „acht Pakete“: neu
+    messen, [OFFEN] Werte; die Schleife `[1 … 8]` `:993` wird `[1 … 9]`)
+  - `test/views/practice.test.js:170-176` (Liste der Stufen in zwei Schritten: dazu `klang-3`, `klang-5`, `klang-7`),
+    `:605` (`hearGate` null für jedes Paket außer `hoeren` → für jede Stufe ohne `hear`), `:624` (Startkarte ohne
+    `HEAR_NOTE` für jedes Paket außer `hoeren` → für jede Stufe ohne `hear`), `:712` (`hoer` 10 → 18), `:753-778` (41 → 45)
+  - `test/demo.test.js:180-190` („die Vorführungen der anderen Pakete … keine Planung“ über alle Pakete außer `hoeren` →
+    über alle Stufen ohne `hear`; Vorführung 3 von „Hören 2“ klingt über die Planung wie `intervallDemo`)
+  - `test/engine.test.js:528-546` (Liste der Überschriften der Hilfen: dazu `klang-1`, `-3`, `-5`, `-7`), `:2495` (`isHear`
+    falsch für jedes Paket außer `hoeren` → für jede Stufe ohne `hear`; dazu: jede Stufe von `hoeren` und `klang` ist eine
+    Hörstufe) – die einzigen zwei Stellen dieser Datei außerhalb von AP 1
   - `test/views/stats.test.js:242-270` (82 → 90, 246 → 270, `:250` `g.slice(-3)` → `["kadenz", "hoeren", "klang"]`),
     `:368` („5 / 246“), `:377` (82)
   - `test/repeat.test.js:56` (41 → 45), `:449-450` (82 → 90), Tabellen `NEEDS` `:358`, `STEP_NEEDS` `:401`, `SKILLS`
     `:422` um die Zeilen aus Abschnitt 7, `:568` (guess-Liste um `klang-6`)
   - `test/noten-paket.test.js:171-178` (41, 82, 246)
-  - `test/views/learn.test.js:44-58` (Tafeln mit Vorführung: nach „Hören“ die drei von „Hören 2“), `:77` (Reiter-Namen
-    mit „Hören 2“), `:94-114` (Tafeln je Reiter: `klang`), `:116 ff.` (Liste aller Reiter; „Hören 2“ ohne Schlüsselwahl)
-  - `test/screens.test.js:397-400`, `:433`, `:663-669`, `:721`, `:793`, `:1014-1036` (41 → 45; längster klasseText/Link neu)
+  - `test/views/learn.test.js:44-58` (Tafeln mit Vorführung: nach „Hören“ die drei von „Hören 2“; `:56-59` bleibt: genau
+    ein `data-demo-board`), `:77` (Reiter-Namen mit „Hören 2“), `:94-114` (Tafeln je Reiter: `klang`), `:116 ff.` (Liste
+    aller Reiter; „Hören 2“ ohne Schlüsselwahl)
+  - `test/screens.test.js:296` (Stufen mit eigenem Klang je Schritt: `["hoeren-9"]` → `["hoeren-9", "klang-7"]`),
+    `:397-400`, `:433`, `:663-669`, `:721`, `:793`, `:1014-1036` (41 → 45; längster klasseText/Link neu)
   - `test/packs/dreiklang.test.js:51` (`PACKS.slice(-3)` → Dreiklänge als viertletztes Paket),
     `test/packs/tonleitern.test.js:42`, `test/packs/schritte.test.js:24` (volle Paketliste)
   - `test/views/home.test.js:23` (`packShort`-Liste um „Hören 2“), `:145` (Jahrgang 5 „Darüber hinaus“ mit
-    `["klang", 8]`), `:156-161` (Jahrgang 7: „Jetzt dran“ dazu `klang-5` … `-8`, „Schon dran gewesen“ dazu `klang`;
-    Testtitel), `:197` (`jetzt.groups` in Jahrgang 7)
+    `["klang", 8]`)
   - `test/mebis-paket.test.js:182` (`faelle[2].stoff.length` 41 → 45)
   - Geprüft, bleiben grün: `test/packs/kadenz.test.js:81` (drei Pakete ab `dreiklang`), `test/views/home.test.js:194`
     (Jahrgang 5 „Jetzt dran“ ohne `klang`), `test/views/lehrkraft.test.js:231-266` (`HOEREN_HINWEIS`),
     `test/engine.test.js` (`NOTEN_SCHRITTE`: `klang` hat keine Namens-Eingabe).
-  - Tests über **alle** `PACKS` (`test/views/practice.test.js:169, :708`, `test/glyphen.test.js`, `test/texte.test.js`,
-    `test/engine.test.js:3125-3133` und `:3236-3254`, `test/screens.test.js:213` `HEAR_LEVELS`) bleiben in ihren
-    Erwartungen und prüfen das neue Paket mit.
-  - Neu: `test/sicherung.test.js`, `test/sicherung-faelle.js` (Z8), `test/views/lehrkraft.test.js` (Z12, Zeile „Hören
-    2“), `test/hoeren-jahrgang.test.js` (Z9 wie `:387-420`).
-- Vor dem Bau noch einmal suchen (die zwei `grep` oben, dazu `grep -rn "filter((c) => c.mount)\|LEARN_TABS\|twoSteps"
-  test`); jede weitere Stelle kommt in „Umgesetzt AP 5“. Ersetzungen über eindeutige Textstellen, nicht über
-  Zeilennummern (LESSONS).
+  - Tests über **alle** `PACKS` (`test/glyphen.test.js`, `test/texte.test.js`, `test/engine.test.js:3125-3133` und
+    `:3236-3254`, `test/screens.test.js:213` `HEAR_LEVELS`, `test/views/practice.test.js:706-711` ohne den Zähler)
+    bleiben in ihren Erwartungen und prüfen das neue Paket mit.
+- Vor dem Bau noch einmal suchen (die drei `grep` oben, dazu `grep -rn "filter((c) => c.mount)\|LEARN_TABS\|twoSteps"
+  test` und `grep -rn '"hoeren-[0-9]' test` für Listen von Stufen-IDs); jede weitere Stelle kommt in „Umgesetzt AP 5a“.
+  Ersetzungen über eindeutige Textstellen, nicht über Zeilennummern (LESSONS).
 - Erwartung `vergleich.mjs 94c6d11`: 0 Unterschiede in den alten Paketen; „nur im neuen Stand: klang-1 … -8“.
+
+**AP 5b – Jahrgang, „Für Lehrkräfte“, Zusagen Z8, Z9, Z12**
+- `src/klasse.js` (`D5`/`D6`/`D7`, `NEU_SEIT_W14`, Kommentar mit Quelle), `index.html` (nur `#tVzNote`),
+  `src/views/lehrkraft.js` (nur der Kommentar `:62-63`, Planprüfung C4), `docs/ARCHITEKTUR.md` (Jahrgang).
+- Fremde Testlisten, je markiert „geändert (Welle Hören 2, AP 5b)“ mit Grund:
+  - `test/klasse.test.js:64-66` (`dranFor` je Jahrgang mit `klang`), `:351-356` und `:369-374` (Jahrgang 7: „Jetzt dran“
+    dazu `klang-5` … `klang-8`; Testtitel)
+  - `test/hoeren-jahrgang.test.js:48` (`NEU_SEIT_W14` = `["hoeren", "kadenz", "klang"]`)
+  - `test/views/home.test.js:156-161` (Jahrgang 7: „Jetzt dran“ dazu `klang-5` … `-8`, „Schon dran gewesen“ dazu
+    `klang`; Testtitel), `:197` (`jetzt.groups` in Jahrgang 7)
+  - `test/repeat.test.js:1159` (`stoffSuggest` in Jahrgang 7: dazu die Voraussetzungen von Hören 2, Stufen 5–8, soweit
+    offen und ohne Hilfen – erwartet `hoeren-2` und `hoeren-6`; genaue Liste und Reihenfolge aus dem Lauf, [OFFEN])
+  - `test/views/lehrkraft.test.js:269-279` (ganzer Satz `#tVzNote` mit drittem Satz)
+  - Die Link-Längen aus AP 5a noch einmal messen (die Voreinstellung für `klang` ändert, wann ein Link `klang:n` nennt).
+- Neu: `test/sicherung.test.js`, `test/sicherung-faelle.js` (Z8), `test/views/lehrkraft.test.js` (Z12, Zeile „Hören
+  2“), `test/hoeren-jahrgang.test.js` (Z9 wie `:387-420`), `test/klasse.test.js` (Jahrgang 6: „Jetzt dran“ mit
+  `klang-1` … `-4`).
+- Erwartung `vergleich.mjs 94c6d11`: wie nach AP 5a.
 
 **AP 6a – Skripte, Cache, Doku**
 - `docs/screens/ueberlauf.mjs` (Stufen mit vz aus `STUFEN_MIT_VZ`, `KADENZ_MIT_VZ` **und** `KLANG_MIT_VZ`; statKeys aus
@@ -12488,7 +12533,8 @@ README-Bildern aus `screenshots.mjs`; Befunde gehen als kleines Korrektur-AP zur
 
 - Je AP: unabhängige Prüfung, Gegenproben am echten Quelltext in einer Kopie (eine ganze Code-Stelle je Lauf; jede
   grüne wird ein Test). Am Ende: Prüfung der ganzen Welle aus drei Perspektiven (Lehrkraft, Jugendliche, Wissenschaft),
-  Zusagen Z1–Z14 gegen den Code, Push nach `URLAUB/AUFTRAG.md` nur bei A0 B0 (nach AP 6b).
+  Zusagen Z1–Z14 gegen den Code, Push nach `URLAUB/AUFTRAG.md` nur bei A0 B0 (nach AP 6b; kein Push auf `main` zwischen
+  AP 5a und AP 5b).
 - Musiktheorie (Wissenschaft): jede Aufgabe jeder Stufe bei vz 2–7 mit einem eigenen Prüfskript aus `music.js`
   nachrechnen (Intervall, Leitton, Septime, Stufen der Folge, Symbole), 0 Abweichungen erwartet; jeder Satz der Hilfen
   und Vorführungen an allen 15 Tonarten (LESSONS „jede Regel in einem Hilfetext an allen Fällen“).
@@ -12502,7 +12548,9 @@ README-Bildern aus `screenshots.mjs`; Befunde gehen als kleines Korrektur-AP zur
 ### 13. Risiken
 
 1. **Stufe 5/6 ist leicht** (die Richtung eines Halbtons): gewollt als Einstieg in das Thema; die Regel wird mit dem Ohr
-   verbunden. Ob Sandra eine anspruchsvollere Frage will, steht auf ihrer Liste (Frage 3); die Stufen lassen sich
+   verbunden. In Stufe 5 nennt die Rückmeldung nach Schritt 1 die Richtung, und Schritt 2 folgt daraus über die Regel
+   der Hilfe – anders als in Stufe 7 keine zweite Hör-Entscheidung, sondern das Benennen des Gehörten (F17, Planprüfung
+   C1). Ob Sandra eine anspruchsvollere Frage will, steht auf ihrer Liste (Frage 3); die Stufen lassen sich
    austauschen, ohne IDs zu ändern.
 2. Zwei Hilfslinien unten (A-Dur, As-Dur) und ein Kopf in Lage 10 unter einem Symbol: Messung AP 2, Bilder AP 6b.
 3. Vier Töne zugleich sind lauter als alles Bisherige (rechnerisch 0,44 statt 0,38): in AP 1 mit dem Ersatz-AudioContext
@@ -12516,7 +12564,7 @@ README-Bildern aus `screenshots.mjs`; Befunde gehen als kleines Korrektur-AP zur
 7. Neun Pakete auf der Startseite, zehn Reiter in „Lernen“: bei 320 px ansehen (AP 6b).
 8. „Hören 2“ als Titel sagt nichts über den Inhalt; der Untertitel trägt ihn (Frage 1).
 
-### 14. Entschieden ohne Sandra (F1–F16; Empfehlung a, je ein Grund – zum Kopieren nach `URLAUB/NACHPRUEFUNG.md`)
+### 14. Entschieden ohne Sandra (F1–F17; Empfehlung a, je ein Grund – zum Kopieren nach `URLAUB/NACHPRUEFUNG.md`)
 
 - **F1 Ort:** a) **neues Paket** · b) Stufen 11–18 an „Hören“. → a: „dran“ ist immer „bis Stufe n“, und in jedem
   gespeicherten Stand steht `dran.hoeren` als Zahl (Jahrgang 6 und 7: 10) – bei b) blieben die neuen Stufen auf allen
@@ -12563,6 +12611,10 @@ README-Bildern aus `screenshots.mjs`; Befunde gehen als kleines Korrektur-AP zur
 - **F15 Nur Violinschlüssel:** a) **ja** · b) beide. → a: wie „Hören“; man hört, bevor man liest.
 - **F16 Satz für Lehrkräfte:** a) **dritter Satz „Ebenso für die Stufen 5 bis 8 von „Hören 2“.“** · b) Satz neu
   schreiben. → a: die ersten zwei Sätze bleiben Zeichen für Zeichen.
+- **F17 Stufe 5 in zwei Schritten, obwohl Schritt 2 aus Schritt 1 folgt (Planprüfung C1):** a) **zwei Schritte
+  bleiben: erst hören (Richtung), dann benennen (Stimme)** · b) einschrittig mit zwei Knöpfen wie Stufe 6. → a: Die
+  Stufe mit Hilfen trennt das Hören vom Benennen, wie Kadenz 3 („m“ → Moll, dann die Terz); bei b) wären 5 und 6 bis auf
+  die Hilfen dieselbe Stufe. Ehrlich benannt: Nur Schritt 1 ist eine Wahl nach dem Ohr; Z5 führt die Stufe als Ausnahme.
 
 **Auf Sandras Nachprüfliste** (je Ja/Nein mit eigenem Ausgangszustand; vor dem Eintragen gegen Code und Tests prüfen):
 1. F1/F2/F3 – Ausgangszustand: frische App, Startseite. „Steht „Hören 2“ als eigenes Paket nach „Hören“ richtig, und
@@ -12570,7 +12622,8 @@ README-Bildern aus `screenshots.mjs`; Befunde gehen als kleines Korrektur-AP zur
 2. F4/F5 – Ausgangszustand: Hören 2, Stufe 2, Ton an, erste Aufgabe. „Sind die Intervalle im Zusammenklang (Sekunde bis
    Quinte, beide Töne zugleich) so richtig gestellt?“
 3. F6 – Ausgangszustand: Hören 2, Stufe 5, Ton an, erste Aufgabe mit Hilfen. „Reicht für die Auflösung des
-   Dominantseptakkords die Frage „aufwärts oder abwärts → Leitton oder Septime“?“
+   Dominantseptakkords die Frage „aufwärts oder abwärts → Leitton oder Septime“ – auch wenn der zweite Schritt aus dem
+   ersten über die Regel folgt und nur das Hören der Richtung eine echte Wahl ist?“
 4. F8/F10 – Ausgangszustand: Lehrkraft-Link `#klasse=7` übernommen, Hören 2, Stufe 6, eine Aufgabe beantwortet. „Ist
    die Zeile nach der Antwort (Dominantseptakkord in Grundstellung, Tonika darüber, zwei Ringe) so richtig – auch ohne
    Aussage zu den anderen zwei Stimmen?“
@@ -12599,12 +12652,32 @@ README-Bildern aus `screenshots.mjs`; Befunde gehen als kleines Korrektur-AP zur
   Lautsprechern; Android (Sandra, Punkt 14).
 - **[OFFEN Messung AP 2]** `D7_LAGE`, `TONIKA_LAGE`: zwei Hilfslinien unten und Lage 10 unter dem Symbol in Chromium
   und WebKit; echtes Safari am iPhone später.
-- **[OFFEN Messung AP 5]** längster Lehrkraft-Link und QR-Versionen mit neun Paketen; Zahl der Runden von
+- **[OFFEN Messung AP 5a/5b]** längster Lehrkraft-Link und QR-Versionen mit neun Paketen; Zahl der Runden von
   `vergleich.mjs`; Testzahl nach der Welle.
 - **[OFFEN Messung AP 6b]** Startkarten 1–8 (Grenze 580), Knöpfe der Stufe 8 bei 320 px, Titel „Groß, klein, rein im
   Zusammenklang ohne Hilfen“ auf der Startseite bei 320 px.
 - Lehrplan nicht neu abgerufen (Zitate aus Welle 14 und Welle Kadenz); das Hören von Kadenz und Auflösung steht dort
   nicht wörtlich.
+
+### 16. Planprüfung (unabhängiger Opus-Agent, 19.12.2026): A0 B3 C4 – eingearbeitet
+
+Urteil zum Plan-Commit 72e40a3: **A0 B3 C4**. Alle sieben Befunde sind in diesen Abschnitt eingearbeitet (jede
+genannte Stelle am Code nachgelesen, Stand 94c6d11); nicht übernommen: keiner.
+- **B1** Liste der fremden Tests in AP 5 unvollständig → ergänzt in AP 5a/5b: `practice.test.js:170-176, :605, :624,
+  :712` (der Plan nannte `:708` als „bleibt“ – der Zähler `:712` wird 18), `demo.test.js:180-190`, `screens.test.js:296`,
+  `klasse.test.js:351-356, :369-374`, `repeat.test.js:1159`, `engine.test.js:528-546, :2495`; Suche vor dem Bau um
+  `grep -rn '!== "hoeren"\|l\.hear\|level\.hear' test` und Listen von Stufen-IDs erweitert.
+- **B2** `test/engine.test.js` „nur AP 1“ → Ausnahme ausdrücklich benannt: AP 5a ändert genau `:528-546` und `:2495`.
+- **B3** Z13 war für das neue Paket ungetestet, Z11 galt nur für „Hören“ → `HOER_IDS`, Kasten-Stände,
+  `hoerErgebnisse()` und `fremd` in `test/hoeren-jahrgang.test.js` kommen aus `level.hear` über alle `PACKS` (AP 5a,
+  als „geändert“ markiert, Zähler neu gerechnet und begründet); Gegenprobe `klang-8` ohne `hear` muss dort rot werden.
+- **C1** Stufe 5: Schritt 2 folgt aus Schritt 1 → als bewusste Ausnahme entschieden (**F17**: zwei Schritte bleiben,
+  erst hören, dann benennen), in Z5, Risiko 1 und Sandras Frage 3 offen benannt.
+- **C2** Zeilen in `spiel.mjs` berichtigt (`HOERPROBE` `:138-166`, `hoerprobe` `:169`, `HOERCHECK` `:184 ff.`).
+- **C3** AP 3 und AP 5 zu groß → geteilt in AP 3a (Hilfen) / 3b (Vorführungen, Lerntafeln) und AP 5a (Registrierung,
+  Zahlen, Listen) / 5b (Jahrgang, Lehrkräfte, Zusagen); neun Läufe.
+- **C4** Kommentar `lehrkraft.js:62-63` wird in AP 5b angepasst; `klang-demo.js` benutzt `data-kl-board`, nicht
+  `data-demo-board` (`learn.test.js:56-59`).
 
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
