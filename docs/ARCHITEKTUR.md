@@ -90,6 +90,9 @@ src/
                         Notenbilder, statKeys (rein, seit Welle 14)
   packs/hoeren-hilfen.js    Hilfen „Hören“: Hörbeispiele (Knöpfe mit data-play), Tabellen (rein, seit Welle 14)
   packs/hoeren-demo.js  Vorführungen und Lerntafeln „Hören“ (Bilder rein; seit Welle 14)
+  packs/klang-kern.js   Rechenkern „Hören 2“: Vorräte (1–4 = Hören 5–8, Auflösung des Dominantseptakkords, Folgen aus
+                        I, IV, V), Klang (hearOf/playOf), klangKey, Zeilen mit Ringen, statKeys (rein, seit Welle
+                        „Hören 2“ AP 2; noch nicht in PACKS)
   views/home.js         Startseite: Karte „Heute“ (seit Welle 11), Pakete und Stufen, mit Jahrgang in drei Abschnitten (seit Welle 15 B je Paket aufklappbar: offen nur das Paket der Stufe von „Weiter üben“, Kopf mit „n von m geschafft“ und „↻ wieder dran“)
   views/practice.js     Üben (nutzt engine.js): Startkarte, Runde, Ergebniskarte; Runden „Wiederholen“ und
                         „Grundlagen wiederholen“; seit Welle 15 C Auswahlkarte und Runde „Wiederholen nach Stoff“
@@ -364,6 +367,24 @@ sechs Stufen gewählter Stufen von `k`, Reihenfolge der Stammtöne, je Dur und M
 Moll (Bass)“, „Terz von Am“, „IV. Stufe als Symbol“, „Kadenz in D-Dur“), `alleStatKeys()` (alle bei vz 7, 59);
 `SCHRITTE`/`ART` (Marken der Vorführungen: „1 · Dur oder Moll“/„2 · Symbol“, „1 · Dur oder Moll“/„2 · Terz“,
 „1 · Grundton“/„2 · Symbol“, „1 · Stufe“/„2 · Symbol“). Tests: `test/packs/kadenz-kern.test.js`.
+**Rechenkern „Hören 2“ (seit Welle „Hören 2“, AP 2; PLAN Welle „Hören 2“, Abschnitte 2, 5 und 6, „Umgesetzt AP 2“).**
+`packs/klang-kern.js` (rein; liest `music.js`, `staff.js`, `chord.js`, `hoeren-kern.js`, aus `dreiklang-kern.js`
+`tonarten`, `d7`, `symbol`, `VZ_BEREICH`, `VZ_VOR`, aus `kadenz-kern.js` `akkordSymbol`, `FORMEL_STRICH`, aus
+`dreiklang-demo.js` `kopfX`; noch nicht registriert): `vorrat(no, vz)` – 1–4 ist `hoeren-kern.vorrat(5)` selbst (die
+71 Intervalle, ohne vz), 5–6 `{ art: "aufloesung", k, stimme: "leitton" | "septime", d7, tonika, von, nach, key:
+"<k.sig>|<stimme>" }` (2 · T), 7–8 `{ art: "folge", k, folge, chords, syms, key: "<k.sig>|<45 …>" }` (4 · T; gemerkt,
+eingefroren; vz 2 bis 7, sonst 4; `KLANG_MIT_VZ` = [5, 6, 7, 8]); `aufloesungVon(k)` (Dominantseptakkord in
+Grundstellung mit dem tiefsten Ton in `D7_LAGE` = [-4, 2], Tonika eine Quarte darüber; Leitton = Terz → Grundton,
+Septime → Terz der Tonika); `folgeVon(k, folge)` (Tonika mit dem Grundton in `TONIKA_LAGE` = [-5, 1], IV. und V. Stufe
+eine Quarte bzw. Quinte darüber; `FOLGEN` = [[4, 5], [5, 4], [4, 4], [5, 5]]); `hearOf(item, schritt)` (1–4 `{ hear,
+hearMode: "together" }`, 5–8 `{ hearChords }`, Stufe 7 Schritt 0: Tonika und zweiter Akkord), `playOf(item)` (1–4 wie
+Hören 5–8, 5–8 `{ playChords }`), `klangKey(item)` (MIDI-Nummern der Klänge), `revealOf(item)` (1–4 Säule über
+`chordSvg`, 5–8 `chordRowSvg` mit Vorzeichnung, Symbolen, Taktstrichen, Breite `KADENZ_W`; in 5/6 zwei Ringe
+`kl-schritt-ring` über `kopfX`), `leerBreit()` (leere Zeile in der Breite `KADENZ_W`, ohne Vorzeichnung),
+`STIMMEN`/`RICHTUNG` (Knöpfe, gleicher Index gehört zusammen), `SCHRITTE` (Marken der Vorführungen), `statOf`,
+`alleStatKeys()` (12: sechs Intervalle „(im Zusammenklang)“, „Leitton (gehört)“, „Septime (gehört)“, vier Folgen).
+Lagen nach der Messung in AP 2 eine Lage tiefer als im Plan (kein Kopf in Lage 10 unter einem Symbol). Tests:
+`test/packs/klang-kern.test.js`.
 **Hilfen, Vorführungen, Lerntafeln „Kadenz“ (seit Welle Kadenz, AP 4; PLAN Welle Kadenz, Abschnitt 4).**
 `packs/kadenz-hilfen.js` (rein): `HILFEN` {1, 3, 5, 7} je `{ helps, helpsTitle, helpText, helpTable }` (Felder wie
 `level.*`, AP 5 setzt sie an die Stufen; `helpTable` ohne Bezug zur Aufgabe: Terzen-/Typen-/Stufen-Tabelle aus

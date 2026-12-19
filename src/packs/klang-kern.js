@@ -31,8 +31,13 @@ const STIMME_IDS = STIMMEN.map((s) => s.toLowerCase());
 // Lagen (staffPos im Violinschlüssel) des tiefsten Tons: Dominantseptakkord in Grundstellung (Stufen 5/6) und Tonika
 // in Grundstellung (Stufen 7/8). Je sieben Lagen, also genau eine Oktave für jeden Ton. Wer sie nach einer Messung
 // ändert, ändert nur diese Konstanten (Abschnitt 5, „Maße, auf die sich Schritte verlassen“).
-export const D7_LAGE = Object.freeze([-3, 3]);
-export const TONIKA_LAGE = Object.freeze([-4, 2]);
+// Geändert nach der Messung in AP 2 (20.12.2026; Plan: [-3, 3] und [-4, 2]): Mit dem Plan-Wert stand in D- und
+// Des-Dur (Tonika) bzw. G- und Ges-Dur (V. Stufe) ein Kopf in Lage 10 unter dem Akkordsymbol, gemessen 1,5 frei
+// (Chromium, Tinte 4-fach; verlangt mindestens 3). Eine Lage tiefer reicht kein Kopf über Lage 9: 5/6 Lagen −4 bis 9
+// (Lage −4 bei A7 und As7 in D- und Des-Dur), 7/8 Lagen −5 bis 9 (Lage −5 bei G- und Ges-Dur: der Kopf hängt unter der zweiten
+// Hilfslinie). PLAN „Umgesetzt AP 2“.
+export const D7_LAGE = Object.freeze([-4, 2]);
+export const TONIKA_LAGE = Object.freeze([-5, 1]);
 // Marken der zwei Denkschritte je Art (Vorführungen 3, 5, 7; Abschnitt 4 und T46). Vorführung 3 trägt die Marken von
 // „Hören“ (dieselben Wörter, dasselbe Array).
 export const SCHRITTE = Object.freeze({
@@ -162,8 +167,9 @@ export function playOf(item) {
   return { playChords: klaenge(item) };
 }
 // Was man hört, als Text zum Vergleich („nie dieselbe Aufgabe direkt hintereinander“, Z7): MIDI-Nummern der Klänge in
-// Reihenfolge, Klänge durch „|“ getrennt; bei 1–4 mit dem Zusatz „zusammen“. Gleich klingende Tonarten (Fis-Dur und
-// Ges-Dur) geben denselben Text.
+// Reihenfolge, Klänge durch „|“ getrennt; bei 1–4 mit dem Zusatz „zusammen“. Gleich klingende Tonarten geben denselben
+// Text (5/6: Fis-/Ges-Dur, H-/Ces-Dur; 7/8: H-/Ces-Dur, Cis-/Des-Dur); die übrigen gleich geschriebenen Paare liegen
+// nach den Lagen eine Oktave auseinander und gelten als verschieden.
 export function klangKey(item) {
   if (item.art === "intervall") return `zusammen|${midi(item.low)},${midi(item.high)}`;
   return klaenge(item).map((c) => c.map(midi).join(",")).join("|");

@@ -12770,6 +12770,108 @@ Unterschied** (Code 0). Wortliste: keine neuen UI-Texte; die Zeilen des Diffs oh
 - **C4** Zählung der Schritte: ARCHITEKTUR und Abschnitt 6 schreiben `steps[0]` (der erste Schritt).
 - **C3** nicht jetzt: Zeile oben „Für AP 3/4“.
 
+### Umgesetzt AP 2 – Rechenkern „Hören 2“ und Messung (Opus, 20.12.2026, Urlaubs-Lauf)
+
+Zweig `welle-hoeren2` ab aec8d12. Commits: ba6e6ad (Kern, Tests, CSS, Cache-Zeilen), dieser Eintrag mit der Änderung
+der Lagen nach der Messung, den Tests dazu und `docs/ARCHITEKTUR.md` (Modulliste und Absatz „Rechenkern „Hören 2““).
+
+**Gebaut** (rein, nicht in `PACKS`): `src/packs/klang-kern.js` mit allen Exporten aus Abschnitt 6 bzw. AP 2 (`vorrat`,
+`aufloesungVon`, `folgeVon`, `hearOf(item, schritt)`, `playOf`, `klangKey`, `revealOf`, `leerBreit`, `FOLGEN`,
+`STIMMEN`, `RICHTUNG`, `D7_LAGE`, `TONIKA_LAGE`, `KLANG_MIT_VZ`, `SCHRITTE`, `statOf`, `alleStatKeys`); liest nur die
+Module aus AP 2 (Test über die `import`-Zeilen). Dazu exportiert: `ZUSAMMEN` (Zusatz „ (im Zusammenklang)“ der statKeys
+1–4). Festlegungen, die der Plan offen ließ (für AP 3a–5a):
+- `STIMMEN` = `["Leitton", "Septime"]`, `RICHTUNG` = `["aufwärts", "abwärts"]` sind die Knopf-Aufschriften; gleicher
+  Index gehört zusammen; `item.stimme` ist die Aufschrift in Kleinbuchstaben („leitton“, „septime“).
+- `hearOf(item)` ohne `schritt` = Klang der Aufgabe (`q.hearChords`; Stufen 1–4 `{ hear, hearMode: "together",
+  countIn: 0, pulse: false }`); `hearOf(item, 0)` = Klang von `steps[0]` – nur bei Folgen verschieden (Tonika und
+  zweiter Akkord). AP 4 setzt also in Stufe 7 `steps[0].hearChords = hearOf(item, 0).hearChords` und
+  `q.hearChords = hearOf(item).hearChords`; jede Rückgabe ist ein neues Array.
+- `playOf` 5–8: `{ playChords }` = dieselben Klänge wie vor der Antwort (5/6 vier Klänge mit der Stimme allein).
+- `aufloesungVon(k)` = `{ k, d7, tonika, d7Symbol, tonikaSymbol, leitton: { von, nach }, septime: { von, nach } }`;
+  `folgeVon(k, folge)` = `{ chords, syms }` (der letzte Akkord ist dasselbe Array wie der erste); `vorrat(1…4)` ist
+  `hoeren-kern.vorrat(5)` selbst; 5–8 gemerkt je Stufe und vz, tief eingefroren.
+- `revealOf` 5/6: `chordRowSvg` mit zwei Einträgen (Symbole ⟨D7⟩, ⟨T⟩), Taktstriche, Vorzeichnung, zwei Ringe
+  `kl-schritt-ring` (x über `kopfX`, y über `staffPos`); 7/8 vier Einträge; 1–4 `chordSvg([low, high], …, CHORD_X)`.
+  Alt-Text der Zeilen: „Notenzeile“ (vorhanden), `leerBreit()` mit `LEER_LABEL` – keine neuen Texte.
+- Ringe: Farbe `--step2` (grün; Abschnitt 5 nennt nur „Farbe über Tokens“).
+
+**Abweichung 1 – CSS-Ort:** Abschnitt „Hören 2: Schritte“ steht nach „Kadenz“, **vor** „Hören: Baukasten“ – nicht nach
+„Hören: Vorführung“ (Abschnitt 1). Grund: `test/packs/hoeren.test.js:839-842` verlangt die vier Abschnitte „Hören: …“
+als Block **direkt** vor „Lehrkräfte: Tonarten“ (beim ersten Lauf rot). So bleiben dieser Test und `test/css.test.js:255`
+unverändert. **AP 3a und 3b** setzen „Hören 2: Hilfen“ und „Hören 2: Vorführung“ ebenfalls dorthin (nach „Hören 2:
+Schritte“, vor „Hören: Baukasten“).
+
+**Messung** (Abschnitt 5; einmaliges Skript im Scratch-Ordner, `python3 -m http.server 8080`, die Zeilen aus
+`klang-kern.js` im Browser in die Seite der App gesetzt – Schriften und CSS der App; Playwright 1.x, Chromium und WebKit
+26.6, `deviceScaleFactor` 4, transparenter Hintergrund, jede Gruppe in eigener Farbe: Vorzeichnung, Säule je Akkord
+(Köpfe und Hilfslinien), Symbol je Akkord, Taktstrich je Akkord, Ringe, Vorzeichen an Noten; Notenlinien und Schlüssel
+ausgeblendet. Abstand zweier Gruppen an ihrer Tinte: Lücke der Kästen waagrecht bzw. senkrecht, bei überlappenden
+Kästen der kleinste Pixelabstand; Pixel aus zwei Farben = Berührung). 161 Zeilen je Motor (30 der Stufen 5/6 und 60 der
+Stufen 7/8 bei vz 7, die 71 Säulen der Stufen 1–4), je Lauf 21 s, eine Zeile je Tonart bzw. Säule.
+- **Erster Lauf (Plan-Werte `D7_LAGE` [-3, 3], `TONIKA_LAGE` [-4, 2], nur Chromium): ein Maß hält nicht.** Symbol ↔ Kopf
+  in Lage 10: **1,5 frei** (verlangt 3) – in D- und Des-Dur über der Tonika (a'' bzw. as''), in G- und Ges-Dur über der
+  V. Stufe (a'' bzw. as''); dazu Ring ↔ Symbol 2,5 (Des-Dur, Septime ges''). Alle übrigen Maße hielten.
+- **Geändert (nur die zwei Konstanten, wie in AP 2 vorgesehen):** `D7_LAGE` = **[-4, 2]**, `TONIKA_LAGE` = **[-5, 1]** –
+  je eine Lage tiefer, weil ein Fenster aus sieben Lagen mit dem höchsten Kopf in Lage 9 genau diese Werte verlangt
+  (5/6: höchster Kopf = tiefster + 7; 7/8: tiefster + 8). Lagen danach: **5/6 −4 bis 9** (Lage −4 bei A7 und As7, also
+  D- und Des-Dur: a – cis' – e' – g', as – c' – es' – ges'), **7/8 −5 bis 9** (Lage −5 bei G- und Ges-Dur: g – h – d',
+  ges – b – des'; der Kopf hängt unter der zweiten Hilfslinie, keine dritte; Lage −4 weiter A- und As-Dur). Kein Kopf
+  mehr in Lage 10, keine Hilfslinie oben.
+- **Zweiter Lauf (neue Werte), Chromium und WebKit gleich bis auf die oberste Tinte (Symbole y 1,5 bzw. 1,25):**
+  Vorzeichnung ↔ erster Kopf mindestens **20,75** (5/6, Cis-Dur) bzw. **17,75** (7/8, Cis-Dur); Symbol ↔ Kopf darunter
+  mindestens **7,5** (5/6 C-Dur, 7/8 Fis-Dur); Symbol ↔ Symbol mindestens **18,5** (5/6 Ces-Dur) bzw. **26,5** (7/8
+  Des-Dur); Kopf ↔ Taktstrich und Taktstrich ↔ nächster Kopf je mindestens **13,5**; Ring ↔ Symbol mindestens **8,5**,
+  Ring ↔ Taktstrich **11,75**; unterste Tinte höchstens bei y **118,25** (7/8 G-Dur, 3,75 frei bis 122; 5/6: 9,75 frei,
+  D-Dur); keine Tinte außerhalb der viewBox (alle 161 Zeilen, beide Motoren); **0 Berührungen** zwischen Vorzeichnung,
+  Säulen, Symbolen und Taktstrichen (Lauf mit ausgeblendeten Ringen, beide Motoren).
+- **Ringe:** Jeder Ring (14 × 10 wie die Ringe der Vorführungen „Dreiklänge“ und „Kadenz“) schneidet in Grundstellung den
+  Nachbarkopf eine Terz darüber bzw. darunter (2505 Mischpixel in den 30 Zeilen der Stufen 5/6, je Motor; ohne Ringe 0).
+  Kein Maß des Plans; im Bild gut zu sehen, welcher Kopf gemeint ist (Bilder unten). [OFFEN Bild AP 6b]
+- **Stufen 1–4:** 71 Säulen, Tinte innen (oben mindestens 17,5, unten mindestens 11 frei), Vorzeichen ↔ Kopf mindestens
+  **1,5** (k2 Cis–D: das ♯ vor cis' neben dem versetzten d'; Satz aus `chord.js`, unverändert; der Plan nennt hier kein
+  Mindestmaß), keine Berührung.
+- **Bilder angesehen** (4-fach, hell, Chromium und WebKit): 5/6 As-Dur, Des-Dur, Ces-Dur, Cis-Dur, E-Dur, D-Dur; 7/8
+  G-Dur (Lage −5), As-Dur, A-Dur, Ces-Dur, Cis-Dur, E-Dur. Symbole frei über den Säulen, Taktstriche frei, zwei
+  Hilfslinien unten ganz in der Zeile, die Ringe umrahmen den gemeinten Kopf. Bilder liegen nur im Scratch-Ordner (nicht im
+  Repo).
+
+**Folge der Änderung für den Plan:** (1) Abschnitt 5 und Z4 („Lagen −3 bis 10 / −4 bis 10“) gelten jetzt als **−4 bis 9
+/ −5 bis 9**; der Test hält die neuen Werte, Gegenprobe `TONIKA_LAGE [-2, 4]` und die Plan-Werte selbst bleiben rot.
+(2) **Gleich geschriebene Tonarten klingen nicht mehr alle gleich:** In 5/6 liegt Gis7 (Cis-Dur, gis') eine Oktave über
+As7 (Des-Dur, as), in 7/8 die Tonika von Fis-Dur (fis') eine Oktave über der von Ges-Dur (ges). `klangKey` vergleicht,
+was man hört: bei vz 7 klingen in 5/6 und in 7/8 je **13 der 15 Tonarten** verschieden (vorher 12; gleich bleiben 5/6
+Fis/Ges und H/Ces, 7/8 H/Ces und Cis/Des). Z7 (AP 4) prüft über `klangKey` und bleibt so richtig; der Satz in Abschnitt 2
+„12 der 15“ ist damit überholt. (3) Risiko 4: tiefster Ton jetzt g bzw. ges (MIDI 55/54, etwa 196 Hz/185 Hz) statt as.
+(4) Sandras Frage 7 (zwei Hilfslinien unten) gilt nun auch für G- und Ges-Dur in 7/8 und für D- und Des-Dur in 5/6.
+[OFFEN Sandra: tiefere Lage oder engeres Symbol – der Plan verlangt 3 frei; der Kommentar in `chord.js` nennt für
+einen Kopf in Lage 10 unter einem Symbol 2,1 frei (Welle 13)]
+
+**Tests:** neu `test/packs/klang-kern.test.js`, **27 Tests** (Vorräte = Formeln für vz 2–7; Stufen 1–4 = Hören 5–8 als
+dieselbe Liste; gemerkt, eingefroren, ungültiges vz, Stufen-Grenzen; Z12 Teil Kern; Form der Einträge; Z3 für 5/6 und
+7/8 an jedem Eintrag bei jedem vz aus `majorScale`, `midi`, `dia` nachgerechnet; `aufloesungVon` für alle 15 Tonarten;
+`folgeVon`; Z4 Lagen, Hilfslinien, kein Vorzeichen an einer Note, Ringe auf ihren Köpfen für jeden Eintrag jedes vz,
+Ringe über `kopfX` (Quelltext); Zeilen vor und nach der Antwort gleich groß, ohne Note vor der Antwort, Symbole und
+Taktstriche danach; `hearOf`/`playOf` gültig für `hearChordsOf`/`playChordsOf`; `klangKey`; Z5 und Z5 Stufe 7;
+Konstanten; statKeys; keine Gleichheit mit „Hören“ und „Kadenz“; Importe und Wortliste; CSS-Abschnitt). Keine vorhandene
+Erwartung geändert.
+- **Gegenproben** am echten Quelltext in einer Kopie im Scratch-Ordner (`klang-kern.js` bzw. `css/style.css`, eine
+  Stelle je Lauf): **51 Veränderungen, 51 rot** – u. a. die drei Gegenproben aus Z3 (Septime als VI. Stufe, Tonika eine
+  Oktave tiefer, IV und V vertauscht), aus Z4 (`TONIKA_LAGE` [-2, 4], Ring mit festem x) und Z5 (`FOLGEN` ohne [4, 4] und
+  [5, 5]), die Plan-Werte der Lagen, Ring auf falschem Kopf bzw. eine Stufe daneben, Zeile vor der Antwort mit
+  Vorzeichnung bzw. 320 breit, Zeile ohne keySig/Taktstriche/Symbole, Schritt 0 der Stufe 7, `klangKey` über `key`,
+  statKey mit „(gehört)“, Vorrat 1–4 kopiert, vz immer 4, nicht gemerkt/eingefroren, CSS mit fester Farbe bzw. am Ort
+  aus Abschnitt 1. **„Ring mit festem x“ ist im Verhalten gleich** (Grundstellung, keine Sekunde: `kopfX` = Säule) und
+  wird nur vom Quelltext-Test rot.
+
+**Läufe** (20.12.2026, Stand mit den neuen Lagen): `npm test` **1430 Tests, 1430 grün** (vorher 1403; `# fail 0`);
+54 Testdateien einzeln mit `timeout 120`, **0 rot**; `node docs/screens/vergleich.mjs 94c6d11`: **656 Runden, 28142
+Zustände, kein Unterschied** (Code 0; ebenso nach ba6e6ad). `ueberlauf.mjs` in diesem AP **nicht
+gelaufen** (keine sichtbare Änderung der App, das Paket ist nicht registriert; vor dem Push auf `main` in AP 6b).
+Wortliste: keine neuen App-Texte außer den Marken und statKeys aus Abschnitt 10 (T46, T53, T54), 0 Treffer.
+
+**[OFFEN]** Echtes Safari am iPhone (Messung nur Chromium und WebKit unter Linux); Ringe über Nachbarköpfen (Bild AP 6b);
+Lage −5 in 7/8 und −4 in 5/6 (Sandra, Frage 7); Hörprobe tiefster Ton ges (Risiko 4).
+
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
 - **Kollegentest in einem echten mebis-Kurs (Lehrkraft-Check)** – erst wenn die App fertig entwickelt ist, nicht nach 15 F. [OFFEN Sandra]

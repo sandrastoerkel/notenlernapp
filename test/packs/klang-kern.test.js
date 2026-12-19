@@ -215,35 +215,48 @@ test("folgeVon: dieselben Akkorde wie der Vorrat, Folge nur aus FOLGEN; FOLGEN w
 
 /* ---------- Z4: Lagen und Satz ---------- */
 
-test("Z4 Lagen: Stufen 5/6 jeder Kopf in Lage −3 bis 10, der tiefste in D7_LAGE; 7/8 in −4 bis 10, die Tonika in TONIKA_LAGE; 1–4 wie Hören 5–8", () => {
-  assert.deepEqual([...D7_LAGE], [-3, 3]);
-  assert.deepEqual([...TONIKA_LAGE], [-4, 2]);
+// Lagen nach der Messung in AP 2 (PLAN „Umgesetzt AP 2“): Plan-Werte D7_LAGE [-3, 3], TONIKA_LAGE [-4, 2] ergaben in
+// D-, Des-, G- und Ges-Dur einen Kopf in Lage 10 unter dem Symbol (1,5 frei, verlangt 3) – je eine Lage tiefer.
+test("Z4 Lagen: Stufen 5/6 jeder Kopf in Lage −4 bis 9, der tiefste in D7_LAGE; 7/8 in −5 bis 9, die Tonika in TONIKA_LAGE; kein Kopf in Lage 10 unter einem Symbol; 1–4 wie Hören 5–8", () => {
+  assert.deepEqual([...D7_LAGE], [-4, 2]);
+  assert.deepEqual([...TONIKA_LAGE], [-5, 1]);
   assert.ok(Object.isFrozen(D7_LAGE) && Object.isFrozen(TONIKA_LAGE));
   const lagen = { 5: new Set(), 7: new Set() };
   for (const no of [5, 6]) jeVz(no, (it) => {
     const ps = [...it.d7, ...it.tonika].map(pos);
-    assert.ok(ps.every((p) => p >= -3 && p <= 10), `${it.key}: ${ps}`);
+    assert.ok(ps.every((p) => p >= -4 && p <= 9), `${it.key}: ${ps}`);
     assert.ok(pos(it.d7[0]) >= D7_LAGE[0] && pos(it.d7[0]) <= D7_LAGE[1], it.key);
     ps.forEach((p) => lagen[5].add(p));
   });
   for (const no of [7, 8]) jeVz(no, (it) => {
     const ps = it.chords.flat().map(pos);
-    assert.ok(ps.every((p) => p >= -4 && p <= 10), `${it.key}: ${ps}`);
+    assert.ok(ps.every((p) => p >= -5 && p <= 9), `${it.key}: ${ps}`);
     assert.ok(pos(it.chords[0][0]) >= TONIKA_LAGE[0] && pos(it.chords[0][0]) <= TONIKA_LAGE[1], it.key);
     ps.forEach((p) => lagen[7].add(p));
   });
-  // die Grenzen werden erreicht (Abschnitt 5: Lage −3 bei H7 und B7, −4 bei A- und As-Dur, 10 oben)
-  assert.equal(Math.min(...lagen[5]), -3);
-  assert.equal(Math.max(...lagen[5]), 10);
-  assert.equal(Math.min(...lagen[7]), -4);
-  assert.equal(Math.max(...lagen[7]), 10);
-  assert.deepEqual(vorrat(5, 7).filter((it) => pos(it.d7[0]) === -3).map((it) => it.k.name).filter((n, i, a) => a.indexOf(n) === i), ["E-Dur", "Es-Dur"]);
-  assert.deepEqual(vorrat(7, 7).filter((it) => pos(it.chords[0][0]) === -4).map((it) => it.k.name).filter((n, i, a) => a.indexOf(n) === i), ["A-Dur", "As-Dur"]);
+  // die Grenzen werden erreicht: unten Lage −4 bei A7 und As7 (D- und Des-Dur), −5 bei G- und Ges-Dur; oben Lage 9
+  assert.equal(Math.min(...lagen[5]), -4);
+  assert.equal(Math.max(...lagen[5]), 9);
+  assert.equal(Math.min(...lagen[7]), -5);
+  assert.equal(Math.max(...lagen[7]), 9);
+  const namen = (list) => list.map((it) => it.k.name).filter((n, i, a) => a.indexOf(n) === i);
+  assert.deepEqual(namen(vorrat(5, 7).filter((it) => pos(it.d7[0]) === -4)), ["D-Dur", "Des-Dur"]);
+  assert.deepEqual(namen(vorrat(7, 7).filter((it) => pos(it.chords[0][0]) === -5)), ["G-Dur", "Ges-Dur"]);
+  assert.deepEqual(namen(vorrat(7, 7).filter((it) => pos(it.chords[0][0]) === -4)), ["A-Dur", "As-Dur"]);
   // 1–4: tiefster Ton c' bis h' (Lage −2 bis 4), höchstens eine Quinte darüber
   for (const it of vorrat(1)) {
     assert.ok(pos(it.low) >= -2 && pos(it.low) <= 4, it.key);
     assert.ok(dia(it.high) - dia(it.low) >= 1 && dia(it.high) - dia(it.low) <= 4, it.key);
   }
+});
+
+test("Z4 Zeile: unterste Note höchstens Lage −5 (Kopf unter der zweiten Hilfslinie, Unterkante bei y 118,06 < 122), keine dritte Hilfslinie", () => {
+  for (const no of [5, 7]) jeVz(no, (it) => {
+    const svg = revealOf(it), ys = [...svg.matchAll(/<line class="ledger" x1="[\d.]+" x2="[\d.]+" y1="([\d.]+)"/g)].map((m) => +m[1]);
+    assert.ok(ys.every((y) => y === 94 || y === 106 || y === 22), `${it.key}: Hilfslinien ${ys}`);
+    assert.ok(!ys.includes(22), `${it.key}: keine Hilfslinie oben`);
+    for (const [, y] of kopfMitten(svg)) assert.ok(y + 6.06 < 122, `${it.key}: Kopf bei ${y}`);
+  });
 });
 
 test("Z4 Satz: mit Vorzeichnung steht kein Vorzeichen an einer Note (alle Töne leitereigen); 1–4 Vorzeichen an den Noten", () => {
@@ -388,7 +401,11 @@ test("hearOf/playOf geben neue Arrays (die Aufgabe kann sie halten, der Vorrat b
   assert.notEqual(hearOf(it).hearChords, hearOf(it).hearChords);
 });
 
-test("klangKey (Z7, Teil Kern): gleich klingende Einträge geben denselben Text, alle anderen verschiedene – je Stufe und vz; gleich klingende Tonarten (Fis/Ges, H/Ces, Cis/Des) gleich", () => {
+// Seit der Änderung der Lagen nach der Messung (PLAN „Umgesetzt AP 2“) klingen nicht mehr alle gleich geschriebenen
+// Tonarten-Paare gleich: In 5/6 liegt der Dominantseptakkord von Cis-Dur (gis') eine Oktave über dem von Des-Dur (as),
+// in 7/8 die Tonika von Fis-Dur (fis') eine Oktave über der von Ges-Dur (ges). klangKey vergleicht, was man hört –
+// diese Paare gelten also als verschieden.
+test("klangKey (Z7, Teil Kern): gleich klingende Einträge geben denselben Text, alle anderen verschiedene – je Stufe und vz; gleich klingende Tonarten gleich", () => {
   // was man hört, unabhängig gerechnet: MIDI-Nummern der Klänge in Reihenfolge
   const klang = (it) => (it.art === "intervall" ? `z ${midi(it.low)} ${midi(it.high)}`
     : (it.art === "aufloesung" ? [it.d7, it.tonika, [it.von], [it.nach]] : it.chords).map((c) => c.map(midi).join(" ")).join(" / "));
@@ -396,14 +413,25 @@ test("klangKey (Z7, Teil Kern): gleich klingende Einträge geben denselben Text,
     const v = vorrat(no, vz);
     for (const a of v) for (const b of v) assert.equal(klangKey(a) === klangKey(b), klang(a) === klang(b), `${no} ${vz} ${a.key} ${b.key}`);
   }
-  // gleich klingend in 5–8 = Tonarten im Abstand von 12 Vorzeichen, dieselbe Stimme bzw. Folge
+  // gleich klingend in 5–8 nur bei Tonarten im Abstand von 12 Vorzeichen, derselben Stimme bzw. Folge – und dann gleich
+  // bis auf genau eine Oktave; welche Paare gleich klingen (aus dem Lauf, nach den Lagen in Abschnitt 5):
+  // 5/6: Fis/Ges und H/Ces, 7/8: H/Ces und Cis/Des
+  const GLEICH = { 5: [[6, -6], [5, -7]], 7: [[5, -7], [7, -5]] };
+  const mids = (it) => (it.art === "aufloesung" ? [...it.d7, ...it.tonika, it.von, it.nach] : it.chords.flat()).map(midi);
   for (const no of [5, 7]) {
     const v = vorrat(no, 7);
     for (const a of v) for (const b of v) {
-      const enh = (a.k.sig === b.k.sig || Math.abs(a.k.sig - b.k.sig) === 12) && (a.stimme ? a.stimme === b.stimme : a.folge === b.folge);
-      assert.equal(klangKey(a) === klangKey(b), enh, `${a.key} ${b.key}`);
+      if (a === b) continue;
+      const enh = Math.abs(a.k.sig - b.k.sig) === 12 && (a.stimme ? a.stimme === b.stimme : a.folge === b.folge);
+      const paar = GLEICH[no].some(([x, y]) => (a.k.sig === x && b.k.sig === y) || (a.k.sig === y && b.k.sig === x));
+      assert.equal(klangKey(a) === klangKey(b), enh && paar, `${no} ${a.key} ${b.key}`);
+      if (enh) {
+        const d = mids(a).map((m, i) => m - mids(b)[i]);
+        assert.ok(d.every((x) => x === d[0]) && [0, 12, -12].includes(d[0]), `${a.key} ${b.key}: gleich bis auf eine Oktave`);
+        assert.equal(d[0] === 0, paar, `${a.key} ${b.key}`);
+      }
     }
-    assert.equal(new Set(v.map(klangKey)).size, (no === 5 ? 2 : 4) * 12, `${no}: 12 der 15 Tonarten klingen verschieden`);
+    assert.equal(new Set(v.map(klangKey)).size, (no === 5 ? 2 : 4) * 13, `${no}: 13 der 15 Tonarten klingen verschieden`);
   }
   for (const vz of [2, 3, 4]) for (const no of [5, 7]) assert.equal(new Set(vorrat(no, vz).map(klangKey)).size, vorrat(no, vz).length);
   // 1–4: mit dem Zusatz „zusammen“, verschieden vom klangKey derselben Aufgabe in „Hören“ (dort nacheinander)
