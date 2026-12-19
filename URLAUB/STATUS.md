@@ -1,11 +1,11 @@
 # Notenheld – Status Urlaubs-Lauf
 
 ## Sperre
-Lauf seit 2026-12-19 14:20 UTC (2026-12-19 22:20 KL) – Welle Hören 2 AP 1 Engine
+frei
 
 ## Jetzt dran (höchstens 5 Zeilen)
-- **Live: `main` 94c6d11 = Welle „Kadenz + Akkordsymbole“** (Cache -28). Arbeitszweig `welle-hoeren2` e794081 (Plan Hören 2 fertig, Planprüfung + Nachprüfung eingearbeitet, gepusht)
-- Nächstes Arbeitspaket: **Welle „Hören 2“ AP 1 Engine** (`q.hearChords`, `hearChordsOf`, `data-chords`) nach `docs/PLAN.md` Abschnitt „Welle „Hören 2“ (Plan AP 0)“ §11; vorher die erweiterte Suche nach fremden Testlisten aus §11/§16
+- **Live: `main` 94c6d11 = Welle „Kadenz + Akkordsymbole“** (Cache -28). Arbeitszweig `welle-hoeren2` aec8d12 (Plan + AP 1 Engine fertig, Fable A0 B0 C4, gepusht)
+- Nächstes Arbeitspaket: **Welle „Hören 2“ AP 2 Rechenkern und Messung** (`src/packs/klang-kern.js`, rein, ohne Registrierung) nach `docs/PLAN.md` „Welle „Hören 2“ (Plan AP 0)“ §6 und §11 AP 2; C3 aus AP 1 in AP 4 testen
 - Browser: `node $(npm root -g)/playwright/cli.js install webkit firefox`; `ueberlauf` 320/420 nebeneinander je ~20 min
 - Offen: Fable C8/C9 + Nachprüfung C1/C3 Kadenz (später); flaky `npm test` 1×1387/1 (Test unbekannt, beobachten); Fable-Nachprüfung 15 H; Fragen 18.12.; [OFFEN] Zweige `welle-15g`, `welle-16`, `welle-15e`, `welle-15h-css`, `welle-kadenz` löschen (API 403 bisher)
 
@@ -66,3 +66,5 @@ Lauf seit 2026-12-19 14:20 UTC (2026-12-19 22:20 KL) – Welle Hören 2 AP 1 Eng
 **Lauf 2026-12-19 10:20 – 2026-12-19 11:36 KL (Cloud, Opus koordiniert) – Welle Kadenz: Gesamtprüfung und live** – Opus-Bau f451c8f, bf7763e (C1–C4), 7b77cea…de60fab (nach Prüfung), 94c6d11 (PLAN/LESSONS). **Fable gesamt A0 B1 C9** → B1 (Doku) behoben, **Nachprüfung A0 B0 C3**. `npm test` 1388/0 (einmal 1387/1, Test [OFFEN]); 53 Dateien 0 rot; `vergleich e933afe` nur `dreiklang-13` `helps`; `ueberlauf` 320/420 je 0. **Push `main` e933afe..94c6d11 (FF), Pages success, live `sw.js` -28.** Rückblick in LESSONS: gut – Prüfung+Korrektur+Nachprüfung in einem Lauf; Zeitfresser – 2× `ueberlauf`. Bericht `berichte/2026-12-19_Lauf_WelleKadenz_live.md`.
 
 **Lauf 2026-12-19 16:20 – 2026-12-19 16:57 KL (Cloud, Opus koordiniert) – Welle Hören 2: Plan (AP 0)** – Zweig `welle-hoeren2` ab 94c6d11. **Fable-Plan** 72e40a3 (Paket `klang` „Hören 2“, 8 Stufen: Zusammenklang, D7-Auflösung, Kadenz hören; `q.hearChords`; kein Spielstand-Feld; 9 APs; F1–F17; 56 Entwurfstexte). **Planprüfung Opus A0 B3 C4** → db9bbdc, **Nachprüfung A0 B1 C3** → e794081, gepusht. `npm test` 1388/0; `vergleich 94c6d11` 656 Runden/0. Bericht `berichte/2026-12-19_Lauf_WelleHoeren2_Plan.md`.
+
+**Lauf 2026-12-19 22:20 – 22:48 KL (Cloud, Opus koordiniert) – Welle Hören 2: AP 1 Engine** – Opus-Bau da837f6, ae23326, 4a6e9a8 (`hearChordsOf`, `KEINE_KLAENGE`, `hearEvents`, `data-chords`; Abweichung `hearChanged` begründet). **Fable A0 B0 C4** → C1/C2/C4 behoben a084ed1, C3 → AP 4; aec8d12; gepusht. `npm test` 1403/0, 53 Dateien einzeln 0 rot, `vergleich 94c6d11` 656 Runden/0. Gegenproben 15/15 + 10/10 rot. Bericht `berichte/2026-12-19_Lauf_WelleHoeren2_AP1.md`.

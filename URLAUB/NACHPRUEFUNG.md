@@ -181,3 +181,6 @@ Regeln für jeden Eintrag: Ja/Nein-Frage mit eigenem Startzustand; nennt Welle, 
 - **Startzustand: Seite „Für Lehrkräfte“, Jahrgang 6 gewählt.** „Soll „Hören 2“ in Jahrgang 6 bis Stufe 4 dran sein und ab Jahrgang 7 ganz?“ (F14, PLAN Hören 2 §14)
 - **Startzustand: Seite „Für Lehrkräfte“, Karte „Was ist dran?“.** „Ist der dritte Satz unter den Tonarten („Ebenso für die Stufen 5 bis 8 von „Hören 2“.“) so in Ordnung?“ (F16, PLAN Hören 2 §14)
 - **Startzustand: Liste im PLAN.** „Sind die Entwurfstexte T1 bis T56 so in Ordnung?“ (Texte aus Abschnitt 10, PLAN Hören 2 §14)
+
+## Welle „Hören 2“ AP 1 (Zweig `welle-hoeren2` aec8d12, 19.12.2026, nicht live; Opus-Bau, Fable A0 B0 C4)
+- Entscheidung ohne Sandra: `hearChanged` weicht vom Plan-Wortlaut ab (nur die Klänge vergleichen, wenn ein Schritt `hearChords` hat), damit Stufen 5–8 beim Schrittwechsel nicht neu klingen. Startzustand: keiner (Engine, noch kein Paket). Frage: Ist es in Ordnung, dass ein Klang nur dann neu abgespielt wird, wenn sich die Klänge zwischen den Schritten wirklich ändern? Urteil Fable: richtig. Zu sehen: `src/engine.js` `hearChanged`, PLAN „Umgesetzt AP 1“.
