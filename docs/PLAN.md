@@ -11693,6 +11693,59 @@ Diff `ef63721..3ee97c7`, unabhängig vom Bau. `npm test` selbst 1386/0; Logs des
 
 Urteil zur Welle: bereit für die abschließende Prüfung aus drei Perspektiven; C1–C4 vorher als Mini-Commit.
 
+### Umgesetzt C1–C4 (Opus, 19.12.2026, Urlaubs-Lauf)
+
+Zweig `welle-kadenz` ab c5cff71; Commit f451c8f (Code, Tests, ARCHITEKTUR). Wortlaut aller Texte gleich, nur die
+Zeichen zwischen den Wörtern.
+
+- **C1** `kadenz-hilfen.js`: neu `KADENZ_NAMEN` = Namen aus `KADENZ_STUFEN`/`FUNKTIONEN`, verbunden mit `"\u00a0– "`
+  (vor dem Strich geschützt, danach teilbar: Umbruch nur nach einem Strich). Genutzt in `kadenzSchema()`
+  (`.kd-hilfe-namen`) und in der Einleitung der Lerntafel 3 (`kadenz-demo.js`, bisher hingeschrieben).
+- **C2** `test/packs/kadenz.test.js`, Rundum-Test: jeder Text des Pakets einzeln durch `keepTogether`, `keepStufe` und
+  beide nacheinander (beide Reihenfolgen) – gleiche Zahl Formeln, jede genau `KADENZ_FORMEL` (aus `kadenz-kern.js`);
+  Titel ausdrücklich: genau 7 und 8 nennen die Formel, nach jedem Weg ganz. Dazu (C1): jede Stelle „Tonika/
+  Subdominante/Dominante + Strich“ hat roh und nach der Anzeige `\u00a0` vor dem Strich (beim Bau 3795 Stellen = roh
+  und vier Wege je 759; Untergrenze 3000), Gegenprobe des Musters.
+- **C3** `test/css.test.js`: jede innerste Regel (auch in `@media`, Gruppe, Nachfahre), deren Selektor
+  `.kd-hilfe-namen` oder `.kd-hilfe-schema` nennt – genau eine Angabe zu `text-wrap`, `text-wrap-mode`,
+  `text-wrap-style`, `white-space`: `.kd-hilfe-namen { text-wrap: balance }`; Gegenprobe des Musters im Test.
+- **C4** `docs/ARCHITEKTUR.md`: `FORMEL_STRICH` (U+00A0, Strich, U+2060, U+00A0; Regel LB12a), `KADENZ_FORMEL` (alle
+  Texte nur darüber, Anzeige lässt sie ganz), `KADENZ_NAMEN` und die Zeile `.kd-hilfe-namen` (CSS-Test).
+
+**Geänderte Erwartung** (markiert „geändert (Welle Kadenz, C1)“): `test/packs/kadenz-hilfen.test.js`, Test
+„Kadenz-Schema“ – Namenszeile `Tonika\u00a0– Subdominante\u00a0– Dominante\u00a0– Tonika` statt mit gewöhnlichen
+Leerzeichen (Grund: C1, keine Zeile beginnt mit „–“); dazu `H.KADENZ_NAMEN` gleich dieser Zeile und ohne `\u00a0` gleich
+dem alten Wortlaut. Keine Erwartung gelockert. Neue Prüfungen stehen in vorhandenen Tests (Zahl der Tests gleich).
+
+**Gegenproben** in einer Kopie (`/tmp/claude-0/…/mut/kopie`, nie im Arbeitsbaum), je `kadenz*.test.js` (drei) und
+`css.test.js`: **11 von 11 rot** – M1 Schema wieder `join(" – ")` (kadenz, kadenz-hilfen); M2 Einleitung hingeschrieben
+teilbar; M3 `keepTogether` macht die Formel teilbar; M4 `keepTogether` entfernt U+2060; M5 `keepStufe` macht die Formel
+teilbar; M6 `keepTogether` setzt vor Strichen gewöhnliche Leerzeichen (M2–M6 je kadenz.test.js); M7 spätere Regel
+`.kd-hilfe-namen{text-wrap:wrap}`; M8 `@media` mit `.kd-hilfe-schema .kd-hilfe-namen { text-wrap: pretty }`; M9 Gruppe
+mit `white-space: nowrap`; M10 zweite Angabe `text-wrap: wrap` in derselben Regel; M11 `.kd-hilfe-schema p {
+text-wrap-mode: nowrap }` (M7–M11 je css.test.js).
+
+**Läufe** (Stand f451c8f)
+- `npm test`: **1386 Tests, 1386 grün, 0 rot** (Code 0).
+- 53 Testdateien einzeln mit `timeout 120 node --test`: **zusammen 1386 Tests, 0 rote Dateien** (73 s).
+- `vergleich.mjs e933afe`: alt 592 Runden / 25218 Zustände, neu 656 / 28142, je 0 nicht fertig; nur neu `kadenz-1 …
+  -8`; 592 verglichen, **8 mit Unterschied, alle `dreiklang-13`, Feld `helps`** (wie Korrektur-AP, gewollt AP 3).
+- `vergleich.mjs c5cff71` (Stand davor): 656 verglichen, **8 mit Unterschied, alle `kadenz-7`, Feld `helps`** (das
+  Schema der Hilfen, C1).
+- Messung bei 320 × 640 (Faktor 2; eigenes Skript `/tmp/claude-0/…/namen320.mjs`, nicht im Repo; Stufe 7 über `want`
+  mit `helps: true`, Stand `fresh()` mit `unlockAll`; Zeilen je Zeichen über `Range.getClientRects`) in **Chromium
+  158.0.8127.107, WebKit 26.6 und Firefox 155.0** (WebKit und Firefox mit `playwright install` nachinstalliert): Hilfen
+  Stufe 7 `.kd-hilfe-namen` (254 px) zweizeilig „Tonika – Subdominante – / Dominante – Tonika“; Einleitung Lerntafel 3
+  (beide Schlüssel) vierzeilig „… (Tonika – / Subdominante – Dominante – Tonika).“, Formel einzeilig. **In allen drei
+  Motoren keine Zeile mit „–“ am Anfang, Seite 320 px breit, 0 Konsolenfehler.** Bilder angesehen. Gegenprobe der
+  Messung (Kopie mit M1+M2 auf Port 8081, Chromium und WebKit): Hilfen „Tonika – Subdominante / – Dominante – Tonika“
+  → gemeldet; die Einleitung brach dort auch vorher nicht vor einem Strich um (C1 dort vorbeugend).
+- `ueberlauf.mjs` nicht gelaufen (macht der Koordinator).
+
+**[OFFEN]**
+- `ueberlauf.mjs` 320/420 auf f451c8f [OFFEN, Koordinator].
+- C5 unverändert (VoiceOver/Safari am iPhone, U+2060; Sandra).
+
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
 - **Kollegentest in einem echten mebis-Kurs (Lehrkraft-Check)** – erst wenn die App fertig entwickelt ist, nicht nach 15 F. [OFFEN Sandra]
