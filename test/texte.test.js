@@ -37,9 +37,20 @@ test("kein „Rahmenintervall“ und kein „G G H“ in UI-Texten", () => {
   for (const doc of ["README.md", "docs/ARCHITEKTUR.md"]) assert.ok(!/rahmenintervall/i.test(readFileSync(join(ROOT, doc), "utf8")), doc);
 });
 
-// Korrektur M4 (Vor-Push C2): Die Doku bleibt nach dem Push wahr – kein „noch nicht auf `main`“ in README und CLAUDE.md
-test("README und CLAUDE.md: keine Aussage „noch nicht auf main“, die nach dem Push falsch wird", () => {
-  for (const doc of ["README.md", "CLAUDE.md"]) assert.ok(!/noch nicht auf `?main`?/i.test(readFileSync(join(ROOT, doc), "utf8")), doc);
+// Korrektur M4 (Vor-Push C2): Die Doku bleibt nach dem Push wahr – kein „noch nicht auf `main`“ in README und CLAUDE.md.
+// Gesamtprüfung Welle Kadenz, B1: auch „noch nicht live“ und „live auf `main` ist noch …“, und auch KONZEPT und
+// ARCHITEKTUR. docs/PLAN.md und HANDOFF.md bleiben außen vor: ihre älteren Abschnitte beschreiben den Stand von damals.
+const NICHT_LIVE = /noch nicht (auf `?main`?|live)|live auf `?main`? ist noch/i;
+const DOKU_NACH_PUSH = ["README.md", "CLAUDE.md", "docs/KONZEPT.md", "docs/ARCHITEKTUR.md"];
+test("README, CLAUDE.md, KONZEPT, ARCHITEKTUR: keine Aussage „noch nicht auf main“ oder „noch nicht live“, die nach dem Push falsch wird", () => {
+  for (const doc of DOKU_NACH_PUSH) {
+    // Zeilenumbrüche (ARCHITEKTUR bricht bei 120 Zeichen um) zählen wie ein Leerzeichen
+    const m = readFileSync(join(ROOT, doc), "utf8").replace(/\s+/g, " ").match(NICHT_LIVE);
+    assert.equal(m, null, `${doc}: ${m ? m.input.slice(Math.max(0, m.index - 80), m.index + 40) : ""}`);
+  }
+  // Gegenproben des Musters
+  for (const t of ["noch nicht auf `main`", "noch nicht auf main", "**noch nicht live**", "Noch nicht live", "live auf `main` ist noch `notenheld-v0.2.0-27`", "noch nicht live".replace(" live", " \n  live").replace(/\s+/g, " ")]) assert.ok(NICHT_LIVE.test(t), t);
+  for (const t of ["live seit 19.12.2026", "noch nicht gespielt", "noch nicht geübt"]) assert.ok(!NICHT_LIVE.test(t), t);
 });
 
 // Korrektur iPhone (Sandra, 10.12.2026): der Knopf zu den Lerntafeln heißt „Theorie lernen“, „Erst anschauen“ steht in

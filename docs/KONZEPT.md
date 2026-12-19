@@ -40,7 +40,7 @@ Seit Welle 16 sind „Ganz- und Halbtonschritte“ ein eigenes Paket (3 Stufen, 
 
 Die Klänge entstehen synthetisch im Gerät (keine Aufnahmen). Lautstärke, Klick und Tempo sind Startwerte; wie es auf einem Handy klingt, prüft Sandra am Gerät. Später (eigene Wellen): Auflösung des Dominantseptakkords, die einfache Kadenz hören (in Noten und als Akkordsymbol geübt seit Welle Kadenz), Intervalle über die Quinte hinaus, Tonleitern hören, Noten hören und auf der Zeile setzen, Taktarten, Liedanfänge als Merkhilfe.
 
-## Kadenz und Akkordsymbole (Sandra, 10.12.2026; gebaut in Welle Kadenz, noch nicht live)
+## Kadenz und Akkordsymbole (Sandra, 10.12.2026; gebaut in Welle Kadenz, live seit 19.12.2026)
 
 Das Paket „Kadenz und Akkordsymbole“ (8 Stufen, kurz „Kadenz“, Reiter „Kadenz“ in „Lernen“; zwischen „Dreiklänge“ und „Hören“) übt, was der LehrplanPLUS in Jahrgang 7 unter „Aspekte der Harmonik: Einfache Kadenz, Haupt- und Nebenstufen“ nennt, mit Akkordsymbolen wie bei der Liedbegleitung. Leitgedanke: **Das Akkordsymbol nennt den Grundton und das Tongeschlecht – der Tonname (C, Fis, Es …) den Grundton, ein „m“ Moll** („Am“, Sandra 10.12.2026); deutsche Buchstaben wie in „Dreiklänge“ (H, B). Vier Paare, je erst mit Hilfen und in zwei Denkschritten, dann ohne: vom Dreiklang in Noten zum Akkordsymbol (Dur oder Moll → Symbol), vom Symbol zur Terz (Dur oder Moll → Terz), Haupt- und Nebenstufen einer Dur-Tonart als Akkordsymbol (Grundton der Stufe → Symbol), die einfache Kadenz I – IV – V – I mit einem fehlenden Akkord (welche Stufe fehlt → Symbol). Alle Akkorde in Grundstellung, nur Dur-Tonarten, aus der Tonarten-Auswahl der Lehrkraft (ohne Wahl bis 4 Vorzeichen); die VII. Stufe kommt nicht als Symbol vor. Nach der Antwort erklingen die Akkorde, die Kadenz nacheinander. Mit Jahrgang ist das Paket ab Jahrgang 7 ganz dran, in Jahrgang 5 und 6 steht es unter „Darüber hinaus“ (offen über „frei ab 8 von 10“ wie alles). Dazu gehören zwei kleine Ergänzungen: in „Dreiklänge“ Stufe 13 eine zweite Hilfe „Noch ein Weg: der Leitton“, und auf den Lerntafeln „Vorzeichen ♯ und ♭“ und „So liest du ein Akkordsymbol“ der Satz, warum in manchen Liederbüchern B für H steht. Die Texte sind Entwürfe; Sandra prüft sie nach ihrer Rückkehr.
 
@@ -69,7 +69,7 @@ Die Grundmechanik (Aufgabe zeigen, antworten, Feedback, Sterne) bleibt gleich. D
 - Intervalle bestimmen (Sekunde bis Oktave)
 - Tonleitern und Vorzeichen der Tonarten, Quintenzirkel
 - Dreiklänge (Dur, Moll) erkennen (seit Welle 13 „Dreiklänge“ Schritt für Schritt bis zum Dominantseptakkord: ein Akkord ist ein Stapel aus Terzen; Dreiklangstypen, Umkehrungen, Grundton, Stufendreiklänge in Dur, Dominantseptakkord mit Akkordsymbol und Umkehrungen)
-- Akkordsymbole, Haupt- und Nebenstufen, einfache Kadenz (seit Welle Kadenz das Paket „Kadenz und Akkordsymbole“, noch nicht live)
+- Akkordsymbole, Haupt- und Nebenstufen, einfache Kadenz (seit Welle Kadenz das Paket „Kadenz und Akkordsymbole“, live seit 19.12.2026)
 - Altschlüssel für Bratsche
 - Gehörbildung: Note hören und auf der Zeile setzen (seit Welle 14 gibt es das Paket „Hören“ mit Intervallen, Dur und Moll und Rhythmus; das Setzen auf der Zeile kommt später)
 

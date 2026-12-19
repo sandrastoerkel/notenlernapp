@@ -6,7 +6,7 @@ es gibt keine npm-Abhängigkeiten. Die App braucht einen Webserver (ES-Module un
 Service Worker laufen nicht über `file://`): `npm run dev` oder
 `python3 -m http.server 8080`.
 
-**Welle Kadenz in Kürze** (Zweig `welle-kadenz` ab `main` e933afe, AP 1 bis 7a gebaut, noch nicht live; PLAN „Welle
+**Welle Kadenz in Kürze** (Zweig `welle-kadenz` ab `main` e933afe, AP 1 bis 7a gebaut, live seit 19.12.2026; PLAN „Welle
 „Kadenz + Akkordsymbole““): Notenzeile mit mehreren Akkorden (`chordRowSvg` in `src/chord.js`) und Akkorde
 nacheinander im Klang (`q.playChords`, Engine „Akkorde nacheinander“); Rechenkern `packs/kadenz-kern.js`; Hilfen,
 Vorführungen und Lerntafeln `packs/kadenz-hilfen.js`, `packs/kadenz-demo.js`; Paket `packs/kadenz.js` (8 Stufen) in
@@ -1465,7 +1465,7 @@ Lernen (`src/views/learn.js`, seit Welle 11, Schritt 2, W3; reine Teile getestet
   beiden Tafeln „Bauplan Dur“ je Schlüssel, deshalb mit Schlüsselwahl; „Tonleitern“ hat seitdem keine) · Intervalle ·
   Tonleitern · Dreiklänge
   (`dreiklang`, seit Welle 13; vorher `akkorde`) · Kadenz (`kadenz`, seit Welle Kadenz AP 6: Tafeln „So liest du ein
-  Akkordsymbol“ und „Die einfache Kadenz“ je Schlüssel, deshalb mit Schlüsselwahl) · Hören (`hoeren`, seit Welle 14: sieben Tafeln ohne Schlüssel,
+  Akkordsymbol“, „Haupt- und Nebenstufen als Akkordsymbol“ und „Die einfache Kadenz“ je Schlüssel, deshalb mit Schlüsselwahl) · Hören (`hoeren`, seit Welle 14: sieben Tafeln ohne Schlüssel,
   Abspielknöpfe mit `data-play`, drei davon Vorführungen), Reihenfolge wie `PACKS`, „Takt“ hinter „Notenwerte“ (Test). Ein Reiter mit der `id` eines Pakets
   zeigt dessen Tafeln ohne eigenes `tab`; „Tonhöhen“ zeigt zusätzlich die Notenzeile zum Antippen und „Alle
   Namen zeigen“. `learnCardsHtml(packs, clef, c, tab)` und `mountCards(packs, clef, root, tab)` nehmen den
@@ -1959,7 +1959,7 @@ hell).
 erscheinen), jeder Eintrag als Datei existiert und die Cache-Version seit Welle 11 mindestens
 `notenheld-v0.2.0-14` ist, seit Welle 13 mindestens `-16`, seit Welle 14 mindestens `-17`, seit Welle 15 C `-19`, seit Welle 15 D `-20` mit
 `src/sicherung.js`, seit der Folgekorrektur C-N1 bis C-N3 `-21`, seit der Korrektur iPhone (10.12.2026) `-22`, seit Welle 15 F `-23` mit `src/zip.js`, `src/scorm.js`
-und `src/mebis-paket.js`, seit Welle 15 G `-24`, seit Welle 16 `-25`, seit Welle 15 E `-26`, seit Welle 15 H `-27`, seit Welle Kadenz (AP 7a, auf dem Zweig `welle-kadenz`, noch nicht live) `-28` (Stand: `notenheld-v0.2.0-28`; seit Welle Kadenz mit den vier Dateien des Pakets „Kadenz und Akkordsymbole“ – `kadenz.js`, `kadenz-kern.js`, `kadenz-hilfen.js`, `kadenz-demo.js`, zwischen `dreiklang-demo.js` und `hoeren.js`; seit Welle 14 mit den vier Dateien des Pakets „Hören“; seit Welle 13 mit
+und `src/mebis-paket.js`, seit Welle 15 G `-24`, seit Welle 16 `-25`, seit Welle 15 E `-26`, seit Welle 15 H `-27`, seit Welle Kadenz (AP 7a, live seit 19.12.2026) `-28` (Stand: `notenheld-v0.2.0-28`; seit Welle Kadenz mit den vier Dateien des Pakets „Kadenz und Akkordsymbole“ – `kadenz.js`, `kadenz-kern.js`, `kadenz-hilfen.js`, `kadenz-demo.js`, zwischen `dreiklang-demo.js` und `hoeren.js`; seit Welle 14 mit den vier Dateien des Pakets „Hören“; seit Welle 13 mit
 `src/chord.js` und den vier Dateien des Pakets „Dreiklänge“, ohne `src/packs/akkorde.js`; seit Welle 12 mit
 `src/packs/noten-lage.js`, `noten-hilfen.js` und `noten-demo.js`). Beim Aktivieren löscht der Worker alte Caches
 der App und übernimmt die offenen Seiten (`clients.claim`). Im mebis-Modus registriert `app.js` keinen Worker (das
