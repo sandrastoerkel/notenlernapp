@@ -241,12 +241,12 @@ test("5. So findest du das Symbol einer Stufe: Tonleiter (I bis VII), die Stufe,
     assert.deepEqual(names(it.notes), names(tri), msg);
     assert.equal(it.sym, sym, msg);
     const [f0, f1, f2, f3, f4] = d.frames;
-    assert.equal(f0.text, `${k.name}, ${R}. Stufe: Welches Akkordsymbol?`, msg);
+    assert.equal(f0.text, `${k.name}, ${R}.\u00a0Stufe: Welches Akkordsymbol?`, msg);
     assert.equal(f1.text, `Die Tonleiter von ${k.name}, vom Grundton ${gName(k.tonic)} an gezählt.`, msg);
-    assert.equal(f2.text, `${R}. Stufe: ${gName(sc[deg - 1])}.`, msg);
+    assert.equal(f2.text, `${R}.\u00a0Stufe: ${gName(sc[deg - 1])}.`, msg);
     assert.equal(f3.text, `${haupt ? "Hauptstufe → Dur" : "Nebenstufe → Moll"}: ${sym}.`, msg);
-    assert.equal(f4.result.title, `${R}. Stufe von ${k.name}: ${sym}`, msg);
-    assert.deepEqual(f4.result.chips.map((x) => x.text), [`${R}. Stufe: ${gName(sc[deg - 1])}`, sym], msg);
+    assert.equal(f4.result.title, `${R}.\u00a0Stufe von ${k.name}: ${sym}`, msg);
+    assert.deepEqual(f4.result.chips.map((x) => x.text), [`${R}.\u00a0Stufe: ${gName(sc[deg - 1])}`, sym], msg);
     assert.equal(f4.result.note, `${haupt ? "Hauptstufe: Dur-Dreiklang" : "Nebenstufe: Moll-Dreiklang"}, ${sym} = ${nm(tri)}.`, msg);
     // Vorzeichnung der Tonart in jedem Bild, Frage ohne Kopf und ohne Symbol
     for (const f of d.frames) assert.equal((f.body.match(/class="keysig"/g) || []).length, Math.abs(k.sig), msg);
@@ -345,13 +345,13 @@ test("7. So findest du den fehlenden Akkord: Tonleiter mit I, IV, V, die Lücke,
     assert.equal(fr[0].text, `Kadenz in ${k.name}: Welcher Akkord fehlt?`, msg);
     // geändert (Welle Kadenz, Korrektur-AP): Formel unteilbar (Prüfung AP 7b, B2/C4); Wortlaut sonst gleich
     assert.equal(fr[1].text, `Die Kadenz ist ${FORMEL}. Hauptstufen von ${k.name}: I ${gName(sc[0])}, IV ${gName(sc[3])}, V ${gName(sc[4])}.`, msg);
-    assert.equal(fr[2].text, `Hier fehlt die ${RK[f]}. Stufe: ${gName(sc[f === 1 ? 3 : 4])}.`, msg);
+    assert.equal(fr[2].text, `Hier fehlt die ${RK[f]}.\u00a0Stufe: ${gName(sc[f === 1 ? 3 : 4])}.`, msg);
     for (let j = 0; j < 4; j++) {
       assert.equal(fr[3 + j].text, `${RK[j]} (${FUNKTION[j]}): ${kad[j].sym}${j === f ? " – dieser Akkord fehlte." : "."}`, msg);
     }
     const res = fr[7].result;
     assert.equal(res.title, kette, msg);
-    assert.deepEqual(res.chips.map((x) => x.text), [`${RK[f]}. Stufe`, kad[f].sym], msg);
+    assert.deepEqual(res.chips.map((x) => x.text), [`${RK[f]}.\u00a0Stufe`, kad[f].sym], msg);
     // geändert (Welle Kadenz, Korrektur-AP): Formel unteilbar (Prüfung AP 7b, B2)
     assert.equal(res.note, `${FORMEL} in ${k.name}`, msg);
     assert.deepEqual(keys(fr[7].tones), keys(kad[f].notes), msg);

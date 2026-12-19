@@ -157,24 +157,24 @@ const stufenBasis = (no, it) => {
   return {
     ...base(no, it), svg: leer(it.clef, sig), revealSvg: mitSymbol(it.notes, it.sym, it.clef, sig),
     answer: it.sym,
-    display: `${R}. Stufe ${g} · ${haupt ? "Hauptstufe" : "Nebenstufe"} → ${it.sym}${funktion(it.deg)}`,
-    reveal: `Richtig wäre: ${it.sym}. Die ${R}. Stufe von ${it.k.name} ist ${g}, eine ${haupt ? "Hauptstufe, also ein Dur-Dreiklang" : "Nebenstufe, also ein Moll-Dreiklang"}: ${it.sym} = ${namen(it.notes)}.`,
+    display: `${R}.\u00a0Stufe ${g} · ${haupt ? "Hauptstufe" : "Nebenstufe"} → ${it.sym}${funktion(it.deg)}`,
+    reveal: `Richtig wäre: ${it.sym}. Die ${R}.\u00a0Stufe von ${it.k.name} ist ${g}, eine ${haupt ? "Hauptstufe, also ein Dur-Dreiklang" : "Nebenstufe, also ein Moll-Dreiklang"}: ${it.sym} = ${namen(it.notes)}.`,
   };
 };
 const stufeZweiSchritte = (no) => (it) => {
   const R = ROMAN[it.deg - 1], g = gName(it.root), b = stufenBasis(no, it), k = it.k.name;
   const choices = [akkordSymbol(it.root, "dur"), akkordSymbol(it.root, "moll")];
-  const s1 = { prompt: `${k}, ${R}. Stufe: Auf welchem Ton steht der Dreiklang?`, note: "names", answer: nameAnswer(it.root),
-    ...nachSchritt1(`${g} ist die ${R}. Stufe von ${k}.`) };
-  const s2 = { prompt: `${R}. Stufe auf ${g}: Welches Akkordsymbol?`, choices, answer: it.sym };
+  const s1 = { prompt: `${k}, ${R}.\u00a0Stufe: Auf welchem Ton steht der Dreiklang?`, note: "names", answer: nameAnswer(it.root),
+    ...nachSchritt1(`${g} ist die ${R}.\u00a0Stufe von ${k}.`) };
+  const s2 = { prompt: `${R}.\u00a0Stufe auf ${g}: Welches Akkordsymbol?`, choices, answer: it.sym };
   // answer, note, namesOnly: der Grundton aus Schritt 1 (Namensraster), wie in Stufe 3 die Antwort des Schritts mit
   // Namensraster – jede Stufe mit Namensraster hat eine Antwort aus den 21 Namen (test/engine.test.js „Stufen mit
   // Namensraster“; AP 6). Die Engine prüft zweischrittige Aufgaben nur über die Schritte (checkStep).
   return { ...b, answer: s1.answer, note: it.root, namesOnly: true, prompt: s1.prompt, steps: [s1, s2],
-    partial: `Das Symbol stimmt, der Grundton nicht: Die ${R}. Stufe von ${k} ist ${g} → ${it.sym}.` };
+    partial: `Das Symbol stimmt, der Grundton nicht: Die ${R}.\u00a0Stufe von ${k} ist ${g} → ${it.sym}.` };
 };
 const stufeAufgabe = (no, rand) => (it) => ({
-  ...stufenBasis(no, it), prompt: `Welches Akkordsymbol hat die ${ROMAN[it.deg - 1]}. Stufe von ${it.k.name}?`,
+  ...stufenBasis(no, it), prompt: `Welches Akkordsymbol hat die ${ROMAN[it.deg - 1]}.\u00a0Stufe von ${it.k.name}?`,
   choices: stufenKnoepfe(it.k, it.deg, rand), cols: 2,
 });
 
@@ -190,15 +190,15 @@ const kadenzBasis = (no, it, rand) => {
     playChords: it.chords.map((c) => c.slice()),
     answer: sym, choices: stufenKnoepfe(it.k, deg, rand), cols: 2,
     display: `${kette} (${KADENZ_ROEM})`,
-    reveal: `Richtig wäre: ${sym}. Die Kadenz in ${it.k.name}: ${kette} (${KADENZ_ROEM}). Die ${R}. Stufe ist ${gName(it.chords[it.fehlt][0])}, ein Dur-Dreiklang (${FUNKTIONEN[deg]}).`,
+    reveal: `Richtig wäre: ${sym}. Die Kadenz in ${it.k.name}: ${kette} (${KADENZ_ROEM}). Die ${R}.\u00a0Stufe ist ${gName(it.chords[it.fehlt][0])}, ein Dur-Dreiklang (${FUNKTIONEN[deg]}).`,
   };
 };
 const kadenzZweiSchritte = (no, rand) => (it) => {
   const deg = KADENZ_STUFEN[it.fehlt], R = ROMAN[deg - 1], b = kadenzBasis(no, it, rand);
   const s1 = { prompt: `Kadenz in ${it.k.name}: Welche Stufe fehlt?`, choices: ROMAN.slice(), answer: R,
     ...nachSchritt1(`Die Kadenz ist ${KADENZ_ROEM}, hier fehlt die ${R}.`) };
-  const s2 = { prompt: `${R}. Stufe von ${it.k.name}: Welches Akkordsymbol?`, choices: b.choices, cols: 2, answer: b.answer };
-  return { ...b, prompt: s1.prompt, steps: [s1, s2], partial: `Das Symbol stimmt, die Stufe nicht: Hier fehlt die ${R}. Stufe → ${b.answer}.` };
+  const s2 = { prompt: `${R}.\u00a0Stufe von ${it.k.name}: Welches Akkordsymbol?`, choices: b.choices, cols: 2, answer: b.answer };
+  return { ...b, prompt: s1.prompt, steps: [s1, s2], partial: `Das Symbol stimmt, die Stufe nicht: Hier fehlt die ${R}.\u00a0Stufe → ${b.answer}.` };
 };
 const kadenzAufgabe = (no, rand) => (it) => ({ ...kadenzBasis(no, it, rand), prompt: `Kadenz in ${it.k.name}: Welcher Akkord fehlt?` });
 
@@ -232,7 +232,7 @@ const RAW = [
   { title: `Kadenz ${KADENZ_FORMEL}`, input: "choices", wort: "Kadenzen", make: (rand) => kadenzZweiSchritte(7, rand),
     hint: `Die einfache Kadenz: ${KADENZ_ROEM}, in C-Dur ${C_KADENZ.join(" – ")}. Ein Akkord fehlt.` },
   { title: `Kadenz ${KADENZ_FORMEL} ohne Hilfen`, input: "choices", wort: "Kadenzen", make: (rand) => kadenzAufgabe(8, rand),
-    hint: "Mal fehlt die IV., mal die V. Stufe. Welches Symbol gehört in die Lücke?" },
+    hint: "Mal fehlt die IV., mal die V.\u00a0Stufe. Welches Symbol gehört in die Lücke?" },
 ];
 
 // Voraussetzungen (PLAN Abschnitt 7) je Stufennummer: needs = direkte Voraussetzungen (nur, wo die Voreinstellung –

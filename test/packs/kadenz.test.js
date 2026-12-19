@@ -465,22 +465,22 @@ test("Texte Stufen 5 und 6: Stufe, Grundton, Haupt-/Nebenstufe und Funktion aus 
       assert.equal(q.namesOnly, true);
       assert.equal(q.steps[1].answer, S);
     } else assert.equal(q.answer, S);
-    assert.equal(q.display, `${R}. Stufe ${G} · ${haupt ? "Hauptstufe" : "Nebenstufe"} → ${S}${FN[deg] ? ` (${FN[deg]})` : ""}`);
+    assert.equal(q.display, `${R}.\u00a0Stufe ${G} · ${haupt ? "Hauptstufe" : "Nebenstufe"} → ${S}${FN[deg] ? ` (${FN[deg]})` : ""}`);
     // geändert (Welle Kadenz, AP 5 Nacharbeit): „eine Hauptstufe, also ein Dur-Dreiklang:“ statt „eine Hauptstufe:
     // Dur-Dreiklang:“ (zwei Doppelpunkte hintereinander lasen sich holprig; Prüfung AP 5, C4; Entwurf, Sandra prüft)
-    assert.equal(q.reveal, `Richtig wäre: ${S}. Die ${R}. Stufe von ${k.name} ist ${G}, eine ${haupt ? "Hauptstufe, also ein Dur-Dreiklang" : "Nebenstufe, also ein Moll-Dreiklang"}: ${S} = ${nm(tri)}.`);
+    assert.equal(q.reveal, `Richtig wäre: ${S}. Die ${R}.\u00a0Stufe von ${k.name} ist ${G}, eine ${haupt ? "Hauptstufe, also ein Dur-Dreiklang" : "Nebenstufe, also ein Moll-Dreiklang"}: ${S} = ${nm(tri)}.`);
     // Zeile vor der Antwort: leere Zeile mit der Vorzeichnung (kein Akkord, kein Symbol)
     assert.ok(!q.svg.includes("notehead") && !wort(textIn(q.svg), S), `${it.key}: Zeile vor der Antwort`);
     assert.ok(wort(textIn(q.revealSvg), S), `${it.key}: Symbol nach der Antwort`);
-    if (no === 6) { assert.equal(q.prompt, `Welches Akkordsymbol hat die ${R}. Stufe von ${k.name}?`); return; }
+    if (no === 6) { assert.equal(q.prompt, `Welches Akkordsymbol hat die ${R}.\u00a0Stufe von ${k.name}?`); return; }
     const [s1, s2] = q.steps;
-    assert.equal(s1.prompt, `${k.name}, ${R}. Stufe: Auf welchem Ton steht der Dreiklang?`);
+    assert.equal(s1.prompt, `${k.name}, ${R}.\u00a0Stufe: Auf welchem Ton steht der Dreiklang?`);
     assert.equal(s1.note, "names");
     assert.deepEqual(s1.answer, { letter: g.letter, acc: g.acc });
-    assert.deepEqual([s1.ok, s1.bad], [`Richtig: ${G} ist die ${R}. Stufe von ${k.name}.`, `Nicht ganz: ${G} ist die ${R}. Stufe von ${k.name}.`]);
-    assert.equal(s2.prompt, `${R}. Stufe auf ${G}: Welches Akkordsymbol?`);
+    assert.deepEqual([s1.ok, s1.bad], [`Richtig: ${G} ist die ${R}.\u00a0Stufe von ${k.name}.`, `Nicht ganz: ${G} ist die ${R}.\u00a0Stufe von ${k.name}.`]);
+    assert.equal(s2.prompt, `${R}.\u00a0Stufe auf ${G}: Welches Akkordsymbol?`);
     assert.deepEqual(s2.choices, [G, `${G}m`], "Dur zuerst");
-    assert.equal(q.partial, `Das Symbol stimmt, der Grundton nicht: Die ${R}. Stufe von ${k.name} ist ${G} → ${S}.`);
+    assert.equal(q.partial, `Das Symbol stimmt, der Grundton nicht: Die ${R}.\u00a0Stufe von ${k.name} ist ${G} → ${S}.`);
   }, VZS);
 });
 
@@ -496,7 +496,7 @@ test("Texte Stufen 7 und 8: die Kadenz I – IV – V – I aus degreeTriad, feh
     // geändert (Welle Kadenz, Korrektur-AP): Formel in Anzeige und Rückmeldung unteilbar (Prüfung AP 7b, B2/K1:
     // „… (I – / IV – V – I)“ bei 320 px); Wortlaut sonst gleich
     assert.equal(q.display, `${kette} (${FORMEL})`);
-    assert.equal(q.reveal, `Richtig wäre: ${S}. Die Kadenz in ${k.name}: ${kette} (${FORMEL}). Die ${R}. Stufe ist ${gName(tris[it.fehlt][0])}, ein Dur-Dreiklang (${FN[deg]}).`);
+    assert.equal(q.reveal, `Richtig wäre: ${S}. Die Kadenz in ${k.name}: ${kette} (${FORMEL}). Die ${R}.\u00a0Stufe ist ${gName(tris[it.fehlt][0])}, ein Dur-Dreiklang (${FN[deg]}).`);
     // vor der Antwort kein Symbol, im leeren Takt das „?“; danach alle vier Symbole
     for (const s of syms) assert.ok(!wort(textIn(q.svg), s), `${it.key}: ${s} vor der Antwort`);
     assert.ok(q.svg.includes(">?<"), `${it.key}: „?“ in der Lücke`);
@@ -508,8 +508,8 @@ test("Texte Stufen 7 und 8: die Kadenz I – IV – V – I aus degreeTriad, feh
     assert.equal(s1.answer, R);
     // geändert (Welle Kadenz, Korrektur-AP): Formel unteilbar (Prüfung AP 7b, B2); Wortlaut sonst gleich
     assert.deepEqual([s1.ok, s1.bad], [`Richtig: Die Kadenz ist ${FORMEL}, hier fehlt die ${R}.`, `Nicht ganz: Die Kadenz ist ${FORMEL}, hier fehlt die ${R}.`]);
-    assert.equal(s2.prompt, `${R}. Stufe von ${k.name}: Welches Akkordsymbol?`);
-    assert.equal(q.partial, `Das Symbol stimmt, die Stufe nicht: Hier fehlt die ${R}. Stufe → ${S}.`);
+    assert.equal(s2.prompt, `${R}.\u00a0Stufe von ${k.name}: Welches Akkordsymbol?`);
+    assert.equal(q.partial, `Das Symbol stimmt, die Stufe nicht: Hier fehlt die ${R}.\u00a0Stufe → ${S}.`);
   }, VZS);
 });
 
@@ -530,7 +530,7 @@ test("Hinweise der Startkarten (Abschnitt 3; Stufe 1 „Tonname“ statt „Buch
     "Am: Grundton A, darüber eine kleine Terz. Tippe den ganzen Namen an oder schreib ihn.",
     STUFEN, STUFEN,
     `Die einfache Kadenz: ${FORMEL}, in C-Dur ${[1, 4, 5, 1].map(sym).join(" – ")}. Ein Akkord fehlt.`,
-    "Mal fehlt die IV., mal die V. Stufe. Welches Symbol gehört in die Lücke?",
+    "Mal fehlt die IV., mal die V.\u00a0Stufe. Welches Symbol gehört in die Lücke?",
   ]);
 });
 
@@ -598,7 +598,7 @@ test("Zwei Schritte: Schritt 1 nennt die Antwort von Schritt 2 nicht, Schritt 2 
 });
 
 test("Stufen ohne Hilfen bleiben einschrittig, ihre Auflösung nennt den Weg", () => {
-  const WEG = { 2: "(in Grundstellung unten)", 4: " eine ", 6: ". Stufe von ", 8: "Die Kadenz in " };
+  const WEG = { 2: "(in Grundstellung unten)", 4: " eine ", 6: ".\u00a0Stufe von ", 8: "Die Kadenz in " };
   for (const no of [2, 4, 6, 8]) alle(no, (q) => {
     assert.ok(!q.steps && !q.partial, L[no].id);
     assert.ok(q.reveal.includes(WEG[no]), `${L[no].id}: ${q.reveal}`);
@@ -723,6 +723,9 @@ test("Wortliste und kombinierende Zeichen: direkt an allen Texten und Zeilen des
 // nicht U+2060) und jedes „z. B.“
 const FORMEL_IRGENDWIE = /I[\s\u2060]*[–-][\s\u2060]*IV[\s\u2060]*[–-][\s\u2060]*V[\s\u2060]*[–-][\s\u2060]*I(?![A-Za-z])/g;
 const ZB_IRGENDWIE = /z\.\s*B\./g;
+// Jede römische Stufe vor „Stufe“ („I. Stufe“, „IV. Stufe“; Gesamtprüfung C4: bei 320 px brach die Hilfe Stufe 5
+// zwischen „I.“ und „Stufe“ um)
+const STUFE_IRGENDWIE = /(?<![A-Za-z])([IV]+)\.\s+Stufe/g;
 
 test("Korrektur-AP: KADENZ_FORMEL ist „I – IV – V – I“, um jeden Strich unteilbar (U+00A0 davor, U+2060 und U+00A0 danach)", () => {
   assert.equal(FORMEL_STRICH, "\u00a0–\u2060\u00a0");
@@ -749,11 +752,17 @@ test("Korrektur-AP: in allen Texten des Pakets (Titel, Hinweise, Hilfen, jede Au
   }, VZS);
   for (const clef of ["treble", "bass"]) for (const k of MAJOR_KEYS) bilder(kadenzFolge(k, clef));
   for (const c of boards()) for (const vz of VZS) out.push(c.title, c.render({ state: stateVz(vz) }));
-  let formeln = 0, zb = 0;
+  let formeln = 0, zb = 0, stufen = 0;
   for (const s of out) {
     for (const m of s.matchAll(FORMEL_IRGENDWIE)) { formeln++; assert.equal(m[0], FORMEL, s.slice(0, 200)); }
     for (const m of s.matchAll(ZB_IRGENDWIE)) { zb++; assert.equal(m[0], "z.\u00a0B.", s.slice(0, 200)); }
+    for (const m of s.matchAll(STUFE_IRGENDWIE)) { stufen++; assert.equal(m[0], `${m[1]}.\u00a0Stufe`, s.slice(0, 200)); }
   }
+  // Gesamtprüfung C4: „I. Stufe“ und jede andere römische Stufe kommt wirklich vor (Hilfe 5, Hinweis 8, Aufgaben 5–8,
+  // Vorführungen 5 und 7) und steht nur mit geschütztem Leerzeichen da
+  assert.ok(stufen >= 1000, `${stufen} römische Stufen`);
+  assert.ok(out.some((s) => s.includes("die I.\u00a0Stufe. Hauptstufen")), "Hilfe Stufe 5");
+  assert.deepEqual([..."die I. Stufe, IV.\u00a0Stufe".matchAll(STUFE_IRGENDWIE)].map((m) => m[0]), ["I. Stufe", "IV.\u00a0Stufe"], "Gegenprobe des Musters");
   // Die Formel kommt wirklich vor: Titel 7 und 8, Hinweis 7, Hilfetext und Schema 7, Anzeige, Rückmeldung, Schritt 1,
   // Vorführung 7 und Lerntafel 3 (Text, Chip, Anmerkung, Einleitung); „z. B.“ zweimal im Hinweis 1 (dazu startHint)
   assert.ok(formeln >= 2000, `${formeln} Formeln`); // beim Bau 2520

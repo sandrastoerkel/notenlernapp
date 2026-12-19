@@ -97,7 +97,7 @@ test("Texte je Stufe (Abschnitt 4), Halbtöne mit music.js nachgezählt", () => 
   assert.deepEqual({ ...H.HILFE_TEXT }, {
     1: "Zähle die Halbtöne von Ton zu Ton: 4 = große Terz, 3 = kleine Terz. Der Tonname im Symbol (C, Fis, Es …) ist der Grundton, in Grundstellung der unterste Ton. Moll bekommt ein „m“.",
     3: "Ohne „m“: über dem Grundton eine große Terz (4 Halbtöne). Mit „m“: eine kleine Terz (3 Halbtöne). Die Starttaste („Start“, kurz „S“) zählt nicht.",
-    5: "Zähle vom Grundton der Tonart, er ist die I. Stufe. Hauptstufen I, IV, V: Dur. Nebenstufen II, III, VI: Moll, mit „m“.",
+    5: "Zähle vom Grundton der Tonart, er ist die I.\u00a0Stufe. Hauptstufen I, IV, V: Dur. Nebenstufen II, III, VI: Moll, mit „m“.",
     // geändert (Welle Kadenz, Korrektur-AP): Formel unteilbar (Prüfung AP 7b, B2/K1: „I – IV / – V – I“ bei 320 px)
     7: `Die einfache Kadenz hat vier Akkorde: ${FORMEL}. I, IV und V sind die Hauptstufen, alle drei Dur.`,
   });

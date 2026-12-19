@@ -164,12 +164,12 @@ export function stufeDemo(item) {
   const dreiklang = (step) => akkord(notes, clef, x, sig, step) + schild(sym, notes, clef, x, sig, step) + nr(R, x, y, step, true);
   const z = (inner) => zeile(clef, inner, sig, LEITER_W);
   const frames = [
-    { step: 0, text: `${k.name}, ${R}. Stufe: Welches Akkordsymbol?`, body: z("") },
+    { step: 0, text: `${k.name}, ${R}.\u00a0Stufe: Welches Akkordsymbol?`, body: z("") },
     { step: 1, text: `Die Tonleiter von ${k.name}, vom Grundton ${gName(k.tonic)} an gezählt.`, tones: sc, body: z(leiterBild(k, clef)) },
-    { step: 1, text: `${R}. Stufe: ${g}.`, tones: [sc[deg - 1]], body: z(leiterBild(k, clef, [deg])) },
+    { step: 1, text: `${R}.\u00a0Stufe: ${g}.`, tones: [sc[deg - 1]], body: z(leiterBild(k, clef, [deg])) },
     { step: 2, text: `${haupt ? "Hauptstufe → Dur" : "Nebenstufe → Moll"}: ${sym}.`, tones: notes, together: true, body: z(dreiklang(2)) },
     { step: 3, tones: notes, together: true,
-      result: { title: `${R}. Stufe von ${k.name}: ${sym}`, chips: chips(`${R}. Stufe: ${g}`, sym),
+      result: { title: `${R}.\u00a0Stufe von ${k.name}: ${sym}`, chips: chips(`${R}.\u00a0Stufe: ${g}`, sym),
         note: `${haupt ? "Hauptstufe: Dur-Dreiklang" : "Nebenstufe: Moll-Dreiklang"}, ${sym} = ${namen(item.notes)}.` },
       body: z(dreiklang(0)) },
   ];
@@ -202,7 +202,7 @@ function kadenzBilder(k, clef, fehlt) {
     tones: haupt.map((d) => sc[d - 1]), body: z(leiterBild(k, clef, haupt)) });
   if (fehlt !== null) {
     const R = roem[fehlt];
-    frames.push({ step: 1, text: `Hier fehlt die ${R}. Stufe: ${gName(sc[KADENZ_STUFEN[fehlt] - 1])}.`,
+    frames.push({ step: 1, text: `Hier fehlt die ${R}.\u00a0Stufe: ${gName(sc[KADENZ_STUFEN[fehlt] - 1])}.`,
       body: z(chordRowSvg(chords.map((notes, j) => (j === fehlt ? null : { notes })), clef, { keySig: sig }) + zahlen(3, 1)) });
   }
   chords.forEach((notes, j) => {
@@ -214,7 +214,7 @@ function kadenzBilder(k, clef, fehlt) {
   frames.push({ step: 3, tones: fehlt === null ? chords[0] : chords[fehlt], together: true,
     result: fehlt === null
       ? { title: kette, chips: chips(KADENZ_FORMEL, kette), note: `Die einfache Kadenz in ${k.name}.` }
-      : { title: kette, chips: chips(`${roem[fehlt]}. Stufe`, syms[fehlt]), note: `${KADENZ_FORMEL} in ${k.name}` },
+      : { title: kette, chips: chips(`${roem[fehlt]}.\u00a0Stufe`, syms[fehlt]), note: `${KADENZ_FORMEL} in ${k.name}` },
     body: z(reihe(3, -1) + zahlen(3, 0)) });
   return { steps: SCHRITTE.kadenz.slice(), frames };
 }

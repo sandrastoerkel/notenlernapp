@@ -37,7 +37,7 @@ const [GROSS, KLEIN] = TRIAD_TYPES.dur.steps;
 export const HILFE_TEXT = Object.freeze({
   1: `Zähle die Halbtöne von Ton zu Ton: ${GROSS} = große Terz, ${KLEIN} = kleine Terz. Der Tonname im Symbol (C, Fis, Es …) ist der Grundton, in Grundstellung der unterste Ton. Moll bekommt ein „m“.`,
   3: `Ohne „m“: über dem Grundton eine große Terz (${GROSS} Halbtöne). Mit „m“: eine kleine Terz (${KLEIN} Halbtöne). Die Starttaste („Start“, kurz „S“) zählt nicht.`,
-  5: "Zähle vom Grundton der Tonart, er ist die I. Stufe. Hauptstufen I, IV, V: Dur. Nebenstufen II, III, VI: Moll, mit „m“.",
+  5: "Zähle vom Grundton der Tonart, er ist die I.\u00a0Stufe. Hauptstufen I, IV, V: Dur. Nebenstufen II, III, VI: Moll, mit „m“.",
   7: `Die einfache Kadenz hat vier Akkorde: ${KADENZ_FORMEL}. I, IV und V sind die Hauptstufen, alle drei Dur.`,
 });
 const hilfe = (helps, helpsTitle, no, helpTable) => Object.freeze({ helps: Object.freeze(helps), helpsTitle, helpText: HILFE_TEXT[no], helpTable });
