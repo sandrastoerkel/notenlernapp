@@ -3578,6 +3578,12 @@ test("hearChanged mit hearChords: anderer Klang des Schritts → true, gleicher 
   assert.equal(hearChanged({ hearChords: H2_FOLGE, steps: [{}, {}] }, 0, 1), false);
   assert.equal(hearChanged({ hearChords: H2_AUFL, steps: [{}, {}] }, 0, 1), false, "Stufe 5/6: derselbe Klang in beiden Schritten");
   assert.equal(hearChanged({ steps: [{ hearChords: zwei }, {}] }, 0, 1), true);
+  // Prüfung C1: Schritt 0 mit Klängen, Schritt 1 ohne (dort q.hear) → anders (hält „||“ gegen „&&“)
+  assert.equal(hearChanged({ hear: [c4, e4], steps: [{ hearChords: zwei }, {}] }, 0, 1), true);
+  assert.equal(hearChanged({ hear: [c4, e4], steps: [{}, { hearChords: zwei }] }, 0, 1), true);
+  // Prüfung C1: zwei verschiedene Klangfolgen gleicher Länge → anders (hält „ca !== cb“ gegen den Vergleich der Längen)
+  assert.equal(hearChanged({ steps: [{ hearChords: zwei }, { hearChords: [KD_G, KD_C] }] }, 0, 1), true);
+  assert.equal(hearChanged({ hearChords: [KD_G, KD_C], steps: [{ hearChords: zwei }, {}] }, 0, 1), true);
   // ohne Feld wie vorher: nur hear und hearMode
   assert.equal(hearChanged({ hear: [c4, e4], steps: [{}, {}] }, 0, 1), false);
   assert.equal(hearChanged({ hear: [c4, e4, g4], steps: [{ hear: [c4, e4] }, {}] }, 0, 1), true);
@@ -3860,6 +3866,21 @@ test("Quelltext: hearChords nur über hearChordsOf gelesen; hearOf unverändert"
   assert.match(src, /const chords = play \? playChordsOf\(q\) : hearChordsOf\(q, step\);/);
   // hearChanged: erst die Klänge aus hearChordsOf, sonst der alte Vergleich Zeichen für Zeichen
   assert.match(src, /const ca = hearChordsOf\(q, a\), cb = hearChordsOf\(q, b\);\n\s*if \(ca\.length \|\| cb\.length\) return ca !== cb;\n\s*const x = hearOf\(q, a\), y = hearOf\(q, b\); return x\.hear !== y\.hear \|\| x\.hearMode !== y\.hearMode;/);
-  // hearOf Zeichen für Zeichen wie in 94c6d11
-  assert.match(src, /hear: own \? set\.hear : q && Array\.isArray\(q\.hear\) \? q\.hear : \[\],/);
+  // hearOf Zeichen für Zeichen wie in 94c6d11 (ganze Funktion, Prüfung C2)
+  const HEAR_OF_94C6D11 = [
+    "export function hearOf(q, step = 0) {",
+    "  const set = q && Array.isArray(q.steps) ? q.steps[step] : null;",
+    "  const own = !!(set && Array.isArray(set.hear) && set.hear.length);",
+    "  const mode = own ? set.hearMode : q && q.hearMode;",
+    "  return {",
+    "    hear: own ? set.hear : q && Array.isArray(q.hear) ? q.hear : [],",
+    "    hearMode: HEAR_MODES.includes(mode) ? mode : \"sequence\",",
+    "    countIn: q && Number.isInteger(q.countIn) && q.countIn > 0 ? q.countIn : 0,",
+    "    pulse: !!(q && q.pulse),",
+    "  };",
+    "}",
+  ].join("\n");
+  const von = src.indexOf("export function hearOf(");
+  assert.ok(von >= 0);
+  assert.equal(src.slice(von, src.indexOf("\n}\n", von) + 2), HEAR_OF_94C6D11);
 });

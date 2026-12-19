@@ -1204,7 +1204,7 @@ den fünf anderen Paketen):
 - `q.hearChords` (Array, optional; gesetzt erst in Hören 2, Stufen 5 bis 8 – fehlt in jeder Aufgabe der Pakete
   davor, Test über 60 Aufgaben je Stufe): mindestens zwei Klänge, jeder ein nicht leeres Array von Tönen – dieselbe
   Form wie `q.playChords`, zusätzlich darf ein Ton eine MIDI-Nummer sein (ganze Zahl 0 bis 127, für Abspielknöpfe).
-- `q.steps[i].hearChords` (optional, dieselbe Form): eigener Klang im Schritt i (Hören 2, Stufe 7, Schritt 1);
+- `q.steps[i].hearChords` (optional, dieselbe Form): eigener Klang im Schritt i (Hören 2, Stufe 7, `steps[0]`, der erste Schritt);
   fehlt es oder ist es unbrauchbar, gilt `q.hearChords`.
 - Gelesen **nur über `hearChordsOf(q, step = 0)`** (rein, exportiert): das brauchbare Feld des Schritts, sonst das
   brauchbare `q.hearChords`, sonst **`KEINE_KLAENGE`** – ein eingefrorenes leeres Array, bei jedem Aufruf dasselbe
