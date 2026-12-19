@@ -952,6 +952,12 @@ svg.ok .beam { fill: var(--ok); } svg.bad .beam { fill: var(--bad); }
 .kd-tafel-sym { font-weight: 800; white-space: nowrap; }
 @media (max-width: 380px) { .kd-tafel-tab th, .kd-tafel-tab td { padding: 3px 4px; } }
 
+/* ===== Hören 2: Schritte (Welle „Hören 2“, AP 2; nur Klassen mit dem Vorsatz kl-schritt-) ===== */
+/* Zeile nach der Antwort der Stufen 5/6 (src/packs/klang-kern.js, revealOf): zwei Ringe um die Köpfe der gehörten
+   Stimme (im Dominantseptakkord und in der Tonika), Lage aus dem Notensatz; Farbe über Tokens wie die Ringe der
+   Vorführungen (hell und dunkel) */
+.kl-schritt-ring { fill: none; stroke: var(--step2); stroke-width: 2.2; }
+
 /* ===== Hören: Baukasten (Welle 14, AP 1; nur Klassen mit dem Vorsatz hr-bk-) ===== */
 /* Steht vor den Abschnitten der Welle 13, nicht am Dateiende: test/css.test.js verlangt die fünf Abschnitte der Welle 13
    als letzte (vorhandene Tests bleiben unverändert). „▶ Nochmal anhören“ (#pHear) über den Antworten: Knopf in voller
