@@ -184,3 +184,9 @@ Regeln für jeden Eintrag: Ja/Nein-Frage mit eigenem Startzustand; nennt Welle, 
 
 ## Welle „Hören 2“ AP 1 (Zweig `welle-hoeren2` aec8d12, 19.12.2026, nicht live; Opus-Bau, Fable A0 B0 C4)
 - Entscheidung ohne Sandra: `hearChanged` weicht vom Plan-Wortlaut ab (nur die Klänge vergleichen, wenn ein Schritt `hearChords` hat), damit Stufen 5–8 beim Schrittwechsel nicht neu klingen. Startzustand: keiner (Engine, noch kein Paket). Frage: Ist es in Ordnung, dass ein Klang nur dann neu abgespielt wird, wenn sich die Klänge zwischen den Schritten wirklich ändern? Urteil Fable: richtig. Zu sehen: `src/engine.js` `hearChanged`, PLAN „Umgesetzt AP 1“.
+
+## Welle „Hören 2“ AP 2 (Zweig `welle-hoeren2` 4d08f4c, 20.12.2026, nicht live; Opus-Bau, Fable A0 B0 C6)
+- Entscheidung ohne Sandra (Messung): `D7_LAGE`/`TONIKA_LAGE` eine Lage tiefer, weil das Symbol sonst nur 1,5 statt 3 frei über dem Kopf stand. **Startzustand: Lehrkraft-Link ohne Tonarten-Wahl (bis 4 Vorzeichen), Hören 2, Stufe 8, Ton an, eine Aufgabe in G-Dur beantwortet (die Zeile zeigt g – h – d').** „Darf die Tonika von G-Dur ganz unter der Notenzeile stehen (zwei Hilfslinien, das g hängt darunter)?“ Urteil Fable: kleinste mögliche Änderung, in Ordnung. Zu sehen: PLAN „Umgesetzt AP 2“ (erst nach AP 5a in der App).
+- **Startzustand: Lehrkraft-Link „bis 7 Vorzeichen“, Hören 2, Stufe 8, Ton an, Kopfhörer, nacheinander I – IV – V – I in Fis-Dur und in Ges-Dur beantwortet.** „Ist es in Ordnung, dass dieselbe Folge in Fis-Dur und Ges-Dur eine Oktave auseinander klingt?“ (Folge von AP 2; ob sie direkt hintereinander kommen dürfen, entscheidet AP 4, C2)
+- **Startzustand: Hören 2, Stufe 6, Ton an, Handy-Lautsprecher ohne Kopfhörer, Aufgabe in Des-Dur (As7 ab dem kleinen as).** „Hörst du den tiefsten Ton des Dominantseptakkords deutlich?“ (Opus/Fable können das nicht hören; Hörprobe AP 6b ersatzweise)
+
