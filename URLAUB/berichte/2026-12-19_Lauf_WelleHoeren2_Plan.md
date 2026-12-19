@@ -1,4 +1,4 @@
-# Lauf 2026-12-19 16:20 – 17:05 KL – Welle „Hören 2“ Plan (AP 0)
+# Lauf 2026-12-19 16:20 – 16:57 KL – Welle „Hören 2“ Plan (AP 0)
 
 - Zweig `welle-hoeren2` neu ab `origin/main` 94c6d11, gepusht (e794081).
 - Plan von **Fable**: `docs/PLAN.md`, Abschnitt „Welle „Hören 2“ (Plan AP 0)“ (Zeilen 11859–12697), Commits 72e40a3 (Plan), db9bbdc (Planprüfung eingearbeitet), e794081 (Nachprüfung eingearbeitet). Nur Doku, kein Code.
