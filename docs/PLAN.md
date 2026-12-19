@@ -10208,7 +10208,7 @@ leeren Takt ein „?“ in der Höhe der Symbole; vor der Antwort keine Symbole 
 **Stufe 8 (einschrittig).** „Kadenz in ⟨k⟩: Welcher Akkord fehlt?“, Knöpfe `stufenKnoepfe(k, deg, rand)` (deg = fehlende Stufe); Auflösung wie 7.
 
 **Hinweise der Startkarte** (kurz; erster Knopf bei 320 × 640 im ersten Bildschirm, mit und ohne Empfehlung messen):
-1 „Das Akkordsymbol nennt den Grundton. Dur: nur der Buchstabe, z. B. C. Moll: dazu ein „m“, z. B. Cm.“ ·
+1 „Das Akkordsymbol nennt den Grundton. Dur: nur der Buchstabe, z. B. C. Moll: dazu ein „m“, z. B. Cm.“ (gebaut: „Tonname“ statt „Buchstabe“, siehe „Umgesetzt AP 5“, „Entschieden ohne Sandra“) ·
 2 „Grundton unten, dann Dur oder Moll: C oder Cm.“ ·
 3 „Ohne „m“ liegt über dem Grundton eine große Terz, mit „m“ eine kleine. Tippe den ganzen Namen an oder schreib ihn.“ ·
 4 „Am: Grundton A, darüber eine kleine Terz. Tippe den ganzen Namen an oder schreib ihn.“ ·
@@ -10234,7 +10234,7 @@ Stufe 7/8 die Kadenz-Zeile mit Lücke.
 klingt über ein Bild mit `together: true`):
 - 1 „So findest du das Akkordsymbol“ (aus der Aufgabe): Dreiklang mit violetten Terzen → „unten groß, oben klein: Dur“;
   Grundton grün markiert → „Der unterste Ton ist der Grundton: ⟨G⟩.“; Symbol erscheint → „Dur: nur der Buchstabe → ⟨S⟩.“
-  bzw. „Moll: Buchstabe und „m“ → ⟨S⟩.“, Akkord klingt.
+  bzw. „Moll: Buchstabe und „m“ → ⟨S⟩.“, Akkord klingt. (Gebaut: „Tonname“ statt „Buchstabe“, siehe „Umgesetzt AP 4“, Abweichungen vom Plan.)
 - 3 „So findest du die Terz“: Symbol → „⟨S⟩: Grundton ⟨G⟩, ⟨Dur|„m“: Moll⟩.“; Grundton in Noten; Terz dazu → „⟨G⟩ +
   ⟨4|3⟩ Halbtöne → ⟨T⟩“; Quinte dazu mit Symbol → „⟨S⟩ = ⟨Töne⟩“, Akkord klingt.
 - 5 „So findest du das Symbol einer Stufe“: Tonleiter von ⟨k⟩ mit I–VII darunter (Breite wie `stufenReihe`, Messung
@@ -11745,6 +11745,88 @@ text-wrap-mode: nowrap }` (M7–M11 je css.test.js).
 **[OFFEN]**
 - `ueberlauf.mjs` 320/420 auf f451c8f [OFFEN, Koordinator].
 - C5 unverändert (VoiceOver/Safari am iPhone, U+2060; Sandra).
+
+### Geprüft Welle Kadenz gesamt (Fable, 19.12.2026): A0 B1 C9
+
+Prüfung der ganzen Welle (Zweig `welle-kadenz` bis bf7763e) vor dem Push; Urteil: nach B1 push-bereit, C1–C7 vor dem
+Push mitnehmen, C8 und C9 später.
+
+- **B1** Doku wird mit dem Push falsch: „noch nicht live“ bzw. „live ist noch -27“ in README.md (Z. 39, 53, 160),
+  docs/KONZEPT.md (Z. 43, 72), docs/ARCHITEKTUR.md (Z. 9); CLAUDE.md „Stand“ nennt die Welle noch nicht. Dazu den Test
+  „Die Doku bleibt nach dem Push wahr“ (`test/texte.test.js`) schärfen: auch „noch nicht live“, auch KONZEPT und
+  ARCHITEKTUR (PLAN bleibt außen vor).
+- **C1** README Z. 74–76 (Lehrkräfte): Hinweis „alter Cache liest den Link bis zum Neuladen als ungültig“ nennt nur den
+  Link mit Vorschlag; auch ein Link mit eigener Auswahl bei „Kadenz und Akkordsymbole“ (`dran=kadenz:n`).
+- **C2** `test/packs/kadenz-demo.test.js`: die drei `intro`-Texte von `TAFEL_TEXTE` wörtlich festhalten (Gegenprobe
+  „Alle drei sind Moll-Dreiklänge“ muss rot werden).
+- **C3** `docs/screens/spiel.mjs:194`: die Hörprobe überspringt `q.playChords` nach der Antwort; Bedingung um
+  `playChordsOf(q)` erweitern, damit die Akkorde der Kadenz gezählt werden.
+- **C4** `src/packs/kadenz-hilfen.js:40`: Hilfe Stufe 5 bricht bei 320 px zwischen „I.“ und „Stufe“ um →
+  `I.\u00a0Stufe` (ebenso andere „‹römisch›. Stufe“ im Paket).
+- **C5** README Z. 3: doppeltes „und“ („… Akkordsymbolen und der Kadenz I–IV–V–I und Hörstufen“).
+- **C6** PLAN Z. 10211, 10236–10237: „nur der Buchstabe“, gebaut ist „Tonname“ – Hinweis in Klammern statt die Geschichte
+  umzuschreiben.
+- **C7** docs/ARCHITEKTUR.md Z. 1467: Reiter „Kadenz“ hat drei Tafeln („Haupt- und Nebenstufen als Akkordsymbol“ fehlt).
+- **C8** Wortliste in `test/texte.test.js` prüft kein Englisch und „Fehler“ nur mit „!“ – schon vorher so, später.
+- **C9** `aria-label` der Notenzeile nur „Notenzeile“ (nennt die Akkorde nicht) – später.
+
+### Umgesetzt nach der Gesamtprüfung (Opus, 19.12.2026, Urlaubs-Lauf)
+
+Zweig `welle-kadenz` ab bf7763e. Commits: 7b77cea (C4), 06a6d11 (C2), a0d8291 (C3), 24aaf61 (B1, C1, C5, C7), dieser
+Eintrag mit C6.
+
+- **B1** README, KONZEPT, ARCHITEKTUR: „live seit 19.12.2026“ (der Commit auf `main` stand beim Schreiben noch nicht
+  fest); CLAUDE.md „Stand“: „zuletzt Welle „Kadenz + Akkordsymbole““, Paketliste mit „Kadenz und Akkordsymbole“, Eintrag
+  „Live: Welle „Kadenz + Akkordsymbole““, „Als Nächstes: Hören 2, zuerst der Plan“; HANDOFF „Stand“ ebenso.
+  `test/texte.test.js`: Muster `noch nicht (auf `main`|live)` und `live auf `main` ist noch`, geprüft in README,
+  CLAUDE.md, docs/KONZEPT.md, docs/ARCHITEKTUR.md (Zeilenumbrüche wie Leerzeichen; PLAN und HANDOFF außen vor);
+  Gegenproben des Musters im Test.
+- **C1** README: „… meldet ein Link mit Vorschlag – und seit Welle Kadenz auch ein Link mit eigener Auswahl bei „Kadenz
+  und Akkordsymbole“ (`dran=kadenz:n`) – womöglich zuerst „Dieser Link funktioniert hier nicht.““. Die Seite „Für
+  Lehrkräfte“ hat keinen solchen Satz (gesucht: „Neu laden“, „vor diesem Update“ in `src/`, `index.html`) – nur README.
+- **C2** neuer Test „TAFEL_TEXTE: die drei intro-Texte wörtlich“ in `test/packs/kadenz-demo.test.js` (Formel und Namen
+  von Hand mit U+00A0/U+2060 geschrieben).
+- **C3** `spiel.mjs`: `HOERCHECK` überspringt nach der Antwort nur noch, wenn weder Hörstufe noch `q.pulse` noch
+  `engine.playChordsOf(q)`; neuer Zähler `HOERPROBE_STAND.akkorde`, `hoerprobeText()` nennt „davon … mit Akkorden
+  nacheinander“. Neuer Test in `test/screens.test.js` (Stufen mit `playChords` aus `PACKS`: genau `kadenz-7`,
+  `kadenz-8`; vor der Antwort übersprungen, fehlender Klang „0 Planungen statt 1“, richtige Planung ohne Fehler mit
+  allen Tönen, ein Akkord zu wenig gemeldet). ARCHITEKTUR (Hörprobe) nachgezogen.
+- **C4** Alle Texte des Pakets mit „‹römisch›. Stufe“ mit `\u00a0`: Hilfe 5, Hinweis 8, Aufgaben 5–8 (Anzeige,
+  Auflösung, Frage, Schritte, Teilerfolg), Vorführungen 5 und 7 (Text, Titel, Chips). **Nicht** geändert: statKey
+  „‹römisch›. Stufe als Symbol“ (`kadenz-kern.js:190`, Schlüssel der „Schwachen Stellen“; Anzeige dort nicht
+  bemängelt). Neu im Rundum-Test (`kadenz.test.js`): Muster `STUFE_IRGENDWIE` – jede römische Stufe in allen Texten
+  nur mit `\u00a0` (beim Bau 12963 Stellen, Untergrenze 1000), die Hilfe 5 kommt vor, Gegenprobe des Musters.
+- **C5** README Z. 3: „… Dreiklängen, Akkordsymbolen, der Kadenz I–IV–V–I und Hörstufen“.
+- **C6** PLAN Abschnitt 3 (Hinweis 1) und Abschnitt 4 (Vorführung 1): Hinweis in Klammern auf „Tonname“ mit Verweis auf
+  „Umgesetzt AP 5“ bzw. „Umgesetzt AP 4“.
+- **C7** ARCHITEKTUR „Lernen“: Reiter „Kadenz“ mit den Tafeln „So liest du ein Akkordsymbol“, „Haupt- und Nebenstufen
+  als Akkordsymbol“ und „Die einfache Kadenz“.
+- Dazu README: Laufzeit `ueberlauf.mjs` seit Welle Kadenz (AP 7b: 1229 s je Breite nebeneinander) statt „noch nicht
+  gemessen“.
+
+**Geänderte Erwartungen** (alle C4: gewöhnliches Leerzeichen → `\u00a0` zwischen „‹römisch›.“ und „Stufe“; Wortlaut
+sonst gleich; keine Erwartung gelockert):
+- zusammen 19 Zeilen mit Erwartungen in drei Dateien:
+- `test/packs/kadenz.test.js` (12): „Texte Stufen 5 und 6“ (`q.display`, `q.reveal`, Frage Stufe 6, Schritt 1 Frage,
+  `ok`/`bad` von Schritt 1, Schritt 2 Frage, `q.partial` – 7 Zeilen), „Texte Stufen 7 und 8“ (`q.reveal`, Schritt 2 Frage,
+  `q.partial` – 3 Zeilen), „Hinweise der Startkarten“ (Hinweis 8), „Stufen ohne Hilfen bleiben einschrittig“ (Weg von
+  Stufe 6: `".\u00a0Stufe von "`).
+- `test/packs/kadenz-demo.test.js`: Vorführung 5 (Text Bild 1 und 3, Titel und Chips des Ergebnisses – 4 Zeilen),
+  Vorführung 7 (Text „Hier fehlt die …“, Chips des Ergebnisses – 2 Zeilen).
+- `test/packs/kadenz-hilfen.test.js`: „Texte je Stufe“, Text der Stufe 5.
+- `test/texte.test.js`: Test „Doku bleibt wahr“ umbenannt und erweitert (strenger: mehr Muster, mehr Dateien).
+
+**Gegenproben** in einer Kopie des Repos (Scratchpad, nie im Arbeitsbaum; dort die Änderungen vorher als Commit, damit
+`git checkout` den neuen Stand zurückholt): **14 von 14 rot**.
+- C4 (4): Hilfe 5 zurück auf „I. Stufe“; Vorführung 7 „Hier fehlt die ‹R›. Stufe“; Hinweis 8 „mal die V. Stufe“;
+  Anzeige 5/6 „‹R›. Stufe ‹G›“ – je 2 Tests rot (der eigene Text-Test und der Rundum-Test mit `STUFE_IRGENDWIE`).
+- C2 (3): „Alle drei sind Moll-Dreiklänge“; Stufen-Einleitung ohne „: Tonname und „m““; „Cis ist“ statt „C ist“.
+- C3 (2): alte Bedingung ohne `playChordsOf`; Zähler `chords` immer `false`.
+- B1 (5): alte README, alte KONZEPT, alte ARCHITEKTUR (je von bf7763e); README-Zeile „live auf `main` ist noch
+  `notenheld-v0.2.0-27`“; CLAUDE.md mit „noch nicht live“. Die alte Fassung des Tests blieb mit der alten Doku grün
+  (4/4) – die Lücke, die B1 fand.
+
+**Läufe** [OFFEN, folgen als eigener Commit]
 
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
