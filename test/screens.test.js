@@ -264,6 +264,31 @@ test("Hörprobe: HOERCHECK – jede Hörstufe aus PACKS: genau hearEvents(q) vor
   });
 });
 
+// Gesamtprüfung Welle Kadenz, C3: Akkorde nacheinander (q.playChords, über engine.playChordsOf) klingen nach der
+// Antwort über die Planung; HOERCHECK prüft sie (vorher übersprungen) und zählt sie in HOERPROBE_STAND.akkorde
+const CHORD_LEVELS = PACKS.flatMap((p) => p.levels).filter((l) => !l.hear && l.items && Array.from({ length: 20 }, () => l.question(null)).some((q) => engineMod.playChordsOf(q).length));
+test("Hörprobe: HOERCHECK – Akkorde nacheinander nach der Antwort (Stufen mit q.playChords aus PACKS) geprüft, Abweichungen gemeldet", async () => {
+  assert.deepEqual(CHORD_LEVELS.map((l) => l.id), ["kadenz-7", "kadenz-8"]);
+  await probe(async ({ set, tick }) => {
+    for (const l of CHORD_LEVELS) {
+      let q; do q = l.question(null); while (!engineMod.playChordsOf(q).length);
+      set(q, l);
+      assert.deepEqual((await HOERCHECK(["vor", 0])).skip, "keine Hörstufe");
+      const last = q.steps ? q.steps.length - 1 : 0, ev = engineMod.hearEvents(q, last, { play: true });
+      assert.equal(ev.length, engineMod.playChordsOf(q).flat().length, l.id);
+      // fehlt der Klang, wird es gemeldet (vorher: übersprungen)
+      assert.match((await HOERCHECK(["nach", last])).errs.join(), /0 Planungen statt 1/, l.id);
+      audioMod.schedule(ev); await tick();
+      const r = await HOERCHECK(["nach", last]);
+      assert.deepEqual(r.errs, [], l.id); assert.equal(r.n, 1); assert.equal(r.chords, true); assert.equal(r.clicks, 0);
+      assert.equal(r.tones, ev.length, l.id);
+      // ein Akkord zu wenig: gemeldet
+      audioMod.schedule(ev.slice(0, -engineMod.playChordsOf(q).at(-1).length)); await tick();
+      assert.match((await HOERCHECK(["nach", last])).errs.join(), /geplant .* – erwartet/, l.id);
+    }
+  });
+});
+
 // Prüfung M3 (Gegenprobe am Quelltext: HOERCHECK ohne hearChanged blieb grün): Schritte mit eigenem Klang (Stufe 9,
 // Schritt 2: der Dreiklang nach Grundton und Terz) erwarten beim Schrittwechsel genau eine neue Planung hearEvents(q, s)
 test("Hörprobe: HOERCHECK – Schritt mit eigenem Klang (hearChanged, aus PACKS): genau eine neue Planung, fehlt sie, wird es gemeldet", async () => {

@@ -169,10 +169,10 @@ export const HOERPROBE = () => {
 export const hoerprobe = (ctx) => ctx.addInitScript(HOERPROBE);
 
 // Zähler der Hörprobe über den ganzen Lauf (für die Ausgabe der Skripte)
-export const HOERPROBE_STAND = { vor: 0, nach: 0, puls: 0, klicks: 0, toene: 0, ohne: 0 };
+export const HOERPROBE_STAND = { vor: 0, nach: 0, puls: 0, akkorde: 0, klicks: 0, toene: 0, ohne: 0 };
 export const hoerprobeText = () => {
   const h = HOERPROBE_STAND;
-  return `Hörprobe: ${h.vor} Klänge vor der Antwort und ${h.nach} nach der Antwort (davon ${h.puls} mit Grundschlag) gegen hearEvents geprüft, zusammen ${h.toene} Töne und ${h.klicks} Klicks${h.ohne ? `; ${h.ohne} Hör-Aufgaben ohne Ersatz-AudioContext nicht geprüft` : ""}`;
+  return `Hörprobe: ${h.vor} Klänge vor der Antwort und ${h.nach} nach der Antwort (davon ${h.puls} mit Grundschlag, ${h.akkorde} mit Akkorden nacheinander) gegen hearEvents geprüft, zusammen ${h.toene} Töne und ${h.klicks} Klicks${h.ohne ? `; ${h.ohne} Hör-Aufgaben ohne Ersatz-AudioContext nicht geprüft` : ""}`;
 };
 
 // läuft in der Seite: vergleicht die neuen Planungen der aktuellen Aufgabe mit hearEvents. phase "vor" (vor der Antwort
@@ -191,7 +191,9 @@ export const HOERCHECK = async ([phase, s]) => {
   if (!q) return { skip: "keine Aufgabe" };
   const hearing = e.isHear(l);
   if (phase === "vor" && !hearing) return { skip: "keine Hörstufe" };
-  if (phase === "nach" && !hearing && !q.pulse) return { skip: "kein Klang über die Planung" };
+  // Akkorde nacheinander (q.playChords, Welle Kadenz; Gesamtprüfung C3) klingen nach der Antwort ebenfalls über die Planung
+  const chords = e.playChordsOf(q).length;
+  if (phase === "nach" && !hearing && !q.pulse && !chords) return { skip: "kein Klang über die Planung" };
   const fresh = window.__hp.filter((b) => b.q === q && !b.checked);
   fresh.forEach((b) => { b.checked = true; });
   let want;
@@ -214,7 +216,7 @@ export const HOERCHECK = async ([phase, s]) => {
     if (JSON.stringify(got) !== JSON.stringify(exp)) errs.push(`${where}: geplant ${fmt(got)} – erwartet ${fmt(exp)}`);
     clicks += exp.filter((x) => x.k === "Klick").length; tones += exp.filter((x) => x.k === "Ton").length;
   }
-  return { errs, n: want.length, clicks, tones, pulse: phase === "nach" && !!q.pulse && clicks > 0 };
+  return { errs, n: want.length, clicks, tones, pulse: phase === "nach" && !!q.pulse && clicks > 0, chords: phase === "nach" && chords > 0 && want.length > 0 };
 };
 // Hörprobe auswerten (Ergebnis von HOERCHECK in die Zähler und die Fehlerliste)
 async function hoerCheck(pg, phase, s, errs) {
@@ -223,6 +225,7 @@ async function hoerCheck(pg, phase, s, errs) {
   errs.push(...r.errs.map((x) => `Hörprobe ${x}`));
   if (phase === "vor") HOERPROBE_STAND.vor += r.n; else HOERPROBE_STAND.nach += r.n;
   if (r.pulse) HOERPROBE_STAND.puls++;
+  if (r.chords) HOERPROBE_STAND.akkorde++;
   HOERPROBE_STAND.klicks += r.clicks; HOERPROBE_STAND.toene += r.tones;
 }
 // läuft in der Seite: Hörsperre der aktuellen Aufgabe abwarten (nur in Hörstufen; LESSONS Welle 14, AP 1)

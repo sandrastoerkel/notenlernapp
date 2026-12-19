@@ -2357,7 +2357,7 @@ in `npm test`; Aufruf bei laufendem Server, Adresse über `BASE=…`, eigener Br
   `addInitScript` einen Ersatz-`AudioContext` (`HOERPROBE`), der jeden geplanten Ton und Klick je Aufgabe
   protokolliert, ohne zu klingen; `answerQuestion` wartet in Hörstufen das Ende der Hörsperre ab und prüft vor jeder
   Antwort (Schritt 0 und Schritte mit `hearChanged`) genau `hearEvents(q, s)`, nach der letzten Antwort (Hörstufen,
-  `q.pulse`) genau `hearEvents(q, s, { play: true })` (`HOERCHECK`, Zähler `HOERPROBE_STAND`, Text `hoerprobeText()`).
+  `q.pulse`, seit der Gesamtprüfung Welle Kadenz C3 auch Akkorde nacheinander über `playChordsOf(q)`, Zähler `akkorde`) genau `hearEvents(q, s, { play: true })` (`HOERCHECK`, Zähler `HOERPROBE_STAND`, Text `hoerprobeText()`).
   Die Hörprobe prüft nur, *was* geplant wird, nicht, wie es klingt. Getestet ohne Browser in `test/screens.test.js`.
 - „Wiederholen nach Stoff“ in den Skripten (seit Welle 15 C, AP 6): Bausteine in `spiel.mjs` (`STOFF_IDS`, `STOFF_EXPECT`
   rechnet in der Seite mit den Funktionen der App, `STOFF_CARD`, `stoffCardDiff`, `openStoffCard`, `stoffBoxDiff`;
