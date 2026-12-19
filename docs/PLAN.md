@@ -11856,6 +11856,756 @@ Chromium 158.0.8127.107, WebKit 26.6)
 - C8, C9 (später); C5 aus „Geprüft Korrektur-AP“ (VoiceOver und U+2060/U+00A0, Sandra) unverändert.
 - Firefox für C4 nicht gemessen (Auftrag: Chromium und WebKit).
 
+## Welle „Hören 2“ (Plan AP 0)
+
+**Plan von Fable** (19.12.2026, Urlaubs-Lauf; nur Plan, kein Code). Auftrag: PLAN „Entscheidungen Sandra 10.12.2026“,
+Punkt 9: „Welle „Hören 2“: **Intervalle zusammenklingend**, **Auflösung des Dominantseptakkords** (Leitton aufwärts,
+Septime abwärts), **Kadenz hören** (I–IV–V–I). Nicht: Intervalle abwärts.“; dazu Welle 13, Entscheidung 4 („Auflösung
+in die Tonika und verminderte Quinte zwischen Terz und Septime: später, in den Hörstufen“) und Welle Kadenz, Abschnitt
+15 („Hören 2 („Kadenz hören“) nutzt `q.playChords` und `chordRowSvg`; dort zu planen“). Zweig `welle-hoeren2` ab
+`origin/main` 94c6d11 (Welle Kadenz, live). Alle Zeilenangaben: Stand 94c6d11. Cache dieser Welle:
+**`notenheld-v0.2.0-29`**. Offene Fragen sind von Fable mit der eigenen Empfehlung entschieden (Abschnitt 14; kommen
+auf `URLAUB/NACHPRUEFUNG.md` unter „Entschieden ohne Sandra“). Planprüfung vor dem Bau durch einen unabhängigen Agenten
+(Punkt 1 der Entscheidungen).
+
+**Kurz:** Ein neues, neuntes Paket **„Hören 2“** (`klang`, Kurzname und Reiter „Hören 2“) ganz hinten, nach „Hören“, mit
+**8 Stufen** in vier Paaren (mit Hilfen → ohne Hilfen): Intervalle im Zusammenklang, erst der Abstand (1/2), dann groß,
+klein, rein (3/4); Dominantseptakkord und Tonika mit den zwei Stimmen Leitton und Septime (5/6); Kadenz hören – vier
+Akkorde aus I, IV, V (7/8). Alle acht sind Hörstufen (`level.hear`), nur Violinschlüssel, Stufen 5–8 in den Dur-Tonarten
+der Auswahl der Lehrkraft (`vz`). Neu in der Engine nur **ein Klangfeld** (`q.hearChords`: Klänge nacheinander **vor**
+der Antwort, das Gegenstück zu `q.playChords`) und eine Angabe an Abspielknöpfen (`data-chords`). Kein neues
+Spielstand-Feld, `SICHERUNG_FORMAT` bleibt 3; keine Stufen-ID ändert sich, kein alter Stand wird umgestellt.
+
+**Quelle (Lehrplan, nicht neu abgerufen, Zitate aus diesem PLAN):** LehrplanPLUS Gymnasium Bayern, Musik, Lernbereich 4
+(Welle 14 „Ausgangslage“, abgerufen 04.12.2026; Welle Kadenz „Quelle“, abgerufen 25.11.2026 und 04.12.2026): Mu6
+„bestimmen Intervalle bis zur Quinte sowie Dreiklangsformen in Dur und Moll nach dem Höreindruck“ (der Satz sagt nicht,
+ob nacheinander oder zusammen); Mu7 Inhalte „Aspekte der Harmonik: Einfache Kadenz, Haupt- und Nebenstufen“,
+Kompetenzerwartung „… verwenden sie, ebenso wie den Dominantseptakkord, bei der Liedbegleitung auf der Grundlage von
+Akkordsymbolen.“ und „notieren gängige Akkordfolgen sowie Rhythmuspatterns“. Das **Hören** der Kadenz und der Auflösung
+des Dominantseptakkords steht dort nicht wörtlich; in App und Doku heißt es weiter „angelehnt an den LehrplanPLUS“.
+
+### 1. Ausgangslage – Abgleich mit dem Code (94c6d11)
+
+Gezählt am 19.12.2026 mit `npm test`, mit `node` über `PACKS` und mit einem Skript im Scratch-Ordner (Befehle jeweils
+genannt; der Bau zählt in AP 5 neu, bei Abweichung gilt der Code):
+- `npm test`: **1388 Tests, 1388 grün** (`# pass 1388`, `# fail 0`), 53 Testdateien
+  (`ls test/*.test.js test/*/*.test.js | wc -l`).
+- Pakete (`src/packs/index.js:16`; gezählt mit `PACKS` und `repeat.inBox`): noten 15 Stufen (7 ohne Hilfen),
+  notenwerte 10 (5), schritte 3 (1), intervalle 10 (6), tonleitern 10 (5), dreiklang 16 (8), kadenz 8 (4), hoeren 10 (5)
+  – zusammen **82 Stufen, 41 ohne Hilfen**, 246 Sterne.
+- Paket „Hören“: Stufen in `src/packs/hoeren.js:193-217` (`RAW`), Hilfen `:155-161` (`H`), Kanten `:171-188`
+  (`VORAUSSETZUNGEN`); Rechenkern `src/packs/hoeren-kern.js`: die sechs Intervalle `IV` (`:17-21`: k2, g2, k3, g3, r4,
+  r5), tiefster Ton `LOWS` (`:26-29`, c' bis h' in 13 Schreibweisen), `intervallPool` (`:33-41`), `hearOf(item)`
+  (`:129-133`), `playOf` (`:137-141`), `klangKey` (`:144-147`), leere Zeile vor der Antwort `leereZeile()` (`:180`),
+  `statOf` mit Zusatz „ (gehört)“ (`:239-244`). Vorrat der Stufen 5–8: **71 Intervalle** (kleine Sekunde 9, große
+  Sekunde 13, kleine Terz 11, große Terz 12, Quarte 13, Quinte 13; `vorrat(5).length` und je `iv` gezählt).
+- Klang vor der Antwort (`src/engine.js`): `q.hear` mit `q.hearMode` aus `HEAR_MODES` (`:527`: sequence, together, both,
+  sequence-together), gelesen nur über `hearOf(q, step)` (`:533-542`); geplant in `hearEvents(q, step, opts)`
+  (`:563-618`). **Zwei Töne zusammen gibt es schon** (`hearMode: "together"`: je Ton `TONE_VOL / √n`, `CHORD_RING` 1,4 s,
+  `:591-594`). **Mehrere Akkorde nacheinander gibt es vor der Antwort nicht** – nur nach der Antwort über
+  `q.playChords` (`playChordsOf`, `:504-508`; Zweig in `hearEvents` `:566-573`; `CHORDS_GAP` 1000 ms, `CHORDS_DUR` 0,9 s,
+  `:500`). Schrittwechsel mit anderem Klang: `hearChanged` (`:546`, vergleicht `hear` und `hearMode` aus `hearOf`).
+- Abspielknöpfe in Hilfen und Lerntafeln: `data-play` (MIDI-Nummern), `data-together`, `data-beats`, `data-count-in`,
+  `data-pulse`; `parsePlayAttr` (`engine.js:627-642`), `playAttrQuestion` (`:644-647`), `playButton` (`:1316-1331`),
+  Delegation über `[data-play]` (`engine.js:839`, `views/learn.js:77`). Akkorde nacheinander kann ein Knopf nicht.
+- Vorführungen (`src/demo.js`): ein Bild mit `together: true` spielt seine Töne als Akkord (`:61`, `:68-70`); eine
+  Folge von Akkorden sind mehrere Bilder (so „Die einfache Kadenz“, `kadenz-demo.js:185-222`). Dort ist nichts Neues nötig.
+- Notensatz (`src/chord.js`): `chordSvg(notes, clef, x, { keySig })` `:213` (setzt Hilfslinien allgemein: unten ab
+  Lage −2 in Zweierschritten, oben ab Lage 10, `chordLayout` `:190-211`; zwei Töne gehen wie drei, Sekunden nebeneinander
+  über `headSides`), `symbolSvg` `:265`, `placeLow` `:270-277` (tiefster Ton in Lage −2 bis 4), `chordRowSvg(chords,
+  clef, opts)` `:298-311` mit `KADENZ_X` `[180, 236, 292, 348]`, `KADENZ_W` 394 (`:289-291`). Der Kommentar `:233-235`
+  hält fest: Ein Kopf in Lage 10 beginnt bei y 15,94, das Symbol endet bei 13,75 – Lage 10 passt unter ein Symbol,
+  Lage 11 ist nicht gemessen.
+- Dominantseptakkord und Kadenz im Kern: `d7(k)` (`dreiklang-kern.js:100-104`: Dreiklang der V. Stufe und darüber die
+  IV. Stufe der Tonleiter), `symbol(root)` (`:106`, „G7“), `tonarten(vz)` (`:46-49`, 2 · vz + 1 Dur-Tonarten),
+  `VZ_BEREICH` `[2, 7]`, `VZ_VOR` 4 (`:41-42`); `kadenzVon(k, clef)` (`kadenz-kern.js:60-63`: jeder Akkord **einzeln**
+  mit `placeLow` gesetzt – die IV. Stufe liegt deshalb je nach Tonart über oder unter der Tonika), `akkordSymbol`
+  (`:15`), `KADENZ_FORMEL`, `FORMEL_STRICH` (`:55-56`), `KADENZ_MIT_VZ` (`:24`).
+- Jahrgang (`src/klasse.js:58-60`): `D5` hoeren 4, kadenz 0; `D6` hoeren 10, kadenz 0; `D7` hoeren 10, kadenz 8.
+  „dran bis Stufe n“ ist immer ein Anfang des Pakets. Pakete, die nach dem Start der Jahrgänge dazukamen:
+  `NEU_SEIT_W14` (`:269`, heute `["hoeren", "kadenz"]`); fehlt ihr Schlüssel in einem gespeicherten `dran`, gilt die
+  Voreinstellung (`dranBis`, `:275-285`, die einzige Lesestelle).
+- Hörstufen werden überall über `level.hear` erkannt, nie über die Paket-ID (`repeat.js:107` `isHearLevel`, `:110`,
+  `:209`, `:514`; `views/practice.js:37, :51, :57, :72, :345, :963`; `views/home.js:133`). Einzige Stelle mit der ID
+  `"hoeren"`: `views/lehrkraft.js:65-68` (`HOEREN_PAKET_ID`, Satz `HOEREN_HINWEIS` unter den Paketen, wenn es das Paket
+  gibt) und `views/learn.js:30` (Reiter).
+- Seite „Für Lehrkräfte“: Satz `#tVzNote` (`index.html:240`) „Gilt für die Stufen 9 bis 16 von „Dreiklänge“. Ebenso für
+  alle Stufen von „Kadenz und Akkordsymbole“.“, gebunden in `test/views/lehrkraft.test.js:269-279`.
+- Sicherung (`src/sicherung.js`): `SICHERUNG_FORMAT` 3; Paket-IDs `^[a-z]+$`, Stufen-IDs `^[a-z]+-\d+$` (Welle Kadenz,
+  Abschnitt 1). **Eine Paket-ID mit Ziffer (`hoeren2`) wäre ungültig** – deshalb `klang` (F2).
+- Zusage auf „Für Lehrkräfte“ („Wer nicht hören kann, überspringt diese Stufen; nichts anderes hängt davon ab.“):
+  gehalten von `test/hoeren-jahrgang.test.js:226-234` („keine Kante aus einem anderen Paket auf „Hören““) und `:256 ff.`
+  – beide schließen heute **jedes** andere Paket aus, also auch ein zweites Hörpaket (Abschnitt 8, Z11).
+- Tests, die `engine.js` wörtlich lesen (`grep -rn 'engine.js", import.meta.url' test`): `test/engine.test.js:46, :247,
+  :288, :980, :2888, :3291, :3463` und `test/css.test.js:218` (acht Stellen) – AP 1 prüft alle vor dem Bau (LESSONS).
+- Cache `notenheld-v0.2.0-28` (`sw.js:4`); `PRECACHE` und `PAKET_DATEIEN` (`src/mebis-paket.js:11`) nennen jede Datei
+  aus `src/` (`test/sw.test.js`).
+- CSS: `test/css.test.js:255` verlangt die fünf Abschnitte aus Welle 13 als letzte der Datei; neue Abschnitte stehen
+  davor (nach „Hören: Vorführung“, vor „Lehrkräfte: Tonarten“, `css/style.css:1035`). Klassen mit Vorsatz `kl-` gibt es
+  nicht (`grep -c "\.kl-" css/style.css`: 0).
+
+### 2. Umfang und Stufen
+
+Paket-ID **`klang`** (neu), Stufen `klang-1` bis `klang-8`, Titel, Kurzname und Reiter **„Hören 2“**, Untertitel
+„Zusammenklänge: Intervalle, Dominantseptakkord, Kadenz – erst hören, dann antworten“. Platz in `PACKS`: **ganz hinten,
+nach „Hören“** (F3). Alle Stufen: `hear: true`, `input: "choices"`, `autoNext: false`, nur Violinschlüssel (`CLEF`
+aus `hoeren-kern.js`), Startkarte mit leerer Zeile (`leereZeile()`), wie „Hören“.
+
+H = Hilfen zum Aufklappen, 2S = Antwort in zwei Schritten, vz = Tonarten-Auswahl der Lehrkraft (2 bis 7, ohne Wahl 4),
+T = Zahl der Dur-Tonarten = 2 · vz + 1 (`tonarten(vz).length`: 5 / 9 / 15 bei vz 2 / 4 / 7).
+
+| Nr. | Titel | Was klingt vor der Antwort | Vorrat | Knöpfe | H | 2S | vz 2 / 4 / 7 |
+|---|---|---|---|---|---|---|---|
+| 1 | Intervalle im Zusammenklang | zwei Töne zugleich | die 71 Intervalle von Hören 5–8 | Sekunde · Terz · Quarte · Quinte | ja | – | 71 |
+| 2 | Intervalle im Zusammenklang ohne Hilfen | wie 1 | wie 1 | wie 1 | – | – | 71 |
+| 3 | Groß, klein, rein im Zusammenklang | wie 1 | wie 1 | Schritt 1 wie 1, Schritt 2 klein · groß | ja | Abstand → klein oder groß | 71 |
+| 4 | Groß, klein, rein im Zusammenklang ohne Hilfen | wie 1 | wie 1 | sechs Intervalle, zwei Spalten | – | – | 71 |
+| 5 | Dominantseptakkord: Leitton und Septime | Dominantseptakkord, Tonika, dann eine Stimme allein (zwei Töne) | je Tonart Leitton und Septime: 2 · T | Schritt 1 aufwärts · abwärts, Schritt 2 Leitton · Septime | ja | Richtung → Stimme | 10 / 18 / 30 |
+| 6 | Dominantseptakkord: Leitton und Septime ohne Hilfen | wie 5 | wie 5 | Leitton · Septime | – | – | 10 / 18 / 30 |
+| 7 | Kadenz hören | Schritt 1 Tonika und zweiter Akkord, Schritt 2 alle vier Akkorde | je Tonart vier Folgen: 4 · T | je Schritt IV · V | ja | zweiter Akkord → dritter Akkord | 20 / 36 / 60 |
+| 8 | Kadenz hören ohne Hilfen | vier Akkorde | wie 7 | vier Folgen, zwei Spalten | – | – | 20 / 36 / 60 |
+
+- Titel 5/6 mit weichem Trennzeichen (`Dominant\u00adseptakkord`, Regel CLAUDE.md; in diesem Plan ohne das Zeichen geschrieben); Texte, die einen Titel nennen, nur
+  über `level.title`.
+- **Stufen 1–4** benutzen den Vorrat von Hören 5–8 unverändert (`vorrat(5)` aus `hoeren-kern.js`, nur gelesen): dieselben
+  sechs Intervalle, tiefster Ton c' bis h', keine seltenen Schreibweisen. Neu ist nur der Klang (zugleich statt
+  nacheinander). Kein vz (wie Hören 5–8).
+- **Stufen 5/6**: Eintrag = Dur-Tonart k aus `tonarten(vz)` × Stimme (`"leitton"` | `"septime"`). Leitton = Terz des
+  Dominantseptakkords (VII. Stufe der Tonleiter), geht einen Halbton aufwärts zum Grundton der Tonika; Septime = IV.
+  Stufe der Tonleiter, geht einen Halbton abwärts zur Terz der Tonika (Sandra, Punkt 9; Abschnitt 5 und Z3).
+- **Stufen 7/8**: Eintrag = Dur-Tonart k × Folge der zwei mittleren Akkorde aus `FOLGEN` = `[[4, 5], [5, 4], [4, 4],
+  [5, 5]]`; es klingen immer vier Akkorde, der erste und der letzte sind die Tonika. Nur **I – IV – V – I** heißt in den
+  Texten „die einfache Kadenz“ (F9).
+- Bei vz 5 bis 7 gibt es gleich klingende Tonarten (Fis/Ges, H/Ces, Cis/Des): bei vz 7 klingen 12 der 15 Tonarten
+  verschieden (Skript, Abschnitt 5). „Nie dieselbe Aufgabe direkt hintereinander“ vergleicht deshalb, was man hört
+  (`klangKey`, wie „Hören“; Z7).
+- Zusammen danach (Formel, in AP 5 nachzählen): **90 Stufen, 45 ohne Hilfen** (Karteikasten), höchstens 270 Sterne.
+- Freischaltung der Reihe nach (ab 8 von 10 in der Stufe davor), kein `requires`, wie in allen Paketen.
+- `twoSteps: true` an 3, 5, 7. `guess: true` an 6 (nur zwei Knöpfe, einschrittig; Regel „guess genau die Stufen mit nur
+  zwei Knöpfen“, `hoeren.js:172-175`; `test/repeat.test.js:568` zählt sie auf).
+- Untertitel: 1 „Sekunde bis Quinte · mit Hilfen“, 2 „Sekunde bis Quinte“, 3 „Sekunde bis Quinte · zwei Schritte · mit
+  Hilfen“, 4 „Sekunde bis Quinte · sechs Intervalle“ (Wortlaut wie Hören 5–8); 5 und 7 „Dur bis 4 Vorzeichen · zwei
+  Schritte · mit Hilfen“, 6 „Dur bis 4 Vorzeichen · 18 Aufgaben“, 8 „Dur bis 4 Vorzeichen · 36 Folgen“ (Funktion wie
+  `kadenz.subtitleOf`, Zahl aus dem Vorrat der Auswahl).
+- statKeys (gewichtete Auswahl, „Schwache Stellen“; je Eintrag bei 320 px messen, LESSONS): 1–4 der Name des Intervalls
+  mit Zusatz „ (im Zusammenklang)“ (6 Gruppen, z. B. „große Terz (im Zusammenklang)“; Stufen mit grober Antwort teilen
+  sich die Einträge mit 3/4, wie Hören 5–8); 5/6 „Leitton (gehört)“, „Septime (gehört)“; 7/8 „Folge I – IV – V – I
+  (gehört)“ (4 Gruppen, Formel über `FORMEL_STRICH`). `alleStatKeys()` in `klang-kern.js`; kein Eintrag gleicht einem
+  von „Hören“ oder „Kadenz“ (Test).
+
+### 3. Aufgaben, Denkschritte und Rückmeldungen (Wortlaut: Entwurf, Abschnitt 10)
+
+Leitgedanke bleibt der von „Hören“: **erst hören, dann benennen – und danach sehen, was du gehört hast.** Vor der
+Antwort zeigt die Zeile keine Noten; „Nochmal anhören“ geht beliebig oft, ohne Abzug; nach der Antwort erscheinen die
+Noten, und der Klang kommt noch einmal. Platzhalter: ⟨k⟩ Tonart („D-Dur“), ⟨D7⟩ Symbol des Dominantseptakkords („A7“),
+⟨T⟩ Symbol der Tonika („D“), ⟨a–b⟩ zwei Töne in Helmholtz-Schreibweise über `paarText`, ⟨F⟩ Folge in Stufen
+(„I – IV – V – I“, über `FORMEL_STRICH`), ⟨S⟩ dieselbe Folge in Akkordsymbolen („D – G – A – D“).
+
+**Knöpfe** (bei jeder Aufgabe dieselben, in fester Reihenfolge; nichts wird durch Weglassen verraten): 1/2 und 3
+Schritt 1 `GROB` (Sekunde · Terz · Quarte · Quinte), 3 Schritt 2 die zwei Formen des richtigen Abstands (wie Hören 7;
+Quarte und Quinte einschrittig), 4 die sechs Namen aus `IV_KEYS`, `cols: 2`; 5 Schritt 1 `RICHTUNG` = „aufwärts ·
+abwärts“, 5 Schritt 2 und 6 `STIMMEN` = „Leitton · Septime“; 7 je Schritt „IV · V“; 8 die vier Folgen in der Reihenfolge
+von `FOLGEN` („I – IV – V – I“, „I – V – IV – I“, „I – IV – IV – I“, „I – V – V – I“), `cols: 2`.
+
+**Stufen 1 und 2 (einschrittig).** Frage „Welches Intervall hörst du?“ (Konstante aus „Hören“). Auflösung wie Hören 5/6:
+richtig „⟨Abstand⟩ (⟨a–b⟩, ⟨Name⟩)“, daneben „Richtig wäre: ⟨Abstand⟩ (⟨a–b⟩, ⟨Name⟩, ⟨n⟩ Halbtöne).“
+
+**Stufe 3 (2S, Abstand → klein oder groß).** Wie Hören 7: Schritt 1 „Welches Intervall hörst du?“ – danach „Richtig:
+eine ⟨Abstand⟩.“ / „Nicht ganz: Es war eine ⟨Abstand⟩.“; Schritt 2 „⟨Abstand⟩ – klein oder groß?“; Teilerfolg „Klein
+oder groß stimmt, der Abstand nicht: ⟨Abstand⟩ → ⟨Name⟩.“ Kein eigener Klang je Schritt.
+
+**Stufe 4 (einschrittig).** Wie Hören 8 mit sechs Knöpfen.
+
+Die Aufgaben 1–4 entstehen aus denselben Funktionen wie Hören 5–8, nur mit anderem Klang und anderer Zeile nach der
+Antwort. Damit `hoeren.js` Zeichen für Zeichen gleich bleibt (Z1), bekommt `klang.js` eigene, kurze Fassungen
+(`grobAufgabe`, `feinAufgabe`, `sechsAufgabe`) und liest nur die Bausteine aus `hoeren-kern.js` (`IV`, `IV_KEYS`,
+`GROB`, `paarText`, `halbtoeneText`, `vorrat`); ein Test vergleicht für jeden der 71 Einträge Frage, Knöpfe, Antwort
+und Rückmeldungen mit denen der Stufen `hoeren-5` bis `hoeren-8` (gleich bis auf Klang, Zeile und statKey).
+
+**Stufe 5 (2S, Richtung → Stimme).** Es klingen der Dominantseptakkord von ⟨k⟩, die Tonika und danach eine Stimme
+allein (ihr Ton im Dominantseptakkord, dann ihr Ton in der Tonika).
+- Schritt 1: „Eine Stimme allein: Geht sie aufwärts oder abwärts?“ – danach „Richtig: Die Stimme geht einen Halbton
+  ⟨aufwärts|abwärts⟩.“ / „Nicht ganz: Die Stimme geht einen Halbton ⟨aufwärts|abwärts⟩.“
+- Schritt 2: „Halbton ⟨aufwärts|abwärts⟩ – Leitton oder Septime?“
+- richtig: Leitton „aufwärts → Leitton (⟨a–b⟩, zum Grundton der Tonika; ⟨D7⟩ → ⟨T⟩)“, Septime „abwärts → Septime
+  (⟨a–b⟩, zur Terz der Tonika; ⟨D7⟩ → ⟨T⟩)“; daneben: „Richtig wäre: Leitton. Er geht einen Halbton aufwärts zum
+  Grundton der Tonika (⟨a–b⟩, ⟨D7⟩ → ⟨T⟩ in ⟨k⟩).“ bzw. „Richtig wäre: Septime. Sie geht einen Halbton abwärts zur Terz
+  der Tonika (⟨a–b⟩, ⟨D7⟩ → ⟨T⟩ in ⟨k⟩).“; Teilerfolg: „Die Stimme stimmt, die Richtung nicht: Halbton
+  ⟨aufwärts|abwärts⟩ → ⟨Leitton|Septime⟩.“
+- Kein eigener Klang je Schritt („Nochmal anhören“ spielt alles).
+
+**Stufe 6 (einschrittig).** „Leitton oder Septime?“, Knöpfe `STIMMEN`; Auflösung wie 5.
+
+**Stufe 7 (2S, zweiter Akkord → dritter Akkord).**
+- Schritt 1 (es klingen nur die Tonika und der zweite Akkord, `steps[0].hearChords`): „Tonika, dann ein zweiter Akkord:
+  IV. oder V. Stufe?“ – danach „Richtig: die ⟨IV|V⟩. Stufe, eine ⟨Quarte|Quinte⟩ über der Tonika.“ / „Nicht ganz: Es
+  war die ⟨IV|V⟩. Stufe, eine ⟨Quarte|Quinte⟩ über der Tonika.“
+- Schritt 2 (alle vier Akkorde klingen beim Schrittwechsel von selbst, `hearChanged`): „Jetzt alle vier Akkorde: Welche
+  Stufe ist der dritte?“
+- richtig: „⟨F⟩ (⟨S⟩ in ⟨k⟩)“, bei I – IV – V – I mit dem Zusatz „ – die einfache Kadenz“; daneben: „Richtig wäre: ⟨F⟩
+  (⟨S⟩ in ⟨k⟩).“, bei I – IV – V – I dazu „Das ist die einfache Kadenz.“; Teilerfolg: „Der dritte Akkord stimmt, der
+  zweite nicht: ⟨F⟩.“
+
+**Stufe 8 (einschrittig).** „Welche Folge hörst du?“, vier Knöpfe; Auflösung wie 7.
+
+**Nach der Antwort** (Zeile und Klang, Abschnitt 5): 1–4 die zwei Töne übereinander als ganze Noten, Klang erst
+nacheinander, dann zusammen; 5/6 Dominantseptakkord und Tonika mit Vorzeichnung und Symbolen, die gehörte Stimme mit
+zwei Ringen markiert, Klang wie vor der Antwort; 7/8 die vier Akkorde mit Vorzeichnung, Symbolen und Taktstrichen,
+Klang: die vier Akkorde.
+
+**Hinweise der Startkarte** (kurz; erster Knopf bei 320 × 640 im ersten Bildschirm, Grenze 580, mit und ohne
+Empfehlung messen – jede der acht Karten, auch nach jeder Textänderung; die Karten der Hörstufen liegen knapp, CLAUDE.md):
+1 „Zwei Töne klingen zusammen. Wie weit liegen sie auseinander: Sekunde, Terz, Quarte oder Quinte?“ ·
+2 „Zwei Töne zusammen. Summ erst den tieferen, dann den höheren – wie weit liegen sie auseinander?“ ·
+3 „Erst der Abstand, dann genauer: Sekunden und Terzen gibt es klein und groß, Quarte und Quinte sind rein.“ (wie
+Hören 7) ·
+4 „Sechs Intervalle bis zur Quinte, beide Töne zusammen. Erst hören, dann wählen.“ ·
+5 „Erst klingt der Dominantseptakkord, dann die Tonika. Danach hörst du eine Stimme allein: Geht sie aufwärts oder
+abwärts?“ ·
+6 „Der Leitton geht einen Halbton aufwärts, die Septime einen Halbton abwärts. Welche Stimme hörst du?“ ·
+7 „Vier Akkorde, der erste und der letzte sind die Tonika. Hör auf die zwei in der Mitte: IV. oder V. Stufe?“ ·
+8 „Welche Folge hörst du? Die einfache Kadenz ist I – IV – V – I.“
+Passt ein Hinweis nach der Messung nicht, darf er kürzer werden (wie Welle 14, „Wortlaut nach Messung“); die gekürzte
+Fassung kommt in „Umgesetzt“ und auf Sandras Liste.
+
+### 4. Hilfen, Vorführungen, Lerntafeln (Reiter „Hören 2“)
+
+**Hilfen** (`level.helps: ["tabelle"]`, Bereich aus `klang-hilfen.js`, `helpTable: (ctx) => hilfeHtml(no, ctx.q.item)`
+wie „Hören“; Hörbeispiele sind Abspielknöpfe; **kein Beispiel klingt wie die Aufgabe**, Z6):
+
+| Stufe | Überschrift | helpText (Entwurf) | Inhalt |
+|---|---|---|---|
+| 1 | „Hilfen: Hörbeispiele“ | „Vergleiche mit den Beispielen. Summ erst den tieferen Ton, dann den höheren.“ | Tabelle „Intervall · Stufen · Halbtöne · zusammen · nacheinander“, je Abstand die große bzw. reine Form (`GROSS_REIN` aus `hoeren-hilfen.js`) über dem Anfangston `beispielStart(item)` (c', bei einer Aufgabe auf c' g'), je Zeile „▶“ zusammen (`data-together`) und „▶“ nacheinander |
+| 3 | „Hilfen: Hörbeispiele“ | „Erst der Abstand, dann klein oder groß. Die kleine Form ist einen Halbton enger.“ (wie Hören 7) | Tabelle „Intervall · Halbtöne · zusammen · nacheinander“ mit allen sechs Intervallen über `beispielStart(item)` |
+| 5 | „Hilfen: Leitton und Septime“ | „Die Terz des Dominantseptakkords ist der Leitton: Er geht einen Halbton aufwärts zum Grundton der Tonika. Die Septime geht einen Halbton abwärts zur Terz der Tonika.“ | drei Knöpfe in der Beispiel-Tonart `beispielTonart(item)`: „▶ Dominantseptakkord und Tonika (G7 – C)“ (`data-chords`), „▶ Leitton h'–c''“, „▶ Septime f''–e''“ |
+| 7 | „Hilfen: Hörbeispiele“ | „Die IV. Stufe liegt eine Quarte über der Tonika, die V. Stufe eine Quinte. Hör auf den Sprung vom ersten zum zweiten Akkord.“ | zwei Knöpfe in `beispielTonart(item)`: „▶ Tonika – IV. Stufe (C – F)“, „▶ Tonika – V. Stufe (C – G)“ (`data-chords`), darunter `kadenzSchema()` aus `kadenz-hilfen.js` (nur gelesen) |
+
+`beispielTonart(item)`: C-Dur; klingt die Aufgabe wie C-Dur (Tonart der Aufgabe C-Dur), G-Dur – wie `beispielStart`
+(`hoeren-hilfen.js:17-20`): Hörbeispiele sollen verglichen, nicht „abgeglichen“ werden. Der helpText der Stufe 5 nennt
+die Regel (das ist der Inhalt der Stufe); was die Aufgabe ist – welche Stimme gerade klingt –, verrät er nicht.
+
+**Vorführungen** (`level.demo`, Bilder rein in `src/packs/klang-demo.js`, Ablauf `src/demo.js` unverändert; nach der
+Antwort, aus der Aufgabe; Marken der Schritte violett = Schritt 1, grün = Schritt 2):
+- 3 „So hörst du ein Intervall im Zusammenklang“: beide Töne zusammen (leere Zeile) → der tiefere Ton allein, Note
+  erscheint → der höhere Ton allein, Note erscheint, Stufen zählen („1 · Abstand“: ⟨Abstand⟩) → Halbtöne an der
+  Klaviatur („2 · Groß oder klein“: ⟨Name⟩) → beide zusammen. Gerüst und Bausteine wie `intervallDemo`
+  (`hoeren-demo.js:58-76`), nur gelesen.
+- 5 „So löst sich der Dominantseptakkord auf“: (1) Dominantseptakkord von ⟨k⟩ mit Symbol, klingt: „Der
+  Dominantseptakkord von ⟨k⟩: ⟨Töne⟩.“ → (2) Ring um die Terz: „Die Terz ⟨L⟩ ist der Leitton.“ → (3) Ring um die
+  Septime, beide Töne klingen zusammen: „⟨Se⟩ ist die Septime. Zwischen Leitton und Septime liegt eine verminderte
+  Quinte (6 Halbtöne).“ → (4) Tonika erscheint mit Symbol, Leitton und Ziel klingen nacheinander: „Der Leitton geht
+  einen Halbton aufwärts: ⟨L⟩ → ⟨G⟩, Grundton der Tonika.“ → (5) Septime und Ziel: „Die Septime geht einen Halbton
+  abwärts: ⟨Se⟩ → ⟨Tz⟩, Terz der Tonika.“ → (6) beide Zieltöne zusammen, dann die Tonika: „Aus der verminderten Quinte
+  wird die große Terz ⟨G⟩–⟨Tz⟩.“ Marken „1 · Richtung“, „2 · Stimme“. Was die anderen zwei Stimmen (Grundton und
+  Quinte des Dominantseptakkords) tun, sagt kein Bild (F8).
+- 7 „So hörst du die Kadenz“: vier Bilder, je ein Akkord der gehörten Folge mit Symbol und Klang (`together: true`):
+  „Tonika: ⟨T⟩.“ → „Eine ⟨Quarte|Quinte⟩ höher: die ⟨IV|V⟩. Stufe, ⟨Symbol⟩.“ → dritter Akkord: „⟨IV|V⟩. Stufe,
+  ⟨Symbol⟩.“ (bei IV → V dazu „Ein Ganzton über der IV. Stufe.“) → „Zurück zur Tonika: ⟨T⟩.“ Marken „1 · Zweiter
+  Akkord“, „2 · Dritter Akkord“.
+Keine Vorführung zeigt vor der Antwort etwas (Vorführen geht erst nach der Antwort, `DEMO_WAIT`).
+
+**Lerntafeln, Reiter „Hören 2“** (ohne Schlüsselwahl, wie „Hören“; Reihenfolge fest; `pack.learn` = `boards()`):
+1. „Intervalle im Zusammenklang“ (Tabelle der sechs Intervalle über c' mit „▶“ zusammen und nacheinander, darüber ein
+   Satz: „Zwei Töne zugleich: Du hörst denselben Abstand wie nacheinander – nur auf einmal.“)
+2. „So hörst du ein Intervall im Zusammenklang“ (Vorführung 3 am festen Beispiel große Terz c'–e')
+3. „Dominantseptakkord und Tonika“ (Sätze der Hilfe 5, Knöpfe „▶ G7 – C“, „▶ Leitton“, „▶ Septime“ in C-Dur)
+4. „So löst sich der Dominantseptakkord auf“ (Vorführung 5 in C-Dur, Beispiel Leitton)
+5. „Die Kadenz hören“ (Satz der Hilfe 7, `kadenzSchema()`, vier Knöpfe „▶ I – IV – V – I“ … in C-Dur)
+6. „So hörst du die Kadenz“ (Vorführung 7 in C-Dur, Folge I – IV – V – I)
+Drei Tafeln mit Vorführung (2, 4, 6) – `test/views/learn.test.js:44-58` zählt sie auf (AP 5).
+
+### 5. Klang und Notensatz
+
+**Register und Lagen** (gerechnet am 19.12.2026 mit einem Skript im Scratch-Ordner über `music.js`, `d7`,
+`degreeTriad`, `tonarten(vz)`; je Tonart geprüft, 0 Abweichungen bei vz 2, 4 und 7; der Bau rechnet in AP 2 neu):
+- **Stufen 1–4:** wie Hören 5–8 (tiefster Ton c' bis h', höchster höchstens eine Quinte darüber). Vor der Antwort
+  `hearMode: "together"` (vorhanden): beide Töne zugleich, je Ton `TONE_VOL / √2`, `CHORD_RING` 1,4 s. Nach der Antwort
+  `play: [low, high]` mit `playMode: "sequence-together"` (vorhanden; erst nacheinander, dann zusammen – man hört die
+  zwei Töne einzeln, die zusammen erklangen). Zeile nach der Antwort: `staffSvg(CLEF, chordSvg([low, high], CLEF,
+  CHORD_X))` – beide Köpfe übereinander, Sekunden nebeneinander (Regel CLAUDE.md: Notensatz der Akkorde nur über
+  `chord.js`), Vorzeichen an den Noten.
+- **Stufen 5/6:** Dominantseptakkord in **Grundstellung** (wie Dreiklänge 11–14), tiefster Ton in Lage **−3 bis 3**
+  (h bzw. b bis a'); Tonika als Dreiklang in Grundstellung, ihr Grundton liegt einen Halbton **über dem Leitton** (eine
+  Quarte über dem Grundton des Dominantseptakkords). Beispiel C-Dur: g' – h' – d'' – f'' → c'' – e'' – g''; E-Dur:
+  h – dis' – fis' – a' → e' – gis' – h'. So liegen Leitton → Grundton und Septime → Terz in den Noten je eine Stufe
+  auseinander, und die Septime liegt über dem Leitton (verminderte Quinte, 6 Halbtöne → große Terz, 4 Halbtöne). Lagen
+  aller Köpfe: −3 bis 10 (vz 4 und 7; vz 2: −2 bis 10), MIDI 58 bis 81 (b bis a''). Lage −3 nur bei H7 und B7 (E-Dur,
+  Es-Dur), Lage 10 höchstens eine Hilfslinie oben.
+- **Stufen 7/8:** Tonika in Grundstellung mit dem Grundton in Lage **−4 bis 2** (a bzw. as bis g'); die IV. Stufe eine
+  Quarte, die V. Stufe eine Quinte **darüber**, beide in Grundstellung (5 bzw. 7 Halbtöne über dem Grundton der Tonika,
+  alle drei Dur). Beispiel C-Dur: c' – e' – g' / f' – a' – c'' / g' – h' – d''; A-Dur: a – cis' – e' / d' – fis' – a' /
+  e' – gis' – h'. Lagen aller Köpfe: −4 bis 10 (vz 4 und 7; vz 2: −3 bis 10), MIDI 56 bis 81 (as bis a''). Lage −4
+  (zwei Hilfslinien unten) nur bei A-Dur und As-Dur, Lage −3 bei H-Dur und B-Dur. **Warum nicht `kadenzVon`:**
+  Dort ist jeder Akkord einzeln mit `placeLow` gesetzt, die IV. Stufe liegt in manchen Tonarten unter der Tonika (G-Dur:
+  g' → c'); die Hörstrategie „Quarte oder Quinte über der Tonika“ (Hilfe 7, bindet an Hören 5–8 an) gälte dann nicht
+  in jeder Tonart. Die Stufenzahl ist genau das Intervall über dem Grundton der Tonart (IV. Stufe = Quarte, V. Stufe =
+  Quinte) – das ist die Definition der Stufe, keine neue Regel.
+- Ein Ton tiefer als c' (h, b, a, as) und zwei Hilfslinien unten kommen in „Noten lesen“ im Violinschlüssel nicht vor
+  (Umfang c' bis a''). Hier werden sie nicht gelesen, sondern nach dem Hören gezeigt; der Ausweg, wenn die Messung oder
+  Sandra dagegen spricht (Frage 4): Tonika eine Oktave höher und die Zeile ohne Symbole (dann reicht der Kopf bis Lage
+  11) – nicht geplant.
+
+**Klang vor der Antwort in 5–8: `q.hearChords`** (neues Aufgabenfeld, Abschnitt 6): Klänge nacheinander im Abstand
+`CHORDS_GAP` (1000 ms), jeder Klang alle Töne zugleich (je Ton `TONE_VOL / √n`) mit der Dauer `CHORDS_DUR` (0,9 s) –
+dieselben Startwerte wie `q.playChords` ([OFFEN Hörprobe], F12).
+- 5/6: `hearChords` = `[D7 (4 Töne), Tonika (3 Töne), [Ton der Stimme im D7], [Ton der Stimme in der Tonika]]` –
+  vier Klänge, 4 s; `playChords` nach der Antwort dasselbe.
+- 7: `steps[0].hearChords` = `[Tonika, zweiter Akkord]`, `hearChords` (und damit Schritt 2) = alle vier Akkorde;
+  8: `hearChords` = alle vier. `playChords` = alle vier.
+- Über die Planung (`hearEvents` → `sound`): Hörsperre bis zum Ende des Klangs (`hearMs`), „Nochmal anhören“ (Taste W),
+  „Nächste Aufgabe“, Ansichtswechsel und „Ton aus“ beenden ihn – wie jeder Hörklang (Z10). Die Hörprobe der
+  Browser-Skripte (`hoerprobe`, `spiel.mjs:169-203`) vergleicht mit `hearEvents` und `hearChanged` und prüft den neuen
+  Klang damit von selbst; AP 6a belegt das mit einer Zählung („n Klangfolgen vor der Antwort“).
+
+**Zeile vor der Antwort:** 1–4 `leereZeile()` (Breite 320); 5–8 die leere Zeile in der Breite der Zeile danach
+(`staffSvg(CLEF, "", { width: KADENZ_W })` mit `LEER_LABEL`, **ohne Vorzeichnung** – die Tonart wird erst nach der
+Antwort genannt), damit die Zeile beim Auflösen nicht springt.
+
+**Zeile nach der Antwort in 5–8: `chordRowSvg`** (unverändert, `chord.js:298`), in `staffSvg(CLEF, …, { keySig: k.sig,
+width: KADENZ_W })`: 5/6 zwei Einträge `{ notes, symbol }` (⟨D7⟩ über `symbol(root)`, ⟨T⟩ über `akkordSymbol(root,
+"dur")`), 7/8 vier Einträge. Mit Vorzeichnung steht kein Vorzeichen an einer Note (alle Töne sind leitereigen; Z4).
+In 5/6 dazu zwei Ringe um die Köpfe der gehörten Stimme (Klasse `kl-schritt-ring`, Farbe über Tokens; gebaut in
+`klang-kern.revealOf`, AP 2): ihre Lage kommt
+**aus dem Notensatz** (`kopfX` aus `dreiklang-demo.js` für x, `staffPos` für y), nie aus festen Zahlen (Regel
+CLAUDE.md); ein Test prüft jeden Ring gegen den Kopf im SVG, für jeden Eintrag bei vz 7.
+
+**Maße, auf die sich Schritte verlassen:** `KADENZ_X`, `KADENZ_W`, `SYMBOL_Y`, Zeilenhöhe 122 (alle aus `chord.js` und
+`staff.js`, unverändert); AP 2 (Zeilen, Ringe) und AP 3 (Vorführungen) lesen nur sie. Die Lagen legt AP 2 fest
+(`D7_LAGE = [-3, 3]`, `TONIKA_LAGE = [-4, 2]`, exportiert); wer sie nach der Messung ändert, ändert nur diese Konstanten.
+
+**Messung in AP 2** (einmaliges Skript im Scratch-Ordner, Tinte 4-fach, Chromium und WebKit; LESSONS „an der Tinte,
+nicht an getBBox“): alle Zeilen der Stufen 5–8 bei vz 7 (15 Tonarten × {Leitton, Septime} und 15 × 4 Folgen) –
+Vorzeichnung ↔ erster Kopf, Symbol ↔ Kopf in Lage 10, Symbol ↔ Symbol, Kopf ↔ Taktstrich je mindestens 3 frei, zwei
+Hilfslinien unten vollständig in der viewBox (unterste Tinte über y 122), nichts abgeschnitten; dazu die 71
+Zwei-Ton-Säulen der Stufen 1–4 (Sekunden nebeneinander, Vorzeichen). Die engsten Bilder ansehen (As-Dur, Ces-Dur,
+Cis-Dur, E-Dur). Ergebnis in „Umgesetzt AP 2“.
+
+### 6. Genaue Formen (neue Felder; geprüft gegen „vorhandene Tests bleiben unverändert“)
+
+- **`q.hearChords`** (Aufgabe, neu, optional): Array von mindestens zwei Klängen, jeder ein nicht leeres Array von Noten
+  `{ letter, octave, acc }` – **dieselbe Form wie `q.playChords`**; zusätzlich darf ein Ton eine MIDI-Nummer sein
+  (ganze Zahl 0 bis 127, nur für Abspielknöpfe; `audio.js:124` spielt beides). **Fehlt bei
+  jeder bisherigen Aufgabe** und bei den Stufen 1–4 dieses Pakets; gesetzt nur in `klang-5` bis `klang-8`.
+- **`q.steps[i].hearChords`** (neu, optional, dieselbe Form): eigener Klang im Schritt i; gesetzt nur in `klang-7`,
+  Schritt 0. Fehlt es, gilt `q.hearChords`.
+- Gelesen **nur über `hearChordsOf(q, step = 0)`** (`engine.js`, rein, exportiert): das brauchbare Feld des Schritts,
+  sonst das brauchbare `q.hearChords`, sonst die Konstante **`KEINE_KLAENGE`** (ein einziges eingefrorenes leeres
+  Array, bei jedem Aufruf **dasselbe Objekt** – nötig, weil `hearChanged` über Gleichheit der Objekte vergleicht; ein
+  frisches `[]` je Aufruf ließe jede alte zweischrittige Hörstufe beim Schrittwechsel neu klingen). Unbrauchbar: kein
+  Array, weniger als zwei Einträge, ein Eintrag kein nicht leeres Array von Noten.
+- Stellen in `engine.js`: (1) `hearEvents` vor der Antwort: ist `hearChordsOf(q, step)` nicht leer, Klang k bei
+  `k · CHORDS_GAP`, je Ton `TONE_VOL / √n` mit `CHORDS_DUR`; `q.hear`, `q.hearMode`, `q.countIn` und `q.pulse` zählen
+  dann nicht. (2) `hearChanged(q, a, b)`: zusätzlich `hearChordsOf(q, a) !== hearChordsOf(q, b)`. Sonst nichts:
+  `playHear` (`:1266-1268`), Hörsperre, „Nochmal anhören“ und `sound` arbeiten mit den Ereignissen. `hearOf` bleibt
+  Zeichen für Zeichen gleich und liefert für 5–8 `hear: []` (`q.hear` fehlt dort; die Engine liest es nur über `hearOf`,
+  `grep -n "q\.hear\b" src` zeigt nur Kommentare – AP 1 prüft das vor dem Bau).
+- Weil die Felder sonst fehlen, ist jeder bisherige Ablauf gleich (Beleg: `vergleich.mjs 94c6d11` 0 Unterschiede nach
+  AP 1) und kein vorhandener Test ändert sich; die acht Tests, die `engine.js` wörtlich lesen, prüft AP 1 vor dem Bau.
+- **`data-chords`** (Abspielknopf, neu, optional, nur zusammen mit `data-play`): Größen der Klänge, Komma-getrennt, z. B.
+  `data-play="67,71,74,77,72,76,79" data-chords="4,3"` = erst vier Töne zugleich, dann drei. `parsePlayAttr` liefert
+  dann zusätzlich `chords` (Array von Arrays der MIDI-Nummern) – **der Schlüssel `chords` steht im Ergebnis nur, wenn
+  das Attribut da ist** (vorhandene Tests vergleichen das Ergebnis mit `deepEqual`). Ungültig (→ `null`, der Knopf
+  spielt nichts): Summe ≠ Zahl der Töne, eine Größe keine ganze Zahl ≥ 1, weniger als zwei Klänge, zusammen mit
+  `data-beats`, `data-together`, `data-count-in`, `data-pulse` oder einer Pause „r“. `playAttrQuestion(p)` liefert mit
+  `p.chords` `{ hearChords: … }` aus MIDI-Nummern (`playChordsOf` bleibt unverändert und nimmt weiter nur Noten). Die Delegation
+  über `[data-play]` (`engine.js:839`, `views/learn.js:77`) und `playButton` bleiben unverändert.
+- **Vorrats-Einträge** (`klang-kern.js`, rein; `vorrat(no, vz)` gemerkt wie `kadenz-kern.vorrat`):
+  - 1–4: die Einträge von `hoeren-kern.vorrat(5)` selbst (`{ art: "intervall", low, high, iv, key }`), nicht kopiert.
+  - 5–6: `{ art: "aufloesung", k, stimme: "leitton" | "septime", d7 (4 Noten), tonika (3 Noten), von, nach (Noten der
+    Stimme), key: "<k.sig>|<stimme>" }`
+  - 7–8: `{ art: "folge", k, folge ([4, 5] …), chords (4 Arrays von Noten), syms (4), key: "<k.sig>|<folge als
+    „45“>" }`
+- **`klangKey(item)`** (was man hört: MIDI-Nummern der Klänge in Reihenfolge, bei 1–4 mit dem Zusatz „zusammen“) für
+  „nie dieselbe Aufgabe direkt hintereinander“; **`KLANG_MIT_VZ`** = `[5, 6, 7, 8]` (Skripte und Zusage Z12 lesen diese
+  Liste, wie `KADENZ_MIT_VZ`); `FOLGEN`, `STIMMEN`, `RICHTUNG`, `D7_LAGE`, `TONIKA_LAGE`, `SCHRITTE` (Marken der
+  Vorführungen), `statOf`, `alleStatKeys`, `aufloesungVon(k)`, `folgeVon(k, folge)`.
+- **Lehrkraft-Link:** keine neue Angabe. `dran` und `stoff` kennen das Paket `klang` wie jedes andere (Maske für 8
+  Stufen = 2 Hexziffern). Ein Link nennt `klang:n` nur, wenn n von der Voreinstellung abweicht (`buildLink`) – jeder
+  bisherige Link bleibt Zeichen für Zeichen gleich.
+- **Spielstand:** kein neues Feld; `STAND_FELDER`, `FELD_OK` und `SICHERUNG_FORMAT` (3) bleiben. `levels["klang-3"]`,
+  `rep[…]`, `klasse.dran.klang`, `klasseOffen.klang`, `stoff` mit `klang-n` passen in die vorhandenen Formen.
+  `klasse.dran.klang` fehlt in jedem Stand von vor der Welle; `"klang"` kommt in **`NEU_SEIT_W14`** (Name bleibt,
+  Kommentar ergänzt): Fehlt der Schlüssel, gilt die Voreinstellung des Jahrgangs. Nichts wird umgestellt oder gespeichert.
+
+### 7. Voraussetzungen, Jahrgang, Wiederholen
+
+**Kanten** (`VORAUSSETZUNGEN` in `klang.js`; Regeln aus `test/repeat.test.js:459-480`: `needs` nur, wo die
+Voreinstellung – die letzte Stufe ohne Hilfen davor im Paket – etwas anderes ergäbe; Ziele ohne Hilfen und früher;
+`skill` genau an den Stufen, auf die verwiesen wird):
+
+| Stufe | needs | stepNeeds | skill / guess |
+|---|---|---|---|
+| 1 | hoeren-6 | – | – |
+| 2 | hoeren-6 | – | skill „Intervalle im Zusammenklang hören“ |
+| 3 | klang-2, hoeren-8 | [klang-2], [hoeren-8] | – |
+| 4 | klang-2, hoeren-8 | – | – |
+| 5 | hoeren-2, dreiklang-12 | [hoeren-2], [dreiklang-12] | – |
+| 6 | hoeren-2, dreiklang-12 | – | guess |
+| 7 | hoeren-6, kadenz-6 | – | – |
+| 8 | hoeren-6, kadenz-6 | – | – |
+
+Alle Ziele tragen schon ein `skill` (`hoeren-2`, `hoeren-6`, `hoeren-8`, `dreiklang-12`, `kadenz-6`;
+`test/repeat.test.js:422-438`) – kein fremdes Paket wird angefasst. `kadenz-8` wäre für 7/8 das genauere Ziel, hat aber
+kein `skill`; `kadenz-6` (Hauptstufen I, IV, V als Akkordsymbol) reicht (F14).
+
+**Jahrgang** (`src/klasse.js`; „angelehnt an den LehrplanPLUS“, Kommentar mit den Zitaten aus „Quelle“): `D5`
+`klang: 0`; `D6` `klang: 4` (Mu6 „Intervalle bis zur Quinte … nach dem Höreindruck“ → 1–4); `D7` (7 bis 13) `klang: 8`
+(Mu7 Kadenz und Dominantseptakkord → 5–8; das Hören steht dort nicht wörtlich); MuG wie ohne Zweig. In Jahrgang 6
+stehen 1–4 unter „Jetzt dran“, 5–8 unter „Darüber hinaus“; in Jahrgang 7 stehen 5–8 unter „Jetzt dran“, 1–4 unter
+„Schon dran gewesen“; ab 8 alle unter „Schon dran gewesen“; in 5 alle unter „Darüber hinaus“. Der Jahrgang öffnet, er
+sperrt nichts.
+
+**Seite „Für Lehrkräfte“:** neue Zeile „Hören 2“ in „Was ist dran?“ (aus `PACKS`, keine Änderung an `lehrkraft.js`).
+`HOEREN_HINWEIS` bleibt Zeichen für Zeichen und steht weiter als Letztes unter den Paketen – „Hören braucht Ton …“
+gilt dem Wortlaut nach für beide Zeilen („Hören“ und „Hören 2“); die Tests `lehrkraft.test.js:231-266` bleiben
+unverändert. Satz `#tVzNote` wird zu: „Gilt für die Stufen 9 bis 16 von „Dreiklänge“. Ebenso für alle Stufen von
+„Kadenz und Akkordsymbole“. Ebenso für die Stufen 5 bis 8 von „Hören 2“.“ – die ersten zwei Sätze bleiben Zeichen für
+Zeichen; der Test `lehrkraft.test.js:269-279` vergleicht den ganzen Satz und wird geändert (markiert, Grund: dritter
+Satz), dazu ein neuer Test (Z12).
+
+**Wiederholen/Karteikasten:** 2, 4, 6, 8 kommen in den Kasten (`repeat.inBox`), in „Wiederholen“, „Grundlagen
+wiederholen“ und „Wiederholen nach Stoff“ (45 Stufen). Ohne Ton lässt „Wiederholen“ sie aus wie jede Hörstufe (über
+`level.hear`; sie bleiben fällig und verlieren kein Fach), die Startkarte bietet „Ton einschalten und starten“ –
+ohne eine Zeile neuen Code (Z13).
+
+### 8. Zusagen (jede mit Test über alle Zustände und Gegenprobe in einer Kopie)
+
+| Nr. | Zusage | Test | Gegenprobe (muss rot werden) |
+|---|---|---|---|
+| Z1 | Bisheriges Verhalten bleibt: jede Runde jeder alten Stufe wie in 94c6d11 | `node docs/screens/vergleich.mjs 94c6d11` nach jedem AP: 0 Unterschiede in allen acht alten Paketen; nach AP 5 „nur im neuen Stand: klang-1 … -8“ | `hearChordsOf` liefert je Aufruf ein frisches `[]` (Hören 3 und 7 klängen beim Schrittwechsel neu) |
+| Z2 | „Erst hören“: Vor der Antwort zeigt keine Aufgabe des Pakets eine Note, ein Symbol oder eine Vorzeichnung; die Knöpfe sind bei jeder Aufgabe einer Stufe (je Schritt) dieselben | `test/packs/klang.test.js`, jeder Eintrag jeder Stufe bei vz 2, 4, 7 | Zeile vor der Antwort mit `keySig` |
+| Z3 | Die Sätze zur Auflösung stimmen in jeder Tonart: Leitton = Terz des Dominantseptakkords = VII. Stufe; einen Halbton und einen Notennamen darüber der Grundton der Tonika; Septime = IV. Stufe, einen Halbton und einen Notennamen darunter die Terz der Tonika; Terz–Septime 6 Halbtöne über 5 Stufen (verminderte Quinte), Ziel 4 Halbtöne über 3 Stufen (große Terz); IV. Stufe 5, V. Stufe 7 Halbtöne über dem Grundton der Tonika, IV → V ein Ganzton; I, IV, V Dur, alle in Grundstellung – aus `music.js` neu gerechnet (`majorScale`, `midi`, `dia`), nicht mit den Funktionen des Kerns | `test/packs/klang-kern.test.js`, jeder Eintrag bei jedem vz 2–7 | Septime als VI. Stufe; Tonika eine Oktave tiefer; IV und V vertauscht |
+| Z4 | Lagen und Satz: jeder Kopf der Stufen 5/6 in Lage −3 bis 10, der Stufen 7/8 in −4 bis 10 (`staffPos`); mit Vorzeichnung kein Vorzeichen an einer Note; jeder Ring sitzt auf seinem Kopf | wie Z3 (Ringe gegen die Köpfe im SVG) | `TONIKA_LAGE` `[-2, 4]`; Ring mit festem x |
+| Z5 | Die Antwort ist gleich verteilt und nicht aus den Knöpfen ableitbar: je Tonart Leitton und Septime je einmal; je Tonart jede der vier Folgen einmal; in Stufe 7 ist nach Schritt 1 jeder der zwei Knöpfe in Schritt 2 gleich oft richtig | `klang-kern.test.js` (Zählung über den Vorrat je vz) | `FOLGEN` ohne `[4, 4]` und `[5, 5]` (Schritt 2 folgte aus Schritt 1) |
+| Z6 | Hörbeispiele der Hilfen klingen nie wie die Aufgabe: 1/3 Anfangston ≠ tiefster Ton der Aufgabe (MIDI), 5/7 Beispiel-Tonart klingt anders als die Tonart der Aufgabe; die Hilfen einer Stufe sind sonst für alle Aufgaben gleich | `test/packs/klang-hilfen.test.js`, jeder Eintrag bei vz 7 | `beispielTonart` immer C-Dur |
+| Z7 | Nie dieselbe Aufgabe direkt hintereinander – verglichen wird, was man hört (`klangKey`; Fis-Dur und Ges-Dur klingen gleich), 2000 Züge je Stufe und vz 2, 4, 7 | `klang.test.js` | `pick` vergleicht `key` |
+| Z8 | Kein neues Spielstand-Feld: `STAND_FELDER`, `FELD_OK`, `SICHERUNG_FORMAT` 3 unverändert; ein Stand mit gespielten `klang-n`, `rep`, `stoff`, `klasse.dran.klang` liest sich zurück (`backupText` → `readBackup`); Dateien Format 1–3 laden wie bisher | `test/sicherung.test.js` (neuer Fall, vorhandene Erwartungen bleiben) | Paket-ID `klang2` |
+| Z9 | Jahrgang: für jeden Jahrgang × Zweig × {gespeichert mit, ohne `dran.klang`} liefert `dranBis(k, "klang")` den Wert bzw. die Voreinstellung (5: 0, 6: 4, ab 7: 8); `sections` wie in Abschnitt 7; `sameKlasse` eines Stands ohne `dran.klang` mit dem Link desselben Jahrgangs ist wahr (kein neuer Dialog nach dem Update); keine Stufe wechselt durch das Update von offen zu gesperrt | `test/klasse.test.js`, `test/hoeren-jahrgang.test.js` (Fälle wie für „kadenz“, `:387-420`) | `"klang"` fehlt in `NEU_SEIT_W14` |
+| Z10 | Klang endet: `q.hearChords` läuft über die Planung; Hörsperre = `hearMs` der Ereignisse; „Nächste Aufgabe“, Ansichtswechsel, „Ton aus“ beenden ihn; Schritt 2 von Stufe 7 klingt beim Schrittwechsel genau einmal von selbst | `test/engine.test.js` mit Ersatz-AudioContext (wie Hörstufen und Z10 der Welle Kadenz) | Zweig über `playChord` je Klang mit Zeitgeber |
+| Z11 | „Wer nicht hören kann, überspringt diese Stufen; nichts anderes hängt davon ab.“ bleibt wahr mit zwei Hörpaketen: **Keine Stufe ohne `hear` hat eine Kante (needs, stepNeeds, requires) auf eine Stufe mit `hear`**, und kein Ergebnis in einer Hörstufe ändert `isUnlocked`, `sections`, `needsOf`, `basicsPlan` oder `basicsOffer` einer Stufe ohne `hear` – über alle `PACKS` | `test/hoeren-jahrgang.test.js:226-234` und `:256 ff.` **geändert** (Abschnitt 11, AP 5): „anderes Paket“ wird zu „Paket ohne Hörstufen“ (aus `level.hear` abgeleitet, nicht aus der ID); neu: jede Stufe von `klang` ist eine Hörstufe | `kadenz-8` bekommt `needs: ["klang-8"]` |
+| Z12 | „Ebenso für die Stufen 5 bis 8 von „Hören 2“.“: genau diese Stufen hängen von vz ab (Vorrat 1–4 für jedes vz derselbe; 300 Aufgaben mit vz 7 enthalten in 5–8 eine Tonart über 4 Vorzeichen), auch in `question` mit Spielstand | `klang.test.js`, `lehrkraft.test.js` (neu) | Stufe 7 nimmt `vorrat(7)` ohne vz |
+| Z13 | Ohne Ton kein Nachteil: alle acht Stufen `hear: true`; „Wiederholen“ ohne Ton bzw. ohne Web Audio lässt sie aus, sie bleiben fällig; Startkarte mit „Ton einschalten und starten“ | vorhandene Tests über `level.hear` (`hoeren-jahrgang.test.js:301-386`, `practice.test.js:169, :708`) laufen über `PACKS` und prüfen das Paket mit; dazu `klang.test.js` (alle `hear`) | Stufe 8 ohne `hear` |
+| Z14 | „Nichts verlässt das Gerät“, „der Link enthält nur …“ bleiben wahr (kein Netzweg, keine Link-Angabe neu) | vorhandene Tests bleiben grün | – |
+
+### 9. Nicht in dieser Welle
+
+Intervalle abwärts (Sandra, Punkt 9); Intervalle über die Quinte hinaus; Dur-Dreiklang oder Dominantseptakkord
+unterscheiden (als eigene Stufe); Umkehrungen des Dominantseptakkords hören; Moll; I – IV – V7 – I; Trugschluss;
+Akkordfolgen notieren; Liedanfänge (nächste Welle); neue Eingabearten.
+
+### 10. Texte – Entwurf, nach Rückkehr von Sandra prüfen
+
+Alle neuen App-Texte dieser Welle („du“ für Schülerinnen und Schüler, „Sie“ bzw. ohne Anrede für Lehrkräfte; kurz,
+urteilsfrei). Wortliste geprüft (Nachhilfe, Therapie, Held, Champion, mühelos, revolutionieren, Begabung, Fehler,
+falsch): 0 Treffer im Entwurf; kein „fröhlich/traurig“, kein „hell/dunkel“, keine Beschreibung, wie ein Intervall oder
+Akkord „wirkt“ (auch nicht „Spannung“ oder „Reibung“, F11). Jedes AP prüft seine Texte mit `test/texte.test.js` erneut.
+Wortlaute, die es in „Hören“ schon gibt (Frage und Rückmeldungen der Stufen 1–4, Hinweis 3, helpText 3, „Hilfen:
+Hörbeispiele“), zählen nicht als neu.
+
+| Nr. | Wo | Text bzw. Muster |
+|---|---|---|
+| T1 | Paket: Titel, Kurzname, Reiter | „Hören 2“ |
+| T2 | Paket: Untertitel | „Zusammenklänge: Intervalle, Dominantseptakkord, Kadenz – erst hören, dann antworten“ |
+| T3–T10 | Titel der acht Stufen | „Intervalle im Zusammenklang“, „Groß, klein, rein im Zusammenklang“, „Dominantseptakkord: Leitton und Septime“, „Kadenz hören“, je auch mit „ ohne Hilfen“ |
+| T11 | Untertitel-Wörter | „Aufgaben“ (6), „Folgen“ (8) nach „Dur bis n Vorzeichen“ |
+| T12–T18 | Hinweise der Startkarten | 1, 2, 4, 5, 6, 7, 8 (Abschnitt 3; Hinweis 3 ist der von Hören 7) |
+| T19 | Stufe 5, Schritt 1: Frage | „Eine Stimme allein: Geht sie aufwärts oder abwärts?“ |
+| T20 | Stufe 5, Schritt 1: Knöpfe | „aufwärts“, „abwärts“ |
+| T21 | Stufe 5, nach Schritt 1 | „Richtig: Die Stimme geht einen Halbton ⟨aufwärts/abwärts⟩.“ und „Nicht ganz: Die Stimme geht einen Halbton ⟨aufwärts/abwärts⟩.“ |
+| T22 | Stufe 5, Schritt 2: Frage | „Halbton ⟨aufwärts/abwärts⟩ – Leitton oder Septime?“ |
+| T23 | Stufen 5/6: Knöpfe | „Leitton“, „Septime“ |
+| T24 | Stufen 5/6: richtig | „aufwärts → Leitton (⟨a–b⟩, zum Grundton der Tonika; ⟨D7⟩ → ⟨T⟩)“ und „abwärts → Septime (⟨a–b⟩, zur Terz der Tonika; ⟨D7⟩ → ⟨T⟩)“ |
+| T25 | Stufen 5/6: daneben | „Richtig wäre: Leitton. Er geht einen Halbton aufwärts zum Grundton der Tonika (⟨a–b⟩, ⟨D7⟩ → ⟨T⟩ in ⟨k⟩).“ und „Richtig wäre: Septime. Sie geht einen Halbton abwärts zur Terz der Tonika (⟨a–b⟩, ⟨D7⟩ → ⟨T⟩ in ⟨k⟩).“ |
+| T26 | Stufe 5: Teilerfolg | „Die Stimme stimmt, die Richtung nicht: Halbton ⟨aufwärts/abwärts⟩ → ⟨Leitton/Septime⟩.“ |
+| T27 | Stufe 6: Frage | „Leitton oder Septime?“ |
+| T28 | Stufe 7, Schritt 1: Frage | „Tonika, dann ein zweiter Akkord: IV. oder V. Stufe?“ (Knöpfe „IV“, „V“) |
+| T29 | Stufe 7, nach Schritt 1 | „Richtig: die ⟨IV/V⟩. Stufe, eine ⟨Quarte/Quinte⟩ über der Tonika.“ und „Nicht ganz: Es war die ⟨IV/V⟩. Stufe, eine ⟨Quarte/Quinte⟩ über der Tonika.“ |
+| T30 | Stufe 7, Schritt 2: Frage | „Jetzt alle vier Akkorde: Welche Stufe ist der dritte?“ |
+| T31 | Stufen 7/8: richtig | „⟨F⟩ (⟨S⟩ in ⟨k⟩)“, bei I – IV – V – I mit „ – die einfache Kadenz“ |
+| T32 | Stufen 7/8: daneben | „Richtig wäre: ⟨F⟩ (⟨S⟩ in ⟨k⟩).“, bei I – IV – V – I dazu „Das ist die einfache Kadenz.“ |
+| T33 | Stufe 7: Teilerfolg | „Der dritte Akkord stimmt, der zweite nicht: ⟨F⟩.“ |
+| T34 | Stufe 8: Frage | „Welche Folge hörst du?“ |
+| T35 | Stufe 8: Knöpfe | „I – IV – V – I“, „I – V – IV – I“, „I – IV – IV – I“, „I – V – V – I“ |
+| T36 | Hilfen: Überschrift Stufe 5 | „Hilfen: Leitton und Septime“ |
+| T37–T39 | Hilfen: helpTexts | Stufen 1, 5, 7 (Abschnitt 4; Stufe 3 ist der von Hören 7) |
+| T40 | Hilfen 1 und 3: Tabelle | Spaltenköpfe „zusammen“, „nacheinander“; `aria-label` „Hörbeispiel ⟨Name⟩ ⟨a⟩ bis ⟨b⟩ zusammen abspielen“ |
+| T41 | Hilfe 5: Knöpfe | „▶ Dominantseptakkord und Tonika (⟨D7⟩ – ⟨T⟩)“, „▶ Leitton ⟨a–b⟩“, „▶ Septime ⟨a–b⟩“ |
+| T42 | Hilfe 7: Knöpfe | „▶ Tonika – IV. Stufe (⟨T⟩ – ⟨Symbol⟩)“, „▶ Tonika – V. Stufe (⟨T⟩ – ⟨Symbol⟩)“ |
+| T43–T45 | Vorführungen 3, 5, 7 | Titel und Bildtexte (Abschnitt 4) |
+| T46 | Vorführungen: Marken | „1 · Richtung“ und „2 · Stimme“, „1 · Zweiter Akkord“ und „2 · Dritter Akkord“ (Vorführung 3: die von „Hören“) |
+| T47–T49 | Lerntafeln: Titel | „Intervalle im Zusammenklang“, „Dominantseptakkord und Tonika“, „Die Kadenz hören“ (die drei anderen tragen die Titel der Vorführungen) |
+| T50 | Lerntafel 1: Satz | „Zwei Töne zugleich: Du hörst denselben Abstand wie nacheinander – nur auf einmal.“ |
+| T51 | Lerntafeln 3 und 5 | Einleitungssätze (in AP 3 festgelegt und hier nachgetragen), Knöpfe „▶ ⟨F⟩“ |
+| T52 | skill | „Intervalle im Zusammenklang hören“ |
+| T53 | statKeys 1–4 | Zusatz „ (im Zusammenklang)“ |
+| T54 | statKeys 5–8 | „Leitton (gehört)“, „Septime (gehört)“, „Folge ⟨F⟩ (gehört)“ |
+| T55 | „Für Lehrkräfte“ | „Ebenso für die Stufen 5 bis 8 von „Hören 2“.“ |
+| T56 | Doku | README (Paketliste, Welle, Cache), KONZEPT (Abschnitt „Hören“: zweites Paket), ARCHITEKTUR |
+
+**56 Einträge** (T1–T56; Muster mit Platzhaltern zählen je einmal). Alt-Texte der Zeilen (`aria-label`) entstehen aus
+den vorhandenen Bausteinen (`LEER_LABEL`, „Notenzeile“).
+
+### 11. Arbeitspakete (nacheinander, je ein Lauf von etwa 1 Stunde für einen Opus-Bauer)
+
+Reihenfolge **AP 1 → AP 2 → AP 3 → AP 4 → AP 5 → AP 6a → AP 6b**, keine parallelen Schritte. Jede Datei gehört genau
+einem AP; **Ausnahmen, weil die APs nacheinander laufen** (wie Welle Kadenz): `sw.js` und `src/mebis-paket.js` – je
+neuer Datei die eine Zeile in `PRECACHE` bzw. `PAKET_DATEIEN` im AP, das die Datei anlegt (sonst wird
+`test/sw.test.js` rot; Stelle: nach den `hoeren-*`-Zeilen, `sw.js:51`, `mebis-paket.js:53` – die Tests vorher lesen),
+die Zeile `CACHE` nur in AP 6a; `css/style.css` (AP 2 der Abschnitt „Hören 2: Schritte“ `kl-schritt-`, AP 3 die Abschnitte „Hören 2: Hilfen“
+`kl-hilfe-` und „Hören 2: Vorführung“ `kl-demo-`; alle **vor** „Lehrkräfte: Tonarten“, wegen
+`test/css.test.js:255`; Farben nur über Tokens, hell und dunkel); `docs/ARCHITEKTUR.md` (jedes AP schreibt seine Felder
+sofort dazu, AP 6a fasst zusammen); `test/screens.test.js` (AP 5 die Zahlen, AP 6a die Skript-Regeln);
+`test/engine.test.js` (nur AP 1). Findet AP 5 über einen Test über alle `PACKS` (`texte.test.js`, `glyphen.test.js`,
+`practice.test.js` …) einen Befund in `klang*.js`, darf AP 5 diese Datei berichtigen (in „Umgesetzt AP 5“ nennen);
+AP 3 und AP 4 prüfen Wortliste und Glyphen ihrer Module vorher direkt. `docs/PLAN.md`: jedes AP seinen Abschnitt
+„Umgesetzt AP n“, **sofort committen**, Zahlen langer Läufe als eigener Commit. Nach jedem AP: `npm test`, jede
+Testdatei einzeln mit `timeout 120`, `node docs/screens/vergleich.mjs 94c6d11`, unabhängige Prüfung vor dem nächsten AP.
+
+**AP 1 – Klänge nacheinander vor der Antwort** (Engine; kein Paket)
+- `src/engine.js`: `KEINE_KLAENGE`, `hearChordsOf(q, step)`, Zweig in `hearEvents` (vor der Antwort), `hearChanged`,
+  `parsePlayAttr` und `playAttrQuestion` mit `data-chords`; Kopfkommentar der Felder.
+- Tests: `test/engine.test.js` (neu angehängt: Form und Lesefunktion mit jedem unbrauchbaren Wert; dasselbe Objekt für
+  alle Aufgaben ohne Feld; Ereignisse je Klang; Schritt mit eigenem Feld; `hearChanged` für jede Aufgabe jeder alten
+  Stufe unverändert – über `PACKS`, 60 Aufgaben je Stufe; Z10 mit Ersatz-AudioContext; `data-chords` gültig und jede
+  ungültige Form; für jeden vorhandenen Knopf der Hilfen und Lerntafeln aus `PACKS` bleibt das Ergebnis von
+  `parsePlayAttr` ohne Schlüssel `chords`). Vor dem Bau: die acht Tests, die `engine.js` wörtlich lesen, und die
+  Ablauf-Tests, die Oszillatoren zählen (`grep -n "oscs" test/engine.test.js test/screens.test.js`).
+- `docs/ARCHITEKTUR.md` (Engine-Felder).
+- Erwartung: `vergleich.mjs 94c6d11` 0 Unterschiede (Zahl der Runden aus dem Lauf); kein vorhandener Test geändert.
+
+**AP 2 – Rechenkern „Hören 2“ und Messung** (rein, ohne Registrierung)
+- Neu `src/packs/klang-kern.js` (Abschnitt 6: `vorrat`, `aufloesungVon`, `folgeVon`, `hearOf(item, schritt)`,
+  `playOf`, `klangKey`, `revealOf`, `leerBreit`, `FOLGEN`, `STIMMEN`, `RICHTUNG`, `D7_LAGE`, `TONIKA_LAGE`,
+  `KLANG_MIT_VZ`, `SCHRITTE`, `statOf`, `alleStatKeys`). Liest nur: `music.js`, `staff.js`, `chord.js`,
+  `hoeren-kern.js`, `dreiklang-kern.js` (`tonarten`, `d7`, `symbol`, `VZ_BEREICH`, `VZ_VOR`), `kadenz-kern.js`
+  (`akkordSymbol`, `FORMEL_STRICH`), `dreiklang-demo.js` (`kopfX`).
+- Neu `test/packs/klang-kern.test.js` (Z3, Z4, Z5; Vorräte = Formeln aus Abschnitt 2 für vz 2–7; `klangKey`: gleich
+  klingende Tonarten gleich, alle anderen verschieden; Zeilen: keine Note vor der Antwort, Symbole und Taktstriche
+  danach; jeder Ring auf seinem Kopf, für jeden Eintrag bei vz 7; statKeys verschieden von `hoeren-kern.alleStatKeys()` und `kadenz-kern.alleStatKeys()`).
+- `css/style.css`: Abschnitt „Hören 2: Schritte“ (nur `kl-schritt-ring`).
+- `sw.js`/`src/mebis-paket.js`: je eine Zeile `./src/packs/klang-kern.js`.
+- Messung (Abschnitt 5) mit einem einmaligen Skript im Scratch-Ordner, im Hintergrund, Zeitlimit 20 Minuten, nach jeder
+  Tonart eine Zeile; Ergebnis und die engsten Bilder in „Umgesetzt AP 2“. Hält ein Maß nicht, ändert AP 2 nur
+  `D7_LAGE`/`TONIKA_LAGE` und trägt es hier nach.
+- Erwartung: `vergleich.mjs` 0 Unterschiede.
+
+**AP 3 – Hilfen, Vorführungen, Lerntafeln** (ohne Registrierung)
+- Neu `src/packs/klang-hilfen.js` (`hilfeHtml`, `beispielTonart`, `HILFE_STUFEN`; liest `playBtn`, `ariaOf`,
+  `beispielStart`, `GROSS_REIN`, `ueber` aus `hoeren-hilfen.js` und `kadenzSchema` aus `kadenz-hilfen.js`; `playBtn`
+  bekommt **keine** neue Option – der Knopf mit `data-chords` entsteht in `klang-hilfen.js` als `akkordBtn`), neu
+  `src/packs/klang-demo.js` (Vorführungen 3, 5, 7, `boards()`, `boardHtml`, `mountBoard`, `TAFELN`).
+- `css/style.css`: Abschnitte „Hören 2: Hilfen“ und „Hören 2: Vorführung“ (nur `kl-hilfe-…`, `kl-demo-…`); jedes neue
+  Element in der Bühne einer Vorführung bekommt ein eigenes `order` (LESSONS).
+- Tests neu: `test/packs/klang-hilfen.test.js` (Z6; jeder Knopf ergibt über `parsePlayAttr` einen gültigen Klang; die
+  Sätze der Hilfen 5 und 7 für alle 15 Tonarten aus `music.js` nachgerechnet), `test/packs/klang-demo.test.js` (jedes
+  Bild jeder Vorführung für jeden Eintrag bei vz 7: Töne, Texte, Ringe über die Köpfe im SVG).
+- Wortliste und Glyphen über die neuen Module direkt (Import). `sw.js`/`mebis-paket.js`: je zwei Zeilen.
+
+**AP 4 – Stufen** (`klang.js`, noch nicht in `PACKS`)
+- Neu `src/packs/klang.js`: 8 Stufen (`RAW`, `H`, `VORAUSSETZUNGEN`, `subtitleOf`, `pick` über `klangKey`, `check`),
+  Aufgaben und Texte aus Abschnitt 3, Paketobjekt `{ id: "klang", title: "Hören 2", short: "Hören 2", subtitle, levels,
+  learn: boards(), blitz: null }`.
+- Neu `test/packs/klang.test.js` (importiert das Paket direkt): Z2, Z7, Z12 (Teil Stufen), Z13; Texte je
+  Stufe; zwei Schritte und Teilerfolg; Gleichheit der Stufen 1–4 mit Hören 5–8 bis auf Klang, Zeile, statKey; Höhe der
+  Zeile vor und nach der Antwort gleich (5–8: auch die Breite); Kanten-Form; Wortliste und Glyphen aller Texte.
+- `sw.js`/`mebis-paket.js`: je eine Zeile. Erwartung `vergleich.mjs` 0 Unterschiede.
+
+**AP 5 – Einbindung** (Paket registrieren; alle fremden Listen)
+- `src/packs/index.js` (`klang` nach `hoeren`), `src/views/learn.js` (nur `LEARN_TABS`: `{ id: "klang", label:
+  "Hören 2" }` nach „Hören“), `src/klasse.js` (`D5`/`D6`/`D7`, `NEU_SEIT_W14`, Kommentar mit Quelle), `index.html` (nur
+  `#tVzNote`), `docs/ARCHITEKTUR.md` (Paket, Jahrgang).
+- Fremde Testlisten, die sich zwingend ändern (gesucht am 19.12.2026 mit `grep -rnE '\b(82|41|246)\b' test
+  docs/screens/*.mjs` und `grep -rnE '"kadenz", ?"hoeren"|kadenz: ?[08], ?hoeren|"Kadenz", ?"Hören"|NEU_SEIT_W14|
+  slice\(-[0-9]\)|PACKS\.length|OLD_ORDER' test docs/screens/*.mjs`; Stand 94c6d11), je markiert „geändert (Welle
+  Hören 2, AP 5)“ mit Grund:
+  - `test/packs/hoeren.test.js:39-41` (Titel „letztes Paket“ → vorletztes; Paketliste), `:881-899` (längster Link: neu
+    messen, Erwartung 168 + Länge von `,klang:n` – [OFFEN] bis zur Messung, auch die QR-Version)
+  - `test/store.test.js:589, :594` (`OLD_ORDER` und Paketliste um `klang`; Import `:17` ergänzen)
+  - `test/klasse.test.js:64-66` (`dranFor` je Jahrgang mit `klang`), `:626` (41 → 45), `:788` („41 Stufen“ → 45)
+  - `test/hoeren-jahrgang.test.js:48` (`NEU_SEIT_W14` = `["hoeren", "kadenz", "klang"]`), `:226-234` und `:256 ff.`
+    (Z11: „anderes Paket“ → „Paket ohne Hörstufen“; die Erwartung wird **nicht gelockert**, sie gilt jetzt für alle
+    Stufen ohne `hear` gegenüber allen Stufen mit `hear`; `ANDERE` `:23` bleibt für die Tests zu `dran.hoeren`)
+  - `test/views/lehrkraft.test.js:269-279` (ganzer Satz `#tVzNote` mit drittem Satz), `:949-995` (Längen 164, 180, 168,
+    277, Grenzen 189/204/219 …, „acht Pakete“: neu messen, [OFFEN] Werte; die Schleife `[1 … 8]` `:993` wird `[1 … 9]`)
+  - `test/views/practice.test.js:753-778` (41 → 45)
+  - `test/views/stats.test.js:242-270` (82 → 90, 246 → 270, `:250` `g.slice(-3)` → `["kadenz", "hoeren", "klang"]`),
+    `:368` („5 / 246“), `:377` (82)
+  - `test/repeat.test.js:56` (41 → 45), `:449-450` (82 → 90), Tabellen `NEEDS` `:358`, `STEP_NEEDS` `:401`, `SKILLS`
+    `:422` um die Zeilen aus Abschnitt 7, `:568` (guess-Liste um `klang-6`)
+  - `test/noten-paket.test.js:171-178` (41, 82, 246)
+  - `test/views/learn.test.js:44-58` (Tafeln mit Vorführung: nach „Hören“ die drei von „Hören 2“), `:77` (Reiter-Namen
+    mit „Hören 2“), `:94-114` (Tafeln je Reiter: `klang`), `:116 ff.` (Liste aller Reiter; „Hören 2“ ohne Schlüsselwahl)
+  - `test/screens.test.js:397-400`, `:433`, `:663-669`, `:721`, `:793`, `:1014-1036` (41 → 45; längster klasseText/Link neu)
+  - `test/packs/dreiklang.test.js:51` (`PACKS.slice(-3)` → Dreiklänge als viertletztes Paket),
+    `test/packs/tonleitern.test.js:42`, `test/packs/schritte.test.js:24` (volle Paketliste)
+  - `test/views/home.test.js:23` (`packShort`-Liste um „Hören 2“), `:145` (Jahrgang 5 „Darüber hinaus“ mit
+    `["klang", 8]`), `:156-161` (Jahrgang 7: „Jetzt dran“ dazu `klang-5` … `-8`, „Schon dran gewesen“ dazu `klang`;
+    Testtitel), `:197` (`jetzt.groups` in Jahrgang 7)
+  - `test/mebis-paket.test.js:182` (`faelle[2].stoff.length` 41 → 45)
+  - Geprüft, bleiben grün: `test/packs/kadenz.test.js:81` (drei Pakete ab `dreiklang`), `test/views/home.test.js:194`
+    (Jahrgang 5 „Jetzt dran“ ohne `klang`), `test/views/lehrkraft.test.js:231-266` (`HOEREN_HINWEIS`),
+    `test/engine.test.js` (`NOTEN_SCHRITTE`: `klang` hat keine Namens-Eingabe).
+  - Tests über **alle** `PACKS` (`test/views/practice.test.js:169, :708`, `test/glyphen.test.js`, `test/texte.test.js`,
+    `test/engine.test.js:3125-3133` und `:3236-3254`, `test/screens.test.js:213` `HEAR_LEVELS`) bleiben in ihren
+    Erwartungen und prüfen das neue Paket mit.
+  - Neu: `test/sicherung.test.js`, `test/sicherung-faelle.js` (Z8), `test/views/lehrkraft.test.js` (Z12, Zeile „Hören
+    2“), `test/hoeren-jahrgang.test.js` (Z9 wie `:387-420`).
+- Vor dem Bau noch einmal suchen (die zwei `grep` oben, dazu `grep -rn "filter((c) => c.mount)\|LEARN_TABS\|twoSteps"
+  test`); jede weitere Stelle kommt in „Umgesetzt AP 5“. Ersetzungen über eindeutige Textstellen, nicht über
+  Zeilennummern (LESSONS).
+- Erwartung `vergleich.mjs 94c6d11`: 0 Unterschiede in den alten Paketen; „nur im neuen Stand: klang-1 … -8“.
+
+**AP 6a – Skripte, Cache, Doku**
+- `docs/screens/ueberlauf.mjs` (Stufen mit vz aus `STUFEN_MIT_VZ`, `KADENZ_MIT_VZ` **und** `KLANG_MIT_VZ`; statKeys aus
+  `klang-kern.alleStatKeys`; Lerntafeln „Hören 2“; die Runde „Wiederholen“ mit Hörstufen nimmt sie über `level.hear`
+  ohnehin), `docs/screens/pruefung.mjs` (Szene „hoeren2“: jede Stufe aus `PACKS`, 5–8 mit vz 2, 4, 7, je Schritt ein
+  Bild vor und nach der Antwort; Ziel **`/tmp/notenheld-pruefung-whoeren2/`**), `docs/screens/vorschlag.mjs` (längste
+  Auswahl mit 45 Stufen), `docs/screens/screenshots.mjs` (README-Bilder „Lernen“ und „Start“ zeigen Reiter bzw.
+  Pakete), `docs/screens/spiel.mjs` (nur falls die Hörprobe `hearChords` nicht von selbst zählt: Zähler „Klangfolgen
+  vor der Antwort“).
+- `test/screens.test.js`: `:110-112` (Ziel von `pruefung.mjs`), `:901-936` (Regel für `KLANG_MIT_VZ` wie für
+  `KADENZ_MIT_VZ`; die wörtlich gelesene Zeile `const VZ_LEVELS = […]` `:936` ändert sich), Regel „keine Stufen-ID von
+  Hand“ gilt auch für `klang-n` (Stufen aus `PACKS`, mit/ohne Hilfen über `hasHelps`/`inBox`).
+- `sw.js` `CACHE` = `notenheld-v0.2.0-29`, `test/sw.test.js` (Test „-29, die vier Module im Cache“ angehängt, wie `:225`).
+- Doku: `README.md` (Paketliste, Welle, Cache-Nummer – positiv geprüft gegen `sw.js`, LESSONS), `docs/KONZEPT.md`
+  (Abschnitt „Hören“: zweites Paket; „Später“ kürzen), `docs/ARCHITEKTUR.md` (Zusammenfassung), `HANDOFF.md`, PLAN
+  „Umgesetzt AP 6a“; `CLAUDE.md` „Stand“ nur durch den Koordinator.
+
+**AP 6b – Läufe, Bilder, Hörprobe** (keine Datei außer Zahlen in PLAN „Umgesetzt AP 6b“, `HANDOFF.md` und den
+README-Bildern aus `screenshots.mjs`; Befunde gehen als kleines Korrektur-AP zurück)
+- Läufe: `ueberlauf.mjs` `BREITEN=320` und `BREITEN=420` getrennt im Hintergrund (Zeitlimit je mindestens 30 Minuten),
+  `mebis.mjs` und `vorschlag.mjs` in Chromium, WebKit, Gecko; `pruefung.mjs`.
+- Startkarten 1–8 bei 320 × 640 messen (erster Knopf über 580), mit und ohne Empfehlung, mit Ton an, Ton aus („Ton
+  einschalten und starten“) und ohne Web Audio; dazu die Antwortknöpfe der ersten Aufgabe im ersten Bildschirm je
+  Schritt (Stufe 8: vier Folgen in zwei Spalten bei 320 px einzeilig je Knopf).
+- Bilder ansehen: Zeile nach der Antwort in As-Dur, A-Dur (zwei Hilfslinien), Ces-Dur, Cis-Dur, E-Dur bei 320 px, hell
+  und dunkel; Sekunden der Stufen 1–4; Reiter „Hören 2“; neun Pakete auf der Startseite, zehn Reiter in „Lernen“.
+- Hörprobe (Opus urteilt ersatzweise, alles auf die Nachprüf-Liste): Planung je Stufe aus der Hörprobe (Zahl und Beginn
+  der Oszillatoren), Pegel rechnerisch (höchstens vier Töne zugleich: 4 · `TONE_VOL` / √4 = 0,44 – mit dem Wert der
+  Dur-Dreiklänge 3 · 0,22 / √3 = 0,38 vergleichen), kein Urteil darüber, wie es klingt ([OFFEN Hörprobe Sandra]).
+
+### 12. Prüfungen und Erwartungen
+
+- Je AP: unabhängige Prüfung, Gegenproben am echten Quelltext in einer Kopie (eine ganze Code-Stelle je Lauf; jede
+  grüne wird ein Test). Am Ende: Prüfung der ganzen Welle aus drei Perspektiven (Lehrkraft, Jugendliche, Wissenschaft),
+  Zusagen Z1–Z14 gegen den Code, Push nach `URLAUB/AUFTRAG.md` nur bei A0 B0 (nach AP 6b).
+- Musiktheorie (Wissenschaft): jede Aufgabe jeder Stufe bei vz 2–7 mit einem eigenen Prüfskript aus `music.js`
+  nachrechnen (Intervall, Leitton, Septime, Stufen der Folge, Symbole), 0 Abweichungen erwartet; jeder Satz der Hilfen
+  und Vorführungen an allen 15 Tonarten (LESSONS „jede Regel in einem Hilfetext an allen Fällen“).
+- **Akzeptanzkriterien der Welle:** (1) `npm test` grün, jede Testdatei einzeln grün; (2) `vergleich.mjs 94c6d11`
+  0 Unterschiede in den acht alten Paketen; (3) `ueberlauf.mjs` 320 und 420 je 0 Treffer, 0 Überlappungen, 0
+  Konsolenfehler, Hörprobe ohne Abweichung; (4) jede der acht Startkarten im ersten Bildschirm; (5) Z1–Z14 je mit Test
+  und roter Gegenprobe; (6) kein Text mit einem Wort der Wortliste, kein „fröhlich/traurig“, „hell/dunkel“; (7) live
+  `sw.js` = -29 nach dem Push.
+- Testzahl: vor der Welle 1388 (53 Dateien); jede neue Zahl aus dem Lauf.
+
+### 13. Risiken
+
+1. **Stufe 5/6 ist leicht** (die Richtung eines Halbtons): gewollt als Einstieg in das Thema; die Regel wird mit dem Ohr
+   verbunden. Ob Sandra eine anspruchsvollere Frage will, steht auf ihrer Liste (Frage 3); die Stufen lassen sich
+   austauschen, ohne IDs zu ändern.
+2. Zwei Hilfslinien unten (A-Dur, As-Dur) und ein Kopf in Lage 10 unter einem Symbol: Messung AP 2, Bilder AP 6b.
+3. Vier Töne zugleich sind lauter als alles Bisherige (rechnerisch 0,44 statt 0,38): in AP 1 mit dem Ersatz-AudioContext
+   die Summe prüfen; übersteuert es am Gerät, senkt eine Konstante den Pegel ([OFFEN Hörprobe]).
+4. Kleine Lautsprecher geben tiefe Töne schwach wieder: tiefster Ton as (MIDI 56, etwa 208 Hz) – in „Hören“ ist es c'
+   (MIDI 60). Kopfhörer sind ohnehin empfohlen; Android-Hörprobe steht noch aus (Sandra, Punkt 14).
+5. Eine ältere App (Cache bis -28) liest einen neuen Lehrkraft-Link mit `klang:n` als ungültig, bis sie neu lädt (wie
+   Welle Kadenz, Risiko 3); Links nennen `klang` nur bei Abweichung von der Voreinstellung. Der Satz für Lehrkräfte
+   („Neu laden“) steht schon (README, Welle 15 E).
+6. Längster Link wächst um etwa 8 Zeichen; QR-Grenzen in `lehrkraft.test.js` und `hoeren.test.js` neu messen ([OFFEN]).
+7. Neun Pakete auf der Startseite, zehn Reiter in „Lernen“: bei 320 px ansehen (AP 6b).
+8. „Hören 2“ als Titel sagt nichts über den Inhalt; der Untertitel trägt ihn (Frage 1).
+
+### 14. Entschieden ohne Sandra (F1–F16; Empfehlung a, je ein Grund – zum Kopieren nach `URLAUB/NACHPRUEFUNG.md`)
+
+- **F1 Ort:** a) **neues Paket** · b) Stufen 11–18 an „Hören“. → a: „dran“ ist immer „bis Stufe n“, und in jedem
+  gespeicherten Stand steht `dran.hoeren` als Zahl (Jahrgang 6 und 7: 10) – bei b) blieben die neuen Stufen auf allen
+  Geräten mit Jahrgang „Darüber hinaus“, bis die Lehrkraft einen neuen Link schickt, oder die Zahl müsste umgedeutet
+  werden (eine bewusst gesetzte 10 wäre davon nicht zu unterscheiden). Ein neues Paket braucht keine Umstellung
+  (`NEU_SEIT_W14`), alle IDs bleiben, `vergleich.mjs` zeigt 0.
+- **F2 ID und Name:** a) **ID `klang`, Titel, Kurzname und Reiter „Hören 2“** · b) Titel „Zusammenklänge hören“. → a:
+  Sandra nennt die Welle so; der Satz für Lehrkräfte „Hören braucht Ton …“ passt wörtlich auf beide Zeilen; eine ID
+  mit Ziffer lässt die Sicherung nicht zu, `klang` ist kurz (Link).
+- **F3 Platz:** a) **ganz hinten, nach „Hören“** · b) vor „Hören“. → a: baut auf Hören 2, 6, 8 auf.
+- **F4 Umfang:** a) **8 Stufen in vier Paaren** (Intervalle zwei Paare, Auflösung ein Paar, Kadenz ein Paar) · b) 6
+  Stufen (Intervalle ein Paar). → a: derselbe Weg wie Hören 5–8 (erst der Abstand, dann groß oder klein); zugleich zu
+  hören ist schwerer als nacheinander.
+- **F5 Intervalle:** a) **dieselben sechs bis zur Quinte, dieselben 71 Einträge wie Hören 5–8** · b) dazu der
+  Tritonus. → a: Mu6 nennt „bis zur Quinte“; die verminderte Quinte kommt in der Vorführung zur Auflösung vor (F7).
+- **F6 Was die Stufen 5/6 fragen:** a) **eine Stimme allein nach Dominantseptakkord und Tonika: aufwärts oder abwärts →
+  Leitton oder Septime** · b) „Folgt die Tonika?“ mit einem anderen Akkord als Ablenker · c) Dominantseptakkord oder
+  Dur-Dreiklang. → a: genau Sandras Klammer („Leitton aufwärts, Septime abwärts“), zwei echte Denkschritte, jede
+  Aussage nachrechenbar. b) bräuchte eine Regel, welcher Akkord „keine Auflösung“ ist (bei V7 → VI lösen sich Leitton
+  und Septime genauso) – das wäre erfundene Theorie; c) steht nicht im Auftrag.
+- **F7 Verminderte Quinte (Welle 13, Entscheidung 4):** a) **in Vorführung 5, Lerntafel 4 und der Rückmeldung genannt,
+  nicht gefragt** · b) eigene Stufe „reine oder verminderte Quinte“. → a: verminderte Intervalle sind außerhalb des MuG
+  „Darüber hinaus“ (`klasse.js:45-46`); als Erklärung der Auflösung gehört sie hierher.
+- **F8 Stimmführung der anderen zwei Stimmen:** a) **nicht gezeigt und nicht behauptet** – es klingen Dominantseptakkord
+  und Tonika als ganze Akkorde, markiert und benannt werden nur Leitton und Septime · b) vierstimmiger Satz mit
+  unvollständiger Tonika. → a: Welle 14 hielt fest, dass Sandra vorgibt, „wohin die Quinte geht“; vorgegeben sind nur
+  Leitton und Septime. [OFFEN Sandra]
+- **F9 Kadenz hören:** a) **vier Akkorde, Tonika außen, in der Mitte IV oder V (vier Folgen); nur I – IV – V – I heißt
+  „die einfache Kadenz“** · b) nur I – IV – V – I gegen I – V – IV – I · c) ein fehlender Akkord wie Kadenz 7/8. → a:
+  mit zwei Folgen folgte Schritt 2 aus Schritt 1 (keine echte Wahl); c) lässt sich nicht hören. I – IV – IV – I und
+  I – V – V – I sind gängige Folgen (ein Akkord je Takt).
+- **F10 Lage der Akkorde in 7/8:** a) **IV. und V. Stufe immer über der Tonika** (eigener Satz, nicht `kadenzVon`) · b)
+  wie in Kadenz 7/8. → a: nur so gilt „Quarte = IV. Stufe, Quinte = V. Stufe“ in jeder Tonart; kostet in A- und As-Dur
+  zwei Hilfslinien unten.
+- **F11 Beschreibende Wörter („Spannung“, „Reibung“, „löst sich“):** a) **nur „auflösen“ als Fachwort** (Sandras Wort),
+  sonst keine Wirkung beschreiben · b) Merkhilfen wie „die Sekunde reibt sich“. → a: Welle 14, F12 (keine Wirkung als
+  Regel); Sandra kann Merkhilfen nachreichen.
+- **F12 Klangwerte:** a) **`CHORDS_GAP`/`CHORDS_DUR` der Welle Kadenz, `hearMode: "together"` wie Hören 9** · b) eigene
+  Konstanten. → a: ein Satz Startwerte, eine Hörprobe für Sandra.
+- **F13 Tonarten:** a) **Stufen 5–8 nach vz, 1–4 ohne** · b) alle fest in C-Dur. → a: wie Dreiklänge 9–16 und Kadenz;
+  Sandra: „Tonarten nach der Auswahl der Lehrkraft“ (Punkt 8).
+- **F14 Jahrgang und Kanten:** a) **Jahrgang 6: Stufen 1–4, ab 7 alle; `klang` in `NEU_SEIT_W14`; Ziele nur Stufen mit
+  vorhandenem `skill`** · b) alles ab 7. → a: Mu6 nennt das Hören der Intervalle; kein fremdes Paket wird geändert.
+- **F15 Nur Violinschlüssel:** a) **ja** · b) beide. → a: wie „Hören“; man hört, bevor man liest.
+- **F16 Satz für Lehrkräfte:** a) **dritter Satz „Ebenso für die Stufen 5 bis 8 von „Hören 2“.“** · b) Satz neu
+  schreiben. → a: die ersten zwei Sätze bleiben Zeichen für Zeichen.
+
+**Auf Sandras Nachprüfliste** (je Ja/Nein mit eigenem Ausgangszustand; vor dem Eintragen gegen Code und Tests prüfen):
+1. F1/F2/F3 – Ausgangszustand: frische App, Startseite. „Steht „Hören 2“ als eigenes Paket nach „Hören“ richtig, und
+   passt der Name?“
+2. F4/F5 – Ausgangszustand: Hören 2, Stufe 2, Ton an, erste Aufgabe. „Sind die Intervalle im Zusammenklang (Sekunde bis
+   Quinte, beide Töne zugleich) so richtig gestellt?“
+3. F6 – Ausgangszustand: Hören 2, Stufe 5, Ton an, erste Aufgabe mit Hilfen. „Reicht für die Auflösung des
+   Dominantseptakkords die Frage „aufwärts oder abwärts → Leitton oder Septime“?“
+4. F8/F10 – Ausgangszustand: Lehrkraft-Link `#klasse=7` übernommen, Hören 2, Stufe 6, eine Aufgabe beantwortet. „Ist
+   die Zeile nach der Antwort (Dominantseptakkord in Grundstellung, Tonika darüber, zwei Ringe) so richtig – auch ohne
+   Aussage zu den anderen zwei Stimmen?“
+5. F7 – Ausgangszustand: Reiter „Hören 2“ in „Lernen“, Tafel „So löst sich der Dominantseptakkord auf“. „Passt es, dass
+   die verminderte Quinte dort erklärt, aber in keiner Stufe gefragt wird?“
+6. F9 – Ausgangszustand: Hören 2, Stufe 8, Ton an, erste Aufgabe. „Sind die vier Folgen (I – IV – V – I, I – V – IV – I,
+   I – IV – IV – I, I – V – V – I) die richtige Auswahl?“
+7. F10 – Ausgangszustand: Lehrkraft-Link `#klasse=7` übernommen, Hören 2, Stufe 8, Aufgabe in A-Dur beantwortet. „Darf
+   die Tonika dort mit zwei Hilfslinien unter der Zeile stehen (a – cis' – e')?“
+8. F11 – Ausgangszustand: Liste der Texte im PLAN, Abschnitt 10. „Ist es richtig, dass kein Text beschreibt, wie ein
+   Intervall oder Akkord wirkt?“
+9. F12 – Ausgangszustand: Hören 2, Stufe 7, Ton an, Kopfhörer, erste Aufgabe. „Klingen die Akkorde im richtigen Tempo
+   und in angenehmer Lautstärke?“
+10. F14 – Ausgangszustand: Seite „Für Lehrkräfte“, Jahrgang 6 gewählt. „Soll „Hören 2“ in Jahrgang 6 bis Stufe 4 dran
+    sein und ab Jahrgang 7 ganz?“
+11. F16 – Ausgangszustand: Seite „Für Lehrkräfte“, Karte „Was ist dran?“. „Ist der dritte Satz unter den Tonarten
+    („Ebenso für die Stufen 5 bis 8 von „Hören 2“.“) so in Ordnung?“
+12. Texte aus Abschnitt 10 – Ausgangszustand: Liste im PLAN. „Sind die Entwurfstexte T1 bis T56 so in Ordnung?“
+
+### 15. [OFFEN]
+
+- **[OFFEN Sandra]** Stimmführung von Grundton und Quinte des Dominantseptakkords (F8) – nicht gezeigt, bis Sandra sie
+  vorgibt.
+- **[OFFEN Sandra]** Ob die Stufen 5/6 mehr verlangen sollen als die Richtung der Stimme (F6, Frage 3).
+- **[OFFEN Hörprobe]** `CHORDS_GAP`, `CHORDS_DUR`, Pegel von vier Tönen zugleich, tiefster Ton as auf kleinen
+  Lautsprechern; Android (Sandra, Punkt 14).
+- **[OFFEN Messung AP 2]** `D7_LAGE`, `TONIKA_LAGE`: zwei Hilfslinien unten und Lage 10 unter dem Symbol in Chromium
+  und WebKit; echtes Safari am iPhone später.
+- **[OFFEN Messung AP 5]** längster Lehrkraft-Link und QR-Versionen mit neun Paketen; Zahl der Runden von
+  `vergleich.mjs`; Testzahl nach der Welle.
+- **[OFFEN Messung AP 6b]** Startkarten 1–8 (Grenze 580), Knöpfe der Stufe 8 bei 320 px, Titel „Groß, klein, rein im
+  Zusammenklang ohne Hilfen“ auf der Startseite bei 320 px.
+- Lehrplan nicht neu abgerufen (Zitate aus Welle 14 und Welle Kadenz); das Hören von Kadenz und Auflösung steht dort
+  nicht wörtlich.
+
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
 - **Kollegentest in einem echten mebis-Kurs (Lehrkraft-Check)** – erst wenn die App fertig entwickelt ist, nicht nach 15 F. [OFFEN Sandra]
