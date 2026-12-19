@@ -11826,7 +11826,34 @@ sonst gleich; keine Erwartung gelockert):
   `notenheld-v0.2.0-27`“; CLAUDE.md mit „noch nicht live“. Die alte Fassung des Tests blieb mit der alten Doku grün
   (4/4) – die Lücke, die B1 fand.
 
-**Läufe** [OFFEN, folgen als eigener Commit]
+**Läufe** (Tests und `vergleich.mjs` auf 59165de, Browser-Läufe auf a0d8291 – danach nur Doku und Tests geändert;
+Chromium 158.0.8127.107, WebKit 26.6)
+- `npm test`: **1388 Tests, 1388 grün, 0 rot** (vorher 1386; neu: C2 in `kadenz-demo.test.js`, C3 in
+  `screens.test.js`).
+- 53 Testdateien einzeln mit `timeout 120 node --test`: **zusammen 1388 Tests, 0 rote Dateien** (88 s, neben den
+  Browser-Läufen mit `nice`).
+- `vergleich.mjs e933afe`: alt 592 Runden / 25218 Zustände, neu 656 / 28142, je 0 nicht fertig; nur neu `kadenz-1 …
+  -8`; 592 verglichen, **8 mit Unterschied, alle `dreiklang-13`, Feld `helps`** (wie vorher, gewollt AP 3).
+- `vergleich.mjs bf7763e` (Stand vor der Gesamtprüfung): 656 verglichen, **32 mit Unterschied, alle `kadenz`** – Stufe 5
+  Felder `fb`, `helps` (8), Stufe 6 `fb` (8), Stufe 7 `fb` (8, ab Schritt 2 bzw. 3), Stufe 8 `fb` (die Ausgabe listet
+  nur 30 Zeilen: 6 von 8) – nur das geschützte Leerzeichen aus C4.
+- `ueberlauf.mjs --selftest`: in Ordnung. `BREITEN=320` und `BREITEN=420` nebeneinander (Zeitlimit 2400 s), je Code 0:
+  **320 px (dunkel): 0 Treffer (davon 0 Überlappung), 0 Konsolenfehler** (1180 s); **420 px (hell): 0 Treffer (davon
+  0 Überlappung), 0 Konsolenfehler** (1184 s). Kadenz-Startkarten 320 × 640 mit Empfehlung erster Knopf 412–458 px,
+  ohne 364–411 px (Grenze 580). **Hörprobe** 320: 51 Klänge vor und 76 nach der Antwort (davon 24 mit Grundschlag,
+  **16 mit Akkorden nacheinander**), 615 Töne, 184 Klicks; 420: 51 / 76 (24, **16**), 610 Töne, 184 Klicks – kein
+  Fehler; die Akkorde der Kadenz 7 und 8 sind jetzt gezählt (AP 7b: 58 bzw. 59 nach der Antwort, ohne Akkorde).
+- C4 im Browser bei 320 × 640 (eigenes Skript im Scratchpad `stufe320.mjs`, nicht im Repo; Stufe 5 mit Hilfen über
+  `want`, Hilfen aufgeklappt, jede „‹römisch›. Stufe“ in der Übungsansicht je Zeichen über `Range.getClientRects`), in
+  **Chromium und WebKit**: Hilfe 5 „… er ist die / I. Stufe. Hauptstufen …“ – „I.“ und „Stufe“ in einer Zeile; die
+  Frage von Schritt 1 („‹k›, II./V./III. Stufe: …“) ebenso; Seite 320 px breit, 0 Konsolenfehler. Gegenprobe im selben
+  Lauf: Klon des Absatzes mit gewöhnlichem Leerzeichen bricht in beiden Motoren zwischen „I.“ und „Stufe“ um (Befund
+  C4 nachgestellt). Bilder angesehen.
+
+**[OFFEN]**
+- Commit auf `main` nach dem Push (macht der Koordinator; die Doku sagt „live seit 19.12.2026“).
+- C8, C9 (später); C5 aus „Geprüft Korrektur-AP“ (VoiceOver und U+2060/U+00A0, Sandra) unverändert.
+- Firefox für C4 nicht gemessen (Auftrag: Chromium und WebKit).
 
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
