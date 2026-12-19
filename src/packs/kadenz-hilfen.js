@@ -20,11 +20,15 @@ export const symbolRegel = () => `<p class="kd-hilfe-regel">${["dur", "moll"].ma
 
 // Namen der Hauptstufen in der Kadenz (wie Dreiklänge 9: „(Tonika)“, „(Subdominante)“, „(Dominante)“)
 export const FUNKTIONEN = Object.freeze({ 1: "Tonika", 4: "Subdominante", 5: "Dominante" });
-// Zeile „I – IV – V – I“ (KADENZ_FORMEL, unteilbar), darunter „Tonika – Subdominante – Dominante – Tonika“ (aus
-// KADENZ_STUFEN; bricht bei 320 px ausgewogen um, css .kd-hilfe-namen text-wrap: balance); ohne Tonart
+// „Tonika – Subdominante – Dominante – Tonika“ (aus KADENZ_STUFEN): vor jedem Strich ein geschütztes Leerzeichen, nach
+// ihm ein gewöhnliches – die Zeile darf umbrechen, aber nur nach einem Strich, nie davor (bei 320 px begann die
+// zweite Zeile sonst mit „–“: „Tonika – Subdominante / – Dominante – Tonika“, Prüfung Korrektur-AP, C1)
+export const KADENZ_NAMEN = KADENZ_STUFEN.map((d) => FUNKTIONEN[d]).join("\u00a0– ");
+// Zeile „I – IV – V – I“ (KADENZ_FORMEL, unteilbar), darunter KADENZ_NAMEN (bricht bei 320 px ausgewogen um, css
+// .kd-hilfe-namen text-wrap: balance); ohne Tonart
 export const kadenzSchema = () => `<div class="kd-hilfe-schema">`
   + `<p class="kd-hilfe-stufen">${KADENZ_FORMEL}</p>`
-  + `<p class="kd-hilfe-namen">${KADENZ_STUFEN.map((d) => FUNKTIONEN[d]).join(" – ")}</p></div>`;
+  + `<p class="kd-hilfe-namen">${KADENZ_NAMEN}</p></div>`;
 
 /* ---------- Hilfen je Stufe (Abschnitt 4, Tabelle) ---------- */
 

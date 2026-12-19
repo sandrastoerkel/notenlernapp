@@ -350,4 +350,19 @@ test("Welle Kadenz, Korrektur-AP: Namen unter der Kadenz-Formel (Hilfe Stufe 7) 
   const r = regel(".kd-hilfe-namen");
   assert.ok(r, "Regel .kd-hilfe-namen");
   assert.match(r, /text-wrap: balance;/);
+  // C3 (Prüfung Korrektur-AP): keine weitere Regel (auch in @media, auch in einer Gruppe oder mit Nachfahren), deren
+  // Selektor .kd-hilfe-namen oder .kd-hilfe-schema nennt, setzt text-wrap, text-wrap-mode, text-wrap-style oder
+  // white-space – sonst höbe sie balance auf. Jede innerste Regel einzeln (Selektor ohne Klammern davor)
+  const UMBRUCH = /(?:^|;)\s*(text-wrap(?:-mode|-style)?|white-space)\s*:\s*([^;]+)/g;
+  const treffer = [];
+  for (const [, sel, body] of plain.matchAll(/([^{}]*)\{([^{}]*)\}/g)) {
+    if (!/\.kd-hilfe-(namen|schema)(?![\w-])/.test(sel)) continue;
+    for (const [, prop, wert] of body.matchAll(UMBRUCH)) treffer.push(`${sel.trim()} { ${prop}: ${wert.trim()} }`);
+  }
+  assert.deepEqual(treffer, [".kd-hilfe-namen { text-wrap: balance }"]);
+  // Gegenprobe des Musters: eine spätere Regel fiele auf
+  const probe = `${plain}\n@media (max-width: 400px) { .kd-hilfe-schema .kd-hilfe-namen { text-wrap: wrap; } }`;
+  const probeTreffer = [...probe.matchAll(/([^{}]*)\{([^{}]*)\}/g)].filter(([, sel]) => /\.kd-hilfe-(namen|schema)(?![\w-])/.test(sel))
+    .flatMap(([, , body]) => [...body.matchAll(UMBRUCH)]).length;
+  assert.equal(probeTreffer, 2);
 });

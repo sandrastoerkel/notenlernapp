@@ -22,6 +22,7 @@ import { B_FUER_H } from "./noten-demo.js";
 import { DEMO_X, DEMO_H, KLAMMER_X, kopfX, reiheXs, STUFEN_TONIKA, STUFEN_W } from "./dreiklang-demo.js";
 import { triadLabel, tonarten, keyBySig } from "./dreiklang-kern.js";
 import { HAUPTSTUFEN, NEBENSTUFEN } from "./dreiklang-hilfen.js";
+import { KADENZ_NAMEN } from "./kadenz-hilfen.js";
 import { akkordSymbol, kadenzVon, vorrat, SCHRITTE, KADENZ_STUFEN, KADENZ_FORMEL, CLEFS } from "./kadenz-kern.js";
 import { FUNKTIONEN } from "./kadenz-hilfen.js";
 
@@ -295,7 +296,7 @@ export const TAFEL_TEXTE = {
     vor: (clef, ctx) => { const vz = vzOf(ctx && ctx.state); return symbolReihe(clef) + auswahl(vz) + stufenTafel(vz); },
   },
   kadenz: {
-    intro: `Die einfache Kadenz verbindet die drei Hauptstufen: ${KADENZ_FORMEL} (Tonika – Subdominante – Dominante – Tonika). Alle drei sind Dur-Dreiklänge.`,
+    intro: `Die einfache Kadenz verbindet die drei Hauptstufen: ${KADENZ_FORMEL} (${KADENZ_NAMEN}). Alle drei sind Dur-Dreiklänge.`,
     nach: (clef, ctx) => { const vz = vzOf(ctx && ctx.state); return auswahl(vz) + kadenzTafel(vz); },
   },
 };

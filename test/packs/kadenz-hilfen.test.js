@@ -82,7 +82,12 @@ test("Kadenz-Schema: I – IV – V – I, darunter Tonika – Subdominante – 
   const h = H.kadenzSchema();
   // geändert (Welle Kadenz, Korrektur-AP): Zeile der Stufen unteilbar (Prüfung AP 7b, B2); die Namen darunter bleiben
   // teilbar (sie brechen über css .kd-hilfe-namen text-wrap: balance ausgewogen um, B2/K2)
-  assert.equal(h, `<div class="kd-hilfe-schema"><p class="kd-hilfe-stufen">${FORMEL}</p><p class="kd-hilfe-namen">Tonika – Subdominante – Dominante – Tonika</p></div>`);
+  // geändert (Welle Kadenz, C1): vor jedem Strich der Namen ein geschütztes Leerzeichen, danach ein gewöhnliches – die
+  // Zeile bricht nur nach einem Strich um, keine Zeile beginnt mit „–“ (Prüfung Korrektur-AP, C1: bei 320 px „Tonika –
+  // Subdominante / – Dominante – Tonika“); Wortlaut gleich
+  assert.equal(h, `<div class="kd-hilfe-schema"><p class="kd-hilfe-stufen">${FORMEL}</p><p class="kd-hilfe-namen">Tonika\u00a0– Subdominante\u00a0– Dominante\u00a0– Tonika</p></div>`);
+  assert.equal(H.KADENZ_NAMEN, "Tonika\u00a0– Subdominante\u00a0– Dominante\u00a0– Tonika");
+  assert.equal(H.KADENZ_NAMEN.replace(/\u00a0/g, " "), "Tonika – Subdominante – Dominante – Tonika");
   assert.deepEqual(H.FUNKTIONEN, { 1: "Tonika", 4: "Subdominante", 5: "Dominante" });
   for (const k of MAJOR_KEYS) assert.ok(!text(h).includes(k.name) && !text(h).includes(gName(k.tonic) + " "), k.name);
   assert.ok(!/Dur|Moll/.test(text(h)));

@@ -15,7 +15,7 @@ import { VZ_WERTE } from "../../src/klasse.js";
 import { fresh } from "../../src/store.js";
 import {
   hasHelps, helpsHtml, helpFrom, HELP_OCTAVES, stepInput, checkStep, levelNoteSteps, stepsFeedback, stepsResult, waitsAfter,
-  feedbackText, playChordsOf, makeRound,
+  feedbackText, playChordsOf, makeRound, keepTogether, keepStufe,
 } from "../../src/engine.js";
 import { needsOf, skillOf, inBox, gapsOf } from "../../src/repeat.js";
 import { startHint, TWO_STEPS_NOTE } from "../../src/views/practice.js";
@@ -758,6 +758,36 @@ test("Korrektur-AP: in allen Texten des Pakets (Titel, Hinweise, Hilfen, jede Au
   // Vorführung 7 und Lerntafel 3 (Text, Chip, Anmerkung, Einleitung); „z. B.“ zweimal im Hinweis 1 (dazu startHint)
   assert.ok(formeln >= 2000, `${formeln} Formeln`); // beim Bau 2520
   assert.ok(zb >= 4, `${zb} „z. B.“`);
+  // C2 (Prüfung Korrektur-AP): die Anzeige schickt Texte durch engine.keepTogether (Titel in Übung, Startseite,
+  // Statistik; Rückmeldung) und keepStufe (Zeilen mit „Stufe n“). Jeder Text des Pakets – einzeln durch beide und durch
+  // beide nacheinander – behält jede Formel genau als KADENZ_FORMEL (aus kadenz-kern.js), keine geht verloren
+  const ANZEIGE = [["keepTogether", keepTogether], ["keepStufe", keepStufe], ["keepTogether(keepStufe)", (t) => keepTogether(keepStufe(t))], ["keepStufe(keepTogether)", (t) => keepStufe(keepTogether(t))]];
+  let angezeigt = 0;
+  for (const s of out) {
+    const vorher = [...s.matchAll(FORMEL_IRGENDWIE)].length;
+    for (const [name, f] of ANZEIGE) {
+      const m = [...f(s).matchAll(FORMEL_IRGENDWIE)].map((x) => x[0]);
+      assert.equal(m.length, vorher, `${name}: ${s.slice(0, 200)}`);
+      for (const x of m) { angezeigt++; assert.equal(x, KADENZ_FORMEL, `${name}: ${s.slice(0, 200)}`); }
+    }
+  }
+  assert.equal(angezeigt, 4 * formeln);
+  // dazu jeder Titel ausdrücklich: genau die Titel 7 und 8 nennen die Formel, und sie steht nach beiden Wegen ganz da
+  const mitFormel = kadenz.levels.filter((l) => l.title.includes(KADENZ_FORMEL)).map((l) => l.no);
+  assert.deepEqual(mitFormel, [7, 8]);
+  for (const l of kadenz.levels) for (const [name, f] of ANZEIGE) {
+    assert.equal(f(l.title).includes(KADENZ_FORMEL), mitFormel.includes(l.no), `${name}: Titel ${l.no}`);
+  }
+  // C1 (Prüfung Korrektur-AP): die Namen „Tonika – Subdominante – Dominante – Tonika“ (Schema der Hilfen 7, Einleitung
+  // der Lerntafel 3) haben vor jedem Strich ein geschütztes Leerzeichen – keine Zeile beginnt mit „–“; auch nach der
+  // Anzeige (keepTogether, keepStufe)
+  const NAMEN_IRGENDWIE = /(Tonika|Subdominante|Dominante)[\s\u2060]*[–-]/g;
+  let namen = 0;
+  for (const s of out) for (const [, f] of [["roh", (t) => t], ...ANZEIGE]) {
+    for (const m of f(s).matchAll(NAMEN_IRGENDWIE)) { namen++; assert.equal(m[0], `${m[1]}\u00a0–`, s.slice(0, 200)); }
+  }
+  assert.ok(namen >= 3000, `${namen} Namen mit Strich`); // beim Bau 3795 (roh und vier Anzeigewege, je 759)
+  assert.ok([..."Tonika – Subdominante".matchAll(NAMEN_IRGENDWIE)].every((m) => m[0] !== `${m[1]}\u00a0–`), "Gegenprobe des Musters");
   // Gegenproben der Muster: teilbare Schreibungen fallen auf
   // (auch „\u00a0–\u00a0“ ohne Wortverbinder: nach dem Strich bricht der Browser trotzdem um, Bild in PLAN)
   for (const t of ["I – IV – V – I", "I\u00a0– IV\u00a0– V\u00a0– I", "I –\u00a0IV –\u00a0V –\u00a0I", "I-IV-V-I", "I\u00a0–\u00a0IV\u00a0–\u00a0V\u00a0–\u00a0I"]) {

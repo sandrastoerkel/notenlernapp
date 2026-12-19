@@ -344,7 +344,14 @@ dort an die Konstanten gebunden.
 (rein, alles aus `music.js` gerechnet; liest `tonarten`, `VZ_BEREICH`, `VZ_VOR` aus `dreiklang-kern.js` und `placeLow`
 aus `chord.js`; noch nicht registriert): `akkordSymbol(root, type)` = `gName(root)` + „m“ bei Moll (nur „dur“ und
 „moll“, sonst wirft sie: C, Am, Fism, B, Bm, Esm); `KADENZ_MIT_VZ` = [1 … 8] (alle Stufen hängen von vz ab);
-`KADENZ_STUFEN` = [1, 4, 5, 1]; `kadenzVon(k, clef)` → `{ chords, syms }` (vier Dreiklänge der Stufen I, IV, V, I von
+`KADENZ_STUFEN` = [1, 4, 5, 1]; `FORMEL_STRICH` = `"\u00a0–\u2060\u00a0"` und `KADENZ_FORMEL` (die römischen Zahlen
+von `KADENZ_STUFEN` über `ROMAN`, verbunden mit `FORMEL_STRICH`: „I – IV – V – I“ als eine unteilbare Zeile; seit dem
+Korrektur-AP nach der Prüfung AP 7b, B2). Vor jedem Strich ein geschütztes Leerzeichen, nach dem Strich der unsichtbare
+Wortverbinder U+2060 und ein geschütztes Leerzeichen – `\u00a0–\u00a0` allein reicht nicht, weil der Browser nach
+einem Strich auch vor einem geschützten Leerzeichen umbrechen darf (Unicode-Zeilenumbruch, Regel LB12a; bei 320 px in
+Chromium und WebKit gesehen). Alle Texte des Pakets (Titel 7/8, Hinweis 7, Anzeige, Rückmeldung, Schritt 1, Hilfetext
+und Schema 7, Vorführung 7, Lerntafel 3) nennen die Formel nur über `KADENZ_FORMEL`; die Anzeige (`keepTogether`,
+`keepStufe`) lässt sie ganz (Rundum-Test in `test/packs/kadenz.test.js`). `kadenzVon(k, clef)` → `{ chords, syms }` (vier Dreiklänge der Stufen I, IV, V, I von
 `k` in Grundstellung, jeder einzeln mit `placeLow` gesetzt, Symbole ohne „m“); `vorrat(no, vz)` (gemerkt; vz 2 bis 7,
 sonst 4; andere Stufe als die Zahlen 1 bis 8 wirft „Keine Stufe …“) mit den Einträgen 1–4 `{ clef, type, root, notes,
 sym, key: "<clef>|<sym>", task: "<sym>" }` (die verschiedenen Dur- und Moll-Dreiklänge der Stufen I–VI aller Tonarten
@@ -360,8 +367,12 @@ Moll (Bass)“, „Terz von Am“, „IV. Stufe als Symbol“, „Kadenz in D-Du
 **Hilfen, Vorführungen, Lerntafeln „Kadenz“ (seit Welle Kadenz, AP 4; PLAN Welle Kadenz, Abschnitt 4).**
 `packs/kadenz-hilfen.js` (rein): `HILFEN` {1, 3, 5, 7} je `{ helps, helpsTitle, helpText, helpTable }` (Felder wie
 `level.*`, AP 5 setzt sie an die Stufen; `helpTable` ohne Bezug zur Aufgabe: Terzen-/Typen-/Stufen-Tabelle aus
-`dreiklang-hilfen.js`, dazu `symbolRegel()` „C = C-Dur-Dreiklang · Cm = c-Moll-Dreiklang“ und `kadenzSchema()`
-„I – IV – V – I“ / „Tonika – Subdominante – Dominante – Tonika“), `FUNKTIONEN`, `HILFE_TEXT`, `hilfeMarken(no, item)`
+`dreiklang-hilfen.js`, dazu `symbolRegel()` „C = C-Dur-Dreiklang · Cm = c-Moll-Dreiklang“ und `kadenzSchema()`:
+Zeile `.kd-hilfe-stufen` = `KADENZ_FORMEL` (unteilbar), darunter `.kd-hilfe-namen` = `KADENZ_NAMEN` „Tonika –
+Subdominante – Dominante – Tonika“, vor jedem Strich `\u00a0`, danach ein gewöhnliches Leerzeichen – die Zeile bricht nur
+nach einem Strich um, keine Zeile beginnt mit „–“; CSS `text-wrap: balance`, keine andere Regel setzt dort
+`text-wrap`/`white-space`, Test in `test/css.test.js`; dieselben Namen in der Einleitung der Lerntafel 3; Prüfung
+Korrektur-AP, C1/C3), `FUNKTIONEN`, `KADENZ_NAMEN`, `HILFE_TEXT`, `hilfeMarken(no, item)`
 → Felder für q (Zusage Z6): 1/2 `helpMarks` = die drei Töne, 3/4 nur der Grundton; `helpFrom` = C auf oder unter dem
 tiefsten markierten Ton; 5–8 keine Marken. Klassen `kd-hilfe-`. `packs/kadenz-demo.js` (Bilder rein, Format von
 `demo.js`; Notensatz nur über `chord.js`): `symbolDemo` (Vorführung 1), `terzDemo` (3), `stufeDemo` (5), `kadenzDemo`
