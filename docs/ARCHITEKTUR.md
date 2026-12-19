@@ -530,6 +530,8 @@ Eine Stufe:
       // seit Welle 14 (Hören, Einzelheiten unter Engine): hear, hearMode, countIn, pulse, playMode, steps[i].hear,
       // steps[i].hearMode; im Paket „Hören“ dazu item (Eintrag des Vorrats) und in Stufe 3/4 takte (die drei Takte A, B, C)
       // seit Welle Kadenz (AP 1, Einzelheiten unter Engine): playChords (Akkorde nacheinander nach der Antwort)
+      // seit Welle „Hören 2“ (AP 1, Einzelheiten unter Engine): hearChords, steps[i].hearChords (Klänge nacheinander
+      // vor der Antwort)
     };
   },
   check(q, value) { return value === q.answer; }, // value ist bei "letters" {letter, acc}, bei "keys" eine Halbtonzahl, bei "choices" der Knopftext
@@ -1197,6 +1199,32 @@ den fünf anderen Paketen):
   „Nächste Aufgabe“, Ansichtswechsel (`stop`) und „Ton aus“ (Zusage Z10, Tests in `test/engine.test.js`). Vor der
   Antwort wirkt das Feld nicht (keine Hörstufe). Ohne das Feld bleibt jeder Ablauf gleich (`vergleich.mjs e933afe`).
 
+### Klänge nacheinander vor der Antwort (seit Welle „Hören 2“, AP 1; PLAN Welle „Hören 2“, Abschnitte 5 und 6)
+
+- `q.hearChords` (Array, optional; gesetzt erst in Hören 2, Stufen 5 bis 8 – fehlt in jeder Aufgabe der Pakete
+  davor, Test über 60 Aufgaben je Stufe): mindestens zwei Klänge, jeder ein nicht leeres Array von Tönen – dieselbe
+  Form wie `q.playChords`, zusätzlich darf ein Ton eine MIDI-Nummer sein (ganze Zahl 0 bis 127, für Abspielknöpfe).
+- `q.steps[i].hearChords` (optional, dieselbe Form): eigener Klang im Schritt i (Hören 2, Stufe 7, Schritt 1);
+  fehlt es oder ist es unbrauchbar, gilt `q.hearChords`.
+- Gelesen **nur über `hearChordsOf(q, step = 0)`** (rein, exportiert): das brauchbare Feld des Schritts, sonst das
+  brauchbare `q.hearChords`, sonst **`KEINE_KLAENGE`** – ein eingefrorenes leeres Array, bei jedem Aufruf dasselbe
+  Objekt (Unbrauchbar: kein Array, weniger als zwei Einträge, ein Eintrag kein nicht leeres Array von Tönen).
+- Vor der Antwort: Ist `hearChordsOf(q, step)` nicht leer, legt `hearEvents(q, step)` Klang k bei k · `CHORDS_GAP`
+  (1000 ms), jeden Ton mit `TONE_VOL / √n` und der Dauer `CHORDS_DUR` (0,9 s) – dieselben Startwerte wie
+  `q.playChords` ([OFFEN Hörprobe]; vier Töne zugleich zusammen 2 · `TONE_VOL` = 0,44, drei etwa 0,38). `q.hear`,
+  `q.hearMode`, `q.countIn` und `q.pulse` zählen dann nicht. Nach der Antwort wirkt das Feld nicht (dort
+  `q.playChords` bzw. `q.play`). Der Klang läuft über die Planung (`sound`): Hörsperre bis `hearMs`, „Nochmal
+  anhören“, „Nächste Aufgabe“, Ansichtswechsel und Ton aus wie jeder Hörklang (Z10, Tests mit Ersatz-AudioContext).
+- `hearChanged(q, a, b)`: Klingt in einem der zwei Schritte `hearChords`, entscheidet nur `hearChordsOf(q, a) !==
+  hearChordsOf(q, b)` (hear und hearMode zählen dann nicht, und `hearOf` liefert ohne `q.hear` je Aufruf ein frisches
+  `[]`); sonst der Vergleich von vorher (`hear`, `hearMode` aus `hearOf`, unverändert).
+- Abspielknöpfe: `data-chords="4,3"` (nur zusammen mit `data-play`) = Größen der Klänge in der Reihenfolge der Töne;
+  `parsePlayAttr` liefert dann zusätzlich `chords` (Arrays der MIDI-Nummern) – der Schlüssel steht nur, wenn das
+  Attribut da ist. Ungültig (`null`): Summe ≠ Zahl der Töne, eine Größe keine ganze Zahl ≥ 1, weniger als zwei Klänge,
+  zusammen mit `data-beats`, `data-together`, `data-count-in` oder `data-pulse`, eine Pause `r`.
+  `playAttrQuestion(p)` liefert mit `p.chords` `{ hearChords }`; `playButton` und die Delegation bleiben unverändert.
+  Ohne die Felder bleibt jeder Ablauf gleich (`vergleich.mjs 94c6d11`: 656 Runden, kein Unterschied).
+
 Ablauf: Die Startkarte (`practice.js`) ruft beim Start `audio.unlock()`. Ist der Ton aus, startet keine Runde mit
 Hör-Aufgaben: Satz „Für diese Stufe brauchst du Ton.“ (`HEAR_NEED`) und Knopf „Ton einschalten und starten“
 (`HEAR_ON_START`); ohne Web Audio „Auf diesem Gerät kann die App keinen Ton spielen.“ (`HEAR_NONE`) und kein
@@ -1220,7 +1248,8 @@ anhören“ deren Klang (`demo.hush()`), und die Knöpfe der Vorführung beenden
 nur, was zuletzt gedrückt wurde.
 
 Abspielknöpfe in Hilfen und Lerntafeln: `data-play="60,64"` (MIDI-Nummern; `r` = Pause, nur mit `data-beats`),
-optional `data-together`, `data-beats="1,0.5,0.5,2"`, `data-count-in="4"`, `data-pulse`; gelesen mit der reinen
+optional `data-together`, `data-beats="1,0.5,0.5,2"`, `data-count-in="4"`, `data-pulse`, seit Welle „Hören 2“
+`data-chords` (Abschnitt „Klänge nacheinander vor der Antwort“); gelesen mit der reinen
 Funktion `parsePlayAttr(dataset)` (ungültig → `null`, der Knopf spielt nichts), gespielt über `playButton(b)`
 (Delegation in der Engine für die Hilfen, in `learn.js` für die Lerntafeln); bei Ton aus steht direkt hinter dem
 Knopf `MUTED_TEXT` (`role="status"`).
