@@ -559,7 +559,7 @@ test("CSS „Hören 2: Schritte“: nach „Kadenz“, vor dem Block „Hören: 
   assert.deepEqual(klassen, ["kl-schritt-ring"]);
   assert.doesNotMatch(body, /#[0-9a-f]{3,8}\b|\b(rgba?|hsla?)\(/i);
   for (const v of body.matchAll(/var\((--[a-z0-9-]+)\)/g)) assert.match(css, new RegExp(`:root[^{]*\\{[^}]*${v[1]}\\s*:`), v[1]);
-  assert.match(body, /\.kl-schritt-ring \{ fill: none; stroke: var\(--step2\);/);
+  assert.match(body, /\.kl-schritt-ring \{ fill: none; stroke: var\(--step2\); stroke-width: 2\.2; \}/);
   // jede Klasse kl-schritt- aus dem Kern hat eine Regel
   const src = readFileSync(new URL("../../src/packs/klang-kern.js", import.meta.url), "utf8");
   assert.deepEqual([...new Set([...src.matchAll(/class="(kl-[\w-]+)"/g)].map((m) => m[1]))], ["kl-schritt-ring"]);

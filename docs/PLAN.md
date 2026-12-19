@@ -11978,7 +11978,7 @@ T = Zahl der Dur-Tonarten = 2 · vz + 1 (`tonarten(vz).length`: 5 / 9 / 15 bei v
   Texten „die einfache Kadenz“ (F9).
 - Bei vz 5 bis 7 gibt es gleich klingende Tonarten (Fis/Ges, H/Ces, Cis/Des): bei vz 7 klingen 12 der 15 Tonarten
   verschieden (Skript, Abschnitt 5). „Nie dieselbe Aufgabe direkt hintereinander“ vergleicht deshalb, was man hört
-  (`klangKey`, wie „Hören“; Z7).
+  (`klangKey`, wie „Hören“; Z7). [überholt, siehe Umgesetzt AP 2: −4 bis 9 / −5 bis 9, 13 von 15, tiefster Ton ges]
 - Zusammen danach (Formel, in AP 5a nachzählen): **90 Stufen, 45 ohne Hilfen** (Karteikasten), höchstens 270 Sterne.
 - Freischaltung der Reihe nach (ab 8 von 10 in der Stufe davor), kein `requires`, wie in allen Paketen.
 - `twoSteps: true` an 3, 5, 7. `guess: true` an 6 (nur zwei Knöpfe, einschrittig; Regel „guess genau die Stufen mit nur
@@ -12132,7 +12132,7 @@ einmal auf der ganzen Seite (die Intervall-Tafel findet nur sich selbst; Planpr�
   h – dis' – fis' – a' → e' – gis' – h'. So liegen Leitton → Grundton und Septime → Terz in den Noten je eine Stufe
   auseinander, und die Septime liegt über dem Leitton (verminderte Quinte, 6 Halbtöne → große Terz, 4 Halbtöne). Lagen
   aller Köpfe: −3 bis 10 (vz 4 und 7; vz 2: −2 bis 10), MIDI 58 bis 81 (b bis a''). Lage −3 nur bei H7 und B7 (E-Dur,
-  Es-Dur), Lage 10 höchstens eine Hilfslinie oben.
+  Es-Dur), Lage 10 höchstens eine Hilfslinie oben. [überholt, siehe Umgesetzt AP 2: −4 bis 9 / −5 bis 9, 13 von 15, tiefster Ton ges]
 - **Stufen 7/8:** Tonika in Grundstellung mit dem Grundton in Lage **−4 bis 2** (a bzw. as bis g'); die IV. Stufe eine
   Quarte, die V. Stufe eine Quinte **darüber**, beide in Grundstellung (5 bzw. 7 Halbtöne über dem Grundton der Tonika,
   alle drei Dur). Beispiel C-Dur: c' – e' – g' / f' – a' – c'' / g' – h' – d''; A-Dur: a – cis' – e' / d' – fis' – a' /
@@ -12141,11 +12141,11 @@ einmal auf der ganzen Seite (die Intervall-Tafel findet nur sich selbst; Planpr�
   Dort ist jeder Akkord einzeln mit `placeLow` gesetzt, die IV. Stufe liegt in manchen Tonarten unter der Tonika (G-Dur:
   g' → c'); die Hörstrategie „Quarte oder Quinte über der Tonika“ (Hilfe 7, bindet an Hören 5–8 an) gälte dann nicht
   in jeder Tonart. Die Stufenzahl ist genau das Intervall über dem Grundton der Tonart (IV. Stufe = Quarte, V. Stufe =
-  Quinte) – das ist die Definition der Stufe, keine neue Regel.
+  Quinte) – das ist die Definition der Stufe, keine neue Regel. [überholt, siehe Umgesetzt AP 2: −4 bis 9 / −5 bis 9, 13 von 15, tiefster Ton ges]
 - Ein Ton tiefer als c' (h, b, a, as) und zwei Hilfslinien unten kommen in „Noten lesen“ im Violinschlüssel nicht vor
   (Umfang c' bis a''). Hier werden sie nicht gelesen, sondern nach dem Hören gezeigt; der Ausweg, wenn die Messung oder
   Sandra dagegen spricht (Frage 4): Tonika eine Oktave höher und die Zeile ohne Symbole (dann reicht der Kopf bis Lage
-  11) – nicht geplant.
+  11) – nicht geplant. [überholt, siehe Umgesetzt AP 2: −4 bis 9 / −5 bis 9, 13 von 15, tiefster Ton ges]
 
 **Klang vor der Antwort in 5–8: `q.hearChords`** (neues Aufgabenfeld, Abschnitt 6): Klänge nacheinander im Abstand
 `CHORDS_GAP` (1000 ms), jeder Klang alle Töne zugleich (je Ton `TONE_VOL / √n`) mit der Dauer `CHORDS_DUR` (0,9 s) –
@@ -12173,7 +12173,7 @@ CLAUDE.md); ein Test prüft jeden Ring gegen den Kopf im SVG, für jeden Eintrag
 
 **Maße, auf die sich Schritte verlassen:** `KADENZ_X`, `KADENZ_W`, `SYMBOL_Y`, Zeilenhöhe 122 (alle aus `chord.js` und
 `staff.js`, unverändert); AP 2 (Zeilen, Ringe) und AP 3b (Vorführungen) lesen nur sie. Die Lagen legt AP 2 fest
-(`D7_LAGE = [-3, 3]`, `TONIKA_LAGE = [-4, 2]`, exportiert); wer sie nach der Messung ändert, ändert nur diese Konstanten.
+(`D7_LAGE = [-3, 3]`, `TONIKA_LAGE = [-4, 2]`, exportiert); wer sie nach der Messung ändert, ändert nur diese Konstanten. [überholt, siehe Umgesetzt AP 2: −4 bis 9 / −5 bis 9, 13 von 15, tiefster Ton ges]
 
 **Messung in AP 2** (einmaliges Skript im Scratch-Ordner, Tinte 4-fach, Chromium und WebKit; LESSONS „an der Tinte,
 nicht an getBBox“): alle Zeilen der Stufen 5–8 bei vz 7 (15 Tonarten × {Leitton, Septime} und 15 × 4 Folgen) –
@@ -12282,10 +12282,10 @@ ohne eine Zeile neuen Code (Z13).
 | Z1 | Bisheriges Verhalten bleibt: jede Runde jeder alten Stufe wie in 94c6d11 | `node docs/screens/vergleich.mjs 94c6d11` nach jedem AP: 0 Unterschiede in allen acht alten Paketen; nach AP 5a „nur im neuen Stand: klang-1 … -8“ | `hearChordsOf` liefert je Aufruf ein frisches `[]` (Hören 3 und 7 klängen beim Schrittwechsel neu) |
 | Z2 | „Erst hören“: Vor der Antwort zeigt keine Aufgabe des Pakets eine Note, ein Symbol oder eine Vorzeichnung; die Knöpfe sind bei jeder Aufgabe einer Stufe (je Schritt) dieselben | `test/packs/klang.test.js`, jeder Eintrag jeder Stufe bei vz 2, 4, 7 | Zeile vor der Antwort mit `keySig` |
 | Z3 | Die Sätze zur Auflösung stimmen in jeder Tonart: Leitton = Terz des Dominantseptakkords = VII. Stufe; einen Halbton und einen Notennamen darüber der Grundton der Tonika; Septime = IV. Stufe, einen Halbton und einen Notennamen darunter die Terz der Tonika; Terz–Septime 6 Halbtöne über 5 Stufen (verminderte Quinte), Ziel 4 Halbtöne über 3 Stufen (große Terz); IV. Stufe 5, V. Stufe 7 Halbtöne über dem Grundton der Tonika, IV → V ein Ganzton; I, IV, V Dur, alle in Grundstellung – aus `music.js` neu gerechnet (`majorScale`, `midi`, `dia`), nicht mit den Funktionen des Kerns | `test/packs/klang-kern.test.js`, jeder Eintrag bei jedem vz 2–7 | Septime als VI. Stufe; Tonika eine Oktave tiefer; IV und V vertauscht |
-| Z4 | Lagen und Satz: jeder Kopf der Stufen 5/6 in Lage −3 bis 10, der Stufen 7/8 in −4 bis 10 (`staffPos`); mit Vorzeichnung kein Vorzeichen an einer Note; jeder Ring sitzt auf seinem Kopf | wie Z3 (Ringe gegen die Köpfe im SVG) | `TONIKA_LAGE` `[-2, 4]`; Ring mit festem x |
+| Z4 | Lagen und Satz: jeder Kopf der Stufen 5/6 in Lage −3 bis 10, der Stufen 7/8 in −4 bis 10 (`staffPos`) [überholt, siehe Umgesetzt AP 2: −4 bis 9 / −5 bis 9, 13 von 15, tiefster Ton ges]; mit Vorzeichnung kein Vorzeichen an einer Note; jeder Ring sitzt auf seinem Kopf | wie Z3 (Ringe gegen die Köpfe im SVG) | `TONIKA_LAGE` `[-2, 4]`; Ring mit festem x |
 | Z5 | Die Antwort ist gleich verteilt und nicht aus den Knöpfen ableitbar: je Tonart Leitton und Septime je einmal; je Tonart jede der vier Folgen einmal; in Stufe 7 ist nach Schritt 1 jeder der zwei Knöpfe in Schritt 2 gleich oft richtig. **Bewusste Ausnahme Stufe 5** (F17): Schritt 2 folgt aus Schritt 1 über die Regel – Schritt 1 ist das Hören (Richtung), Schritt 2 das Benennen; der Test hält fest, dass Schritt 1 dort über den Vorrat gleich verteilt ist (je Tonart einmal aufwärts, einmal abwärts) | `klang-kern.test.js` (Zählung über den Vorrat je vz) | `FOLGEN` ohne `[4, 4]` und `[5, 5]` (Schritt 2 folgte aus Schritt 1) |
 | Z6 | Hörbeispiele der Hilfen klingen nie wie die Aufgabe: 1/3 Anfangston ≠ tiefster Ton der Aufgabe (MIDI), 5/7 Beispiel-Tonart klingt anders als die Tonart der Aufgabe; die Hilfen einer Stufe sind sonst für alle Aufgaben gleich | `test/packs/klang-hilfen.test.js`, jeder Eintrag bei vz 7 | `beispielTonart` immer C-Dur |
-| Z7 | Nie dieselbe Aufgabe direkt hintereinander – verglichen wird, was man hört (`klangKey`; Fis-Dur und Ges-Dur klingen gleich), 2000 Züge je Stufe und vz 2, 4, 7 | `klang.test.js` | `pick` vergleicht `key` |
+| Z7 | Nie dieselbe Aufgabe direkt hintereinander – verglichen wird, was man hört (`klangKey`; Fis-Dur und Ges-Dur klingen gleich – nur noch in 5/6 [überholt, siehe Umgesetzt AP 2: −4 bis 9 / −5 bis 9, 13 von 15, tiefster Ton ges]), 2000 Züge je Stufe und vz 2, 4, 7 | `klang.test.js` | `pick` vergleicht `key` |
 | Z8 | Kein neues Spielstand-Feld: `STAND_FELDER`, `FELD_OK`, `SICHERUNG_FORMAT` 3 unverändert; ein Stand mit gespielten `klang-n`, `rep`, `stoff`, `klasse.dran.klang` liest sich zurück (`backupText` → `readBackup`); Dateien Format 1–3 laden wie bisher | `test/sicherung.test.js` (neuer Fall, vorhandene Erwartungen bleiben) | Paket-ID `klang2` |
 | Z9 | Jahrgang: für jeden Jahrgang × Zweig × {gespeichert mit, ohne `dran.klang`} liefert `dranBis(k, "klang")` den Wert bzw. die Voreinstellung (5: 0, 6: 4, ab 7: 8); `sections` wie in Abschnitt 7; `sameKlasse` eines Stands ohne `dran.klang` mit dem Link desselben Jahrgangs ist wahr (kein neuer Dialog nach dem Update); keine Stufe wechselt durch das Update von offen zu gesperrt | `test/klasse.test.js`, `test/hoeren-jahrgang.test.js` (Fälle wie für „kadenz“, `:387-420`) | `"klang"` fehlt in `NEU_SEIT_W14` |
 | Z10 | Klang endet: `q.hearChords` läuft über die Planung; Hörsperre = `hearMs` der Ereignisse; „Nächste Aufgabe“, Ansichtswechsel, „Ton aus“ beenden ihn; Schritt 2 von Stufe 7 klingt beim Schrittwechsel genau einmal von selbst | `test/engine.test.js` mit Ersatz-AudioContext (wie Hörstufen und Z10 der Welle Kadenz) | Zweig über `playChord` je Klang mit Zeitgeber |
@@ -12533,7 +12533,7 @@ README-Bildern aus `screenshots.mjs`; Befunde gehen als kleines Korrektur-AP zur
   einschalten und starten“) und ohne Web Audio; dazu die Antwortknöpfe der ersten Aufgabe im ersten Bildschirm je
   Schritt (Stufe 8: vier Folgen in zwei Spalten bei 320 px einzeilig je Knopf).
 - Bilder ansehen: Zeile nach der Antwort in As-Dur, A-Dur (zwei Hilfslinien), Ces-Dur, Cis-Dur, E-Dur bei 320 px, hell
-  und dunkel; Sekunden der Stufen 1–4; Reiter „Hören 2“; neun Pakete auf der Startseite, zehn Reiter in „Lernen“.
+  und dunkel; Sekunden der Stufen 1–4; Reiter „Hören 2“; neun Pakete auf der Startseite, zehn Reiter in „Lernen“. [überholt, siehe Umgesetzt AP 2: −4 bis 9 / −5 bis 9, 13 von 15, tiefster Ton ges] Dazu G-/Ges-Dur in 7/8 und D-/Des-Dur in 5/6.
 - Hörprobe (Opus urteilt ersatzweise, alles auf die Nachprüf-Liste): Planung je Stufe aus der Hörprobe (Zahl und Beginn
   der Oszillatoren), Pegel rechnerisch (höchstens vier Töne zugleich: 4 · `TONE_VOL` / √4 = 0,44 – mit dem Wert der
   Dur-Dreiklänge 3 · 0,22 / √3 = 0,38 vergleichen), kein Urteil darüber, wie es klingt ([OFFEN Hörprobe Sandra]).
@@ -12560,11 +12560,11 @@ README-Bildern aus `screenshots.mjs`; Befunde gehen als kleines Korrektur-AP zur
    der Hilfe – anders als in Stufe 7 keine zweite Hör-Entscheidung, sondern das Benennen des Gehörten (F17, Planprüfung
    C1). Ob Sandra eine anspruchsvollere Frage will, steht auf ihrer Liste (Frage 3); die Stufen lassen sich
    austauschen, ohne IDs zu ändern.
-2. Zwei Hilfslinien unten (A-Dur, As-Dur) und ein Kopf in Lage 10 unter einem Symbol: Messung AP 2, Bilder AP 6b.
+2. Zwei Hilfslinien unten (A-Dur, As-Dur) und ein Kopf in Lage 10 unter einem Symbol: Messung AP 2, Bilder AP 6b. [überholt, siehe Umgesetzt AP 2: −4 bis 9 / −5 bis 9, 13 von 15, tiefster Ton ges] (dazu G-/Ges-Dur in 7/8, D-/Des-Dur in 5/6)
 3. Vier Töne zugleich sind lauter als alles Bisherige (rechnerisch 0,44 statt 0,38): in AP 1 mit dem Ersatz-AudioContext
    die Summe prüfen; übersteuert es am Gerät, senkt eine Konstante den Pegel ([OFFEN Hörprobe]).
 4. Kleine Lautsprecher geben tiefe Töne schwach wieder: tiefster Ton as (MIDI 56, etwa 208 Hz) – in „Hören“ ist es c'
-   (MIDI 60). Kopfhörer sind ohnehin empfohlen; Android-Hörprobe steht noch aus (Sandra, Punkt 14).
+   (MIDI 60). Kopfhörer sind ohnehin empfohlen; Android-Hörprobe steht noch aus (Sandra, Punkt 14). [überholt, siehe Umgesetzt AP 2: −4 bis 9 / −5 bis 9, 13 von 15, tiefster Ton ges]
 5. Eine ältere App (Cache bis -28) liest einen neuen Lehrkraft-Link mit `klang:n` als ungültig, bis sie neu lädt (wie
    Welle Kadenz, Risiko 3); Links nennen `klang` nur bei Abweichung von der Voreinstellung. Der Satz für Lehrkräfte
    („Neu laden“) steht schon (README, Welle 15 E).
@@ -12640,7 +12640,7 @@ README-Bildern aus `screenshots.mjs`; Befunde gehen als kleines Korrektur-AP zur
 6. F9 – Ausgangszustand: Hören 2, Stufe 8, Ton an, erste Aufgabe. „Sind die vier Folgen (I – IV – V – I, I – V – IV – I,
    I – IV – IV – I, I – V – V – I) die richtige Auswahl?“
 7. F10 – Ausgangszustand: Lehrkraft-Link `#klasse=7` übernommen, Hören 2, Stufe 8, Aufgabe in A-Dur beantwortet. „Darf
-   die Tonika dort mit zwei Hilfslinien unter der Zeile stehen (a – cis' – e')?“
+   die Tonika dort mit zwei Hilfslinien unter der Zeile stehen (a – cis' – e')?“ [überholt, siehe Umgesetzt AP 2: −4 bis 9 / −5 bis 9, 13 von 15, tiefster Ton ges] Dazu G-/Ges-Dur in 7/8 (Tonika g – h – d' bzw. ges – b – des') und D-/Des-Dur in 5/6 (A7 bzw. As7 ab a bzw. as).
 8. F11 – Ausgangszustand: Liste der Texte im PLAN, Abschnitt 10. „Ist es richtig, dass kein Text beschreibt, wie ein
    Intervall oder Akkord wirkt?“
 9. F12 – Ausgangszustand: Hören 2, Stufe 7, Ton an, Kopfhörer, erste Aufgabe. „Klingen die Akkorde im richtigen Tempo
@@ -12657,7 +12657,7 @@ README-Bildern aus `screenshots.mjs`; Befunde gehen als kleines Korrektur-AP zur
   vorgibt.
 - **[OFFEN Sandra]** Ob die Stufen 5/6 mehr verlangen sollen als die Richtung der Stimme (F6, Frage 3).
 - **[OFFEN Hörprobe]** `CHORDS_GAP`, `CHORDS_DUR`, Pegel von vier Tönen zugleich, tiefster Ton as auf kleinen
-  Lautsprechern; Android (Sandra, Punkt 14).
+  Lautsprechern; Android (Sandra, Punkt 14). [überholt, siehe Umgesetzt AP 2: −4 bis 9 / −5 bis 9, 13 von 15, tiefster Ton ges]
 - **[OFFEN Messung AP 2]** `D7_LAGE`, `TONIKA_LAGE`: zwei Hilfslinien unten und Lage 10 unter dem Symbol in Chromium
   und WebKit; echtes Safari am iPhone später.
 - **[OFFEN Messung AP 5a/5b]** längster Lehrkraft-Link und QR-Versionen mit neun Paketen; Zahl der Runden von
@@ -12789,7 +12789,8 @@ Module aus AP 2 (Test über die `import`-Zeilen). Dazu exportiert: `ZUSAMMEN` (Z
 - `playOf` 5–8: `{ playChords }` = dieselben Klänge wie vor der Antwort (5/6 vier Klänge mit der Stimme allein).
 - `aufloesungVon(k)` = `{ k, d7, tonika, d7Symbol, tonikaSymbol, leitton: { von, nach }, septime: { von, nach } }`;
   `folgeVon(k, folge)` = `{ chords, syms }` (der letzte Akkord ist dasselbe Array wie der erste); `vorrat(1…4)` ist
-  `hoeren-kern.vorrat(5)` selbst; 5–8 gemerkt je Stufe und vz, tief eingefroren.
+  `hoeren-kern.vorrat(5)` selbst; 5–8 gemerkt je Stufe und vz; Liste, Einträge, Akkorde, Noten und syms eingefroren; `k` ist
+  das geteilte Tonart-Objekt.
 - `revealOf` 5/6: `chordRowSvg` mit zwei Einträgen (Symbole ⟨D7⟩, ⟨T⟩), Taktstriche, Vorzeichnung, zwei Ringe
   `kl-schritt-ring` (x über `kopfX`, y über `staffPos`); 7/8 vier Einträge; 1–4 `chordSvg([low, high], …, CHORD_X)`.
   Alt-Text der Zeilen: „Notenzeile“ (vorhanden), `leerBreit()` mit `LEER_LABEL` – keine neuen Texte.
@@ -12843,6 +12844,9 @@ was man hört: bei vz 7 klingen in 5/6 und in 7/8 je **13 der 15 Tonarten** vers
 Fis/Ges und H/Ces, 7/8 H/Ces und Cis/Des). Z7 (AP 4) prüft über `klangKey` und bleibt so richtig; der Satz in Abschnitt 2
 „12 der 15“ ist damit überholt. (3) Risiko 4: tiefster Ton jetzt g bzw. ges (MIDI 55/54, etwa 196 Hz/185 Hz) statt as.
 (4) Sandras Frage 7 (zwei Hilfslinien unten) gilt nun auch für G- und Ges-Dur in 7/8 und für D- und Des-Dur in 5/6.
+(5) Die tiefen Lagen gelten **schon bei vz 2** (und damit auch ohne Wahl der Lehrkraft, vz 4): G-Dur in 7/8 – die
+ganze Tonika g – h – d' steht unter der Zeile (Lagen −5 bis −1); D-Dur in 5/6 – A7 beginnt auf a (Lage −4). Gerechnet:
+vz 2 Lagen 5/6 −4 bis 9 (MIDI 57 bis 79), 7/8 −5 bis 9 (MIDI 55 bis 79); vz 7 tiefster Ton 5/6 as (56), 7/8 ges (54).
 [OFFEN Sandra: tiefere Lage oder engeres Symbol – der Plan verlangt 3 frei; der Kommentar in `chord.js` nennt für
 einen Kopf in Lage 10 unter einem Symbol 2,1 frei (Welle 13)]
 
@@ -12869,8 +12873,31 @@ Zustände, kein Unterschied** (Code 0; ebenso nach ba6e6ad). `ueberlauf.mjs` in 
 gelaufen** (keine sichtbare Änderung der App, das Paket ist nicht registriert; vor dem Push auf `main` in AP 6b).
 Wortliste: keine neuen App-Texte außer den Marken und statKeys aus Abschnitt 10 (T46, T53, T54), 0 Treffer.
 
+**Für AP 4 (Prüfung AP 2):**
+- **C2** Die Oktav-Paare (Cis-/Des-Dur in 5/6, Fis-/Ges-Dur in 7/8) haben verschiedene `klangKey` und dürfen ab vz 6
+  bzw. 7 direkt nacheinander kommen. In AP 4 entscheiden; Vorschlag: `pick` meidet zusätzlich Einträge, deren Tonarten
+  12 Vorzeichen auseinanderliegen, mit derselben Stimme bzw. Folge – mit Test.
+- **C6** `hearOf(item, s)` gibt bei jedem Aufruf ein neues Array. In Stufe 5 darf deshalb nur `q.hearChords` gesetzt
+  werden, kein `steps[i].hearChords` (sonst ist `hearChanged` beim Schrittwechsel wahr und der Klang kommt neu). Test
+  in AP 4: Stufe 5 klingt beim Schrittwechsel nicht neu.
+
 **[OFFEN]** Echtes Safari am iPhone (Messung nur Chromium und WebKit unter Linux); Ringe über Nachbarköpfen (Bild AP 6b);
 Lage −5 in 7/8 und −4 in 5/6 (Sandra, Frage 7); Hörprobe tiefster Ton ges (Risiko 4).
+
+### Geprüft AP 2 (Fable, 20.12.2026): A0 B0 C6 – C1, C3, C4, C5 behoben, C2/C6 → AP 4
+
+- **C1** Überholte Stellen des Plans (Abschnitt 2 „12 der 15“, Abschnitt 5 Lagen, Ausweg und Konstanten, Z4, Z7,
+  Risiken 2 und 4, Frage 7, Bilder AP 6b, [OFFEN Hörprobe]) tragen den Zusatz „überholt, siehe Umgesetzt AP 2“; der
+  ursprüngliche Text bleibt.
+- **C2** Oktav-Paare mit verschiedenem `klangKey` direkt nacheinander → AP 4 (Notiz in „Umgesetzt AP 2“).
+- **C3** „Folge der Änderung“ (5): die tiefen Lagen gelten schon bei vz 2 (G-Dur 7/8, D-Dur 5/6).
+- **C4** Der CSS-Test vergleicht die ganze Regel `.kl-schritt-ring { fill: none; stroke: var(--step2); stroke-width:
+  2.2; }`; in einer Kopie wird `stroke-width: 0` jetzt rot.
+- **C5** „tief eingefroren“ berichtigt: Liste, Einträge, Akkorde, Noten und syms eingefroren, `k` ist das geteilte
+  Tonart-Objekt.
+- **C6** In Stufe 5 nur `q.hearChords`, kein `steps[i].hearChords` → AP 4 (Notiz in „Umgesetzt AP 2“).
+- Fables eigene Gegenproben: 11 Veränderungen, 7 rot, 4 grün – 3 im Verhalten gleich bzw. toter Code, eine (`stroke-width:
+  0`) = C4, jetzt rot.
 
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
