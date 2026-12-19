@@ -11851,7 +11851,8 @@ Chromium 158.0.8127.107, WebKit 26.6)
   C4 nachgestellt). Bilder angesehen.
 
 **[OFFEN]**
-- Commit auf `main` nach dem Push (macht der Koordinator; die Doku sagt „live seit 19.12.2026“).
+- ~~Commit auf `main` nach dem Push~~ erledigt: Live: `main` e933afe..de60fab als Fast-Forward (Urlaubs-Lauf 19.12.2026, KL), vorher Fable-Nachprüfung A0 B0 C3 (C1 Doku-Test nur Negativliste, später positiv gegen `CACHE`; C2 Datum; C3 „V. Stufe“ in „Dreiklänge“ weiter teilbar), Pages-Lauf de60fab success, live `sw.js` = `notenheld-v0.2.0-28`.
+- Ein `npm test`-Lauf des Koordinators auf de60fab meldete einmal 1387/1 (Ausgabe nicht gesichert, Test [OFFEN]); drei Wiederholungen je 1388/0.
 - C8, C9 (später); C5 aus „Geprüft Korrektur-AP“ (VoiceOver und U+2060/U+00A0, Sandra) unverändert.
 - Firefox für C4 nicht gemessen (Auftrag: Chromium und WebKit).
 
