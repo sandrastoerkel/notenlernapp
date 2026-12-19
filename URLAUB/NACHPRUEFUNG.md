@@ -161,3 +161,9 @@ Regeln für jeden Eintrag: Ja/Nein-Frage mit eigenem Startzustand; nennt Welle, 
 - **Startzustand: Zweig `welle-kadenz` c5cff71, iPhone hochkant in Safari, Kadenz Stufe 8 in Ces-Dur, nach der Antwort.** Steht „I – IV – V – I“ in Titel und Rückmeldung auf einer Zeile? (Chromium und WebKit bei 320 px: ja, Bilder des Laufs; iPhone nicht geprüft)
 - **Startzustand: Zweig `welle-kadenz` c5cff71, iPhone mit VoiceOver, Kadenz Stufe 7, Titel vorlesen lassen.** Liest VoiceOver die Formel ohne Zusatzlaut (unsichtbarer Wortverbinder U+2060 nach jedem Strich)?
 - **Startzustand: Zweig `welle-kadenz` c5cff71, 320 px, Kadenz Stufe 7, Hilfen offen.** Ist es in Ordnung, dass die zweite Zeile der Namen mit „–“ beginnt („Tonika – Subdominante / – Dominante – Tonika“)? (Fable C1 schlägt den Strich ans Zeilenende vor; nächstes Arbeitspaket)
+
+## Welle Kadenz – live (`main` 94c6d11, Cache -28, 19.12.2026; Fable gesamt A0 B1 C9 → B1 behoben, Nachprüfung A0 B0 C3)
+- **Startzustand: live-App, 320 px, Kadenz Stufe 7, Hilfen offen.** Steht der Strich jetzt am Zeilenende („Tonika – Subdominante – / Dominante – Tonika“) statt am Anfang der zweiten Zeile? (Chromium, WebKit, Firefox bei 320 px: ja, Messung des Laufs; iPhone nicht geprüft)
+- **Startzustand: live-App, iPhone hochkant, Kadenz Stufe 5 mit Hilfen.** Bleiben „I.“ und „Stufe“ in Hilfe und Frage auf einer Zeile? (Chromium und WebKit bei 320 px: ja; iPhone nicht geprüft)
+- **Startzustand: live-App, 320 px, Dreiklänge-Vorführung mit „V. Stufe“.** Ist es in Ordnung, dass im Paket „Dreiklänge“ „‹römisch›. Stufe“ weiter umbrechen darf (Fable C3, nicht geändert, nicht gemessen)?
+- **Startzustand: README auf GitHub.** Ist der Satz für Lehrkräfte zu alten Geräten (Link mit Vorschlag oder mit `dran=kadenz:n` erst nach „Neu laden“) verständlich? (Entwurf, Fable C1)
