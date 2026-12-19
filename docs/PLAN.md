@@ -12197,7 +12197,10 @@ Cis-Dur, E-Dur). Ergebnis in „Umgesetzt AP 2“.
   Array, weniger als zwei Einträge, ein Eintrag kein nicht leeres Array von Noten.
 - Stellen in `engine.js`: (1) `hearEvents` vor der Antwort: ist `hearChordsOf(q, step)` nicht leer, Klang k bei
   `k · CHORDS_GAP`, je Ton `TONE_VOL / √n` mit `CHORDS_DUR`; `q.hear`, `q.hearMode`, `q.countIn` und `q.pulse` zählen
-  dann nicht. (2) `hearChanged(q, a, b)`: zusätzlich `hearChordsOf(q, a) !== hearChordsOf(q, b)`. Sonst nichts:
+  dann nicht. (2) `hearChanged(q, a, b)`: zusätzlich `hearChordsOf(q, a) !== hearChordsOf(q, b)` – **gebaut in AP 1
+  als:** klingt in einem der zwei Schritte `hearChords`, entscheidet nur dieser Vergleich, sonst der alte Vergleich
+  (Grund: `hearOf` liefert ohne `q.hear` je Aufruf ein frisches `[]`, der alte Vergleich wäre in 5–8 immer wahr;
+  „Umgesetzt AP 1“). Sonst nichts:
   `playHear` (`:1266-1268`), Hörsperre, „Nochmal anhören“ und `sound` arbeiten mit den Ereignissen. `hearOf` bleibt
   Zeichen für Zeichen gleich und liefert für 5–8 `hear: []` (`q.hear` fehlt dort; die Engine liest es nur über `hearOf`,
   `grep -n "q\.hear\b" src` zeigt nur Kommentare – AP 1 prüft das vor dem Bau).
@@ -12695,6 +12698,65 @@ genannte Stelle am Code nachgelesen, Stand 94c6d11); nicht übernommen: keiner.
 - **C2** Vergleich mit Kadenz 3 in F17 gestrichen; die Begründung steht allein.
 - **C3** AP 5b nennt die Dateien: `hoeren.test.js:881-899` und `lehrkraft.test.js:949-995` – gemessen wird nur in
   AP 5a, AP 5b belegt, dass sie unverändert grün bleiben.
+
+### Umgesetzt AP 1 – Klänge nacheinander vor der Antwort (Opus, 19.12.2026, Urlaubs-Lauf)
+
+Zweig `welle-hoeren2` ab e794081. Commits: da837f6 (Engine und Tests), ae23326 (ARCHITEKTUR), dieser Eintrag.
+
+**Suche vor dem Bau** (Stand e794081):
+- `grep -n "q\.hear\b" src`: Kommentare (`hoeren.js:3, :47`; `engine.js:514, :519, :522, :532`) und **eine Code-Stelle,
+  `engine.js:538` in `hearOf` selbst** (die einzige Lesestelle, wie vorgesehen) – der Satz in Abschnitt 6 „zeigt nur
+  Kommentare“ ist um diese Zeile zu eng; an der Regel „nur über `hearOf`“ ändert das nichts.
+- Die acht Tests, die `engine.js` wörtlich lesen (`engine.test.js:46, :247, :288, :980, :2888, :3291, :3463`,
+  `css.test.js:218`), gelesen: keiner hält eine geänderte Zeile fest. `:3463` zählt die Lesestellen von `.playChords`
+  (bleibt 1) und verlangt die Bedingung `if (hearing || q.pulse || playChordsOf(q).length) {` (unverändert).
+- Ablauf-Tests, die Oszillatoren zählen (`grep -n "oscs" test/engine.test.js test/screens.test.js`: nur
+  `engine.test.js`, `:991 ff.`, `:2500 ff.` und Folgende, `:3201 ff.`; dazu `grep -rln "createOscillator\|started" test`:
+  `audio.test.js`, `audio-wach.test.js`, `demo.test.js`, `views/learn.test.js`): keine alte Aufgabe und kein
+  vorhandener Knopf hat das neue Feld, ihre Planung bleibt gleich – alle unverändert grün.
+- Listen über `PACKS` in `test/` und `docs/screens/` (`grep -rn "for (const p of PACKS)\|PACKS.flatMap\|PACKS.filter\|PACKS.find\|filter((c) => c.mount)"`:
+  163 Zeilen): AP 1 ändert kein Paket, keine betroffen. `hearChords`, `data-chords`, `KEINE_KLAENGE`, `hearChordsOf`
+  kamen vorher nirgends vor (0 Treffer). `test/screens.test.js:193` und `test/views/stoff-karte-cd64699.js:8` lesen
+  `engine.js` als ganzes Modul (`import * as`) – neue Exporte stören dort nicht.
+
+**Gebaut** (`src/engine.js`, nur reine Funktionen; DOM-Teil unverändert): `KEINE_KLAENGE` (`Object.freeze([])`),
+`hearChordsOf(q, step = 0)` (Schritt-Feld → `q.hearChords` → `KEINE_KLAENGE`; ein Ton ist eine Note oder eine
+MIDI-Nummer 0–127), in `hearEvents` vor der Antwort `const chords = play ? playChordsOf(q) : hearChordsOf(q, step)` –
+derselbe Zweig wie `playChords` (Klang k bei k · `CHORDS_GAP`, je Ton `TONE_VOL / √n`, `CHORDS_DUR`; die Konstanten
+gab es schon, `engine.js:500`), `hearChanged`, `parsePlayAttr`/`playAttrQuestion` mit `data-chords`, Kopfkommentar.
+`hearOf` Zeichen für Zeichen gleich (Test).
+
+**Abweichung vom Plan (Abschnitt 6, Stelle 2):** „zusätzlich `hearChordsOf(q, a) !== hearChordsOf(q, b)`“ reicht
+nicht: `hearOf` liefert ohne `q.hear` bei jedem Aufruf ein frisches `[]` (`engine.js:538`), der alte Vergleich
+`x.hear !== y.hear` ist für jede Aufgabe ohne `q.hear` – also Hören 2, Stufen 5–8 – immer wahr; Stufe 5/6 (zwei
+Schritte, derselbe Klang) hätte beim Schrittwechsel neu geklungen (der Gegenproben-Test „ohne eigenes Feld nicht“
+wurde damit rot: 24 statt 12 Töne). Gebaut: Klingt in einem der zwei Schritte `hearChords`, entscheidet nur
+`ca !== cb`; sonst der alte Vergleich Zeichen für Zeichen. Für jede Aufgabe ohne das Feld ist das dasselbe wie
+vorher (Test über alle Stufen, 60 Aufgaben je Stufe, gegen eine Kopie des alten `hearChanged`). Abschnitt 6 ist
+nachgetragen.
+
+**Tests:** 15 neue Tests, angehängt an `test/engine.test.js` (137 → 152); keine vorhandene Erwartung geändert. Form
+und Lesefunktion mit 21 unbrauchbaren Werten (auch MIDI 128, −1, 60,5, „60“, NaN, Objekt mit `length`), Rückfall
+vom Schritt auf `q.hearChords`; dasselbe Objekt `KEINE_KLAENGE`; Ereignisse je Klang (Zeit, Dauer, Pegel, Summe
+2 · `TONE_VOL` = 0,44 bei vier Tönen, Risiko 3), MIDI-Nummern; Schritt mit eigenem Feld; `hearChanged` neu und für
+**jede Aufgabe jeder Stufe aus `PACKS` (82 Stufen × 60)** wie der alte Vergleich, `hearChordsOf` dort in jedem Schritt
+`KEINE_KLAENGE`; Z10 mit Ersatz-AudioContext (Töne und Einsätze, Hörsperre bis `hearMs`, eine Planung, kein Zeitgeber
+je Klang, W, Ansichtswechsel, Ton aus, Antwort und „Nächste Aufgabe“ beenden den Klang, Schritt 2 mit eigenem Klang
+genau einmal von selbst, ohne eigenes Feld nicht); `playButton` mit `data-chords` (Pegelsumme am Ersatz-AudioContext);
+`data-chords` gültig und 26 ungültige Formen; jeder vorhandene Abspielknopf der Hilfen (60 Aufgaben je Stufe mit
+Hilfen) und Lerntafeln aus `PACKS`: kein `data-chords`, `parsePlayAttr` gültig und ohne Schlüssel `chords`;
+Quelltext: `.hearChords` nur in `hearChordsOf` gelesen.
+- Gegenproben am echten Quelltext (Kopie im Scratch-Ordner, eine Stelle je Lauf, `test/engine.test.js`): 15
+  Veränderungen, **15 rot** – u. a. `hearChordsOf` mit frischem `[]` (Z1; 5 rot), alter `hearChanged` (3), kein Zweig
+  vor der Antwort (8), Schritt-Feld nicht gelesen (5), MIDI nicht erlaubt (4) bzw. bis 128 (2), ein Klang reicht (2),
+  `data-chords` mit den anderen Angaben (1) bzw. mit `data-pulse` (1), ohne Summenprüfung (2), Größe 0 (1),
+  Schlüssel `chords` immer (3), `playAttrQuestion` ohne Klänge (2), Pegel ohne Wurzel (3).
+
+**Läufe** (19.12.2026): `npm test` **1403 Tests, 1403 grün** (`# fail 0`; vorher 1388); 53 Testdateien einzeln mit
+`timeout 120`, **0 rot**; `node docs/screens/vergleich.mjs 94c6d11`: **656 Runden, 28142 Zustände, kein
+Unterschied** (Code 0). Wortliste: keine neuen UI-Texte; die Zeilen des Diffs ohne Treffer.
+
+**[OFFEN]** wie Abschnitt 15: `CHORDS_GAP`, `CHORDS_DUR` und der Pegel von vier Tönen zugleich nach der Hörprobe.
 
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
