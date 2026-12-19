@@ -167,3 +167,17 @@ Regeln für jeden Eintrag: Ja/Nein-Frage mit eigenem Startzustand; nennt Welle, 
 - **Startzustand: live-App, iPhone hochkant, Kadenz Stufe 5 mit Hilfen.** Bleiben „I.“ und „Stufe“ in Hilfe und Frage auf einer Zeile? (Chromium und WebKit bei 320 px: ja; iPhone nicht geprüft)
 - **Startzustand: live-App, 320 px, Dreiklänge-Vorführung mit „V. Stufe“.** Ist es in Ordnung, dass im Paket „Dreiklänge“ „‹römisch›. Stufe“ weiter umbrechen darf (Fable C3, nicht geändert, nicht gemessen)?
 - **Startzustand: README auf GitHub.** Ist der Satz für Lehrkräfte zu alten Geräten (Link mit Vorschlag oder mit `dran=kadenz:n` erst nach „Neu laden“) verständlich? (Entwurf, Fable C1)
+
+## Welle Hören 2 – Plan (Zweig `welle-hoeren2` e794081, 19.12.2026; Plan Fable, Planprüfung Opus A0 B3 C4, Nachprüfung A0 B1 C3) – Startzustände gelten nach dem Bau (AP 6b); vor dem Vorlegen gegen Code und Tests prüfen
+- **Startzustand: frische App, Startseite.** „Steht „Hören 2“ als eigenes Paket nach „Hören“ richtig, und passt der Name?“ (F1/F2/F3, PLAN Hören 2 §14)
+- **Startzustand: Hören 2, Stufe 2, Ton an, erste Aufgabe.** „Sind die Intervalle im Zusammenklang (Sekunde bis Quinte, beide Töne zugleich) so richtig gestellt?“ (F4/F5, PLAN Hören 2 §14)
+- **Startzustand: Hören 2, Stufe 5, Ton an, erste Aufgabe mit Hilfen.** „Reicht für die Auflösung des Dominantseptakkords die Frage „aufwärts oder abwärts → Leitton oder Septime“ – auch wenn der zweite Schritt aus dem ersten über die Regel folgt und nur das Hören der Richtung eine echte Wahl ist?“ (F6, PLAN Hören 2 §14)
+- **Startzustand: Lehrkraft-Link `#klasse=7` übernommen, Hören 2, Stufe 6, eine Aufgabe beantwortet.** „Ist die Zeile nach der Antwort (Dominantseptakkord in Grundstellung, Tonika darüber, zwei Ringe) so richtig – auch ohne Aussage zu den anderen zwei Stimmen?“ (F8/F10, PLAN Hören 2 §14)
+- **Startzustand: Reiter „Hören 2“ in „Lernen“, Tafel „So löst sich der Dominantseptakkord auf“.** „Passt es, dass die verminderte Quinte dort erklärt, aber in keiner Stufe gefragt wird?“ (F7, PLAN Hören 2 §14)
+- **Startzustand: Hören 2, Stufe 8, Ton an, erste Aufgabe.** „Sind die vier Folgen (I – IV – V – I, I – V – IV – I, I – IV – IV – I, I – V – V – I) die richtige Auswahl?“ (F9, PLAN Hören 2 §14)
+- **Startzustand: Lehrkraft-Link `#klasse=7` übernommen, Hören 2, Stufe 8, Aufgabe in A-Dur beantwortet.** „Darf die Tonika dort mit zwei Hilfslinien unter der Zeile stehen (a – cis' – e')?“ (F10, PLAN Hören 2 §14)
+- **Startzustand: Liste der Texte im PLAN, Abschnitt 10.** „Ist es richtig, dass kein Text beschreibt, wie ein Intervall oder Akkord wirkt?“ (F11, PLAN Hören 2 §14)
+- **Startzustand: Hören 2, Stufe 7, Ton an, Kopfhörer, erste Aufgabe.** „Klingen die Akkorde im richtigen Tempo und in angenehmer Lautstärke?“ (F12, PLAN Hören 2 §14)
+- **Startzustand: Seite „Für Lehrkräfte“, Jahrgang 6 gewählt.** „Soll „Hören 2“ in Jahrgang 6 bis Stufe 4 dran sein und ab Jahrgang 7 ganz?“ (F14, PLAN Hören 2 §14)
+- **Startzustand: Seite „Für Lehrkräfte“, Karte „Was ist dran?“.** „Ist der dritte Satz unter den Tonarten („Ebenso für die Stufen 5 bis 8 von „Hören 2“.“) so in Ordnung?“ (F16, PLAN Hören 2 §14)
+- **Startzustand: Liste im PLAN.** „Sind die Entwurfstexte T1 bis T56 so in Ordnung?“ (Texte aus Abschnitt 10, PLAN Hören 2 §14)
