@@ -12288,7 +12288,7 @@ ohne eine Zeile neuen Code (Z13).
 | Z10 | Klang endet: `q.hearChords` läuft über die Planung; Hörsperre = `hearMs` der Ereignisse; „Nächste Aufgabe“, Ansichtswechsel, „Ton aus“ beenden ihn; Schritt 2 von Stufe 7 klingt beim Schrittwechsel genau einmal von selbst | `test/engine.test.js` mit Ersatz-AudioContext (wie Hörstufen und Z10 der Welle Kadenz) | Zweig über `playChord` je Klang mit Zeitgeber |
 | Z11 | „Wer nicht hören kann, überspringt diese Stufen; nichts anderes hängt davon ab.“ bleibt wahr mit zwei Hörpaketen: **Keine Stufe ohne `hear` hat eine Kante (needs, stepNeeds, requires) auf eine Stufe mit `hear`**, und kein Ergebnis in einer Hörstufe ändert `isUnlocked`, `sections`, `needsOf`, `basicsPlan` oder `basicsOffer` einer Stufe ohne `hear` – über alle `PACKS` | `test/hoeren-jahrgang.test.js:226-234` und `:256-279` **geändert** (Abschnitt 11, AP 5a): „anderes Paket“ wird zu „Stufe ohne `hear`“ (aus `level.hear` über alle `PACKS` abgeleitet, nicht aus der ID); damit die Zusage für beide Hörpakete gilt, laufen auch `hoerErgebnisse()` (`:237-245`) über die Hörstufen **beider** Pakete und `fremd` (`:269`) sowie der Vergleich `needsOf(PACKS, …)` gegen die Pakete ohne Hörstufen (Planprüfung B3); neu: jede Stufe von `klang` ist eine Hörstufe | `kadenz-8` bekommt `needs: ["klang-8"]` |
 | Z12 | „Ebenso für die Stufen 5 bis 8 von „Hören 2“.“: genau diese Stufen hängen von vz ab (Vorrat 1–4 für jedes vz derselbe; 300 Aufgaben mit vz 7 enthalten in 5–8 eine Tonart über 4 Vorzeichen), auch in `question` mit Spielstand | `klang.test.js`, `lehrkraft.test.js` (neu) | Stufe 7 nimmt `vorrat(7)` ohne vz |
-| Z13 | Ohne Ton kein Nachteil: alle acht Stufen `hear: true`; „Wiederholen“ ohne Ton bzw. ohne Web Audio lässt sie aus, sie bleiben fällig; Startkarte mit „Ton einschalten und starten“ | **Die vorhandenen Tests decken das neue Paket nicht** (Planprüfung B3): `test/hoeren-jahrgang.test.js` baut `HOER_IDS` (`:24`) und die Kasten-Stände (`KASTEN_ANDERE` `:284`, `kastenStaende()` `:287 ff.`) nur aus dem Paket `hoeren`. AP 5a leitet dort die Hörstufen aus `level.hear` über alle `PACKS` ab (geändert, markiert; Grund: zweites Hörpaket), sodass `:301-386` jede Teilmenge der Hörstufen beider Pakete im Kasten prüft; der feste Zähler (heute `32 * 3 * 3`: 2⁵ Teilmengen der fünf Hörstufen im Kasten) wird aus der Zahl der Hörstufen im Kasten neu gerechnet (2⁹ · 3 · 3 = 4608) und im Test begründet – läuft die Datei damit nicht unter `timeout 120`, bleiben die Teilmengen je Paket getrennt (2⁵ + 2⁴, mit dem jeweils anderen Paket ganz bzw. gar nicht im Kasten) und das steht in „Umgesetzt AP 5a“. Dazu `practice.test.js:706-712` (Zähler 10 → 18) und `klang.test.js` (alle `hear`) | `klang-8` ohne `hear` (muss in `hoeren-jahrgang.test.js` rot werden, nicht nur in `klang.test.js`) |
+| Z13 | Ohne Ton kein Nachteil: alle acht Stufen `hear: true`; „Wiederholen“ ohne Ton bzw. ohne Web Audio lässt sie aus, sie bleiben fällig; Startkarte mit „Ton einschalten und starten“ | **Die vorhandenen Tests decken das neue Paket nicht** (Planprüfung B3): `test/hoeren-jahrgang.test.js` baut `HOER_IDS` (`:24`) und die Kasten-Stände (`KASTEN_ANDERE` `:284`, `kastenStaende()` `:287 ff.`) nur aus dem Paket `hoeren`. AP 5a leitet dort die Hörstufen aus `level.hear` über alle `PACKS` ab (geändert, markiert; Grund: zweites Hörpaket), sodass `:301-386` jede Teilmenge der Hörstufen beider Pakete im Kasten prüft; die zwei festen Zähler (`:318` `32 * 3 * 3`, `:371` `32 * 3 * 3 * 2`: 2⁵ Teilmengen der fünf Hörstufen im Kasten) werden aus der Zahl der Hörstufen im Kasten neu gerechnet (2⁹ · 3 · 3 = 4608 und 2⁹ · 3 · 3 · 2 = 9216) und im Test begründet, ebenso `:349-350` (`KASTEN_HOEREN`) – läuft die Datei damit nicht unter `timeout 120`, bleiben die Teilmengen je Paket getrennt (2⁵ + 2⁴, mit dem jeweils anderen Paket ganz bzw. gar nicht im Kasten) und das steht in „Umgesetzt AP 5a“. Dazu `practice.test.js:706-712` (Zähler 10 → 18) und `klang.test.js` (alle `hear`) | `klang-8` ohne `hear` (muss in `hoeren-jahrgang.test.js` rot werden, nicht nur in `klang.test.js`) |
 | Z14 | „Nichts verlässt das Gerät“, „der Link enthält nur …“ bleiben wahr (kein Netzweg, keine Link-Angabe neu) | vorhandene Tests bleiben grün | – |
 
 ### 9. Nicht in dieser Welle
@@ -12362,9 +12362,9 @@ die Zeile `CACHE` nur in AP 6a; `css/style.css` (AP 2 der Abschnitt „Hören 2:
 sofort dazu, AP 6a fasst zusammen); `test/screens.test.js` (AP 5a die Zahlen und `:296`, AP 6a die Skript-Regeln);
 `test/engine.test.js` (**AP 1** die neu angehängten Tests; **AP 5a** nur die zwei Stellen `:528-546` und `:2495`, die
 sich durch die Registrierung ändern – ausdrücklich benannte Ausnahme, Planprüfung B2); `test/hoeren-jahrgang.test.js`,
-`test/klasse.test.js`, `test/repeat.test.js`, `test/views/home.test.js`, `test/views/lehrkraft.test.js` (AP 5a die
-Stellen, die durch die Registrierung rot werden, AP 5b die Stellen zu Jahrgang, Satz und Zusagen – je Stelle unten
-zugeordnet). Findet AP 5a oder 5b über einen Test über alle `PACKS` (`texte.test.js`, `glyphen.test.js`,
+`test/klasse.test.js`, `test/repeat.test.js`, `test/views/home.test.js`, `test/views/lehrkraft.test.js` (AP 5a alle
+vorhandenen Erwartungen zu Registrierung und Jahrgang, AP 5b nur `lehrkraft.test.js:269-279` und neu angehängte
+Tests – je Stelle unten zugeordnet). Findet AP 5a oder 5b über einen Test über alle `PACKS` (`texte.test.js`, `glyphen.test.js`,
 `practice.test.js` …) einen Befund in `klang*.js`, darf es diese Datei berichtigen (in „Umgesetzt“ nennen);
 AP 3a, 3b und 4 prüfen Wortliste und Glyphen ihrer Module vorher direkt. `docs/PLAN.md`: jedes AP seinen Abschnitt
 „Umgesetzt AP n“, **sofort committen**, Zahlen langer Läufe als eigener Commit. Nach jedem AP: `npm test`, jede
@@ -12428,11 +12428,13 @@ Testdatei einzeln mit `timeout 120`, `node docs/screens/vergleich.mjs 94c6d11`, 
   Zeile vor und nach der Antwort gleich (5–8: auch die Breite); Kanten-Form; Wortliste und Glyphen aller Texte.
 - `sw.js`/`mebis-paket.js`: je eine Zeile. Erwartung `vergleich.mjs` 0 Unterschiede.
 
-**AP 5a – Registrierung und alle Listen, die dadurch rot werden** (Paket in `PACKS`, Reiter; Jahrgang noch nicht)
+**AP 5a – Registrierung, Jahrgang und alle Listen, die dadurch rot werden** (Paket in `PACKS`, Reiter, Jahrgangstabelle)
 - `src/packs/index.js` (`klang` nach `hoeren`), `src/views/learn.js` (nur `LEARN_TABS`: `{ id: "klang", label:
-  "Hören 2" }` nach „Hören“), `docs/ARCHITEKTUR.md` (Paket). **Zwischenzustand bis AP 5b:** `dranFor` kennt `klang` noch
-  nicht – das Paket steht in jedem Jahrgang unter „Darüber hinaus“ und ist nur der Reihe nach offen; die Tests sind
-  grün, der Stand wird nicht auf `main` gepusht (zwischen 5a und 5b kein Push).
+  "Hören 2" }` nach „Hören“), `src/klasse.js` (`D5`/`D6`/`D7`, `NEU_SEIT_W14`, Kommentar mit Quelle),
+  `docs/ARCHITEKTUR.md` (Paket, Jahrgang). Registrierung und Jahrgang gehören in denselben Lauf (Nachprüfung B1): Ohne
+  `klang` in `dranFor` und `NEU_SEIT_W14` gäbe `dranBis` 0, alle acht Stufen stünden in jedem Jahrgang unter „Darüber
+  hinaus“, und `test/klasse.test.js:358`, `test/views/home.test.js:161, :169` wären rot. Jede Erwartung wird nur einmal
+  geändert.
 - Fremde Testlisten, die sich zwingend ändern (gesucht am 19.12.2026 mit `grep -rnE '\b(82|41|246)\b' test
   docs/screens/*.mjs` und `grep -rnE '"kadenz", ?"hoeren"|kadenz: ?[08], ?hoeren|"Kadenz", ?"Hören"|NEU_SEIT_W14|
   slice\(-[0-9]\)|PACKS\.length|OLD_ORDER' test docs/screens/*.mjs`; ergänzt nach der Planprüfung B1 um `grep -rn
@@ -12441,11 +12443,17 @@ Testdatei einzeln mit `timeout 120`, `node docs/screens/vergleich.mjs 94c6d11`, 
   - `test/packs/hoeren.test.js:39-41` (Titel „letztes Paket“ → vorletztes; Paketliste), `:881-899` (längster Link: neu
     messen, Erwartung 168 + Länge von `,klang:n` – [OFFEN] bis zur Messung, auch die QR-Version)
   - `test/store.test.js:589, :594` (`OLD_ORDER` und Paketliste um `klang`; Import `:17` ergänzen)
-  - `test/klasse.test.js:626` (41 → 45), `:788` („41 Stufen“ → 45)
-  - `test/hoeren-jahrgang.test.js:22-25` (`HOER_IDS` und die Pakete ohne Hörstufen aus `level.hear` über alle `PACKS`;
+  - `test/klasse.test.js:64-66` (`dranFor` je Jahrgang mit `klang`), `:351-374` (Jahrgang 7: „Jetzt dran“ dazu `klang-5`
+    … `klang-8`, `klang-1` … `-4` unter „Schon dran gewesen“; `:358` `sec.hinaus` bleibt dann wie es ist; Testtitel),
+    `:626` (41 → 45), `:788` („41 Stufen“ → 45)
+  - `test/hoeren-jahrgang.test.js:48` (`NEU_SEIT_W14` = `["hoeren", "kadenz", "klang"]`), `:22-25` (`HOER_IDS` und die Pakete ohne Hörstufen aus `level.hear` über alle `PACKS`;
     `ANDERE` bleibt für die Tests zu `dran.hoeren`), `:226-234` und `:256-279` (Z11: „anderes Paket“ → „Stufe ohne
     `hear`“; `hoerErgebnisse()` `:237-245` und `fremd` `:269` über beide Hörpakete; die Erwartung wird **nicht
-    gelockert**), `:284-386` (Z13: Kasten-Stände über die Hörstufen beider Pakete, Zähler neu gerechnet und begründet)
+    gelockert**), `:284-386` (Z13: Kasten-Stände über die Hörstufen beider Pakete; die zwei festen Zähler `:318` `32 * 3 * 3` → 2⁹ · 3 ·
+    3 = 4608 und `:371` `32 * 3 * 3 * 2` → 2⁹ · 3 · 3 · 2 = 9216, beide aus der Zahl der Hörstufen im Kasten gerechnet
+    und im Test begründet; `:349-350` `KASTEN_HOEREN` = Stufen ohne Hilfen von „Hören“ mit den Nummern `[2, 4, 6, 8,
+    10]` → die Hörstufen ohne Hilfen beider Pakete, je Paket mit Nummern: hoeren 2, 4, 6, 8, 10 und klang 2, 4, 6, 8;
+    Nachprüfung C1)
   - `test/views/lehrkraft.test.js:949-995` (Längen 164, 180, 168, 277, Grenzen 189/204/219 …, „acht Pakete“: neu
     messen, [OFFEN] Werte; die Schleife `[1 … 8]` `:993` wird `[1 … 9]`)
   - `test/views/practice.test.js:170-176` (Liste der Stufen in zwei Schritten: dazu `klang-3`, `klang-5`, `klang-7`),
@@ -12459,7 +12467,9 @@ Testdatei einzeln mit `timeout 120`, `node docs/screens/vergleich.mjs 94c6d11`, 
   - `test/views/stats.test.js:242-270` (82 → 90, 246 → 270, `:250` `g.slice(-3)` → `["kadenz", "hoeren", "klang"]`),
     `:368` („5 / 246“), `:377` (82)
   - `test/repeat.test.js:56` (41 → 45), `:449-450` (82 → 90), Tabellen `NEEDS` `:358`, `STEP_NEEDS` `:401`, `SKILLS`
-    `:422` um die Zeilen aus Abschnitt 7, `:568` (guess-Liste um `klang-6`)
+    `:422` um die Zeilen aus Abschnitt 7, `:568` (guess-Liste um `klang-6`), `:1159` (`stoffSuggest` in Jahrgang 7: dazu
+    die Voraussetzungen von Hören 2, Stufen 5–8, soweit offen und ohne Hilfen – erwartet `hoeren-2` und `hoeren-6`;
+    genaue Liste und Reihenfolge aus dem Lauf, [OFFEN])
   - `test/noten-paket.test.js:171-178` (41, 82, 246)
   - `test/views/learn.test.js:44-58` (Tafeln mit Vorführung: nach „Hören“ die drei von „Hören 2“; `:56-59` bleibt: genau
     ein `data-demo-board`), `:77` (Reiter-Namen mit „Hören 2“), `:94-114` (Tafeln je Reiter: `klang`), `:116 ff.` (Liste
@@ -12469,7 +12479,9 @@ Testdatei einzeln mit `timeout 120`, `node docs/screens/vergleich.mjs 94c6d11`, 
   - `test/packs/dreiklang.test.js:51` (`PACKS.slice(-3)` → Dreiklänge als viertletztes Paket),
     `test/packs/tonleitern.test.js:42`, `test/packs/schritte.test.js:24` (volle Paketliste)
   - `test/views/home.test.js:23` (`packShort`-Liste um „Hören 2“), `:145` (Jahrgang 5 „Darüber hinaus“ mit
-    `["klang", 8]`)
+    `["klang", 8]`), `:156-161` (Jahrgang 7: „Jetzt dran“ dazu `klang-5` … `-8`, „Schon dran gewesen“ dazu `klang`;
+    `:161` „Darüber hinaus“ und `:169` MuG `[]` bleiben dann wie sie sind; Testtitel), `:197` (`jetzt.groups` in
+    Jahrgang 7)
   - `test/mebis-paket.test.js:182` (`faelle[2].stoff.length` 41 → 45)
   - Geprüft, bleiben grün: `test/packs/kadenz.test.js:81` (drei Pakete ab `dreiklang`), `test/views/home.test.js:194`
     (Jahrgang 5 „Jetzt dran“ ohne `klang`), `test/views/lehrkraft.test.js:231-266` (`HOEREN_HINWEIS`),
@@ -12482,19 +12494,13 @@ Testdatei einzeln mit `timeout 120`, `node docs/screens/vergleich.mjs 94c6d11`, 
   Ersetzungen über eindeutige Textstellen, nicht über Zeilennummern (LESSONS).
 - Erwartung `vergleich.mjs 94c6d11`: 0 Unterschiede in den alten Paketen; „nur im neuen Stand: klang-1 … -8“.
 
-**AP 5b – Jahrgang, „Für Lehrkräfte“, Zusagen Z8, Z9, Z12**
-- `src/klasse.js` (`D5`/`D6`/`D7`, `NEU_SEIT_W14`, Kommentar mit Quelle), `index.html` (nur `#tVzNote`),
-  `src/views/lehrkraft.js` (nur der Kommentar `:62-63`, Planprüfung C4), `docs/ARCHITEKTUR.md` (Jahrgang).
-- Fremde Testlisten, je markiert „geändert (Welle Hören 2, AP 5b)“ mit Grund:
-  - `test/klasse.test.js:64-66` (`dranFor` je Jahrgang mit `klang`), `:351-356` und `:369-374` (Jahrgang 7: „Jetzt dran“
-    dazu `klang-5` … `klang-8`; Testtitel)
-  - `test/hoeren-jahrgang.test.js:48` (`NEU_SEIT_W14` = `["hoeren", "kadenz", "klang"]`)
-  - `test/views/home.test.js:156-161` (Jahrgang 7: „Jetzt dran“ dazu `klang-5` … `-8`, „Schon dran gewesen“ dazu
-    `klang`; Testtitel), `:197` (`jetzt.groups` in Jahrgang 7)
-  - `test/repeat.test.js:1159` (`stoffSuggest` in Jahrgang 7: dazu die Voraussetzungen von Hören 2, Stufen 5–8, soweit
-    offen und ohne Hilfen – erwartet `hoeren-2` und `hoeren-6`; genaue Liste und Reihenfolge aus dem Lauf, [OFFEN])
-  - `test/views/lehrkraft.test.js:269-279` (ganzer Satz `#tVzNote` mit drittem Satz)
-  - Die Link-Längen aus AP 5a noch einmal messen (die Voreinstellung für `klang` ändert, wann ein Link `klang:n` nennt).
+**AP 5b – „Für Lehrkräfte“ und Zusagen Z8, Z9, Z12**
+- `index.html` (nur `#tVzNote`), `src/views/lehrkraft.js` (nur der Kommentar `:62-63`, Planprüfung C4).
+- Fremde Testliste, markiert „geändert (Welle Hören 2, AP 5b)“ mit Grund: `test/views/lehrkraft.test.js:269-279` (ganzer
+  Satz `#tVzNote` mit drittem Satz). Sonst ändert AP 5b keine vorhandene Erwartung.
+- Die Link-Längen misst nur AP 5a (dort steht die Voreinstellung für `klang` schon fest); AP 5b ändert nichts an Links
+  und belegt das damit, dass `test/packs/hoeren.test.js:881-899` und `test/views/lehrkraft.test.js:949-995` unverändert
+  grün bleiben (Nachprüfung C3).
 - Neu: `test/sicherung.test.js`, `test/sicherung-faelle.js` (Z8), `test/views/lehrkraft.test.js` (Z12, Zeile „Hören
   2“), `test/hoeren-jahrgang.test.js` (Z9 wie `:387-420`), `test/klasse.test.js` (Jahrgang 6: „Jetzt dran“ mit
   `klang-1` … `-4`).
@@ -12533,8 +12539,7 @@ README-Bildern aus `screenshots.mjs`; Befunde gehen als kleines Korrektur-AP zur
 
 - Je AP: unabhängige Prüfung, Gegenproben am echten Quelltext in einer Kopie (eine ganze Code-Stelle je Lauf; jede
   grüne wird ein Test). Am Ende: Prüfung der ganzen Welle aus drei Perspektiven (Lehrkraft, Jugendliche, Wissenschaft),
-  Zusagen Z1–Z14 gegen den Code, Push nach `URLAUB/AUFTRAG.md` nur bei A0 B0 (nach AP 6b; kein Push auf `main` zwischen
-  AP 5a und AP 5b).
+  Zusagen Z1–Z14 gegen den Code, Push nach `URLAUB/AUFTRAG.md` nur bei A0 B0 (nach AP 6b).
 - Musiktheorie (Wissenschaft): jede Aufgabe jeder Stufe bei vz 2–7 mit einem eigenen Prüfskript aus `music.js`
   nachrechnen (Intervall, Leitton, Septime, Stufen der Folge, Symbole), 0 Abweichungen erwartet; jeder Satz der Hilfen
   und Vorführungen an allen 15 Tonarten (LESSONS „jede Regel in einem Hilfetext an allen Fällen“).
@@ -12613,7 +12618,7 @@ README-Bildern aus `screenshots.mjs`; Befunde gehen als kleines Korrektur-AP zur
   schreiben. → a: die ersten zwei Sätze bleiben Zeichen für Zeichen.
 - **F17 Stufe 5 in zwei Schritten, obwohl Schritt 2 aus Schritt 1 folgt (Planprüfung C1):** a) **zwei Schritte
   bleiben: erst hören (Richtung), dann benennen (Stimme)** · b) einschrittig mit zwei Knöpfen wie Stufe 6. → a: Die
-  Stufe mit Hilfen trennt das Hören vom Benennen, wie Kadenz 3 („m“ → Moll, dann die Terz); bei b) wären 5 und 6 bis auf
+  Stufe mit Hilfen trennt das Hören vom Benennen; bei b) wären 5 und 6 bis auf
   die Hilfen dieselbe Stufe. Ehrlich benannt: Nur Schritt 1 ist eine Wahl nach dem Ohr; Z5 führt die Stufe als Ausnahme.
 
 **Auf Sandras Nachprüfliste** (je Ja/Nein mit eigenem Ausgangszustand; vor dem Eintragen gegen Code und Tests prüfen):
@@ -12675,9 +12680,21 @@ genannte Stelle am Code nachgelesen, Stand 94c6d11); nicht übernommen: keiner.
   erst hören, dann benennen), in Z5, Risiko 1 und Sandras Frage 3 offen benannt.
 - **C2** Zeilen in `spiel.mjs` berichtigt (`HOERPROBE` `:138-166`, `hoerprobe` `:169`, `HOERCHECK` `:184 ff.`).
 - **C3** AP 3 und AP 5 zu groß → geteilt in AP 3a (Hilfen) / 3b (Vorführungen, Lerntafeln) und AP 5a (Registrierung,
-  Zahlen, Listen) / 5b (Jahrgang, Lehrkräfte, Zusagen); neun Läufe.
+  Zahlen, Listen) / 5b (Lehrkräfte, Zusagen; Zuschnitt nach der Nachprüfung B1); neun Läufe.
 - **C4** Kommentar `lehrkraft.js:62-63` wird in AP 5b angepasst; `klang-demo.js` benutzt `data-kl-board`, nicht
   `data-demo-board` (`learn.test.js:56-59`).
+
+**Nachprüfung (unabhängiger Opus-Agent, 19.12.2026) zum Commit db9bbdc: A0 B1 C3 – eingearbeitet.**
+- **B1** Stand nach AP 5a war nicht grün (`klang` in `PACKS`, aber nicht in `dranFor`/`NEU_SEIT_W14`) → `src/klasse.js`
+  und alle Jahrgangslisten (`klasse.test.js:64-66, :351-374`, `home.test.js:156-161, :197`,
+  `hoeren-jahrgang.test.js:48`, `repeat.test.js:1159`) stehen jetzt in AP 5a; AP 5b behält `#tVzNote`, den Kommentar
+  in `lehrkraft.js` und die neuen Tests zu Z8, Z9, Z12. Der Absatz zum Zwischenzustand ist gestrichen; keine Erwartung
+  wird zweimal geändert.
+- **C1** Zweiter Zähler und `KASTEN_HOEREN` fehlten → in AP 5a und Z13 genannt: `:318` → 4608, `:371` → 9216 (am Code
+  nachgelesen: der zweite Zähler steht in `:371`, nicht `:375`), `:349-350`.
+- **C2** Vergleich mit Kadenz 3 in F17 gestrichen; die Begründung steht allein.
+- **C3** AP 5b nennt die Dateien: `hoeren.test.js:881-899` und `lehrkraft.test.js:949-995` – gemessen wird nur in
+  AP 5a, AP 5b belegt, dass sie unverändert grün bleiben.
 
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
