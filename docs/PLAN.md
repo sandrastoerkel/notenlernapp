@@ -12189,7 +12189,7 @@ Cis-Dur, E-Dur). Ergebnis in „Umgesetzt AP 2“.
   (ganze Zahl 0 bis 127, nur für Abspielknöpfe; `audio.js:124` spielt beides). **Fehlt bei
   jeder bisherigen Aufgabe** und bei den Stufen 1–4 dieses Pakets; gesetzt nur in `klang-5` bis `klang-8`.
 - **`q.steps[i].hearChords`** (neu, optional, dieselbe Form): eigener Klang im Schritt i; gesetzt nur in `klang-7`,
-  Schritt 0. Fehlt es, gilt `q.hearChords`.
+  `steps[0]` (der erste Schritt, T28; Zählung nach Prüfung AP 1, C4). Fehlt es, gilt `q.hearChords`.
 - Gelesen **nur über `hearChordsOf(q, step = 0)`** (`engine.js`, rein, exportiert): das brauchbare Feld des Schritts,
   sonst das brauchbare `q.hearChords`, sonst die Konstante **`KEINE_KLAENGE`** (ein einziges eingefrorenes leeres
   Array, bei jedem Aufruf **dasselbe Objekt** – nötig, weil `hearChanged` über Gleichheit der Objekte vergleicht; ein
@@ -12757,6 +12757,18 @@ Quelltext: `.hearChords` nur in `hearChordsOf` gelesen.
 Unterschied** (Code 0). Wortliste: keine neuen UI-Texte; die Zeilen des Diffs ohne Treffer.
 
 **[OFFEN]** wie Abschnitt 15: `CHORDS_GAP`, `CHORDS_DUR` und der Pegel von vier Tönen zugleich nach der Hörprobe.
+- **Für AP 3/4 (Prüfung AP 1, C3):** Jede Aufgabe mit `steps[i].hearChords` trägt auch `q.hearChords` – AP 4
+  prüft das mit einem Test über jede Aufgabe jeder Stufe (sonst ruft der Schrittwechsel `playHear` mit leerer
+  Planung: `hearChanged` ist wahr, aber der neue Schritt hat keinen Klang).
+
+### Geprüft AP 1 (Fable, 19.12.2026): A0 B0 C4 – C1, C2, C4 behoben, C3 → AP 4
+
+- **C1** `hearChanged`: zwei Verhaltenszeilen ergänzt (Schritt 0 mit Klängen, Schritt 1 ohne bei gesetztem
+  `q.hear`; zwei verschiedene Klangfolgen gleicher Länge); die Veränderungen `||` → `&&` und `ca !== cb` →
+  `ca.length !== cb.length` in einer Kopie: beide rot auch ohne den Quelltext-Test.
+- **C2** Quelltext-Test vergleicht jetzt die ganze Funktion `hearOf` Zeichen für Zeichen mit 94c6d11.
+- **C4** Zählung der Schritte: ARCHITEKTUR und Abschnitt 6 schreiben `steps[0]` (der erste Schritt).
+- **C3** nicht jetzt: Zeile oben „Für AP 3/4“.
 
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
