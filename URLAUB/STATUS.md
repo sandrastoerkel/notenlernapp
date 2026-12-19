@@ -1,7 +1,7 @@
 # Notenheld – Status Urlaubs-Lauf
 
 ## Sperre
-frei
+Lauf 2026-12-19 08:20 UTC (16:20 KL), Cloud, Opus koordiniert
 
 ## Jetzt dran (höchstens 5 Zeilen)
 - **Live: `main` 94c6d11 = Welle „Kadenz + Akkordsymbole“** (Cache -28, 19.12.2026, Pages ok). Zweig `welle-kadenz` ganz in `main`
