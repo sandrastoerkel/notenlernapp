@@ -3465,3 +3465,401 @@ test("Quelltext: playChords nur über playChordsOf gelesen; Bedingung der Planun
   assert.equal(reads.filter((l) => !/^\s*\/\//.test(l)).length, 1, reads.join("\n"));
   assert.match(src, /if \(hearing \|\| q\.pulse \|\| playChordsOf\(q\)\.length\) \{/);
 });
+
+/* ---------- Welle „Hören 2“, AP 1: Klänge nacheinander vor der Antwort (q.hearChords, data-chords; PLAN Welle „Hören 2“, Abschnitte 5, 6, 8 Z10) ---------- */
+import { hearChordsOf, KEINE_KLAENGE, playButton } from "../src/engine.js";
+
+const H2_D7 = [N("G", 4), N("H", 4), N("D", 5), N("F", 5)], H2_T = [N("C", 5), N("E", 5), N("G", 5)];
+const H2_AUFL = [H2_D7, H2_T, [N("F", 5)], [N("E", 5)]];
+const H2_FOLGE = [KD_C, KD_F, KD_G, KD_C];
+
+test("Hören 2 AP 1: KEINE_KLAENGE ist ein eingefrorenes leeres Array, bei jedem Aufruf dasselbe Objekt", () => {
+  assert.ok(Array.isArray(KEINE_KLAENGE)); assert.equal(KEINE_KLAENGE.length, 0); assert.ok(Object.isFrozen(KEINE_KLAENGE));
+  assert.equal(hearChordsOf(undefined), KEINE_KLAENGE); assert.equal(hearChordsOf(null), KEINE_KLAENGE);
+  assert.equal(hearChordsOf({}), KEINE_KLAENGE); assert.equal(hearChordsOf({}, 1), KEINE_KLAENGE);
+  assert.equal(hearChordsOf({ hear: [c4, e4], steps: [{}, {}] }, 0), hearChordsOf({ hear: [g4] }, 1));
+});
+
+test("hearChordsOf: brauchbares Feld (Noten, MIDI-Nummern, gemischt), sonst KEINE_KLAENGE bei jedem unbrauchbaren Wert", () => {
+  assert.equal(hearChordsOf({ hearChords: H2_AUFL }), H2_AUFL);
+  const midiKlaenge = [[67, 71, 74, 77], [72, 76, 79]];
+  assert.equal(hearChordsOf({ hearChords: midiKlaenge }), midiKlaenge);
+  const grenzen = [[0], [127]];
+  assert.equal(hearChordsOf({ hearChords: grenzen }), grenzen);
+  const gemischt = [[c4, 64], [N("F", 4, 1)]];
+  assert.equal(hearChordsOf({ hearChords: gemischt }), gemischt);
+  const unbrauchbar = [
+    null, undefined, "C F G C", 4, {}, [],
+    [KD_C],                                         // nur ein Klang
+    [KD_C, []],                                     // leerer Klang
+    [KD_C, KD_F[0]],                                // Note statt Klang
+    [KD_C, 60],                                     // MIDI-Nummer statt Klang
+    [KD_C, [128]], [KD_C, [-1]], [KD_C, [60.5]], [KD_C, ["60"]], [KD_C, [NaN]],
+    [KD_C, [{ letter: "X", octave: 4, acc: 0 }]],
+    [KD_C, [{ letter: "C", octave: 4.5, acc: 0 }]],
+    [KD_C, [{ letter: "C", octave: 4 }]],
+    [KD_C, [null]], [KD_C, [undefined]],
+    { 0: KD_C, 1: KD_F, length: 2 },                // kein Array
+  ];
+  unbrauchbar.forEach((v, i) => {
+    assert.equal(hearChordsOf({ hearChords: v }), KEINE_KLAENGE, `Fall ${i}`);
+    assert.equal(hearChordsOf({ hearChords: v, steps: [{ hearChords: v }] }, 0), KEINE_KLAENGE, `Schritt, Fall ${i}`);
+    // ein unbrauchbares Feld des Schritts fällt auf das brauchbare q.hearChords zurück
+    assert.equal(hearChordsOf({ hearChords: H2_FOLGE, steps: [{ hearChords: v }] }, 0), H2_FOLGE, `Rückfall, Fall ${i}`);
+  });
+  // playChords zählt hier nicht (und umgekehrt)
+  assert.equal(hearChordsOf({ playChords: H2_FOLGE }), KEINE_KLAENGE);
+  assert.deepEqual(playChordsOf({ hearChords: H2_FOLGE }), []);
+});
+
+test("hearChordsOf: Schritt mit eigenem Feld, sonst q.hearChords; Schritte ohne Objekt, außerhalb und ohne steps", () => {
+  const zwei = [KD_C, KD_F];
+  const q = { hearChords: H2_FOLGE, steps: [{ hearChords: zwei }, {}] };
+  assert.equal(hearChordsOf(q, 0), zwei);
+  assert.equal(hearChordsOf(q), zwei, "Voreinstellung Schritt 0");
+  assert.equal(hearChordsOf(q, 1), H2_FOLGE);
+  assert.equal(hearChordsOf(q, 5), H2_FOLGE, "Schritt außerhalb");
+  assert.equal(hearChordsOf({ hearChords: H2_FOLGE, steps: [null, "x", 3] }, 0), H2_FOLGE);
+  assert.equal(hearChordsOf({ hearChords: H2_FOLGE, steps: [null, "x", 3] }, 1), H2_FOLGE);
+  assert.equal(hearChordsOf({ hearChords: H2_FOLGE, steps: "ab" }, 0), H2_FOLGE);
+  // nur der Schritt hat das Feld
+  const nurSchritt = { steps: [{ hearChords: zwei }, {}] };
+  assert.equal(hearChordsOf(nurSchritt, 0), zwei);
+  assert.equal(hearChordsOf(nurSchritt, 1), KEINE_KLAENGE);
+});
+
+test("hearEvents mit hearChords: vor der Antwort Klang k bei k · CHORDS_GAP, je Ton TONE_VOL/√n und CHORDS_DUR; hear, hearMode, countIn, pulse zählen nicht", () => {
+  const q = { hearChords: H2_AUFL, hear: [a4, d4], hearMode: "both", countIn: 4, pulse: true };
+  const ev = hearEvents(q);
+  assert.equal(ev.length, 4 + 3 + 1 + 1);
+  assert.ok(ev.every((e) => !e.click), "kein Vorzähler, kein Grundschlag");
+  let i = 0;
+  H2_AUFL.forEach((ch, k) => {
+    const part = ev.slice(i, i + ch.length); i += ch.length;
+    assert.deepEqual(part.map((e) => e.note), ch);
+    part.forEach((e) => {
+      near(e.at, (k * CHORDS_GAP) / 1000, `Klang ${k}`);
+      assert.equal(e.dur, CHORDS_DUR);
+      near(e.vol, TONE_VOL / Math.sqrt(ch.length), `Klang ${k}`);
+    });
+  });
+  // Risiko 3: vier Töne zugleich zusammen 2 · TONE_VOL (0,44), drei TONE_VOL · √3 (etwa 0,38)
+  near(ev.slice(0, 4).reduce((s, e) => s + e.vol, 0), 2 * TONE_VOL);
+  near(ev.slice(4, 7).reduce((s, e) => s + e.vol, 0), TONE_VOL * Math.sqrt(3));
+  // Dauer der Planung (Hörsperre): letzter Einsatz + Ausklang + Vorlauf
+  near(scheduleLength(ev), HEAR_LEAD + 3 * CHORDS_GAP / 1000 + toneEnd(CHORDS_DUR));
+  assert.equal(hearMs(ev), Math.ceil((HEAR_LEAD + 3 + toneEnd(CHORDS_DUR)) * 1000 - 1e-6));
+  // MIDI-Nummern gehen unverändert in die Planung (audio spielt beides)
+  const m = hearEvents({ hearChords: [[60, 64], [62]] });
+  assert.deepEqual(m.map((e) => [e.note, e.at]), [[60, 0], [64, 0], [62, CHORDS_GAP / 1000]]);
+  near(m[0].vol, TONE_VOL / Math.SQRT2); near(m[2].vol, TONE_VOL);
+});
+
+test("hearEvents: hearChords nur vor der Antwort und nur, wenn brauchbar; Schritt mit eigenem Feld", () => {
+  const base = { hear: [c4, e4], hearMode: "together", play: [c4, e4, g4], playTogether: true };
+  // nach der Antwort zählt hearChords nicht (dort q.play bzw. playChords)
+  assert.deepEqual(hearEvents({ ...base, hearChords: H2_FOLGE }, 0, { play: true }), hearEvents(base, 0, { play: true }));
+  assert.deepEqual(hearEvents({ ...base, hearChords: H2_FOLGE, playChords: KD_CHORDS }, 0, { play: true }), hearEvents({ ...base, playChords: KD_CHORDS }, 0, { play: true }));
+  // unbrauchbar: wie ohne das Feld
+  for (const hc of [[KD_C], [KD_C, []], "x", [KD_C, [128]]]) assert.deepEqual(hearEvents({ ...base, hearChords: hc }), hearEvents(base));
+  // Gegenprobe: das brauchbare Feld ändert die Planung wirklich
+  assert.notDeepEqual(hearEvents({ ...base, hearChords: H2_FOLGE }), hearEvents(base));
+  // Schritt mit eigenem Feld (Stufe 7: erst zwei Akkorde, dann alle vier)
+  const q = { hearChords: H2_FOLGE, steps: [{ hearChords: [KD_C, KD_F] }, {}] };
+  assert.equal(hearEvents(q, 0).length, 6);
+  assert.equal(hearEvents(q, 1).length, 12);
+  assert.deepEqual(hearEvents(q, 1), hearEvents({ hearChords: H2_FOLGE }));
+  near(hearEvents(q, 0)[5].at, CHORDS_GAP / 1000);
+});
+
+test("hearChanged mit hearChords: anderer Klang des Schritts → true, gleicher (oder keiner) → false", () => {
+  const zwei = [KD_C, KD_F];
+  assert.equal(hearChanged({ hearChords: H2_FOLGE, steps: [{ hearChords: zwei }, {}] }, 0, 1), true);
+  assert.equal(hearChanged({ hearChords: H2_FOLGE, steps: [{}, {}] }, 0, 1), false);
+  assert.equal(hearChanged({ hearChords: H2_AUFL, steps: [{}, {}] }, 0, 1), false, "Stufe 5/6: derselbe Klang in beiden Schritten");
+  assert.equal(hearChanged({ steps: [{ hearChords: zwei }, {}] }, 0, 1), true);
+  // ohne Feld wie vorher: nur hear und hearMode
+  assert.equal(hearChanged({ hear: [c4, e4], steps: [{}, {}] }, 0, 1), false);
+  assert.equal(hearChanged({ hear: [c4, e4, g4], steps: [{ hear: [c4, e4] }, {}] }, 0, 1), true);
+});
+
+// Altes hearChanged (Stand 94c6d11, Zeichen für Zeichen) als Vergleich
+const hearChangedAlt = (q, a, b) => { const x = hearOf(q, a), y = hearOf(q, b); return x.hear !== y.hear || x.hearMode !== y.hearMode; };
+
+test("Jede Aufgabe jeder Stufe aus PACKS (60 je Stufe): ohne hearChords; hearChordsOf ist in jedem Schritt KEINE_KLAENGE, hearChanged und hearEvents wie vorher", () => {
+  let n = 0, schritte = 0, hoer = 0;
+  for (const pack of PACKS) for (const level of pack.levels) {
+    let prev = null;
+    for (let i = 0; i < 60; i++) {
+      const q = level.question(prev, { state: fresh(), round: [] });
+      assert.equal(q.hearChords, undefined, level.id);
+      const steps = Array.isArray(q.steps) ? q.steps.length : 1;
+      for (let s = 0; s < Math.max(steps, 2); s++) {
+        if (q.steps && q.steps[s]) assert.equal(q.steps[s].hearChords, undefined, `${level.id} Schritt ${s}`);
+        assert.equal(hearChordsOf(q, s), KEINE_KLAENGE, `${level.id} Schritt ${s}`);
+      }
+      for (let a = 0; a < steps; a++) for (let b = 0; b < steps; b++) {
+        assert.equal(hearChanged(q, a, b), hearChangedAlt(q, a, b), `${level.id} ${a}→${b}`);
+        if (a !== b) schritte++;
+      }
+      if (level.hear) {
+        hoer++;
+        // Planung vor der Antwort: kein Klang aus hearChords (Länge und Töne wie aus hearOf)
+        const ev = hearEvents(q, 0);
+        assert.ok(ev.length > 0, level.id);
+        assert.ok(ev.every((e) => e.dur !== CHORDS_DUR || e.click), `${level.id}: keine Klänge mit CHORDS_DUR`);
+      }
+      prev = q; n++;
+    }
+  }
+  assert.equal(n, PACKS.reduce((s, p) => s + p.levels.length, 0) * 60);
+  assert.ok(n >= 82 * 60, `${n} Aufgaben`);
+  assert.ok(schritte > 0, "zweischrittige Aufgaben kommen vor");
+  assert.ok(hoer >= 10 * 60, `${hoer} Hör-Aufgaben`);
+});
+
+test("parsePlayAttr mit data-chords: gültig → chords (Arrays der MIDI-Nummern), playAttrQuestion → { hearChords }", () => {
+  const p = parsePlayAttr({ play: "67,71,74,77,72,76,79", chords: "4,3" });
+  assert.deepEqual(p, { notes: [67, 71, 74, 77, 72, 76, 79], together: false, beats: null, countIn: 0, pulse: false, chords: [[67, 71, 74, 77], [72, 76, 79]] });
+  assert.deepEqual(parsePlayAttr({ play: "60, 64 ,67,65", chords: " 2 , 1,1 " }).chords, [[60, 64], [67], [65]]);
+  assert.deepEqual(parsePlayAttr({ play: "60,62", chords: "1,1" }).chords, [[60], [62]]);
+  assert.deepEqual(playAttrQuestion(p), { hearChords: [[67, 71, 74, 77], [72, 76, 79]] });
+  // über hearEvents wie q.hearChords
+  const ev = hearEvents(playAttrQuestion(p));
+  assert.deepEqual(ev, hearEvents({ hearChords: [[67, 71, 74, 77], [72, 76, 79]] }));
+  assert.equal(ev.length, 7); near(ev[4].at, CHORDS_GAP / 1000);
+  // ohne das Attribut: kein Schlüssel chords (vorhandene Tests vergleichen mit deepEqual)
+  const ohne = parsePlayAttr({ play: "60,64" });
+  assert.equal("chords" in ohne, false);
+  assert.equal("hearChords" in playAttrQuestion(ohne), false);
+});
+
+test("parsePlayAttr mit data-chords: jede ungültige Form → null", () => {
+  const P = "67,71,74,77,72,76,79";
+  const bad = [
+    { play: P, chords: "4,2" },                       // Summe kleiner
+    { play: P, chords: "4,4" },                       // Summe größer
+    { play: P, chords: "7" },                         // nur ein Klang
+    { play: P, chords: "" },                          // leer
+    { play: P, chords: " " },
+    { play: P, chords: "4,,3" }, { play: P, chords: "4,3," },
+    { play: P, chords: "0,4,3" },                     // Größe 0
+    { play: P, chords: "-1,4,4" },                    // negativ
+    { play: P, chords: "3.5,3.5" },                   // keine ganze Zahl
+    { play: P, chords: "4,3a" }, { play: P, chords: "4;3" }, { play: P, chords: "04,3" }, { play: P, chords: "4,+3" }, { play: P, chords: "4,3e0" },
+    { play: P, chords: 7 },                           // kein Text
+    { play: P, chords: "4,3", beats: "1,1,1,1,1,1,1" },
+    { play: P, chords: "4,3", beats: "" },
+    { play: P, chords: "4,3", together: "" },
+    { play: P, chords: "4,3", countIn: "4" },
+    { play: P, chords: "4,3", countIn: "" },
+    { play: P, chords: "4,3", pulse: "" },
+    { play: "60,r", chords: "1,1" },                  // Pause
+    { play: "60,r", chords: "1,1", beats: "1,1" },
+    { play: "", chords: "1,1" },
+    { play: "60,128", chords: "1,1" },
+  ];
+  bad.forEach((ds, i) => assert.equal(parsePlayAttr(ds), null, `Fall ${i}: ${JSON.stringify(ds)}`));
+});
+
+// Knöpfe mit data-* aus dem HTML: dataset wie im Browser (data-count-in → countIn)
+const datasetsIn = (html) => [...String(html || "").matchAll(/<button([^>]*)>/g)].filter((m) => /\sdata-play=/.test(m[1])).map((m) => {
+  const ds = {};
+  for (const a of m[1].matchAll(/\sdata-([\w-]+)(?:="([^"]*)")?/g)) ds[a[1].replace(/-([a-z])/g, (_, c) => c.toUpperCase())] = a[2] === undefined ? "" : a[2];
+  return ds;
+});
+
+test("Jeder vorhandene Abspielknopf der Hilfen (60 Aufgaben je Stufe) und Lerntafeln aus PACKS: kein data-chords, parsePlayAttr ohne Schlüssel chords", () => {
+  const pruefe = (ds, wo) => {
+    assert.equal(ds.chords, undefined, wo);
+    const p = parsePlayAttr(ds);
+    assert.ok(p, `${wo}: ${JSON.stringify(ds)}`);
+    assert.equal("chords" in p, false, wo);
+    assert.equal(hearChordsOf(playAttrQuestion(p)), KEINE_KLAENGE, wo);
+  };
+  let hilfen = 0, tafeln = 0;
+  for (const pack of PACKS) for (const level of pack.levels) {
+    if (!hasHelps(level)) continue;
+    let prev = null;
+    for (let i = 0; i < 60; i++) {
+      const q = level.question(prev, { state: fresh(), round: [] });
+      for (const ds of datasetsIn(helpsHtml(level, q, { state: fresh() }))) { pruefe(ds, level.id); hilfen++; }
+      prev = q;
+    }
+  }
+  for (const pack of PACKS) for (const card of pack.learn || []) {
+    for (const ds of datasetsIn(card.render({ state: fresh() }))) { pruefe(ds, `${pack.id}: ${card.title || ""}`); tafeln++; }
+  }
+  // Untergrenzen: es gibt solche Knöpfe wirklich (Paket „Hören“: Hilfen 1, 3, 5, 7, 9 und 12 Knöpfe der Lerntafeln)
+  assert.ok(hilfen >= 5 * 60 * 2, `${hilfen} Knöpfe in Hilfen`);
+  assert.ok(tafeln >= 12, `${tafeln} Knöpfe in Lerntafeln`);
+});
+
+// Z10: Der Klang aus q.hearChords läuft über die Planung – Hörsperre = hearMs der Ereignisse; Ansichtswechsel, Ton aus
+// und „Nächste Aufgabe“ beenden ihn; Schritt 2 mit eigenem Klang klingt beim Schrittwechsel genau einmal von selbst.
+const H2_Q = (key, extra = {}) => ({
+  key, prompt: "Wohin geht die Stimme?", choices: ["aufwärts", "abwärts"], answer: "abwärts", display: "abwärts", reveal: "Richtig wäre: abwärts.",
+  hearChords: H2_AUFL, playChords: H2_AUFL, svg: "<svg></svg>", statKey: "Probe (Hören 2)", ...extra,
+});
+
+test("Z10: hearChords vor der Antwort über die Planung – Töne, Einsatz im Abstand CHORDS_GAP, Hörsperre bis hearMs, keine Zeitgeber je Klang", () => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  const r = runHear(hearStub(), [H2_Q("a"), H2_Q("b")]);
+  try {
+    const o = r.log.oscs.filter((x) => x.type === "triangle");
+    assert.deepEqual(o.map((x) => Math.round(x.frequency.value * 100) / 100), hz(...H2_AUFL.flat()));
+    const k = [0, 0, 0, 0, 1, 1, 1, 2, 3];
+    o.forEach((x, i) => near(x.starts[0], HEAR_LEAD + k[i] * CHORDS_GAP / 1000, `Ton ${i}`));
+    assert.equal(activeCount(), 1, "eine laufende Planung");
+    assert.equal(isHearLocked(), true);
+    const lockMs = hearMs(hearEvents(H2_Q("a")));
+    mock.timers.tick(lockMs - 1);
+    r.click("abwärts"); assert.equal(r.state.answered, 0, "eine Millisekunde vorher noch gesperrt");
+    // nichts über Zeitgeber: während der ganzen Sperre kommt kein Oszillator dazu
+    assert.equal(r.log.oscs.length, 9);
+    mock.timers.tick(1);
+    assert.equal(isHearLocked(), false);
+    // „Nochmal anhören“ (W): dieselben Klänge noch einmal, ohne Sperre
+    let n = r.log.oscs.length;
+    r.key("w");
+    assert.deepEqual(r.tones(n), hz(...H2_AUFL.flat()));
+    assert.equal(isHearLocked(), false);
+    r.click("abwärts");
+    assert.equal(r.state.answered, 1); assert.equal(r.state.correct, 1);
+  } finally { r.restore(); mock.timers.reset(); }
+});
+
+test("Z10: Ansichtswechsel, Ton aus und „Nächste Aufgabe“ beenden den Klang aus hearChords", () => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  let r = runHear(hearStub(), [H2_Q("a"), H2_Q("b")]);
+  try {
+    const o = r.log.oscs.slice();
+    assert.equal(o.length, 9);
+    stop(); // Ansichtswechsel
+    o.forEach((x) => assert.equal(x.stops[x.stops.length - 1], 0, "stop(0) beim Ansichtswechsel"));
+    assert.equal(activeCount(), 0);
+    assert.equal(isHearLocked(), false);
+  } finally { r.restore(); mock.timers.reset(); }
+  mock.timers.enable({ apis: ["setTimeout"] });
+  r = runHear(hearStub(), [H2_Q("a"), H2_Q("b")]);
+  try {
+    const o = r.log.oscs.slice();
+    setMuted(true); // wie app.js nach dem Tippen auf 🔇
+    o.forEach((x) => assert.equal(x.stops[x.stops.length - 1], 0, "stop(0) bei Ton aus"));
+    assert.equal(activeCount(), 0);
+  } finally { r.restore(); mock.timers.reset(); }
+  mock.timers.enable({ apis: ["setTimeout"] });
+  r = runHear(hearStub(), [H2_Q("a"), H2_Q("b")]);
+  try {
+    mock.timers.tick(hearMs(hearEvents(H2_Q("a"))));
+    // W: Klang der Aufgabe noch einmal; die Antwort beendet ihn (danach klingt playChords)
+    let n = r.log.oscs.length;
+    r.key("w");
+    const w = r.log.oscs.slice(n);
+    assert.equal(w.length, 9);
+    r.click("abwärts");
+    w.forEach((x) => assert.equal(x.stops[x.stops.length - 1], 0, "stop(0) bei der Antwort"));
+    const nach = r.log.oscs.slice(n + 9);
+    assert.equal(nach.length, 9, "nach der Antwort playChords");
+    assert.equal(isWaiting(), true);
+    // „Nächste Aufgabe“: Klang beendet, die neue Aufgabe klingt von selbst (hearChords)
+    n = r.log.oscs.length;
+    r.next();
+    nach.forEach((x) => assert.equal(x.stops[x.stops.length - 1], 0, "stop(0) bei „Nächste Aufgabe“"));
+    assert.equal(r.ui.count.textContent, "2 / 10");
+    assert.deepEqual(r.tones(n), hz(...H2_AUFL.flat()));
+    assert.equal(activeCount(), 1);
+    assert.equal(isHearLocked(), true);
+  } finally { r.restore(); mock.timers.reset(); }
+});
+
+test("Z10: Schritt 2 mit eigenem Klang (Stufe 7: zwei Akkorde, dann alle vier) klingt beim Schrittwechsel genau einmal von selbst; ohne eigenes Feld nicht", () => {
+  mock.timers.enable({ apis: ["setTimeout"] });
+  const q = H2_Q("s", {
+    hearChords: H2_FOLGE, playChords: H2_FOLGE, answer: "IV", display: "IV",
+    steps: [
+      { prompt: "Welcher Akkord kommt als zweiter?", choices: ["IV", "V"], answer: "IV", hearChords: [KD_C, KD_F] },
+      { prompt: "Und der dritte?", choices: ["IV", "V"], answer: "V" },
+    ],
+  });
+  const r = runHear(hearStub({ twoSteps: true }), [q]);
+  try {
+    assert.deepEqual(r.tones(), hz(...KD_C, ...KD_F), "Schritt 1: Tonika und zweiter Akkord");
+    mock.timers.tick(hearMs(hearEvents(q, 0)));
+    r.click("IV");
+    let n = r.log.oscs.length;
+    mock.timers.tick(DELAY_STEP_OK);
+    assert.equal(r.ui.feedback.textContent, q.steps[1].prompt);
+    assert.deepEqual(r.tones(n), hz(...H2_FOLGE.flat()), "Schritt 2: alle vier");
+    assert.equal(isHearLocked(), true);
+    // genau einmal: auch nach dem ganzen Klang kein zweites Mal
+    mock.timers.tick(hearMs(hearEvents(q, 1)) + 5000);
+    assert.equal(r.log.oscs.length - n, 12);
+    assert.equal(isHearLocked(), false);
+  } finally { r.restore(); mock.timers.reset(); }
+  // Gegenprobe: ohne eigenes Feld im Schritt 1 klingen beide Schritte gleich – kein Klang beim Wechsel
+  mock.timers.enable({ apis: ["setTimeout"] });
+  const q2 = { ...q, steps: [{ ...q.steps[0], hearChords: undefined }, q.steps[1]] };
+  const s = runHear(hearStub({ twoSteps: true }), [q2]);
+  try {
+    assert.equal(s.tones().length, 12);
+    mock.timers.tick(hearMs(hearEvents(q2, 0)));
+    s.click("IV");
+    const n = s.log.oscs.length;
+    mock.timers.tick(DELAY_STEP_OK);
+    assert.equal(s.log.oscs.length, n);
+    assert.equal(isHearLocked(), false);
+    assert.equal(s.ui.hear.textContent, HEAR_AGAIN);
+  } finally { s.restore(); mock.timers.reset(); }
+});
+
+// Ersatz-AudioContext mit dem Pegel jedes Tons (Ziel der ersten Rampe) für die Summe (Risiko 3)
+function pegelAudio() {
+  const oscs = [];
+  class Ctx {
+    constructor() { this.state = "running"; this.currentTime = 0; this.destination = {}; }
+    resume() {}
+    createGain() { const g = { ramps: [], gain: { setValueAtTime() {}, exponentialRampToValueAtTime: (v) => g.ramps.push(v) }, connect: (x) => x }; return g; }
+    createOscillator() {
+      const o = { type: "", frequency: {}, starts: [], stops: [] };
+      o.connect = (g) => { o.peak = () => g.ramps[0]; return { connect: () => ({}) }; }; o.start = (t) => o.starts.push(t); o.stop = (t) => o.stops.push(t);
+      oscs.push(o); return o;
+    }
+  }
+  return { Ctx, oscs };
+}
+
+test("Abspielknopf mit data-chords spielt über die Planung (playButton): Klänge nacheinander, Pegelsumme von vier Tönen 2 · TONE_VOL", () => {
+  const A = pegelAudio();
+  const hadWindow = "window" in globalThis, oldWindow = globalThis.window;
+  globalThis.window = { AudioContext: A.Ctx };
+  setMuted(false);
+  try {
+    unlock();
+    const h = playButton({ dataset: { play: "67,71,74,77,72,76,79", chords: "4,3" }, nextElementSibling: null });
+    assert.ok(h && h.length > 0);
+    const o = A.oscs.filter((x) => x.type === "triangle");
+    assert.equal(o.length, 7);
+    o.forEach((x, i) => near(x.starts[0], HEAR_LEAD + (i < 4 ? 0 : CHORDS_GAP / 1000), `Ton ${i}`));
+    near(o.slice(0, 4).reduce((s, x) => s + x.peak(), 0), 2 * TONE_VOL);
+    near(o.slice(4).reduce((s, x) => s + x.peak(), 0), TONE_VOL * Math.sqrt(3));
+    assert.ok(Math.abs(2 * TONE_VOL - 0.44) < 1e-9, "rechnerisch 0,44 (PLAN Risiko 3)");
+    // ungültiges data-chords: der Knopf spielt nichts
+    const n = A.oscs.length;
+    assert.equal(playButton({ dataset: { play: "67,71,74,77,72,76,79", chords: "4,2" }, nextElementSibling: null }), null);
+    assert.equal(A.oscs.length, n);
+  } finally { stopAll(); setMuted(true); if (hadWindow) globalThis.window = oldWindow; else delete globalThis.window; }
+});
+
+test("Quelltext: hearChords nur über hearChordsOf gelesen; hearOf unverändert", () => {
+  const src = readFileSync(new URL("../src/engine.js", import.meta.url), "utf8");
+  const reads = [...src.matchAll(/\.hearChords\b/g)].map((m) => src.slice(src.lastIndexOf("\n", m.index) + 1, src.indexOf("\n", m.index)));
+  const code = [...new Set(reads.filter((l) => !/^\s*\/\//.test(l)))];
+  assert.equal(code.length, 2, code.join("\n"));
+  code.forEach((l) => assert.ok(src.indexOf(l) > src.indexOf("export function hearChordsOf") && src.indexOf(l) < src.indexOf("export function hearEvents"), l));
+  assert.match(src, /const chords = play \? playChordsOf\(q\) : hearChordsOf\(q, step\);/);
+  // hearChanged: erst die Klänge aus hearChordsOf, sonst der alte Vergleich Zeichen für Zeichen
+  assert.match(src, /const ca = hearChordsOf\(q, a\), cb = hearChordsOf\(q, b\);\n\s*if \(ca\.length \|\| cb\.length\) return ca !== cb;\n\s*const x = hearOf\(q, a\), y = hearOf\(q, b\); return x\.hear !== y\.hear \|\| x\.hearMode !== y\.hearMode;/);
+  // hearOf Zeichen für Zeichen wie in 94c6d11
+  assert.match(src, /hear: own \? set\.hear : q && Array\.isArray\(q\.hear\) \? q\.hear : \[\],/);
+});

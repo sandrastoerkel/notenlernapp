@@ -17,6 +17,8 @@
 // dann nach der Aufgabe, nicht nach einer Stufe der Runde (cur). Keine Hilfen, kein „Vorführen“, keine Sterne.
 // Seit Welle Kadenz (AP 1): q.playChords (Akkorde nacheinander nach der Antwort, gelesen nur über playChordsOf;
 // Abschnitt „Akkorde nacheinander“ unten).
+// Seit Welle „Hören 2“ (AP 1): q.hearChords und q.steps[i].hearChords (Klänge nacheinander vor der Antwort, gelesen
+// nur über hearChordsOf) und data-chords an Abspielknöpfen (Abschnitt „Klänge nacheinander vor der Antwort“ unten).
 // Oben stehen reine Hilfsfunktionen (getestet in test/engine.test.js), unten der DOM-Teil.
 import { LETTERS, NAME_ACCS, N, gName, parseNoteName, midi } from "./music.js";
 import { pianoSvg } from "./staff.js";
@@ -543,7 +545,41 @@ export function hearOf(q, step = 0) {
 }
 // Klingt Schritt b anders als Schritt a (eigenes hear bzw. hearMode)? Dann spielt die Engine beim Schrittwechsel von
 // selbst (Stufe 9: Grundton und Terz, dann der Dreiklang). Rein, getestet.
-export const hearChanged = (q, a, b) => { const x = hearOf(q, a), y = hearOf(q, b); return x.hear !== y.hear || x.hearMode !== y.hearMode; };
+// Seit Welle „Hören 2“ (AP 1) zählt auch ein anderer Klang aus hearChordsOf (Stufe 7: zwei Akkorde, dann alle vier).
+// Klingt in einem der zwei Schritte hearChords, entscheidet nur der Vergleich der Klänge: hear und hearMode zählen dann
+// vor der Antwort nicht, und hearOf liefert ohne q.hear je Aufruf ein frisches [] (der alte Vergleich wäre dort immer
+// wahr – Stufe 5/6 klänge beim Schrittwechsel neu). Ohne das Feld liefert hearChordsOf in beiden Schritten dasselbe
+// Objekt KEINE_KLAENGE, und der Vergleich bleibt Zeichen für Zeichen wie vorher.
+export const hearChanged = (q, a, b) => {
+  const ca = hearChordsOf(q, a), cb = hearChordsOf(q, b);
+  if (ca.length || cb.length) return ca !== cb;
+  const x = hearOf(q, a), y = hearOf(q, b); return x.hear !== y.hear || x.hearMode !== y.hearMode;
+};
+
+/* ---------- Klänge nacheinander vor der Antwort (Welle „Hören 2“, AP 1; PLAN Welle „Hören 2“, Abschnitte 5 und 6) ---------- */
+// Felder (fehlt ein Feld, gilt das Verhalten von vorher; gesetzt nur in Hören 2, Stufen 5 bis 8):
+// - q.hearChords (Array, optional): vor der Antwort klingen die Klänge nacheinander im Abstand CHORDS_GAP, je Klang
+//   alle Töne zugleich (je Ton TONE_VOL / √n) mit der Dauer CHORDS_DUR – das Gegenstück zu q.playChords, dieselben
+//   Startwerte. Mindestens zwei Klänge, jeder ein nicht leeres Array von Tönen; ein Ton ist eine Note
+//   { letter, octave, acc } oder eine MIDI-Nummer (ganze Zahl 0 bis 127, nur für Abspielknöpfe mit data-chords).
+//   Ist es brauchbar, zählen vor der Antwort q.hear, q.hearMode, q.countIn und q.pulse nicht.
+// - q.steps[i].hearChords (optional, dieselbe Form): eigener Klang im Schritt i; fehlt es (oder ist es unbrauchbar),
+//   gilt q.hearChords.
+// Gelesen nur über hearChordsOf(q, step). Der Klang läuft über die Planung (hearEvents → sound): Hörsperre bis zum
+// Ende, „Nochmal anhören“, „Nächste Aufgabe“, Ansichtswechsel und Ton aus wie bei jedem Hörklang (Zusage Z10).
+// Ohne brauchbares Feld: KEINE_KLAENGE – bei jedem Aufruf dasselbe eingefrorene Objekt, weil hearChanged über die
+// Gleichheit der Objekte vergleicht (ein frisches [] je Aufruf ließe jede zweischrittige Hörstufe neu klingen).
+export const KEINE_KLAENGE = Object.freeze([]);
+const isTone = (n) => isNote(n) || (Number.isInteger(n) && n >= 0 && n <= 127);
+const klaengeOk = (c) => Array.isArray(c) && c.length >= 2 && c.every((ch) => Array.isArray(ch) && ch.length > 0 && ch.every(isTone));
+// Klänge des Schritts (rein, getestet): das brauchbare Feld des Schritts, sonst das brauchbare q.hearChords, sonst
+// KEINE_KLAENGE
+export function hearChordsOf(q, step = 0) {
+  const set = q && Array.isArray(q.steps) ? q.steps[step] : null;
+  if (set && typeof set === "object" && klaengeOk(set.hearChords)) return set.hearChords;
+  const c = q ? q.hearChords : undefined;
+  return klaengeOk(c) ? c : KEINE_KLAENGE;
+}
 
 // Geplante Ereignisse (rein, getestet): [{ at, note, dur?, vol? }] bzw. [{ at, click: true, accent }], at und dur in
 // Sekunden ab Beginn. Vor der Antwort aus hearOf(q, step); mit opts.play die Töne nach der Antwort (q.play bzw. q.note,
@@ -560,10 +596,12 @@ export const hearChanged = (q, a, b) => { const x = hearOf(q, a), y = hearOf(q, 
 //   Takts (PULSE_BAR) betont; nach der Antwort ohne Hörklang (hearOf(q).hear leer) die unbetonten mit vol PULSE_PLAY_VOL.
 // - playChords (nur nach der Antwort, Welle Kadenz): ist playChordsOf(q) nicht leer, Akkord k bei k · CHORDS_GAP, je Ton
 //   TONE_VOL / √n mit CHORDS_DUR; q.play, q.note und der Grundschlag zählen dann nicht.
+// - hearChords (nur vor der Antwort, Welle „Hören 2“): ist hearChordsOf(q, step) nicht leer, ebenso Klang k bei
+//   k · CHORDS_GAP, je Ton TONE_VOL / √n mit CHORDS_DUR; q.hear, q.hearMode, q.countIn und q.pulse zählen dann nicht.
 export function hearEvents(q, step = 0, opts = {}) {
   const h = hearOf(q, step), beat = BEAT_MS / 1000, out = [];
   const play = !!(opts && opts.play);
-  const chords = play ? playChordsOf(q) : [];
+  const chords = play ? playChordsOf(q) : hearChordsOf(q, step);
   if (chords.length) {
     chords.forEach((ch, k) => {
       const vol = TONE_VOL / Math.sqrt(ch.length);
@@ -624,6 +662,11 @@ export const hearMs = (events) => toMs(scheduleLength(events));
 // Abspielknöpfe in Hilfen und Lerntafeln (rein, getestet): data-play="60,64" (MIDI-Nummern, Komma; "r" = Pause, nur
 // mit data-beats), optional data-together, data-beats="1,0.5,0.5,2" (je Eintrag), data-count-in="4", data-pulse.
 // Ergebnis { notes, together, beats, countIn, pulse } oder null (ungültig: dann spielt der Knopf nichts).
+// Seit Welle „Hören 2“ (AP 1) optional data-chords="4,3": Größen der Klänge, die nacheinander erklingen (je Klang alle
+// Töne zugleich, wie q.hearChords). Dann steht im Ergebnis zusätzlich chords (Array von Arrays der MIDI-Nummern) – der
+// Schlüssel nur, wenn das Attribut da ist. Ungültig (null): Summe der Größen ≠ Zahl der Töne, eine Größe keine ganze
+// Zahl ≥ 1, weniger als zwei Klänge, zusammen mit data-beats, data-together, data-count-in oder data-pulse, eine
+// Pause „r“.
 export function parsePlayAttr(ds) {
   if (!ds || typeof ds.play !== "string") return null;
   const raw = ds.play.trim() ? ds.play.split(",").map((t) => t.trim()) : [];
@@ -638,10 +681,21 @@ export function parsePlayAttr(ds) {
   const countIn = ds.countIn === undefined || ds.countIn === "" ? 0 : Number(ds.countIn);
   if (!Number.isInteger(countIn) || countIn < 0 || countIn > 8) return null;
   if (!notes.length && !countIn) return null;
-  return { notes, together: ds.together !== undefined, beats, countIn, pulse: ds.pulse !== undefined };
+  const out = { notes, together: ds.together !== undefined, beats, countIn, pulse: ds.pulse !== undefined };
+  if (ds.chords === undefined) return out;
+  // data-chords: nur mit reinen Tönen, ohne die übrigen Angaben
+  if (ds.beats !== undefined || ds.together !== undefined || ds.countIn !== undefined || ds.pulse !== undefined) return null;
+  // (eine Pause „r“ ist schon oben ungültig: sie braucht data-beats)
+  if (typeof ds.chords !== "string") return null;
+  const sizes = ds.chords.split(",").map((t) => t.trim());
+  if (sizes.length < 2 || sizes.some((t) => !/^[1-9]\d*$/.test(t))) return null;
+  if (sizes.reduce((s, t) => s + +t, 0) !== notes.length) return null;
+  let at = 0;
+  out.chords = sizes.map((t) => notes.slice(at, (at += +t)));
+  return out;
 }
-// Abspielknopf als Aufgabe für hearEvents (rein, getestet)
-export const playAttrQuestion = (p) => ({
+// Abspielknopf als Aufgabe für hearEvents (rein, getestet); mit data-chords die Klänge als hearChords
+export const playAttrQuestion = (p) => (p.chords ? { hearChords: p.chords } : {
   hear: p.notes.map((n, i) => (p.beats ? (n === null ? { rest: true, beats: p.beats[i] } : { note: n, beats: p.beats[i] }) : n)),
   hearMode: p.together ? "together" : "sequence", countIn: p.countIn, pulse: p.pulse,
 });
