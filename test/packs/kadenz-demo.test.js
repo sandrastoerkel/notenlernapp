@@ -708,3 +708,14 @@ test("C5 über alle Pakete (Quelltext und Lerntafeln): kein englischer Name wie 
   }
   assert.ok(tafeln > 20);
 });
+
+// Gesamtprüfung Welle Kadenz, C2: die drei Einleitungen der Lerntafeln wörtlich (Entwurf, PLAN Abschnitt 10); Formel
+// und Namen der Kadenz hier von Hand geschrieben (geschützte Leerzeichen, Wortverbinder U+2060), nicht aus KADENZ_FORMEL
+test("TAFEL_TEXTE: die drei intro-Texte wörtlich (symbol, stufen, kadenz)", () => {
+  assert.deepEqual(Object.keys(D.TAFEL_TEXTE), ["symbol", "stufen", "kadenz"]);
+  assert.deepEqual(Object.fromEntries(Object.entries(D.TAFEL_TEXTE).map(([k, t]) => [k, t.intro])), {
+    symbol: "Das Akkordsymbol nennt den Grundton und das Tongeschlecht: Der Tonname (C, Fis, Es …) ist der Grundton, ein „m“ heißt Moll. C ist der C-Dur-Dreiklang, Cm der c-Moll-Dreiklang.",
+    stufen: "Auf jeder Stufe der Dur-Tonleiter steht ein Dreiklang. Die Hauptstufen I, IV und V sind Dur: nur der Tonname. Die Nebenstufen II, III und VI sind Moll: Tonname und „m“.",
+    kadenz: `Die einfache Kadenz verbindet die drei Hauptstufen: ${FORMEL} (Tonika\u00a0– Subdominante\u00a0– Dominante\u00a0– Tonika). Alle drei sind Dur-Dreiklänge.`,
+  });
+});
