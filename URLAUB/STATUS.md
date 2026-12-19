@@ -1,7 +1,7 @@
 # Notenheld – Status Urlaubs-Lauf
 
 ## Sperre
-frei
+Lauf 2026-12-19 02:20 UTC (10:20 KL), Cloud, Opus koordiniert
 
 ## Jetzt dran (höchstens 5 Zeilen)
 - **Live: `main` e933afe = Welle 15 H** (Cache -27). Arbeitszweig **`welle-kadenz`** c5cff71 (gepusht): Plan + AP 1–7b + Korrektur-AP fertig, Fable A0 B0 C5
