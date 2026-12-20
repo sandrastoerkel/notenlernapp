@@ -43,9 +43,22 @@ function knoepfe(html) {
 const mid = (b) => parsePlayAttr(b.dataset).notes;
 const chordsOf = (b) => parsePlayAttr(b.dataset).chords;
 // Zeilen einer Tabelle: [Kopf, Zellen …] (Zellen als HTML)
-const zeilen = (html) => [...(/<tbody>([\s\S]*?)<\/tbody>/.exec(html)[1]).matchAll(/<tr>([\s\S]*?)<\/tr>/g)]
-  .map((r) => [...r[1].matchAll(/<t[hd][^>]*>([\s\S]*?)<\/t[hd]>/g)].map((c) => c[1]));
-const kopf = (html) => [...(/<thead>([\s\S]*?)<\/thead>/.exec(html)[1]).matchAll(/<th[^>]*>([^<]*)<\/th>/g)].map((m) => m[1]);
+// (Prüfung AP 3a, C3: je Zeile genau eine Kopfzelle <th scope="row"> vorn, im Kopf jede Zelle <th scope="col">)
+function zeilen(html) {
+  const rows = [...(/<tbody>([\s\S]*?)<\/tbody>/.exec(html)[1]).matchAll(/<tr>([\s\S]*?)<\/tr>/g)];
+  for (const r of rows) {
+    assert.equal((r[1].match(/<th[\s>]/g) || []).length, 1, r[1]);
+    assert.ok(r[1].startsWith('<th scope="row">'), r[1]);
+  }
+  return rows.map((r) => [...r[1].matchAll(/<t[hd][^>]*>([\s\S]*?)<\/t[hd]>/g)].map((c) => c[1]));
+}
+function kopf(html) {
+  const head = /<thead>([\s\S]*?)<\/thead>/.exec(html)[1];
+  const zellen = [...head.matchAll(/<th[^>]*>([^<]*)<\/th>/g)];
+  assert.equal((head.match(/<th scope="col">/g) || []).length, zellen.length, head);
+  assert.equal((head.match(/<t[hd][\s>]/g) || []).length, zellen.length, head);
+  return zellen.map((m) => m[1]);
+}
 // die Note mit Buchstabe und Vorzeichen von n, die als MIDI m klingt (Oktave gesucht)
 function noteAls(n, m) {
   for (let o = 0; o <= 9; o++) if (midi(N(n.letter, o, n.acc)) === m) return N(n.letter, o, n.acc);
@@ -129,7 +142,11 @@ test("Z6: Stufen 5 und 7 – die Beispiel-Tonart klingt anders als die Tonart de
     const q = klangHearOf(it), klaenge = hearChordsOf(q, 0).map((c) => c.map(midi).map(pc).sort((a, b) => a - b).join(","));
     const tonika = klaenge[no === 5 ? 1 : 0];
     for (const b of knoepfe(html)) {
-      if (!b.dataset.chords) continue;
+      if (!b.dataset.chords) {
+        // Leitton und Septime des Beispiels sind nie die zwei Töne der Stimme der Aufgabe (Prüfung AP 3a, C1)
+        if (no === 5) assert.notDeepEqual(mid(b), [midi(it.von), midi(it.nach)], `${no} ${it.key}: ${b.aria}`);
+        continue;
+      }
       const bk = chordsOf(b).map((c) => c.map(pc).sort((a, b2) => a - b2).join(","));
       // die Tonika des Beispiels ist nie die Tonika der Aufgabe, der erste Klang nie der erste der Aufgabe
       assert.notEqual(bk[no === 5 ? 1 : 0], tonika, `${no} ${it.key}: ${b.aria}`);
@@ -273,6 +290,13 @@ test("Hilfe 5 in jeder der 15 Dur-Tonarten: Dominantseptakkord (V. Stufe, große
     const sc = majorScale(k.tonic), html = H.tonartHtml(5, k), bs = knoepfe(html);
     assert.equal(bs.length, 3, k.name);
     const [akk, lt, sp] = bs;
+    // die Knöpfe stehen in der Knopfreihe (Prüfung AP 3a, C4)
+    assert.ok(html.startsWith('<div class="kl-hilfe-knoepfe"><button'), k.name);
+    // Leitton und Septime klingen nacheinander, nicht zusammen (Prüfung AP 3a, B1)
+    for (const b of [lt, sp]) {
+      assert.ok(!("together" in b.dataset), `${k.name}: ${b.aria}`);
+      assert.equal(playAttrQuestion(parsePlayAttr(b.dataset)).hearMode, "sequence", `${k.name}: ${b.aria}`);
+    }
     // Klänge: vier Töne, dann drei
     assert.equal(akk.dataset.chords, "4,3");
     const [dom, ton] = chordsOf(akk);
@@ -304,6 +328,7 @@ test("Hilfe 5 in jeder der 15 Dur-Tonarten: Dominantseptakkord (V. Stufe, große
     assert.ok(svN && snN, k.name);
     assert.equal(dia(svN) - dia(snN), 1, `${k.name}: ein Stammton abwärts`);
     assert.equal(sp.text, `▶ Septime ${helm(svN)}–${helm(snN)}`);
+    assert.equal(sp.aria, `Hörbeispiel Septime ${helm(svN)} bis ${helm(snN)} abspielen`);
     // Leitton und Septime: verminderte Quinte (6 Halbtöne, 5 Stammtöne) → große Terz (4, 3)
     assert.equal(sv - lv, 6);
     assert.equal(dia(svN) - dia(lvN) + 1, 5);
@@ -321,6 +346,7 @@ test("Hilfe 5 in jeder der 15 Dur-Tonarten: Dominantseptakkord (V. Stufe, große
 test("Hilfe 7 in jeder der 15 Dur-Tonarten: Tonika – IV. Stufe eine Quarte (5 Halbtöne, IV. Ton der Tonleiter) darüber, Tonika – V. Stufe eine Quinte (7, V. Ton) darüber, alle Dur in Grundstellung; darunter das Schema der Kadenz", () => {
   for (const k of MAJOR_KEYS) {
     const sc = majorScale(k.tonic), html = H.tonartHtml(7, k), bs = knoepfe(html);
+    assert.ok(html.startsWith('<div class="kl-hilfe-knoepfe"><button'), k.name);
     assert.equal(bs.length, 2, k.name);
     for (const [b, deg, halb, roem] of [[bs[0], 3, 5, "IV"], [bs[1], 4, 7, "V"]]) {
       assert.equal(b.dataset.chords, "3,3");

@@ -12800,7 +12800,7 @@ Module aus AP 2 (Test über die `import`-Zeilen). Dazu exportiert: `ZUSAMMEN` (Z
 „Hören: Vorführung“ (Abschnitt 1). Grund: `test/packs/hoeren.test.js:839-842` verlangt die vier Abschnitte „Hören: …“
 als Block **direkt** vor „Lehrkräfte: Tonarten“ (beim ersten Lauf rot). So bleiben dieser Test und `test/css.test.js:255`
 unverändert. **AP 3a und 3b** setzen „Hören 2: Hilfen“ und „Hören 2: Vorführung“ ebenfalls dorthin (nach „Hören 2:
-Schritte“, vor „Hören: Baukasten“).
+Schritte“, vor „Hören: Baukasten“). [überholt, siehe Umgesetzt AP 3a]
 
 **Messung** (Abschnitt 5; einmaliges Skript im Scratch-Ordner, `python3 -m http.server 8080`, die Zeilen aus
 `klang-kern.js` im Browser in die Seite der App gesetzt – Schriften und CSS der App; Playwright 1.x, Chromium und WebKit
@@ -12935,9 +12935,10 @@ je eine Zeile nach `klang-kern.js`, `CACHE` unverändert (-28).
 **Abweichung – CSS-Ort:** „Hören 2: Hilfen“ steht **vor** „Hören 2: Schritte“ (nach „Kadenz“), nicht danach wie in
 „Umgesetzt AP 2“ vorgesehen. Grund: `test/packs/klang-kern.test.js` (Test „CSS „Hören 2: Schritte““) verlangt „Hören 2:
 Schritte“ **direkt** vor „Hören: Baukasten“; so bleibt jede vorhandene Erwartung unverändert. **AP 3b** setzt „Hören 2:
-Vorführung“ ebenso vor „Hören 2: Schritte“ (nach „Hören 2: Hilfen“); der neue Test in `klang-hilfen.test.js` verlangt
-„Hören 2: Hilfen“ direkt vor „Hören 2: Schritte“ – AP 3b ändert diese eine Erwartung (markiert) oder setzt seinen
-Abschnitt vor „Hören 2: Hilfen“ (dann bleibt sie).
+Vorführung“ **direkt nach „Kadenz“ und vor „Hören 2: Hilfen“** – Reihenfolge: „Kadenz“ → „Hören 2: Vorführung“ →
+„Hören 2: Hilfen“ → „Hören 2: Schritte“ → „Hören: Baukasten“; sein Test verlangt nur „nach „Kadenz“, vor „Hören 2:
+Hilfen““. So bleiben die Tests in `klang-kern.test.js` („Schritte“ direkt vor „Hören: Baukasten“) und
+`klang-hilfen.test.js` („Hilfen“ direkt vor „Schritte“) unverändert (Prüfung AP 3a, C5).
 
 **Texte – Entwurf** (nicht wörtlich in Abschnitt 10, nach dem Muster von T40/T41/T42 gebildet; Wortliste 0 Treffer):
 - `aria-label` des Knopfs „nacheinander“: „Hörbeispiel ⟨Name⟩ ⟨a⟩ bis ⟨b⟩ nacheinander abspielen“ (T40 nennt nur
@@ -12980,6 +12981,30 @@ Erwartung geändert.
 
 **[OFFEN]** Bild der Hilfen in WebKit und echtem Safari (AP 6b); Sandras Prüfung der Entwurfstexte (Abschnitt 10 und
 oben).
+
+### Geprüft AP 3a (Fable, 20.12.2026): A0 B1 C7 – B1, C1–C5 behoben, C6/C7 notiert
+
+Zum Stand 5cee333. Behoben in `test/packs/klang-hilfen.test.js` (keine Änderung am Modul) bzw. in diesem Plan:
+- **B1** Hilfe 5 an allen 15 Tonarten: Leitton- und Septime-Knopf ohne `data-together`, `playAttrQuestion(…).hearMode`
+  = „sequence“ (die Veränderung `{ together: true }` an `stimme` in `klang-hilfen.js` blieb grün, jetzt rot).
+- **C1** Z6, Stufe 5: auch die Knöpfe ohne `data-chords` (Leitton, Septime) spielen nie die zwei Töne der Stimme der
+  Aufgabe (`von`, `nach`).
+- **C2** `aria-label` des Septime-Knopfs wird wie das des Leitton-Knopfs verglichen.
+- **C3** Tabellen: im Kopf jede Zelle `<th scope="col">`, je Zeile genau eine Kopfzelle `<th scope="row">` vorn.
+- **C4** Hilfen 5 und 7 beginnen mit `<div class="kl-hilfe-knoepfe"><button`.
+- **C5** CSS-Ort für AP 3b eindeutig („Umgesetzt AP 3a“, Abweichung): „Hören 2: Vorführung“ direkt nach „Kadenz“, vor
+  „Hören 2: Hilfen“; die Zeile in „Umgesetzt AP 2“ trägt „[überholt, siehe Umgesetzt AP 3a]“.
+- **Nicht gebaut, Hinweis für AP 6b / Sandra:**
+  - **C6** Die zwei Knöpfe „▶“ je Tabellenzeile (Stufen 1 und 3) sind bei 320 px nur 31 × 28 px groß und stehen dicht
+    nebeneinander – im Bild und am Gerät prüfen, ob Kinder sie sicher treffen. [OFFEN AP 6b / Sandra]
+  - **C7** Das Schema „I – IV – V – I“ unter den Hörbeispielen der Stufe 7 zeigt die einfache Kadenz; es könnte als
+    Hinweis auf die Antwort (Folge I – IV – V – I) gelesen werden. Wie im Plan (Abschnitt 4) gebaut. [OFFEN Sandra]
+- Gegenproben (Kopie im Scratch-Ordner): die fünf vorher grünen Veränderungen – `{ together: true }` an Leitton und
+  Septime, `scope="col"` entfernt, `scope="row"` entfernt, ohne Knopfreihe `kl-hilfe-knoepfe` (Hilfen 5/7), `aria-label`
+  der Septime mit vertauschten Tönen – **5 von 5 rot**; die 30 Gegenproben aus „Umgesetzt AP 3a“ weiter **30 von 30 rot**.
+- Läufe: `npm test` **1449 Tests, 1449 grün** (Zahl der Tests gleich, die Prüfungen stehen in vorhandenen Tests); 55
+  Testdateien einzeln mit `timeout 120`, **0 rot**; `node docs/screens/vergleich.mjs 94c6d11`: **656 Runden, kein
+  Unterschied**.
 
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
