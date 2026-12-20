@@ -153,9 +153,10 @@ const folgeBasis = (no, it) => {
     reveal: `Richtig wäre: ${F} (${S} in ${it.k.name}).${einfach ? " Das ist die einfache Kadenz." : ""}`,
   };
 };
-// Stufe 7: zweiter Akkord → dritter Akkord (je Schritt „IV · V“, ohne die zwei Spalten der Stufe 8). Schritt 1 hört nur Tonika und zweiten Akkord (steps[0].hearChords),
-// Schritt 2 alle vier (q.hearChords; die Engine spielt sie beim Schrittwechsel von selbst, hearChanged). Jede Aufgabe
-// mit steps[0].hearChords trägt auch q.hearChords (Prüfung AP 1, C3).
+// Stufe 7: zweiter Akkord → dritter Akkord (je Schritt „IV · V“, ohne die zwei Spalten der Stufe 8). Schritt 1 hört
+// nur Tonika und zweiten Akkord (steps[0].hearChords), Schritt 2 alle vier (q.hearChords; die Engine spielt sie beim
+// Schrittwechsel von selbst, hearChanged). Jede Aufgabe mit steps[0].hearChords trägt auch q.hearChords (Prüfung AP 1,
+// C3).
 const folgeZweiSchritte = (no) => (it) => {
   const { cols, ...b } = folgeBasis(no, it), [zwei, drei] = it.folge, fakt = `${STUFE(zwei)}, eine ${ABSTAND[zwei]} über der Tonika.`;
   const s1 = { prompt: `Tonika, dann ein zweiter Akkord: IV. oder ${STUFE(5)}?`, choices: MITTE_KNOEPFE.slice(),

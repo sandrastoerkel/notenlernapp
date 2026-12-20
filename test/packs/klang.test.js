@@ -419,6 +419,8 @@ test("Klang: 1–4 beide Töne zugleich vor der Antwort, danach nacheinander, da
   }, [4]);
   for (const no of [5, 6, 7, 8]) alle(no, (q, it) => {
     assert.equal(q.hear, undefined, "kein q.hear in 5–8 (der Klang kommt aus hearChords)");
+    // keine Klaviatur in den Hilfen: helpMarks nur in 1–4 (gleich Hören 5–8; Prüfung AP 4, C3)
+    assert.equal(q.helpMarks, undefined, it.key);
     const alle4 = it.art === "aufloesung" ? [it.d7, it.tonika, [it.von], [it.nach]] : it.chords;
     // Schritt 2 (bzw. die Aufgabe): alle Klänge; Stufe 7, Schritt 1: Tonika und zweiter Akkord
     assert.deepEqual(midis(hearChordsOf(q, ZWEI_SCHRITTE.includes(no) ? 1 : 0)), midis(alle4), it.key);
@@ -503,6 +505,42 @@ test("gewichtete Auswahl (ctx.notes): eine unsichere Gruppe kommt deutlich öfte
   const r2 = lcg(11);
   for (let i = 0; i < 2000; i++) { prev = L[8].question(prev, { notes: n2, rand: r2 }); if (prev.statKey === F) v++; }
   assert.ok(v > 600, `${F} ${v} von 2000`);
+});
+
+// Prüfung AP 4, B1 (Gegenproben „immer der erste Eintrag der Gruppe“, „ctx.heute nicht an pickAmong“, „zweiter Zug mit
+// Math.random“ blieben grün): Stufen 6 und 8 bei vz 7 mit ctx.notes – jeder Eintrag kommt vor und in seiner Gruppe etwa
+// gleich oft; derselbe Zufall gibt dieselbe Folge; ein anderer Tag (heute) ändert die Verteilung, wenn eine sichere
+// Gruppe lange nicht dran war (adapt.weight: nach TAGE_WIE_NEU Tagen wieder wie neu)
+test("gewichtete Auswahl (Prüfung AP 4, B1): jeder Eintrag kommt vor, in der Gruppe etwa gleich verteilt; gleicher Zufall → gleiche Folge; ctx.heute wirkt – Stufen 6 und 8 bei vz 7", () => {
+  const heute = "2026-12-20";
+  for (const no of [6, 8]) {
+    const items = vorrat(no, 7), groups = [...new Set(items.map((it) => statOf(no, it)))];
+    const notes = Object.fromEntries(groups.map((g, i) => [g, i === 0
+      ? { ok: 1, bad: 9, hist: "0000000001", last: heute }
+      : { ok: 10, bad: 0, hist: "1111111111", last: heute }]));
+    const lauf = (seed, ns, tag, n = 4000) => {
+      const rand = lcg(seed), out = [];
+      let prev = null;
+      for (let i = 0; i < n; i++) { prev = L[no].question(prev, { state: stateVz(7), notes: ns, rand, heute: tag }); out.push(prev.item); }
+      return out;
+    };
+    const a = lauf(41 + no, notes, heute);
+    // jeder Eintrag kommt vor, in seiner Gruppe etwa gleich oft (zwischen der Hälfte und dem Anderthalbfachen)
+    const proGruppe = {}, proEintrag = new Map();
+    for (const it of a) { const g = statOf(no, it); proGruppe[g] = (proGruppe[g] || 0) + 1; proEintrag.set(it, (proEintrag.get(it) || 0) + 1); }
+    for (const it of items) {
+      const g = statOf(no, it), inG = items.filter((x) => statOf(no, x) === g).length, soll = proGruppe[g] / inG, ist = proEintrag.get(it) || 0;
+      assert.ok(ist > 0.5 * soll && ist < 1.5 * soll, `${L[no].id} ${it.key}: ${ist} statt etwa ${soll.toFixed(1)}`);
+    }
+    // gleicher Zufall → dieselbe Folge (kein Zug aus Math.random)
+    assert.deepEqual(lauf(41 + no, notes, heute, 500).map((it) => it.key), a.slice(0, 500).map((it) => it.key));
+    // ctx.heute: Gruppe 0 sicher, zuletzt vor langer Zeit; die übrigen sicher, zuletzt gestern
+    const alt = Object.fromEntries(groups.map((g, i) => [g, { ok: 10, bad: 0, hist: "1111111111", last: i === 0 ? "2026-10-01" : "2026-12-19" }]));
+    const anteil = (tag) => lauf(53 + no, alt, tag).filter((it) => statOf(no, it) === groups[0]).length;
+    const spaet = anteil(heute), frueh = anteil("2026-10-02");
+    // heute: Gruppe 0 wieder wie neu (Gewicht 2 gegen 1), am 02.10. alle gleich sicher
+    assert.ok(spaet - frueh > 0.05 * 4000, `${L[no].id}: Gruppe 0 ${spaet} (heute) gegen ${frueh} (02.10.)`);
+  }
 });
 
 test("question ohne Nebenwirkung: gleicher Zufall → gleiche Aufgabe, Vorrat unverändert", () => {
