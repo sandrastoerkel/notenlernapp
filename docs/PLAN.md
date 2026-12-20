@@ -13112,6 +13112,38 @@ CSS-Ort, Klassen, Tokens, `order`; Cache-Zeilen. Keine vorhandene Erwartung geä
 (wie die Zeile nach der Antwort, „Umgesetzt AP 2“; AP 6b / Sandra); Sandras Prüfung der Entwurfstexte und der
 Festlegungen oben (u. a. siebtes Bild der Vorführung 5, Knopf-Aufschriften der Tafel 3).
 
+### Geprüft AP 3b (Fable, 20.12.2026): A0 B3 C4 – B1–B3, C1 behoben, C2–C4 notiert
+
+Zum Stand 2e878f8. Behoben nur in `test/packs/klang-demo.test.js` (keine Änderung am Modul) bzw. in diesem Plan:
+- **B1** Der Tafel-Test prüfte nur `!!c.mount`: `mount: mountBoard(INHALT[1])` an allen drei Tafeln blieb grün. Jetzt
+  ruft der Test `boards()[1/3/5].mount(container)` mit einem Container auf, der nur `[data-kl-board="<eigene id>"]` kennt,
+  und erwartet `board._klDemo`, Bild 1 und das Ergebnis der eigenen Vorführung.
+- **B2** Vorführung 3 je Aufgabe (71): Bilder 3–5 tragen genau `num` Kreise `dm-num` mit den Zahlen 1 … num und genau
+  eine Klammer `dm-bracket`, Bilder 1–2 keine; die Klaviatur in Bild 4 und 5 ist Zeichen für Zeichen
+  `demoKeysSvg(low, high, intervalSemitones(low, high), true|false)` (Ergebnis ohne `dim`), die Bühnen von Bild 4 und 5
+  ganz verglichen. Vorher grün: `semi - 1` in Bild 4, `0, false` im Ergebnis, `zeile(num - 1)` in Bild 3 bzw. 4,
+  Klammer immer aus.
+- **B3** Vorführungen 5 und 7: kein `kd-luecke` in einem Bild (vorher grün: `gap: ""` in `nurD7` bzw. `reihe`
+  entfernt); CSS-Regel `.kl-demo-tafel [data-play] { min-height: 44px; min-width: 44px; }` geprüft.
+- **C1** CSS geprüft: `.kl-demo-ring.kl-demo-t0 { stroke: var(--fg); }`, `.kl-demo-tafel { grid-column: 1 / -1; … }`,
+  `.kl-demo-regel { margin: 0; color: var(--muted); }`.
+- **Nicht gebaut, Hinweis für AP 6b / Sandra:**
+  - **C2** Vorführung 5, Bild 6 („Aus der verminderten Quinte wird die große Terz …“) lässt „2 · Stimme“ aufleuchten,
+    sagt aber nichts über die Stimme. [OFFEN Sandra: Schritt 2 erst im Ergebnis aufleuchten lassen oder den Satz
+    erweitern]
+  - **C3** Vorführung 7, Bild 3 gibt außer bei IV → V keinen Anker zum Hören (I – IV – IV – I, I – V – IV – I,
+    I – V – V – I). Vorschläge „Noch einmal die IV. Stufe, F.“ / „Ein Ganzton unter der V. Stufe.“ – [OFFEN Sandra],
+    nicht gebaut.
+  - **C4** Längster Satz 95 Zeichen („fis'' ist die Septime. Zwischen Leitton und Septime liegt eine verminderte Quinte
+    (6 Halbtöne).“) – bei 320 px 3–4 Zeilen in `.demo-say`; in AP 6b mit Cis-Dur messen. [OFFEN AP 6b]
+- Gegenproben (Kopie im Scratch-Ordner, nur `test/packs/klang-demo.test.js`): die zwölf vorher grünen Veränderungen M1
+  (`gap` in `nurD7`), M2 (`gap` in `reihe`), M3 (`mountBoard(INHALT[1])`), M4 (ohne 44-px-Regel), M5 (Ring t0 `stroke:
+  none`), M6 (ohne `grid-column`), M7 (Klammer immer aus), M9 (`semi - 1` in Bild 4), M10 (`0, false` im Ergebnis), M15
+  (ohne `color` an `.kl-demo-regel`), M19/M20 (`zeile(num - 1)` in Bild 3 bzw. 4) – **12 von 12 rot**.
+- Läufe: `npm test` **1465 Tests, 1465 grün** (Zahl gleich, die Prüfungen stehen in vorhandenen Tests);
+  `test/packs/klang-demo.test.js` einzeln mit `timeout 120` grün (16 Tests); `node docs/screens/vergleich.mjs 94c6d11`:
+  **656 Runden, kein Unterschied**.
+
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
 - **Kollegentest in einem echten mebis-Kurs (Lehrkraft-Check)** – erst wenn die App fertig entwickelt ist, nicht nach 15 F. [OFFEN Sandra]

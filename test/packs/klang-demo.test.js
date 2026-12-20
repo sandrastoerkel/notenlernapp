@@ -16,6 +16,7 @@ import {
   intervalQuality, INTERVAL_NAMES,
 } from "../../src/music.js";
 import { BOTTOM, S } from "../../src/staff.js";
+import { demoStaffSvg, demoKeysSvg } from "../../src/packs/intervalle.js";
 import { KADENZ_X, KADENZ_W, SECOND_SHIFT } from "../../src/chord.js";
 import { demoHtml, sayHtml, toneSteps, timedFrame, frameMs, frameEvents, FRAME_MS, COUNT_RULE } from "../../src/demo.js";
 import { scheduleLength, BEAT_MS } from "../../src/audio.js";
@@ -172,6 +173,20 @@ test("Vorführung 3: jeder Satz, jeder Ton und jeder Kopf mit music.js nachgerec
     // Klaviatur mit Startregel in Bild 4, im Ergebnis nicht blass
     assert.ok(f[3].body.includes('class="demo-keys"') && f[3].body.includes(`<p class="small kl-demo-regel">${COUNT_RULE}</p>`), it.key);
     assert.ok(/kstart/.test(f[3].body) && f[4].body.includes('class="demo-keys"') && !f[4].body.includes("dim"), it.key);
+    // Prüfung AP 3b, B2: Bilder 3–5 zählen die Stufen 1 … num (je ein Kreis dm-num) unter genau einer Klammer, Bilder
+    // 1–2 ohne; die Klaviatur in Bild 4 und 5 Zeichen für Zeichen die aus „Intervalle“ (alle Halbtöne gezählt, im
+    // Ergebnis nicht blass)
+    f.forEach((x, i) => {
+      const zahlen = [...x.body.matchAll(/<g class="dm-num"><circle [^>]*\/><text [^>]*>(\d+)<\/text><\/g>/g)].map((m) => +m[1]);
+      assert.equal((x.body.match(/class="dm-num"/g) || []).length, zahlen.length, it.key);
+      assert.deepEqual(zahlen, i < 2 ? [] : Array.from({ length: num }, (_, j) => j + 1), `${it.key} Bild ${i + 1}`);
+      assert.equal((x.body.match(/class="dm-bracket"/g) || []).length, i < 2 ? 0 : 1, `${it.key} Bild ${i + 1}`);
+    });
+    const tasten = (active) => demoKeysSvg(low, high, semi, active).replace('class="demo-keys dim"', 'class="demo-keys"');
+    assert.ok(f[3].body.includes(demoKeysSvg(low, high, semi, true)), `${it.key}: Klaviatur Bild 4`);
+    assert.ok(f[4].body.includes(tasten(false)) && !tasten(false).includes(" dim"), `${it.key}: Klaviatur Ergebnis`);
+    assert.equal(f[3].body, `<div class="demo-staff">${demoStaffSvg(low, high, "treble", num, true)}</div>${demoKeysSvg(low, high, semi, true)}<p class="small kl-demo-regel">${COUNT_RULE}</p>`, it.key);
+    assert.equal(f[4].body, `<div class="demo-staff">${demoStaffSvg(low, high, "treble", num, true)}</div>${tasten(false)}`, it.key);
   }
   const d = D.intervallDemo(D.BEISPIEL_INTERVALL);
   assert.deepEqual([d.frames[2].text, d.frames[3].text, d.frames[4].result.title], ["c' – d' – e': 3 Stufen, eine Terz", "4 Halbtöne: große Terz", "große Terz (c'–e')"]);
@@ -274,6 +289,8 @@ test("Vorführung 5: Töne je Bild und Ringe auf ihren Köpfen (gegen das SVG), 
       assert.deepEqual(ks.slice(0, 4).map((k) => k.y), e.d7.map(yExp));
       if (i >= 3) assert.deepEqual(ks.slice(4).map((k) => k.y), e.t.map(yExp));
       assert.deepEqual(symbole(x.body), i < 3 ? [e.d7Sym] : [e.d7Sym, e.tSym], it.key);
+      // Prüfung AP 3b, B3: leere Säulen ohne „?“ der Kadenz-Lücke
+      assert.ok(!x.body.includes("kd-luecke"), `${it.key} Bild ${i + 1}`);
       // Vorzeichnung der Tonart, kein Vorzeichen an einer Note
       assert.equal((x.body.match(/class="keysig"/g) || []).length, Math.abs(it.k.sig), it.key);
       assert.ok(!/class="acc/.test(x.body), it.key);
@@ -325,6 +342,7 @@ test("Vorführung 7: jeder Satz, jeder Akkord und jedes Symbol mit music.js nach
         assert.deepEqual(ist, soll, `${it.key} Bild ${j + 1} Akkord ${a + 1}`);
       }
       assert.deepEqual(symbole(x.body), sym.slice(0, j + 1), it.key);
+      assert.ok(!x.body.includes("kd-luecke"), `${it.key} Bild ${j + 1}: leere Säulen ohne „?“ (Prüfung AP 3b, B3)`);
       assert.equal((x.body.match(/class="keysig"/g) || []).length, Math.abs(it.k.sig), it.key);
       assert.ok(!/class="acc/.test(x.body), it.key);
       // genau der Akkord des Schritts steht in dessen Farbe (Bild 2 violett, Bild 3 grün)
@@ -434,6 +452,25 @@ test("mountBoard: verdrahtet die Vorführung der Tafel, ein zweiter Aufruf setzt
     assert.ok(gestoppt && board._klDemo !== alt, id);
     board._klDemo.stop();
   }
+  // Prüfung AP 3b, B1: die Tafeln 2, 4, 6 aus boards() verdrahten je ihre eigene Vorführung (ein Container, der nur die
+  // eigene Tafel kennt)
+  const b = D.boards();
+  [[1, "intervall"], [3, "aufloesung"], [5, "kadenz"]].forEach(([i, id]) => {
+    const btnAct = { prev: el(), play: el(), next: el() }, parts = { ".demo-steps": el(), ".demo-say": el(), ".demo-stage": el(), ".demo-count": el() };
+    const root = el();
+    root.querySelector = (s) => { const m = s.match(/data-act="(\w+)"/); return m ? btnAct[m[1]] : parts[s]; };
+    root.contains = () => true;
+    const board = el();
+    board.querySelector = (s) => (s === "[data-demo-root]" ? root : null);
+    b[i].mount({ querySelector: (s) => (s === `[data-kl-board="${id}"]` ? board : null) });
+    assert.ok(board._klDemo, `${b[i].title}: verdrahtet`);
+    const d = make[id]();
+    assert.equal(parts[".demo-stage"].innerHTML, "", "noch kein Blättern");
+    assert.ok(root.innerHTML.includes(d.frames[0].body) && root.innerHTML.includes(sayHtml(d.frames[0])), b[i].title);
+    board._klDemo.show(d.frames.length - 1);
+    assert.equal(parts[".demo-say"].innerHTML, sayHtml(d.frames[d.frames.length - 1]), b[i].title);
+    board._klDemo.stop();
+  });
   assert.doesNotThrow(() => D.mountBoard("kadenz")({ querySelector: () => null }));
   assert.doesNotThrow(() => D.mountBoard("kadenz")(null));
 });
@@ -488,6 +525,12 @@ test("CSS „Hören 2: Vorführung“: nach „Kadenz“, vor „Hören 2: Hilfe
   assert.match(body, /\.kl-demo-ring \{ fill: none; stroke-width: 2\.2; \}/);
   assert.match(body, /\.kl-demo-s1 \{ --ink: var\(--step1\); \}/);
   assert.match(body, /\.kl-demo-s2 \{ --ink: var\(--step2\); \}/);
+  // Prüfung AP 3b, B3 und C1: 44 × 44 px zum Tippen, Ring vor den Schritten in der Farbe der Schrift, Tafel über die
+  // ganze Breite, Satz zum Zählen grau
+  assert.match(body, /\.kl-demo-tafel \[data-play\] \{ min-height: 44px; min-width: 44px; \}/);
+  assert.match(body, /\.kl-demo-ring\.kl-demo-t0 \{ stroke: var\(--fg\); \}/);
+  assert.match(body, /\.kl-demo-tafel \{ grid-column: 1 \/ -1;[^}]*\}/);
+  assert.match(body, /\.kl-demo-regel \{ margin: 0; color: var\(--muted\); \}/);
 });
 
 test("Cache: klang-demo.js direkt nach klang-hilfen.js in sw.js (PRECACHE) und src/mebis-paket.js (PAKET_DATEIEN); CACHE unverändert", () => {
