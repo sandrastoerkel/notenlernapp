@@ -952,6 +952,28 @@ svg.ok .beam { fill: var(--ok); } svg.bad .beam { fill: var(--bad); }
 .kd-tafel-sym { font-weight: 800; white-space: nowrap; }
 @media (max-width: 380px) { .kd-tafel-tab th, .kd-tafel-tab td { padding: 3px 4px; } }
 
+/* ===== Hören 2: Hilfen (Welle „Hören 2“, AP 3a; nur Klassen mit dem Vorsatz kl-hilfe-) ===== */
+/* Steht vor „Hören 2: Schritte“, nicht danach: test/packs/klang-kern.test.js verlangt „Hören 2: Schritte“ direkt vor
+   „Hören: Baukasten“ (vorhandene Tests bleiben unverändert; PLAN „Umgesetzt AP 3a“). Hörbeispiele
+   (src/packs/klang-hilfen.js): Knöpfe „▶ …“ nebeneinander, bei 320 px umbrechend (die Knöpfe selbst tragen die Klassen
+   von „Hören: Hilfen“); Tabellen wie dort, mit zwei Spalten „▶“ (zusammen, nacheinander). Farben nur über Tokens. */
+.kl-hilfe-knoepfe { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 8px; }
+.kl-hilfe-tab { border-collapse: collapse; font-size: .8rem; line-height: 1.3; margin: 0 auto; }
+.kl-hilfe-tab th, .kl-hilfe-tab td { padding: 3px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+.kl-hilfe-tab tbody tr:last-child th, .kl-hilfe-tab tbody tr:last-child td { border-bottom: 0; }
+.kl-hilfe-tab thead th { font-size: .72rem; font-weight: 800; color: var(--muted); vertical-align: bottom; }
+.kl-hilfe-tab tbody th { font-weight: 800; white-space: nowrap; }
+.kl-hilfe-tab td { font-variant-numeric: tabular-nums; text-align: center; }
+.kl-hilfe-tab td button { padding: 4px 10px; }
+/* 320 px: fünf Spalten (Stufe 1) passen nur mit engeren Zellen; der Name darf in zwei Zeilen stehen („große /
+   Sekunde“), die Köpfe trennen mit Strich („zusam-men“, lang="de") */
+@media (max-width: 380px) {
+  .kl-hilfe-tab th, .kl-hilfe-tab td { padding: 3px 3px; }
+  .kl-hilfe-tab tbody th { white-space: normal; }
+  .kl-hilfe-tab thead th { hyphens: auto; }
+  .kl-hilfe-tab td button { padding: 4px 8px; }
+}
+
 /* ===== Hören 2: Schritte (Welle „Hören 2“, AP 2; nur Klassen mit dem Vorsatz kl-schritt-) ===== */
 /* Zeile nach der Antwort der Stufen 5/6 (src/packs/klang-kern.js, revealOf): zwei Ringe um die Köpfe der gehörten
    Stimme (im Dominantseptakkord und in der Tonika), Lage aus dem Notensatz; Farbe über Tokens wie die Ringe der
