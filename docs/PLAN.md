@@ -13223,6 +13223,33 @@ Texte) und am Quelltext; Typografie; statKeys; Importe; Cache-Zeilen. Keine vorh
 **[OFFEN]** Startkarten 1–8 bei 320 × 640 und Knöpfe der Stufe 8 in zwei Spalten (AP 6b); Sandras Prüfung der Texte
 (Abschnitt 10) und der Typografie oben; Registrierung, Jahrgang und fremde Listen (AP 5a).
 
+### Geprüft AP 4 (Fable, 20.12.2026): A0 B1 C5 – B1, C3, C4 behoben, C1/C2/C5 notiert
+
+Zum Stand 5e6d511. Behoben in fc6e17e (`test/packs/klang.test.js`, in `src/packs/klang.js` nur ein Kommentar):
+- **B1** Der Zweig mit `ctx.notes` in `pick` (`klang.js:47-52`) war nur halb gebunden: grün blieben M1 `return inG[0]`,
+  M2 `ctx.heute` nicht an `pickAmong`, M3 zweiter Zug mit `Math.random` statt `ctx.rand`. Neuer Test „gewichtete Auswahl
+  (Prüfung AP 4, B1)“ (Stufen 6 und 8, vz 7, `notes` gesetzt, 4000 Züge; Muster `kadenz.test.js:372-383`): jeder Eintrag
+  des Vorrats kommt vor und in seiner Gruppe zwischen dem 0,5- und 1,5-Fachen des Mittels; derselbe `lcg` zweimal gibt
+  dieselbe Folge der Einträge; mit einer sicheren Gruppe, zuletzt am 01.10., ändert `heute` (20.12. gegen 02.10.) den
+  Anteil dieser Gruppe um mehr als 200 von 4000 (`adapt.weight`: nach `TAGE_WIE_NEU` Tagen wie neu). In einem frischen
+  Klon: **M1, M2, M3 je rot** (genau dieser Test).
+- **C3** Stufen 5–8: `assert.equal(q.helpMarks, undefined)` je Aufgabe (Test „Klang …“); die Veränderung „`helpMarks: []`
+  auch in 5–8“ wird im Klon **rot**.
+- **C4** Die Kommentarzeile `klang.js:156` (171 Zeichen) ist auf höchstens 120 Zeichen umbrochen.
+- **Nicht gebaut, notiert:**
+  - **C1** Hinweis 7 sagt „Hör auf die zwei in der Mitte“, Schritt 1 spielt aber nur Tonika und zweiten Akkord.
+    Vorschlag „Erst zwei Akkorde, dann alle vier. Der erste und der letzte sind die Tonika: IV. oder V. Stufe?“ →
+    [OFFEN Sandra]; nach einer Änderung die Startkarte bei 320 × 640 neu messen (AP 6b).
+  - **C2** Hinweis 6 „die Septime einen Halbton abwärts“ gilt so nur in Dur; das Paket hat nur Dur-Tonarten → auf
+    Sandras Liste [OFFEN Sandra].
+  - **C5** Nach der Registrierung muss `test/texte.test.js` das Paket über `PACKS` mitprüfen (AP 5a/6b); „Richtig!
+    aufwärts → …“ beginnt nach „!“ klein (Wortlaut T24) → [OFFEN Sandra].
+- Gegenproben: Fables eigene 20 Veränderungen standen vorher bei 16 von 20 rot; die vier grünen (M1, M2, M3 und
+  `helpMarks` in 5–8) sind jetzt **4 von 4 rot**. Die 16 übrigen wurden nicht neu gefahren (nur Tests ergänzt, keiner
+  gelockert).
+- Läufe: `npm test` **1496 Tests, 1496 grün** (vorher 1495); 57 Testdateien einzeln mit `timeout 120`, **0 rot**;
+  `node docs/screens/vergleich.mjs 94c6d11`: **656 Runden, kein Unterschied**.
+
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
 - **Kollegentest in einem echten mebis-Kurs (Lehrkraft-Check)** – erst wenn die App fertig entwickelt ist, nicht nach 15 F. [OFFEN Sandra]
