@@ -98,6 +98,9 @@ src/
                         Welle „Hören 2“ AP 3a; noch nicht in PACKS)
   packs/klang-demo.js   Vorführungen „Hören 2“ (Stufen 3, 5, 7) und sechs Lerntafeln (data-kl-board; Bilder rein, seit
                         Welle „Hören 2“ AP 3b; noch nicht in PACKS)
+  packs/klang.js        Paket „Hören 2“ (id klang; 8 Hörstufen: Intervalle im Zusammenklang, Dominantseptakkord –
+                        Leitton und Septime, Kadenz hören; erst mit Hilfen, dann ohne; seit Welle „Hören 2“ AP 4;
+                        noch nicht in PACKS)
   views/home.js         Startseite: Karte „Heute“ (seit Welle 11), Pakete und Stufen, mit Jahrgang in drei Abschnitten (seit Welle 15 B je Paket aufklappbar: offen nur das Paket der Stufe von „Weiter üben“, Kopf mit „n von m geschafft“ und „↻ wieder dran“)
   views/practice.js     Üben (nutzt engine.js): Startkarte, Runde, Ergebniskarte; Runden „Wiederholen“ und
                         „Grundlagen wiederholen“; seit Welle 15 C Auswahlkarte und Runde „Wiederholen nach Stoff“
@@ -424,6 +427,22 @@ bzw. `beats`). `boards()` mit `TAFELN` (sechs, ohne Schlüssel; 2, 4, 6 mit `mou
 5 = Hilfe 7), `folgenKnoepfe(k)` (vier Knöpfe „▶ I – IV – V – I“ … mit `data-chords="3,3,3,3"`). Eigene Klassen
 `kl-demo-…` (css „Hören 2: Vorführung“, direkt nach „Kadenz“, vor „Hören 2: Hilfen“; `.kl-demo-regel` mit eigenem
 `order`). Tests: `test/packs/klang-demo.test.js`.
+**Paket „Hören 2“ (seit Welle „Hören 2“, AP 4; PLAN Welle „Hören 2“, Abschnitte 2, 3, 6 und 7, „Umgesetzt AP 4“).**
+`packs/klang.js` (liest `adapt.js`, `music.js`, `klasse.js` `vzOf`, aus `hoeren-kern.js`, `kadenz-kern.js`
+`FORMEL_STRICH`/`KADENZ_FORMEL`, `klang-kern.js`, `klang-hilfen.js`, `klang-demo.js`; noch nicht in `PACKS`, AP 5a):
+Paket `{ id: "klang", title/short: "Hören 2", subtitle, levels, learn: boards(), blitz: null }`, Stufen `klang-1` …
+`-8`, alle `hear: true`, `input: "choices"`, `autoNext: false`, `twoSteps` an 3, 5, 7 (`ZWEI_SCHRITTE`), Hilfen an 1,
+3, 5, 7 (`helps: ["tabelle"]`, `helpsTitle`/`helpText` aus `HILFE_TITEL`/`HILFE_TEXT`, `helpTable: (ctx) =>
+hilfeHtml(no, ctx.q.item)`), `demo` an 3, 5, 7 (`VORFUEHRUNGEN`). Aufgaben: `q.item` (Eintrag aus `klang-kern.vorrat`;
+5–8 über `vzOf(ctx.state)`, `level.items` = Voreinstellung), `q.clef` „treble“, `q.key`, `q.statKey`; 1–4 wie Hören 5–8
+(Frage, Knöpfe, Antwort, Rückmeldungen, `helpMarks`) mit `q.hear` [low, high], `hearMode: "together"`, `q.play` mit
+`playMode: "sequence-together"`, Zeile `leereZeile()` → `revealOf(item)`; 5–8 `q.hearChords` und `q.playChords` (aus
+`klang-kern.hearOf`/`playOf`, ohne `q.hear`), Zeile `leerBreit()` → `revealOf(item)` (beide `KADENZ_W` breit); Stufe 7
+dazu `steps[0].hearChords` (Tonika und zweiter Akkord), Stufe 5 kein Klang je Schritt. `pick(items, no, prev, ctx)`
+meidet nach `klingtGleich(a, b)`: gleicher `klangKey` oder (5–8) gleicher Grundton im Klang mit derselben Stimme bzw.
+Folge (Oktav-Paare Cis-/Des-Dur, Fis-/Ges-Dur); mit `ctx.notes` gewichtet nach statKey. `subtitleOf(no, ctx)` (1–4
+fest, 5–8 „Dur bis n Vorzeichen · …“), `FOLGEN_KNOEPFE` (vier Formeln, unteilbar). Kanten `needs`/`stepNeeds`/`skill`
+(`klang-2`)/`guess` (`klang-6`) wie Abschnitt 7. Tests: `test/packs/klang.test.js`.
 **Hilfen, Vorführungen, Lerntafeln „Kadenz“ (seit Welle Kadenz, AP 4; PLAN Welle Kadenz, Abschnitt 4).**
 `packs/kadenz-hilfen.js` (rein): `HILFEN` {1, 3, 5, 7} je `{ helps, helpsTitle, helpText, helpTable }` (Felder wie
 `level.*`, AP 5 setzt sie an die Stufen; `helpTable` ohne Bezug zur Aufgabe: Terzen-/Typen-/Stufen-Tabelle aus

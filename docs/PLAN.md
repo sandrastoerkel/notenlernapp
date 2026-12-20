@@ -13144,6 +13144,85 @@ Zum Stand 2e878f8. Behoben nur in `test/packs/klang-demo.test.js` (keine Änderu
   `test/packs/klang-demo.test.js` einzeln mit `timeout 120` grün (16 Tests); `node docs/screens/vergleich.mjs 94c6d11`:
   **656 Runden, kein Unterschied**.
 
+### Umgesetzt AP 4 – Stufen (Opus, 20.12.2026, Urlaubs-Lauf)
+
+Zweig `welle-hoeren2` ab a4eaf38. Commits: 8d357d9 (Paket, Tests, Cache-Zeilen), dieser Eintrag mit
+`docs/ARCHITEKTUR.md` (Modulliste und Absatz „Paket „Hören 2““).
+
+**Gebaut** (nicht in `PACKS`, `src/packs/index.js` unverändert): `src/packs/klang.js` mit `RAW` (acht Stufen), `H`
+(Hilfen aus `klang-hilfen.js`: `helps: ["tabelle"]`, `helpsTitle`/`helpText` aus `HILFE_TITEL`/`HILFE_TEXT`, `helpTable:
+(ctx) => hilfeHtml(no, ctx.q.item)`, `demo` aus `VORFUEHRUNGEN` an 3, 5, 7), `VORAUSSETZUNGEN` (Abschnitt 7 Zeichen für
+Zeichen), `subtitleOf`, `pick`, `check` (Text der Antwort), Paket `{ id: "klang", title: "Hören 2", short: "Hören 2",
+subtitle, levels, learn: boards(), blitz: null }`. Aufgaben und Texte aus Abschnitt 3 bzw. 10: Stufen 1–4 mit eigenen
+kurzen Fassungen `grobAufgabe`, `feinAufgabe`, `sechsAufgabe` (Frage, Knöpfe, Antwort, Rückmeldungen wie Hören 5–8;
+`hoeren.js` unverändert), anders nur Klang (`q.hear` beide Töne, `hearMode: "together"`; danach `playMode:
+"sequence-together"`), Zeile nach der Antwort (`klang-kern.revealOf`) und statKey; 5/6 Richtung → Stimme bzw.
+einschrittig; 7/8 zweiter → dritter Akkord bzw. vier Folgen. `sw.js` (`PRECACHE`) und `src/mebis-paket.js`
+(`PAKET_DATEIEN`) je eine Zeile `./src/packs/klang.js` direkt nach `klang-demo.js`; `CACHE` unverändert (-28).
+
+**Punkte aus früheren Prüfungen, hier erledigt:**
+- **AP 1, C3:** Jede Aufgabe mit `steps[i].hearChords` trägt auch `q.hearChords` (nur Stufe 7, `steps[0]`); Test über
+  jede Aufgabe jeder Stufe bei vz 2 und 7.
+- **AP 2, C2 (Oktav-Paare):** `pick` vergleicht über `klingtGleich(a, b)` (exportiert): gleicher `klangKey` **oder** in
+  5–8 derselbe Grundton im Klang (Tonhöhenklasse von `k.tonic`) mit derselben Stimme bzw. Folge. Das sind genau die
+  gleich geschriebenen Tonarten, die 12 Vorzeichen auseinanderliegen (Fis/Ges, H/Ces, Cis/Des) – auch die, die nach den
+  Lagen eine Oktave auseinander klingen (Cis-/Des-Dur in 5/6, Fis-/Ges-Dur in 7/8). Test: jeder Eintrag als `prev`,
+  jeder Zug, alle vz, mit und ohne `ctx.notes`; ein Zähler belegt, dass Paare mit verschiedenem `klangKey` vorkommen.
+- **AP 2, C6:** Stufe 5 setzt nur `q.hearChords`, kein Schritt hat `hearChords`, `hear` oder `hearMode`;
+  `hearChanged(q, 0, 1)` ist in 3 und 5 falsch, in 7 wahr (Test über jede Aufgabe).
+
+**Festlegungen, die der Plan offen ließ** (jeweils die am leichtesten umkehrbare Form):
+- Typografie wie in „Kadenz“ und „Hören 2“ AP 3a/3b: „Dominant\u00adseptakkord“ mit weichem Trennzeichen in den Titeln 5/6,
+  im Hinweis 5 und im Untertitel des Pakets (T2); „IV.\u00a0Stufe“/„V.\u00a0Stufe“ mit geschütztem Leerzeichen (Hinweis 7,
+  Frage und Rückmeldung der Stufe 7, Schritt 1); ⟨F⟩ (Knöpfe der Stufe 8, Rückmeldungen 7/8, Hinweis 8 über
+  `KADENZ_FORMEL`) und ⟨S⟩ („D – G – A – D“) unteilbar mit `FORMEL_STRICH`; „⟨D7⟩ → ⟨T⟩“ mit gewöhnlichen Leerzeichen.
+- Symbole ⟨D7⟩, ⟨T⟩ der Stufen 5/6 aus `klang-kern.aufloesungVon(k)` (dieselben wie über den Akkorden der Zeile).
+- Zweischrittige Stufen: `q.answer`/`q.choices` = die des letzten Schritts (wie Hören 7 und 9); Stufe 7 ohne `cols`
+  (je Schritt „IV · V“), `cols: 2` nur an 4 und 8.
+- `subtitle`: 1–4 fester Text, 5–8 eine Funktion (`subtitleOf`, vz aus `vzOf(ctx.state)`); `example`: 1–4
+  `leereZeile()`, 5–8 `leerBreit()`.
+- `q.helpMarks` nur in 1–4 (gleich Hören 5–8; ohne Klaviatur in den Hilfen ohne Wirkung), in 5–8 nicht gesetzt.
+- Rückmeldung „richtig“ der Stufen 5/6 beginnt klein („Richtig! aufwärts → Leitton (…)“), Wortlaut T24.
+- Exporte für Tests und AP 5a/6a: `pick`, `subtitleOf`, `klingtGleich`, `ZWEI_SCHRITTE` [3, 5, 7], `FOLGEN_KNOEPFE`,
+  weitergereicht `vorrat`, `statOf`, `KLANG_MIT_VZ`.
+
+**Texte – Entwurf, nach Rückkehr von Sandra prüfen:** keine neuen Wortlaute; alle Texte stehen in Abschnitt 10
+(T1–T35, T52–T54) bzw. sind die von Hören 5–8. Neu ist nur die Typografie oben.
+
+**Abweichungen:** keine vom Plan. Hinweis zum Test „Gleichheit 1–4 mit Hören 5–8“: `hoeren-6` bis `-8` haben je eine
+eigene Liste mit gleichen Einträgen (nur `hoeren-5` teilt die Liste mit `klang-kern.vorrat(1)`); der Test vergleicht
+deshalb über `key` und die Felder, nicht über die Gleichheit der Objekte.
+
+**Tests:** neu `test/packs/klang.test.js`, **30 Tests**: Paket (id, Titel, Untertitel, Stufen, Tafeln, nicht in `PACKS`);
+Z13 (alle `hear`, `choices`, `autoNext: false`, `items`); Titel, Untertitel für vz 2–7 und Hinweise wörtlich, Startkarte
+mit `HEAR_NOTE` und `TWO_STEPS_NOTE`; Hilfen und Vorführungen je Stufe (auch über `helpsHtml` je Aufgabe); Z2 (keine
+Note, kein Symbol, keine Vorzeichnung vor der Antwort; Knöpfe je Stufe und Schritt dieselben); Gleichheit 1–4 mit Hören
+5–8 für alle 71 Einträge; Texte 1–4, 5/6, 7/8 aus `music.js` nachgerechnet (Leitton = VII. → I., Septime = IV. → III.
+Stufe, Symbole und Folgen aus `majorScale`, Helmholtz über `helm`); zwei Schritte und Teilerfolg (`stepsFeedback`,
+`stepsResult`); Z5-Ausnahme Stufe 5 (F17: Schritt 2 ist eine Funktion von Schritt 1, Schritt 1 je Tonart einmal aufwärts,
+einmal abwärts); Z5 Stufe 7/8; Klang vor und nach der Antwort; Schrittwechsel (AP 1 C3, AP 2 C6); Z7 (2000 Züge je
+Stufe bei vz 2, 4, 7, mit und ohne `notes`) und Oktav-Paare (AP 2 C2); gewichtete Auswahl; keine Nebenwirkung; Z12
+(Teil Stufen); Höhe und Breite der Zeile vor/nach der Antwort; Kanten-Form (Ziele vorhanden, ohne Hilfen, früher, mit
+skill; needs ≠ Voreinstellung; skill nur `klang-2`; keine Kante aus `PACKS` auf `klang`); guess nur 6; Wortliste,
+Wirkung, kombinierende Zeichen, deutsche Namen an allen Texten, Zeilen, Hilfen, Vorführungen und Tafeln (über 5000
+Texte) und am Quelltext; Typografie; statKeys; Importe; Cache-Zeilen. Keine vorhandene Erwartung geändert.
+- **Gegenproben** am echten Quelltext in einer Kopie (`git clone` nach `/tmp/claude-0/gp-ap4`, eine Stelle je Lauf, Test
+  `klang.test.js`): **38 Veränderungen, 38 rot** – u. a. `pick` nur über `klangKey` (Oktav-Paare) bzw. über `key`, Zeile
+  vor der Antwort = Zeile danach bzw. 320 breit, 1–4 nacheinander, Stufe 5 mit Klang je Schritt, Stufe 7 ohne eigenen
+  Klang in Schritt 1, ohne `hear`, 5–8 ohne vz, Schritt 1 immer „aufwärts“, „Er“ für die Septime, Leitton „zur Terz“,
+  Teilerfolg ohne Richtung, „einfache Kadenz“ nie, guess an 5, Ziel `kadenz-8`, Knöpfe der Stufe 8 umgekehrt, Stufe 7
+  mit Spalten, Untertitel 6 „Folgen“, ohne weiches Trennzeichen, Symbole bzw. „V. Stufe“ teilbar, Hilfen ohne Aufgabe,
+  Vorführung 3 fehlt, zwei Schritte nur 3/7, Hinweis 2 und Frage 7/2 geändert, 5–8 ohne `hearChords`, nach der Antwort
+  nur zwei Klänge, `autoNext` an, fremder Import, Cache-Zeile fehlt, Schritt 1 nennt den dritten Akkord, Quarte/Quinte
+  vertauscht, Rückmeldung 5 ohne Tonart, statKey wie „Hören“, ohne `skill` an 2, Untertitel des Pakets gekürzt.
+
+**Läufe** (20.12.2026): `npm test` **1495 Tests, 1495 grün** (vorher 1465; `# fail 0`); 57 Testdateien einzeln mit
+`timeout 120`, **0 rot**; `node docs/screens/vergleich.mjs 94c6d11`: **656 Runden, 28142 Zustände, kein Unterschied**.
+`ueberlauf.mjs` nicht gelaufen (Paket nicht registriert; AP 6b).
+
+**[OFFEN]** Startkarten 1–8 bei 320 × 640 und Knöpfe der Stufe 8 in zwei Spalten (AP 6b); Sandras Prüfung der Texte
+(Abschnitt 10) und der Typografie oben; Registrierung, Jahrgang und fremde Listen (AP 5a).
+
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
 - **Kollegentest in einem echten mebis-Kurs (Lehrkraft-Check)** – erst wenn die App fertig entwickelt ist, nicht nach 15 F. [OFFEN Sandra]
