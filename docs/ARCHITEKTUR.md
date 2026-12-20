@@ -96,6 +96,8 @@ src/
   packs/klang-hilfen.js Hilfen „Hören 2“: Hörbeispiele der Stufen 1, 3, 5, 7 (Tabellen mit „▶“ zusammen und nacheinander,
                         Knöpfe mit data-chords über akkordBtn), Beispiel-Tonart, Überschriften und Texte (rein, seit
                         Welle „Hören 2“ AP 3a; noch nicht in PACKS)
+  packs/klang-demo.js   Vorführungen „Hören 2“ (Stufen 3, 5, 7) und sechs Lerntafeln (data-kl-board; Bilder rein, seit
+                        Welle „Hören 2“ AP 3b; noch nicht in PACKS)
   views/home.js         Startseite: Karte „Heute“ (seit Welle 11), Pakete und Stufen, mit Jahrgang in drei Abschnitten (seit Welle 15 B je Paket aufklappbar: offen nur das Paket der Stufe von „Weiter üben“, Kopf mit „n von m geschafft“ und „↻ wieder dran“)
   views/practice.js     Üben (nutzt engine.js): Startkarte, Runde, Ergebniskarte; Runden „Wiederholen“ und
                         „Grundlagen wiederholen“; seit Welle 15 C Auswahlkarte und Runde „Wiederholen nach Stoff“
@@ -402,6 +404,26 @@ bzw. 7 in einer beliebigen Dur-Tonart, für die Tests an allen 15 Tonarten), `ak
 bleibt), `HILFE_TITEL`, `HILFE_TEXT` (für `level.helpsTitle`/`level.helpText` in AP 4; 3 wie Hören 7). Eigene Klassen
 `kl-hilfe-knoepfe`, `kl-hilfe-tab` (css „Hören 2: Hilfen“, vor „Hören 2: Schritte“). Tests:
 `test/packs/klang-hilfen.test.js`.
+**Vorführungen und Lerntafeln „Hören 2“ (seit Welle „Hören 2“, AP 3b; PLAN Welle „Hören 2“, Abschnitt 4, „Umgesetzt
+AP 3b“).** `packs/klang-demo.js` (rein; liest `music.js`, `staff.js`, `chord.js`, `demo.js`, aus `intervalle.js`
+`demoStaffSvg`, `demoKeysSvg`, aus `dreiklang-demo.js` `kopfX`, aus `dreiklang-kern.js` `symbol`, aus `kadenz-kern.js`
+`akkordSymbol`, `FORMEL_STRICH`, aus `hoeren-kern.js` `CLEF`, `IV`, `LEER_LABEL`, `paarText`, `halbtoeneText`, aus
+`hoeren-demo.js` `stufenNoten`, `hoeheOf`, `HEAR_BEATS`, `BEISPIEL_TERZ`, aus `hoeren-hilfen.js` `ariaOf`, `PLAY`, aus
+`kadenz-hilfen.js` `kadenzSchema`, aus `klang-kern.js` `SCHRITTE`, `RICHTUNG`, `STIMMEN`, `vorrat`, aus `klang-hilfen.js`
+`hilfeHtml`, `akkordBtn`, `HILFE_TEXT`, `BEISPIEL_C_DUR`; noch nicht registriert): `VORFUEHRUNGEN` {3, 5, 7} (nur
+`q.item`; AP 4 setzt sie als `level.demo`) – `intervallDemo(item)` (5 Bilder: beide Töne zusammen vor leerer Zeile,
+der tiefere Ton allein (`tieferAllein`), der höhere mit den Stufen, Halbtöne an der Klaviatur mit `COUNT_RULE`,
+Ergebnis zusammen; Marken aus „Hören“), `aufloesungDemo(item)` (7 Bilder in der Zeile `KADENZ_W` mit Vorzeichnung:
+Dominantseptakkord, Ring um den Leitton, Ring um die Septime (verminderte Quinte), Leitton → Grundton, Septime → Terz,
+große Terz, Ergebnis mit der gehörten Stimme; Ringe `kl-demo-ring kl-demo-t0/1/2` über `kopfX` und `staffPos`;
+`teileOf(item)`), `kadenzDemo(item)` (4 Bilder, je ein Akkord der Folge über `chordRowSvg`, der neue Akkord in der
+Farbe seines Schritts `kl-demo-s1/-s2`; `formelOf(folge)`); jedes Bild mit Tönen klingt über die Planung (`planned`
+bzw. `beats`). `boards()` mit `TAFELN` (sechs, ohne Schlüssel; 2, 4, 6 mit `mount`), `boardHtml(id)`/`mountBoard(id)`
+(`BOARD_IDS` intervall, aufloesung, kadenz; Attribut `data-kl-board`), feste Beispiele `BEISPIEL_INTERVALL` (c'–e'),
+`BEISPIEL_AUFLOESUNG` (C-Dur, Leitton), `BEISPIEL_FOLGE` (C-Dur, I – IV – V – I), `TAFEL_SATZ` (1 = T50, 3 = Hilfe 5,
+5 = Hilfe 7), `folgenKnoepfe(k)` (vier Knöpfe „▶ I – IV – V – I“ … mit `data-chords="3,3,3,3"`). Eigene Klassen
+`kl-demo-…` (css „Hören 2: Vorführung“, direkt nach „Kadenz“, vor „Hören 2: Hilfen“; `.kl-demo-regel` mit eigenem
+`order`). Tests: `test/packs/klang-demo.test.js`.
 **Hilfen, Vorführungen, Lerntafeln „Kadenz“ (seit Welle Kadenz, AP 4; PLAN Welle Kadenz, Abschnitt 4).**
 `packs/kadenz-hilfen.js` (rein): `HILFEN` {1, 3, 5, 7} je `{ helps, helpsTitle, helpText, helpTable }` (Felder wie
 `level.*`, AP 5 setzt sie an die Stufen; `helpTable` ohne Bezug zur Aufgabe: Terzen-/Typen-/Stufen-Tabelle aus

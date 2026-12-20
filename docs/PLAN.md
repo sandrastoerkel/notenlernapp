@@ -12342,7 +12342,7 @@ Hörbeispiele“), zählen nicht als neu.
 | T46 | Vorführungen: Marken | „1 · Richtung“ und „2 · Stimme“, „1 · Zweiter Akkord“ und „2 · Dritter Akkord“ (Vorführung 3: die von „Hören“) |
 | T47–T49 | Lerntafeln: Titel | „Intervalle im Zusammenklang“, „Dominantseptakkord und Tonika“, „Die Kadenz hören“ (die drei anderen tragen die Titel der Vorführungen) |
 | T50 | Lerntafel 1: Satz | „Zwei Töne zugleich: Du hörst denselben Abstand wie nacheinander – nur auf einmal.“ |
-| T51 | Lerntafeln 3 und 5 | Einleitungssätze (in AP 3b festgelegt und hier nachgetragen), Knöpfe „▶ ⟨F⟩“ |
+| T51 | Lerntafeln 3 und 5 | Einleitungssätze (in AP 3b festgelegt und hier nachgetragen), Knöpfe „▶ ⟨F⟩“ – **nachgetragen AP 3b:** Tafel 3 beginnt mit dem helpText 5 (T38), Tafel 5 mit dem helpText 7 (T39), kein neuer Satz; Tafel 5: Knöpfe „▶ I – IV – V – I“, „▶ I – V – IV – I“, „▶ I – IV – IV – I“, „▶ I – V – V – I“ (C-Dur), `aria-label` „Hörbeispiel Folge ⟨F⟩ in C-Dur abspielen“; Tafel 3: die drei Knöpfe der Hilfe 5 in C-Dur (T41) |
 | T52 | skill | „Intervalle im Zusammenklang hören“ |
 | T53 | statKeys 1–4 | Zusatz „ (im Zusammenklang)“ |
 | T54 | statKeys 5–8 | „Leitton (gehört)“, „Septime (gehört)“, „Folge ⟨F⟩ (gehört)“ |
@@ -13005,6 +13005,112 @@ Zum Stand 5cee333. Behoben in `test/packs/klang-hilfen.test.js` (keine Änderung
 - Läufe: `npm test` **1449 Tests, 1449 grün** (Zahl der Tests gleich, die Prüfungen stehen in vorhandenen Tests); 55
   Testdateien einzeln mit `timeout 120`, **0 rot**; `node docs/screens/vergleich.mjs 94c6d11`: **656 Runden, kein
   Unterschied**.
+
+### Umgesetzt AP 3b – Vorführungen und Lerntafeln (Opus, 20.12.2026, Urlaubs-Lauf)
+
+Zweig `welle-hoeren2` ab d8f9a2c. Commits: 2ad8331 (Modul, Tests, CSS, Cache-Zeilen), dieser Eintrag mit
+`docs/ARCHITEKTUR.md` (Modulliste und Absatz „Vorführungen und Lerntafeln „Hören 2““) und T51 in Abschnitt 10.
+
+**Gebaut** (rein, nicht in `PACKS`): `src/packs/klang-demo.js` mit `VORFUEHRUNGEN` {3, 5, 7} (nur `q.item`; für
+`level.demo` in AP 4), `intervallDemo`, `aufloesungDemo`, `kadenzDemo`, `boards()`, `boardHtml(id)`, `mountBoard(id)`,
+`TAFELN`; Tafeln mit `data-kl-board` (nie `data-demo-board`, Test am HTML und am Quelltext). Liest die Knöpfe der Tafeln
+1, 3, 5 aus `klang-hilfen.js` (`hilfeHtml`, `akkordBtn`, `HILFE_TEXT`, `BEISPIEL_C_DUR`), die Bausteine der Vorführung 3
+aus „Intervalle“ und „Hören“ (`demoStaffSvg`, `demoKeysSvg`, `stufenNoten`, `hoeheOf`, `HEAR_BEATS`, `COUNT_RULE`), Ringe
+über `kopfX` und `staffPos`, Zeilen der Vorführungen 5 und 7 über `chordRowSvg`/`chordSvg`/`symbolSvg` in der Breite
+`KADENZ_W` mit Vorzeichnung (wie die Zeile nach der Antwort). CSS-Abschnitt „Hören 2: Vorführung“ direkt nach „Kadenz“,
+vor „Hören 2: Hilfen“ (wie in „Umgesetzt AP 3a“ festgelegt; Reihenfolge jetzt „Kadenz“ → „Hören 2: Vorführung“ →
+„Hören 2: Hilfen“ → „Hören 2: Schritte“ → „Hören: Baukasten“), nur `kl-demo-…`; `.kl-demo-regel` (Satz zum Zählen auf
+der Bühne der Vorführung 3) mit eigenem `order: 4` unter 600 px (LESSONS). `sw.js` und `src/mebis-paket.js` je eine
+Zeile nach `klang-hilfen.js`, `CACHE` unverändert (-28). `test/demo.test.js:180-190` bleibt grün (das Paket ist nicht in
+`PACKS`; AP 5a ändert den Test wie geplant).
+
+**Festlegungen, die der Plan offen ließ** (für AP 4 und Sandras Nachprüfung; jeweils die am leichtesten umkehrbare
+Form):
+- **Vorführung 3, Bilder und Schritte:** 5 Bilder – Frage (Schritt 0, beide Töne zusammen, leere Zeile) → Schritt 1 der
+  tiefere Ton allein (Note erscheint; die Zeile aus `demoStaffSvg` ohne die zweite Note, `tieferAllein`, damit nichts
+  springt) → Schritt 1 der höhere Ton allein, Stufen gezählt → Schritt 2 Halbtöne an der Klaviatur mit `COUNT_RULE` →
+  Ergebnis beide zusammen. Sätze 3 und 4 und Ergebnis Zeichen für Zeichen wie `hoeren-demo.intervallDemo`. Frage und
+  Ergebnis klingen genau wie die Aufgabe vor der Antwort (`hearEvents` mit `hearOf` aus dem Kern; Test).
+- **Vorführung 5, Schritte und Ergebnis:** die sechs Bilder aus Abschnitt 4 und **ein siebtes Bild als Ergebnis**.
+  Schritte: (1)–(3) Schritt 0 (Akkord und die zwei Stimmen benannt; Ringe `kl-demo-t0` in der Farbe der Schrift),
+  (4)/(5) Schritt 1 „Richtung“ (violett), (6) Schritt 2 (grün), (7) Ergebnis. Grund: Die Marken „1 · Richtung“, „2 ·
+  Stimme“ sollen der Reihe nach aufleuchten; die Reihenfolge der Bilder ist die des Plans. Das Ergebnis nennt die
+  **gehörte** Stimme des Eintrags (so unterscheidet sich die Tafel „Beispiel Leitton“): Titel „⟨Stimme⟩ ⟨a–b⟩“, Marken
+  „Halbton ⟨aufwärts|abwärts⟩“ und „⟨Leitton|Septime⟩“, darunter T24 („aufwärts → Leitton (h'–c'', zum Grundton der
+  Tonika; G7 → C)“); Ringe grün um die zwei Köpfe dieser Stimme.
+- **Vorführung 5, Klang:** Bild (6) „beide Zieltöne zusammen, dann die Tonika“ geht mit `src/demo.js` (unverändert) nicht
+  in einem Bild – ein Bild hat höchstens einen Zusammenklang. Bild (6) spielt die zwei Zieltöne zusammen, das Ergebnis
+  (7) die Tonika. Übrige Bilder: (1) Dominantseptakkord zusammen, (2) der Leitton allein, (3) Leitton und Septime
+  zusammen, (4)/(5) die Stimme und ihr Ziel nacheinander (Abstand `HEAR_GAP` wie „Hören“).
+- **Vorführung 5, Schreibweise:** ⟨Töne⟩, ⟨L⟩, ⟨Se⟩, ⟨G⟩, ⟨Tz⟩ in Helmholtz-Schreibweise (`helm`, wie „Leitton h'–c''“
+  der Hilfe 5), ⟨Töne⟩ mit „ – “ getrennt („g' – h' – d'' – f''“, wie die Stufen in „So hörst du ein Intervall“);
+  „Dominant\u00adseptakkord“ in den Sätzen mit weichem Trennzeichen (Regel CLAUDE.md, LESSONS). Die Zeile zeigt in
+  (1)–(3) nur den Dominantseptakkord (die Säule der Tonika leer, mit Taktstrich), ab (4) beide Akkorde mit Symbolen.
+- **Vorführung 7:** vier Bilder; das vierte („Zurück zur Tonika: ⟨T⟩.“) ist das Ergebnis: Titel ⟨F⟩ („I – IV – V – I“),
+  Marken „⟨IV|V⟩. Stufe“ (zweiter, dritter Akkord), darunter „Zurück zur Tonika: ⟨T⟩.“ und bei I – IV – V – I dazu „Das ist
+  die einfache Kadenz.“ (T32). Bild 2 Schritt 1 (zweiter Akkord violett), Bild 3 Schritt 2 (dritter Akkord grün); jeder
+  Akkord erscheint mit seinem Symbol in seiner Säule (`KADENZ_X`). „Ein Ganzton über der IV. Stufe.“ nur bei IV → V (wie
+  Abschnitt 4; bei V → IV kein Satz).
+- **Klang aller Vorführungen über die Planung** (`planned` bzw. `beats`), auch 5 und 7 (Abschnitt 4 nennt dort nur
+  `together: true`): „Abspielen“ wartet, bis ein Akkord ausgeklungen ist (`frameMs`), wie in „Hören“.
+- **Lerntafeln:** Tafel 1 = T50 + `hilfeHtml(3)` ohne Aufgabe (sechs Intervalle über c'); Tafel 3 = helpText 5 +
+  `hilfeHtml(5)` ohne Aufgabe (C-Dur; die Knöpfe heißen wie in der Hilfe „▶ Dominantseptakkord und Tonika (G7 – C)“,
+  „▶ Leitton h'–c''“, „▶ Septime f''–e''“ – Abschnitt 4 kürzt sie zu „▶ G7 – C“, „▶ Leitton“, „▶ Septime“; gebaut ist
+  die Form der Hilfe, kein neuer Text); Tafel 5 = helpText 7 + `kadenzSchema()` + vier Knöpfe (T51 oben). Tafeln mit
+  Vorführung ohne Beispielwahl (je ein festes Beispiel aus den Vorräten: c'–e', C-Dur Leitton, C-Dur I – IV – V – I).
+  Jede Tafel in `<section class="kl-demo-tafel" data-tafel="n">` über die ganze Breite (wie „Hören“), Abspielknöpfe
+  mindestens 44 × 44 px.
+
+**Texte – Entwurf** (nicht wörtlich in Abschnitt 10, nach den Mustern dort gebildet; Wortliste 0 Treffer, kein Wort
+über Wirkung):
+- Vorführung 3: „Hör zu: zwei Töne zusammen.“ (wie „Hör zu: zwei Töne nacheinander.“ in „Hören“), „Der tiefere Ton
+  allein: ⟨a⟩.“
+- Vorführung 5, Ergebnis: Titel „⟨Leitton|Septime⟩ ⟨a–b⟩“, Marken „Halbton ⟨aufwärts|abwärts⟩“ und „⟨Leitton|Septime⟩“
+  (der Satz darunter ist T24).
+- Vorführung 7, Ergebnis: Titel ⟨F⟩, Marken „⟨IV|V⟩. Stufe“.
+- Tafel 5: `aria-label` „Hörbeispiel Folge ⟨F⟩ in C-Dur abspielen“.
+
+**Bild** (einmaliges Skript im Scratch-Ordner, Chromium, die sechs Tafeln in `#lLegend` der App gesetzt und verdrahtet,
+320 und 420 px, hell und dunkel, `deviceScaleFactor` 1): Seite nicht breiter als das Fenster (320 bzw. 420), kein
+Element ragt über seine Tafel (0), keine Konsolenfehler. Bühne bei 320 px von oben: Zeile, Klaviatur, Satz, Satz zum
+Zählen (`.kl-demo-regel` unter dem Satz, order 4). Angesehen: Vorführung 5 Bild 4 (Ringe violett um h' und c'', bei
+320 px klein), Vorführung 7 Bild 3 (G grün mit Symbol), Vorführung 3 Bild 2 (nur c'), Tafel 5 dunkel (Schema und vier
+Knöpfe in zwei Zeilen). WebKit nicht installiert **[OFFEN Bild WebKit, AP 6b]**; `ueberlauf.mjs` nicht gelaufen (Paket
+nicht registriert; AP 6b).
+
+**Tests:** neu `test/packs/klang-demo.test.js`, **16 Tests**: Exporte und Form (Schritte je Bild, Marken aus dem Kern,
+nur `q.item`); Bühne (jedes Teil mit `order`, Zeile zuerst, alle Bilder gleich groß, 5/7 in der Breite `KADENZ_W`);
+Klang über die Planung und `frameMs`; Vorführung 3 an allen 71 Aufgaben (Sätze aus `range`, `intervalName` …, Töne,
+Köpfe: vorher keiner, dann nur der tiefere an seiner späteren Stelle, dann alle Stufen; Klaviatur, Startregel) und wie
+die Aufgabe klingend; Vorführung 5 an allen 30 Aufgaben bei vz 7 (Sätze aus `majorScale`, `midi`, `dia`, `helm`,
+`gName` neu gerechnet: Leitton = VII. Stufe, Septime = IV. Stufe, +1/−1 Halbton und Stammton, 6 → 4 Halbtöne; Töne je
+Bild; **330 Ringe** je gegen genau einen Kopf im SVG, ihre Lage und Säule; Köpfe, Symbole, Vorzeichnung, kein
+Vorzeichen an einer Note; Ringe über `kopfX`/`staffPos` im Quelltext); Vorführung 7 an allen 60 Folgen bei vz 7
+(Akkorde, Abstände 5/7 über der Tonika, Ganzton nur bei IV → V, Sätze, Symbole der Reihe nach, Köpfe je Säule,
+farbiger Akkord); Tafeln (Titel, drei mit `mount`, `data-kl-board` dreimal, kein `data-demo-board`, Inhalt Zeichen für
+Zeichen, Knöpfe über `parsePlayAttr` aus `music.js` nachgerechnet); `mountBoard` (jedes Bild der verdrahteten
+Vorführung); Wortliste, Wirkung, kombinierende Zeichen, deutsche Namen (alle Texte und HTML, ganzer Quelltext); Importe;
+CSS-Ort, Klassen, Tokens, `order`; Cache-Zeilen. Keine vorhandene Erwartung geändert.
+- **Gegenproben** am echten Quelltext in einer Kopie im Scratch-Ordner (`klang-demo.js`, `css/style.css`, `sw.js`,
+  `src/mebis-paket.js`, eine Stelle je Lauf; Tests `klang-demo`, `klang-hilfen`, `klang-kern`, `sw`, `mebis-paket`,
+  `css`): **50 Veränderungen, erst 49 rot, nach der Ergänzung 50 rot** – grün blieb „Beispiel der Tafel 2 ein anderes
+  Intervall“ (k2 c'–des': Bild 1 ist dieselbe leere Zeile, die Tests verglichen nur Bild 1); der `mount`-Test geht jetzt
+  jedes Bild der verdrahteten Vorführung durch. Rot u. a.: falscher Ton je Vorführung, nacheinander statt zusammen,
+  falsches Ziel, Satz mit falschem Ton bzw. „5 Halbtöne“, Quarte/Quinte vertauscht, Ganzton auch bei V → V, Ring mit
+  festem Versatz bzw. zu hoch, Ring um die falsche Stimme bzw. im falschen Schritt, `data-demo-board`, `mountBoard` mit
+  falschem Attribut, CSS ohne `order` / mit fester Farbe / ohne Regel, Cache-Zeile fehlt (beide Dateien), Ergebnis
+  immer Leitton, Ziel vertauscht, Farbe Bild 3 violett, Reihe ohne Akkord, Beispiel Septime bzw. I – V – IV – I, Satz
+  der Tafel 3, `aria-label` ohne Tonart, leere Zeile ohne Alt-Text, `tieferAllein` entfernt die falsche Note, Ergebnis
+  nacheinander, Klaviatur blass, fremde Klasse für den Satz zum Zählen, ohne weiches Trennzeichen, Wort der Wortliste im
+  Kommentar, fremder Import, Vorführung liest mehr als `q.item`, ohne „einfache Kadenz“, Symbol falsch, ohne
+  Vorzeichnung, Tonika schon in Bild 1, Abstand der Töne, Zusammenklang nicht geplant, Tafel ohne `mount`.
+
+**Läufe** (20.12.2026): `npm test` **1465 Tests, 1465 grün** (vorher 1449; `# fail 0`); 56 Testdateien einzeln mit
+`timeout 120`, **0 rot**; `node docs/screens/vergleich.mjs 94c6d11`: **656 Runden, 28142 Zustände, kein Unterschied**.
+
+**[OFFEN]** Bild in WebKit und echtem Safari (AP 6b); Ringe der Vorführung 5 bei 320 px klein und über Nachbarköpfen
+(wie die Zeile nach der Antwort, „Umgesetzt AP 2“; AP 6b / Sandra); Sandras Prüfung der Entwurfstexte und der
+Festlegungen oben (u. a. siebtes Bild der Vorführung 5, Knopf-Aufschriften der Tafel 3).
 
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
