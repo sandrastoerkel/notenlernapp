@@ -1,13 +1,13 @@
 # Notenheld – Status Urlaubs-Lauf
 
 ## Sperre
-Lauf 2026-12-20 16:20 KL (08:20 UTC), Cloud, Opus – Hören 2 AP 3b
+frei
 
 ## Jetzt dran (höchstens 5 Zeilen)
-- **Live: `main` 94c6d11 = Welle „Kadenz + Akkordsymbole“** (Cache -28). Arbeitszweig `welle-hoeren2` d8f9a2c (Plan, AP 1, AP 2, AP 3a Hilfen fertig, Fable-geprüft, gepusht)
-- Nächstes Arbeitspaket: **Welle „Hören 2“ AP 3b Vorführungen und Lerntafeln** (`src/packs/klang-demo.js`, `test/packs/klang-demo.test.js`, CSS „Hören 2: Vorführung“ **nach „Kadenz“, vor „Hören 2: Hilfen“** – PLAN „Umgesetzt/Geprüft AP 3a“) nach `docs/PLAN.md` §11 AP 3b; für AP 4: C2/C6 aus „Geprüft AP 2“, C3 aus AP 1; für AP 6b: C6 aus AP 3a (Knopfgröße), WebKit-Bild der Hilfen
+- **Live: `main` 94c6d11 = Welle „Kadenz + Akkordsymbole“** (Cache -28). Arbeitszweig `welle-hoeren2` a4eaf38 (Plan, AP 1, AP 2, AP 3a, AP 3b fertig, Fable-geprüft, gepusht)
+- Nächstes Arbeitspaket: **Welle „Hören 2“ AP 4 Stufen** (`src/packs/klang.js`, `test/packs/klang.test.js`, noch nicht in `PACKS`) nach `docs/PLAN.md` §6 AP 4; dazu C2/C6 aus „Geprüft AP 2“, C3 aus AP 1; für AP 6b: C6 aus AP 3a (Knopfgröße), C4 aus AP 3b (Satzlänge Cis-Dur), WebKit-Bilder der Hilfen und Vorführungen
 - Browser: `node $(npm root -g)/playwright/cli.js install webkit firefox`; `ueberlauf` 320/420 nebeneinander je ~20 min
-- Offen: Fable C8/C9 + Nachprüfung C1/C3 Kadenz (später); flaky `npm test` 1×1387/1 (Test unbekannt, beobachten); Fable-Nachprüfung 15 H; Fragen 18.12.; [OFFEN] Zweige `welle-15g`, `welle-16`, `welle-15e`, `welle-15h-css`, `welle-kadenz` löschen (API 403 bisher)
+- Offen: Fable C8/C9 + Nachprüfung C1/C3 Kadenz (später); AP 3b C2/C3 (Sandra); flaky `npm test` 1×1387/1 (Test unbekannt, beobachten); Fable-Nachprüfung 15 H; Fragen 18.12.; [OFFEN] Zweige `welle-15g`, `welle-16`, `welle-15e`, `welle-15h-css`, `welle-kadenz` löschen (API 403 bisher)
 
 ## Einträge (ein Eintrag je Lauf, höchstens ca. 500 Zeichen)
 
@@ -72,3 +72,5 @@ Lauf 2026-12-20 16:20 KL (08:20 UTC), Cloud, Opus – Hören 2 AP 3b
 **Lauf 2026-12-20 04:20 – 04:53 KL (Cloud, Opus koordiniert) – Welle Hören 2: AP 2 Rechenkern und Messung** – Opus-Bau ba6e6ad, 84d305f (`klang-kern.js`, 27 Tests, CSS, sw/mebis-Zeile; Messung Chromium+WebKit: Symbol–Kopf nur 1,5 frei → `D7_LAGE`/`TONIKA_LAGE` eine Lage tiefer, danach alle Maße gehalten). **Fable A0 B0 C6** → C1/C3/C4/C5 behoben 4d08f4c, C2/C6 → AP 4; gepusht. `npm test` 1430/0, 54 Dateien einzeln 0 rot, `vergleich 94c6d11` 656 Runden/0. Gegenproben 51/51 + Fable 7/11 rot (3 gleichwertig, 1 Lücke → C4). Bericht `berichte/2026-12-20_Lauf_WelleHoeren2_AP2.md`.
 
 **Lauf 2026-12-20 10:20 – 10:45 KL (Cloud, Opus koordiniert) – Welle Hören 2: AP 3a Hilfen** – Opus-Bau ebaf51b, 5cee333 (`klang-hilfen.js`, 19 Tests, CSS „Hören 2: Hilfen“ vor „Schritte“ – Abweichung begründet, sw/mebis-Zeile). **Fable A0 B1 C7** → B1, C1–C5 behoben d8f9a2c (nur Tests/PLAN), C6/C7 → NACHPRUEFUNG; gepusht. `npm test` 1449/0, 55 Dateien einzeln 0 rot, `vergleich 94c6d11` 656 Runden/0. Gegenproben 30/30 + Fable 20/26 → nach Korrektur 26/26 rot. Bericht `berichte/2026-12-20_Lauf_WelleHoeren2_AP3a.md`.
+
+**Lauf 2026-12-20 16:20 – 16:58 KL (Cloud, Opus koordiniert) – Welle Hören 2: AP 3b Vorführungen und Lerntafeln** – Opus-Bau 2ad8331, 2e878f8 (`klang-demo.js`: Vorführungen 3/5/7, sechs Tafeln `data-kl-board`, 16 Tests, CSS „Hören 2: Vorführung“, sw/mebis-Zeile; Festlegungen im PLAN). **Fable A0 B3 C4** → B1–B3, C1 in Tests behoben a4eaf38, C2/C3 → Sandra, C4 → AP 6b; gepusht. `npm test` 1465/0, 56 Dateien einzeln 0 rot, `vergleich 94c6d11` 656 Runden/0. Gegenproben 50/50 + Fable 8/20 → nach Korrektur 12/12 rot. Bericht `berichte/2026-12-20_Lauf_WelleHoeren2_AP3b.md`.
