@@ -12661,7 +12661,10 @@ README-Bildern aus `screenshots.mjs`; Befunde gehen als kleines Korrektur-AP zur
 - **[OFFEN Messung AP 2]** `D7_LAGE`, `TONIKA_LAGE`: zwei Hilfslinien unten und Lage 10 unter dem Symbol in Chromium
   und WebKit; echtes Safari am iPhone später.
 - **[OFFEN Messung AP 5a/5b]** längster Lehrkraft-Link und QR-Versionen mit neun Paketen; Zahl der Runden von
-  `vergleich.mjs`; Testzahl nach der Welle.
+  `vergleich.mjs`; Testzahl nach der Welle. **Gemessen in AP 5a (21.12.2026):** längster dran-Link 176 Zeichen,
+  Version 9 (mit allen Stufen 294, kein Code); Jahrgang 6 mit allen Stufen 173, Version 9; längster Link mit
+  Voreinstellung und allen Stufen 189, Version 10 (vorher 9); Grenzen 197/212 (Version 10), ab 227 kein Code;
+  `vergleich.mjs 94c6d11`: 656 Runden, kein Unterschied (neu 720). Offen bleibt die Testzahl nach der Welle (AP 6a).
 - **[OFFEN Messung AP 6b]** Startkarten 1–8 (Grenze 580), Knöpfe der Stufe 8 bei 320 px, Titel „Groß, klein, rein im
   Zusammenklang ohne Hilfen“ auf der Startseite bei 320 px.
 - Lehrplan nicht neu abgerufen (Zitate aus Welle 14 und Welle Kadenz); das Hören von Kadenz und Auflösung steht dort
@@ -13249,6 +13252,132 @@ Zum Stand 5e6d511. Behoben in fc6e17e (`test/packs/klang.test.js`, in `src/packs
   gelockert).
 - Läufe: `npm test` **1496 Tests, 1496 grün** (vorher 1495); 57 Testdateien einzeln mit `timeout 120`, **0 rot**;
   `node docs/screens/vergleich.mjs 94c6d11`: **656 Runden, kein Unterschied**.
+
+### Umgesetzt AP 5a – Registrierung, Jahrgang, fremde Listen (Opus, 21.12.2026, Urlaubs-Lauf)
+
+Zweig `welle-hoeren2` ab 481f6d5. Commits: 65e7f77 (Code und Tests), dieser Eintrag mit `docs/ARCHITEKTUR.md`
+(Modulliste, Absatz „Paket „Hören 2““, Jahrgang).
+
+**Gebaut** (keine Datei `src/packs/klang*.js` geändert, kein neuer App-Text außer dem Reiter „Hören 2“ aus dem Plan):
+- `src/packs/index.js`: `import klang from "./klang.js"`, `PACKS` = […, `kadenz`, `hoeren`, `klang`] (Kommentar mit
+  Quelle im Plan).
+- `src/views/learn.js`: nur `LEARN_TABS` um `{ id: "klang", label: "Hören 2" }` nach „Hören“.
+- `src/klasse.js`: `D5` `klang: 0`, `D6` `klang: 4`, `D7` `klang: 8` (MuG wie ohne Zweig), `NEU_SEIT_W14` =
+  `["hoeren", "kadenz", "klang"]`; Kommentar mit den Zitaten aus „Quelle“ (Lehrplan nicht neu abgerufen; Mu6 „nach
+  dem Höreindruck“ → 1–4, Mu7 Kadenz und Dominantseptakkord → 5–8, das Hören steht dort nicht wörtlich); Kommentar
+  „die Tabelle nennt alle neun“. Die übrigen Kommentare „dran.hoeren bzw. dran.kadenz“ in `klasse.js` sind nicht
+  nachgezogen (gelten für `klang` ebenso; nur Wortlaut).
+- `docs/ARCHITEKTUR.md`: Modulliste (`index.js`, „noch nicht in PACKS“ bei `klang-kern.js`, `klang-hilfen.js`,
+  `klang-demo.js`, `klang.js` gestrichen), Absatz „Paket „Hören 2““, Jahrgang (Tabelle, `NEU_SEIT_W14`, längster Link).
+
+**Suche vor dem Bau** (die drei `grep` aus AP 5a, `grep -rn "filter((c) => c.mount)\|LEARN_TABS\|twoSteps" test`,
+`grep -rn '"hoeren-[0-9]' test`) und danach `npm test` mit dem registrierten Paket (62 rote Tests in 21 Dateien vor
+den Änderungen): Alle im Plan genannten Stellen waren betroffen bzw. blieben wie vorhergesagt grün
+(`kadenz.test.js:81`, `home.test.js:194`, `lehrkraft.test.js:231-266`, `engine.test.js:3622` `n >= 82 * 60`).
+**Weitere Stellen, die der Plan nicht nannte** (je markiert „geändert (Welle Hören 2, AP 5a)“ mit Grund):
+- `test/engine.test.js` (Abweichung von „nur `:528-546` und `:2495`“, Planprüfung B2 – die Datei ist ohne sie rot):
+  „Nächste Aufgabe steht nur einmal da“ `withDemo` 38 → 41 (Vorführungen 3, 5, 7); „q.playChords fehlt in jeder
+  Aufgabe der Pakete vor der Welle Kadenz“ (Test der Welle Kadenz) schließt `klang` aus wie `kadenz` (Hören 2 setzt
+  `q.playChords` in 5–8; Untergrenze 74 · 20 bleibt); die zwei AP-1-Tests „Jede Aufgabe jeder Stufe aus PACKS …
+  ohne hearChords“ und „Jeder vorhandene Abspielknopf … kein data-chords“ laufen über `ALTE_PACKS` (die acht Pakete
+  von vor der Welle; Zahlen 82 · 60, 10 · 60, 5 · 60 · 2, 12 bleiben; dazu neu: `ALTE_PACKS.length` 8 und für „Hören
+  2“ jeder Knopf mit `data-chords` in Hilfen und Tafeln ergibt über `parsePlayAttr` einen Klang mit mindestens zwei
+  Akkorden, `hearChordsOf(playAttrQuestion(p))` = `p.chords`, mindestens 42 solche Knöpfe). `:2495` dazu: jede Stufe
+  von `hoeren` und `klang` ist eine Hörstufe.
+- `test/hoeren-jahrgang.test.js:141` (`HOEREN_IDS` statt `HOER_IDS`, weil `HOER_IDS` jetzt beide Pakete nennt) und
+  `:306` (Stufe für `isHearLevel` aus allen Paketen statt nur aus „Hören“).
+- `test/klasse.test.js:209-216` (`setKlasse` Jahrgang 6: Marke `klasseOffen` mit `klang: 4`).
+- `test/packs/hoeren.test.js:769-785` (Kante auf „Hören“: „aus einem anderen Paket“ → „aus einer Stufe ohne `hear`“,
+  Z11; `klang-1` → `hoeren-6` ist gewollt) und `:863-870` (`LEARN_TABS.at(-1)` → die letzten zwei Reiter „Hören“,
+  „Hören 2“).
+- `test/packs/klang.test.js` (Paket-Test „noch nicht in PACKS“ → letztes Paket, nach „Hören“, genau einmal, `index.js`
+  liest nur `./klang.js`; „Kanten-Form“: `ALLE` = `PACKS` statt `[...PACKS, klang]`, der Satz „keine Kante auf das
+  Paket“ gilt den Stufen ohne `hear` – Kanten auf `klang-*` kommen nur aus dem Paket selbst),
+  `test/packs/klang-demo.test.js` und `test/packs/klang-hilfen.test.js` („keine Registrierung in PACKS“ →
+  `index.js` liest das Modul nicht direkt, nur `./klang.js`).
+- `test/views/practice.test.js:516-546` (`helpOffer`: dazu `klang: ["2→1", "4→3", "6→5", "8→7"]`); in `:605` und `:624`
+  zusätzlich die Gegenrichtung (jede Hörstufe sperrt ohne Web Audio bzw. beginnt mit `HEAR_NOTE`; 72 Stufen ohne
+  `hear`).
+- `test/repeat.test.js:1180` (stoffSuggest, eigener Zuschnitt „nur Intervalle“): die Eingabe bekommt `klang: 0` –
+  ohne den Schlüssel gälte für `klang` (in `NEU_SEIT_W14`) die Voreinstellung 4 und `klang-2` käme dazu; dieser Fall
+  steht jetzt als eigene Erwartung davor (`["intervall-2", "intervall-4", "klang-2"]`). Die Erwartung selbst bleibt.
+- `test/views/home.test.js:173-182` (Jahrgang 7 „alles Neue geschafft“ verlangt jetzt auch Hören 2, Stufen 5–8; neu:
+  ohne sie bleibt „Jetzt dran“ = `klang-5` … `-8`); in `:156-170` dazu „Schon dran gewesen“ mit `klang-1` … `-4`.
+- `test/views/stats.test.js:257` (`hr = g.at(-1)` → `g.at(-2)`; neu die Gruppe „Hören 2“: 8 Zeilen, 24 Sterne).
+- `test/demo.test.js:180-190`: wie geplant über alle Stufen ohne `hear`; dazu neu: Vorführung 3 von „Hören 2“ hat
+  geplante Bilder (`timedFrame`).
+- `test/views/learn.test.js`: neu `data-kl-board` genau dreimal.
+
+**Alle geänderten Erwartungen** (Zahlen aus dem Code nachgezählt, keine Abweichung vom Plan): Stufen 82 → 90, im
+Kasten 41 → 45, Sterne 246 → 270, Hörstufen 10 → 18, Stufen ohne `hear` 72; Paketlisten mit `klang` am Ende
+(`hoeren.test.js:41`, `store.test.js:594` mit `OLD_ORDER` und Import, `schritte.test.js:24`, `tonleitern.test.js:42`,
+`dreiklang.test.js:51` `slice(-4)`, `stats.test.js:250` `slice(-4)`, `home.test.js:23` „Hören 2“, `learn.test.js:77`
+zehn Reiter); `dranFor` je Jahrgang mit `klang` (`klasse.test.js:64-66`); Jahrgang 7 „Jetzt dran“ mit `klang-5` …
+`-8` (`klasse.test.js:351-374`, `home.test.js:156-170, :197`), Jahrgang 5 „Darüber hinaus“ `["klang", 8]`
+(`home.test.js:145`); `NEU_SEIT_W14` (`hoeren-jahrgang.test.js:48`); Z11 (`hoeren-jahrgang.test.js:226-279`: „Stufe
+ohne `hear`“ aus `level.hear`, `hoerErgebnisse()` und `fremd` über beide Hörpakete, `needsOf`/`basicsPlan` gegen
+`OHNE_HOEREN` = Pakete nur mit ihren Stufen ohne `hear`; neu: alle acht Stufen von `klang` hören, 18 Hörstufen, 72
+geprüfte Stufen ohne `hear`); Z13 (`KASTEN_HOEREN` aus den Hörstufen beider Pakete, `KASTEN_ANDERE` aus `OHNE_HOEREN`,
+Zähler 2⁹ · 3 · 3 = **4608** und 2⁹ · 3 · 3 · 2 = **9216**, `KASTEN_HOEREN.length` 9, je Paket `hoeren` [2, 4, 6, 8, 10]
+und `klang` [2, 4, 6, 8]); `engine.test.js:528-546` (`klang-1`/`-3` „Hilfen: Hörbeispiele“, `klang-5` „Hilfen:
+Leitton und Septime“, `klang-7` „Hilfen: Hörbeispiele“); `practice.test.js:170-176` (`klang-3`, `-5`, `-7`), `:712`
+(18), `:753-778` (45); `demo.test.js:180-190`; `repeat.test.js:56` (45), `:449-450` (90), `NEEDS`, `STEP_NEEDS`
+(`klang-3`, `klang-5`), `SKILLS` (`klang-2` „Intervalle im Zusammenklang hören“), `:568` (`klang-6`), `:1159`
+(Jahrgang 7: dazu **`hoeren-2`, `hoeren-6`**, in dieser Reihenfolge am Ende, aus dem Lauf); `noten-paket.test.js:171-178`
+(45, 90, 270); `learn.test.js:44-58` (drei Tafeln „So hörst du ein Intervall im Zusammenklang“, „So löst sich der
+Dominantseptakkord auf“, „So hörst du die Kadenz“), `:94-114` (Reiter `klang` mit sechs Tafeln ohne Schlüssel),
+`:116 ff.` (`klang` ohne Schlüsselwahl); `screens.test.js:296` (`["hoeren-9", "klang-7"]`), `:397-400`, `:433`,
+`:663-669`, `:721`, `:793`, `:1014-1036` (45; dazu `klang-2`, `-4`, `-6`, `-8` in `STOFF_IDS`); `mebis-paket.test.js:182`
+(45); `stats.test.js:242-270, :368, :377` (90, 270).
+
+**Gemessen** (21.12.2026, Node, `linkFor`/`qrHtml` und Rücklesen mit `test/qrleser.js`, wie in den Tests; Werte in
+`test/packs/hoeren.test.js:881-899` und `test/views/lehrkraft.test.js:949-1001`, vorher → jetzt):
+- längster dran-Link (Jahrgang 5, MuG, vz 2, alle Pakete abweichend): 168 → **176** Zeichen (+ „,klang:8“),
+  **Version 9** bleibt; mit allen Stufen im Vorschlag 277 → **294**, kein Code.
+- Jahrgang 6 mit allen Stufen ohne Hilfen: `&stoff=…` 109 → **118** (+ „,klang:aa“), Link 164 → **173**, Version 9.
+- längster Link mit Voreinstellung und allen Stufen (Jahrgang 10, MuG, vz 2): 180 → **189**, Version **9 → 10**.
+- Grenze beim längsten dran-Link (Pakete nach Breite der Maske): 1 → **197** (10), 2 → **212** (10), ab 3 (**227**) kein
+  Code (wie bisher drei Pakete; neun Werte statt acht: 197, 212, 227, 242, 253, 264, 275, 285, 294).
+- schmalste Masken: **191**, **201**, **212** (je Version 10), ab vier (**223**) kein Code, fünf **234**; das schmalste
+  Paket ist jetzt „Hören 2“ (`klang`, dann `kadenz`) – wie bisher passen drei ganze Pakete.
+
+**Läufe:** `npm test` **1496 Tests, 1496 grün** (keine neuen `test(…)`, nur Erwartungen ergänzt); 57 Testdateien
+einzeln mit `timeout 120`: **0 rot**; `test/hoeren-jahrgang.test.js` mit 2⁹ Teilmengen läuft in etwa 3 s – der
+Ausweg „Teilmengen je Paket getrennt“ war nicht nötig. `node docs/screens/vergleich.mjs 94c6d11`: alt **656 Runden**,
+neu 720 Runden, „nur im neuen Stand: klang-1, klang-2, klang-3, klang-4, klang-5, klang-6, klang-7, klang-8“, **656
+Runden verglichen: kein Unterschied**.
+
+**Prüfung AP 4, C5:** `test/texte.test.js` liest den Quelltext aller Dateien in `src/` (nicht über `PACKS`) und prüft
+`klang*.js` damit seit AP 2; über `PACKS` prüft `test/glyphen.test.js` jetzt jede Aufgabe, Hilfe, Vorführung und
+Lerntafel von „Hören 2“ mit (grün), die Wortliste der zur Laufzeit gebildeten Texte bleibt in `klang.test.js`. Kein
+Befund in `src/packs/klang*.js`; keine Datei dort geändert.
+
+**Gegenproben** (in einer Kopie ohne `.git` unter `/tmp`, nie im Arbeitsbaum; je die genannten Testdateien): **15 von
+15 rot.**
+- M1 `klang-8` ohne `hear` → `hoeren-jahrgang.test.js` rot (Z13; nicht nur `klang.test.js`).
+- M2 `kadenz-8` bekommt `needs: ["klang-8"]` → `hoeren-jahrgang.test.js` rot (Z11).
+- M3 `klang` fehlt in `NEU_SEIT_W14` → `hoeren-jahrgang.test.js` rot (nur über die Liste `:48`; `klasse.test.js` bleibt
+  grün – die Tests zu Z9 mit fehlendem `dran.klang` kommen in AP 5b).
+- M4 `klang` fehlt in `D5`/`D6`/`D7` → `klasse.test.js`, `home.test.js` rot.
+- M5 `klang` fehlt in `LEARN_TABS` → `learn.test.js` rot.
+- M6 `klang` vor `hoeren` in `PACKS` → `store.test.js`, `hoeren.test.js` rot.
+- M7 `D6` `klang: 3` → `klasse.test.js` rot. M8 `D5` `klang: 4` → `klasse.test.js`, `home.test.js` rot. M15 `D7`
+  `klang: 4` → `klasse.test.js`, `home.test.js`, `repeat.test.js` rot.
+- M9 `klang-2` ohne `hear`, M10 `klang-6` ohne `hear` → je `hoeren-jahrgang.test.js` rot (Kasten-Stände, Z13).
+- M11 `klang-3` ohne `twoSteps` → `practice.test.js` rot.
+- M12 `data-chords=""` in den Hilfen von „Hören 2“ → `engine.test.js` rot (neue Prüfung der Knöpfe mit `data-chords`).
+- M13 `dreiklang-14` bekommt `needs: ["klang-6", …]` → `hoeren-jahrgang.test.js` rot (Z11, Kante auf eine Hörstufe
+  aus einem fremden Paket).
+- M14 `klang` nicht in `PACKS` → `klang.test.js`, `hoeren-jahrgang.test.js` rot.
+
+**Entscheidungen ohne Plan** (leicht umkehrbar): `ALTE_PACKS` in `engine.test.js` statt eines Ausschlusses über
+`level.hear` (die AP-1-Tests sagen „wie vorher“ und meinen die Pakete von 94c6d11); im Zuschnitt „nur Intervalle“
+(`repeat.test.js`) die Eingabe um `klang: 0` ergänzt statt der Erwartung um `klang-2` (der Fall mit Voreinstellung
+steht als eigene Erwartung daneben).
+
+**Offen:** AP 5b (Z8, Z9 mit fehlendem `dran.klang`, Z12, `#tVzNote`, Kommentar `lehrkraft.js`); der längste Link mit
+Voreinstellung braucht jetzt QR-Version 10 statt 9 – ob der Code auf „Für Lehrkräfte“ und im Druck noch gut lesbar
+ist, ist im Browser nicht angesehen [OFFEN AP 6b].
 
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 

@@ -56,7 +56,8 @@ src/
                         Noten lesen, Notenwerte, Ganz- und Halbtonschritte, Intervalle, Tonleitern, Dreiklänge,
                         Kadenz und Akkordsymbole, Hören; Intervalle vor Tonleitern seit Welle 11, Hören als sechstes
                         Paket seit Welle 14, Ganz- und Halbtonschritte als drittes von sieben Paketen seit Welle 16,
-                        Kadenz als siebtes von acht Paketen zwischen Dreiklänge und Hören seit Welle Kadenz AP 6)
+                        Kadenz als siebtes von acht Paketen zwischen Dreiklänge und Hören seit Welle Kadenz AP 6,
+                        Hören 2 als neuntes Paket nach Hören seit Welle „Hören 2“ AP 5a)
   packs/noten.js        Paket „Noten lesen“ (seit Welle 12: 15 Stufen, erst mit Hilfen, dann ohne; Vorzeichen in beiden
                         Schlüsseln; Aufgaben, Rückmeldungen, Hinweise)
   packs/noten-lage.js   Rechenkern „Noten lesen“: Lage, Bezugston, Stammton, Namen und Lage als Text (rein, seit Welle 12)
@@ -92,15 +93,15 @@ src/
   packs/hoeren-demo.js  Vorführungen und Lerntafeln „Hören“ (Bilder rein; seit Welle 14)
   packs/klang-kern.js   Rechenkern „Hören 2“: Vorräte (1–4 = Hören 5–8, Auflösung des Dominantseptakkords, Folgen aus
                         I, IV, V), Klang (hearOf/playOf), klangKey, Zeilen mit Ringen, statKeys (rein, seit Welle
-                        „Hören 2“ AP 2; noch nicht in PACKS)
+                        „Hören 2“ AP 2)
   packs/klang-hilfen.js Hilfen „Hören 2“: Hörbeispiele der Stufen 1, 3, 5, 7 (Tabellen mit „▶“ zusammen und nacheinander,
                         Knöpfe mit data-chords über akkordBtn), Beispiel-Tonart, Überschriften und Texte (rein, seit
-                        Welle „Hören 2“ AP 3a; noch nicht in PACKS)
+                        Welle „Hören 2“ AP 3a)
   packs/klang-demo.js   Vorführungen „Hören 2“ (Stufen 3, 5, 7) und sechs Lerntafeln (data-kl-board; Bilder rein, seit
-                        Welle „Hören 2“ AP 3b; noch nicht in PACKS)
+                        Welle „Hören 2“ AP 3b)
   packs/klang.js        Paket „Hören 2“ (id klang; 8 Hörstufen: Intervalle im Zusammenklang, Dominantseptakkord –
                         Leitton und Septime, Kadenz hören; erst mit Hilfen, dann ohne; seit Welle „Hören 2“ AP 4;
-                        noch nicht in PACKS)
+                        in PACKS nach „Hören“ seit AP 5a, Reiter „Hören 2“)
   views/home.js         Startseite: Karte „Heute“ (seit Welle 11), Pakete und Stufen, mit Jahrgang in drei Abschnitten (seit Welle 15 B je Paket aufklappbar: offen nur das Paket der Stufe von „Weiter üben“, Kopf mit „n von m geschafft“ und „↻ wieder dran“)
   views/practice.js     Üben (nutzt engine.js): Startkarte, Runde, Ergebniskarte; Runden „Wiederholen“ und
                         „Grundlagen wiederholen“; seit Welle 15 C Auswahlkarte und Runde „Wiederholen nach Stoff“
@@ -429,7 +430,8 @@ bzw. `beats`). `boards()` mit `TAFELN` (sechs, ohne Schlüssel; 2, 4, 6 mit `mou
 `order`). Tests: `test/packs/klang-demo.test.js`.
 **Paket „Hören 2“ (seit Welle „Hören 2“, AP 4; PLAN Welle „Hören 2“, Abschnitte 2, 3, 6 und 7, „Umgesetzt AP 4“).**
 `packs/klang.js` (liest `adapt.js`, `music.js`, `klasse.js` `vzOf`, aus `hoeren-kern.js`, `kadenz-kern.js`
-`FORMEL_STRICH`/`KADENZ_FORMEL`, `klang-kern.js`, `klang-hilfen.js`, `klang-demo.js`; noch nicht in `PACKS`, AP 5a):
+`FORMEL_STRICH`/`KADENZ_FORMEL`, `klang-kern.js`, `klang-hilfen.js`, `klang-demo.js`; seit AP 5a in `PACKS` als
+letztes Paket, nach „Hören“, Reiter „Hören 2“ in `LEARN_TABS` nach „Hören“, ohne Schlüsselwahl):
 Paket `{ id: "klang", title/short: "Hören 2", subtitle, levels, learn: boards(), blitz: null }`, Stufen `klang-1` …
 `-8`, alle `hear: true`, `input: "choices"`, `autoNext: false`, `twoSteps` an 3, 5, 7 (`ZWEI_SCHRITTE`), Hilfen an 1,
 3, 5, 7 (`helps: ["tabelle"]`, `helpsTitle`/`helpText` aus `HILFE_TITEL`/`HILFE_TEXT`, `helpTable: (ctx) =>
@@ -1972,15 +1974,20 @@ Leitsatz: Der Jahrgang ordnet und öffnet, er sperrt nie etwas.
   Jahrgang 6 alle 10 (LehrplanPLUS Mu6: Intervalle bis zur Quinte und Dur/Moll „nach dem Höreindruck“), im
   Musischen Gymnasium gleich. Seit Welle Kadenz (AP 6) „Kadenz und Akkordsymbole“: Jahrgang 5 und 6 0, ab Jahrgang 7
   alle 8 (LehrplanPLUS Mu7, Lernbereich 4: „Einfache Kadenz, Haupt- und Nebenstufen“, Akkordsymbole), im Musischen
-  Gymnasium gleich. `dranFor(jahrgang, zweig)` gibt eine Kopie.
+  Gymnasium gleich. Seit Welle „Hören 2“ (AP 5a) „Hören 2“ (`klang`): Jahrgang 5 0, Jahrgang 6 die Stufen 1–4
+  (Intervalle im Zusammenklang; LehrplanPLUS Mu6 „nach dem Höreindruck“), ab Jahrgang 7 alle 8 (Auflösung des
+  Dominantseptakkords, Kadenz hören; Mu7 Kadenz und Dominantseptakkord, das Hören steht dort nicht wörtlich), im
+  Musischen Gymnasium gleich (PLAN Welle „Hören 2“, Abschnitt 7). `dranFor(jahrgang, zweig)` gibt eine Kopie.
 - Ältere Einstellungen ohne `hoeren` (seit Welle 14, kanonische Form wie `vz`): Gelesen wird `dran` nur über
   `dranBis(k, packId)`: ganze Zahl ≥ 0 aus `k.dran[packId]`; fehlt sie und steht `packId` in `NEU_SEIT_W14 =
-  ["hoeren", "kadenz"]` (`kadenz` seit Welle Kadenz AP 6, ebenso für Einstellungen ohne `kadenz`), die Voreinstellung des Jahrgangs und Zweigs; sonst 0 (für die anderen Pakete wie bisher). Benutzt
+  ["hoeren", "kadenz", "klang"]` (`kadenz` seit Welle Kadenz AP 6, `klang` seit Welle „Hören 2“ AP 5a, ebenso für
+  Einstellungen ohne `kadenz` bzw. `klang`), die Voreinstellung des Jahrgangs und Zweigs; sonst 0 (für die anderen Pakete wie bisher). Benutzt
   von `dranOf`, `sameKlasse`, `eigen` und `store.klasseDran`; beim Laden wird nichts umgestellt und nichts
   gespeichert. Ein schon bestätigter Link von vor Welle 14 fragt nicht noch einmal (`sameKlasse` über `dranBis`),
   ein alter Link ohne `hoeren` ergibt die Voreinstellung; `buildLink` nennt `hoeren` nur bei Abweichung. Die
-  Hochwassermarke `klasseOffen.hoeren` hebt `setKlasse`/`clearKlasse` über `dranBis`. Längster Link mit acht
-  Paketen (seit Welle Kadenz AP 6): 168 Zeichen, QR-Code Version 9 (gemessen in `test/packs/hoeren.test.js`; mit
+  Hochwassermarke `klasseOffen.hoeren` hebt `setKlasse`/`clearKlasse` über `dranBis`. Längster Link mit neun
+  Paketen (seit Welle „Hören 2“ AP 5a, gemessen 21.12.2026): 176 Zeichen, QR-Code Version 9 (gemessen in
+  `test/packs/hoeren.test.js`; mit acht Paketen seit Welle Kadenz AP 6 168 Zeichen, Version 9; mit
   sieben Paketen seit Welle 16 159 Zeichen, Version 9; bis Welle 15 mit sechs Paketen 148 Zeichen, Version 8). `schritte` steht nicht in `NEU_SEIT_W14`: ein fehlender Schlüssel ergibt 0
   (die Umstellung trägt ihn aus `tonleitern` ein, siehe „Ganz- und Halbtonschritte vor Intervalle 3“).
 - Alte Links mit `dran=tonleitern:n` (seit Welle 16): `n` wird mit den neuen Nummern gelesen (kein Umrechnen in
