@@ -1,4 +1,4 @@
-# Lauf 2026-12-21 04:20 – 05:10 KL – Welle „Hören 2“ AP 5a Registrierung, Jahrgang, fremde Listen
+# Lauf 2026-12-21 04:20 – 05:03 KL – Welle „Hören 2“ AP 5a Registrierung, Jahrgang, fremde Listen
 
 Cloud, Opus koordiniert; Bau: Opus-Agent; Prüfung: Fable.
 
