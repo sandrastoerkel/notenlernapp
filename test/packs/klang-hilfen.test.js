@@ -381,7 +381,11 @@ test("Wortliste, keine Wirkung und kombinierende Zeichen: direkt an allen Texten
 
 test("Quelltext: liest nur die Module des Plans (music.js, hoeren-kern, hoeren-hilfen, kadenz-hilfen, kadenz-kern, dreiklang-kern, klang-kern); keine Registrierung in PACKS", () => {
   const src = readFileSync(new URL("../../src/packs/klang-hilfen.js", import.meta.url), "utf8");
-  const imports = [...src.matchAll(/^import .* from "([^"]+)";$/gm)].map((m) => m[1]).sort();
+  // jede Zeile mit „import“ (auch ohne „from“, Gegenprobe AP 3a: `import "./hoeren.js";` blieb sonst unbemerkt) und
+  // kein dynamisches import(…)
+  const zeilenImport = src.split("\n").filter((l) => /^\s*import\b/.test(l));
+  const imports = zeilenImport.map((l) => (/["']([^"']+)["'];?\s*$/.exec(l) || [, l])[1]).sort();
+  assert.ok(!/\bimport\s*\(/.test(src), "kein dynamisches import");
   assert.deepEqual(imports, ["../music.js", "./dreiklang-kern.js", "./hoeren-hilfen.js", "./hoeren-kern.js", "./kadenz-hilfen.js", "./kadenz-kern.js", "./klang-kern.js"]);
   const index = readFileSync(new URL("../../src/packs/index.js", import.meta.url), "utf8");
   assert.ok(!/\.\/klang/.test(index));

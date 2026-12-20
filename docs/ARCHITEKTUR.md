@@ -93,6 +93,9 @@ src/
   packs/klang-kern.js   Rechenkern „Hören 2“: Vorräte (1–4 = Hören 5–8, Auflösung des Dominantseptakkords, Folgen aus
                         I, IV, V), Klang (hearOf/playOf), klangKey, Zeilen mit Ringen, statKeys (rein, seit Welle
                         „Hören 2“ AP 2; noch nicht in PACKS)
+  packs/klang-hilfen.js Hilfen „Hören 2“: Hörbeispiele der Stufen 1, 3, 5, 7 (Tabellen mit „▶“ zusammen und nacheinander,
+                        Knöpfe mit data-chords über akkordBtn), Beispiel-Tonart, Überschriften und Texte (rein, seit
+                        Welle „Hören 2“ AP 3a; noch nicht in PACKS)
   views/home.js         Startseite: Karte „Heute“ (seit Welle 11), Pakete und Stufen, mit Jahrgang in drei Abschnitten (seit Welle 15 B je Paket aufklappbar: offen nur das Paket der Stufe von „Weiter üben“, Kopf mit „n von m geschafft“ und „↻ wieder dran“)
   views/practice.js     Üben (nutzt engine.js): Startkarte, Runde, Ergebniskarte; Runden „Wiederholen“ und
                         „Grundlagen wiederholen“; seit Welle 15 C Auswahlkarte und Runde „Wiederholen nach Stoff“
@@ -385,6 +388,20 @@ Hören 5–8, 5–8 `{ playChords }`), `klangKey(item)` (MIDI-Nummern der Kläng
 `alleStatKeys()` (12: sechs Intervalle „(im Zusammenklang)“, „Leitton (gehört)“, „Septime (gehört)“, vier Folgen).
 Lagen nach der Messung in AP 2 eine Lage tiefer als im Plan (kein Kopf in Lage 10 unter einem Symbol). Tests:
 `test/packs/klang-kern.test.js`.
+**Hilfen „Hören 2“ (seit Welle „Hören 2“, AP 3a; PLAN Welle „Hören 2“, Abschnitt 4, „Umgesetzt AP 3a“).**
+`packs/klang-hilfen.js` (rein; liest `music.js`, aus `hoeren-kern.js` `IV`, `IV_KEYS`, `paarText`, aus
+`hoeren-hilfen.js` `playBtn`, `ariaOf`, `bisText`, `beispielStart`, `GROSS_REIN`, `ueber`, `PLAY`, aus `kadenz-hilfen.js`
+`kadenzSchema`, aus `kadenz-kern.js` `FORMEL_STRICH`, aus `dreiklang-kern.js` `keyBySig`, aus `klang-kern.js`
+`aufloesungVon`, `folgeVon`; noch nicht registriert): `hilfeHtml(no, item)` (`HILFE_STUFEN` = [1, 3, 5, 7], sonst "";
+1: Tabelle „Intervall · Stufen · Halbtöne · zusammen · nacheinander“ mit der großen bzw. reinen Form je Abstand über
+`beispielStart(item)`, 3: „Intervall · Halbtöne · zusammen · nacheinander“ mit allen sechs Intervallen, je Zeile zwei
+Knöpfe „▶“ – zusammen mit `data-together`, nacheinander ohne; 5 und 7: Knöpfe in `beispielTonart(item)`),
+`beispielTonart(item)` (C-Dur, klingt die Tonart der Aufgabe wie C-Dur: G-Dur; Zusage Z6), `tonartHtml(no, k)` (Hilfe 5
+bzw. 7 in einer beliebigen Dur-Tonart, für die Tests an allen 15 Tonarten), `akkordBtn(label, aria, chords)` (Knopf mit
+`data-play` = alle Töne der Reihe nach und `data-chords` = Größe jedes Klangs; Klassen wie `playBtn`, das unverändert
+bleibt), `HILFE_TITEL`, `HILFE_TEXT` (für `level.helpsTitle`/`level.helpText` in AP 4; 3 wie Hören 7). Eigene Klassen
+`kl-hilfe-knoepfe`, `kl-hilfe-tab` (css „Hören 2: Hilfen“, vor „Hören 2: Schritte“). Tests:
+`test/packs/klang-hilfen.test.js`.
 **Hilfen, Vorführungen, Lerntafeln „Kadenz“ (seit Welle Kadenz, AP 4; PLAN Welle Kadenz, Abschnitt 4).**
 `packs/kadenz-hilfen.js` (rein): `HILFEN` {1, 3, 5, 7} je `{ helps, helpsTitle, helpText, helpTable }` (Felder wie
 `level.*`, AP 5 setzt sie an die Stufen; `helpTable` ohne Bezug zur Aufgabe: Terzen-/Typen-/Stufen-Tabelle aus

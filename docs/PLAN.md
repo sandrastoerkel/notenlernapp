@@ -12899,6 +12899,88 @@ Lage −5 in 7/8 und −4 in 5/6 (Sandra, Frage 7); Hörprobe tiefster Ton ges (
 - Fables eigene Gegenproben: 11 Veränderungen, 7 rot, 4 grün – 3 im Verhalten gleich bzw. toter Code, eine (`stroke-width:
   0`) = C4, jetzt rot.
 
+### Umgesetzt AP 3a – Hilfen (Opus, 20.12.2026, Urlaubs-Lauf)
+
+Zweig `welle-hoeren2` ab 4d08f4c. Commits: ebaf51b (Modul, Tests, CSS, Cache-Zeilen), dieser Eintrag mit
+`docs/ARCHITEKTUR.md` (Modulliste und Absatz „Hilfen „Hören 2““) und dem Import-Test aus der Gegenprobe.
+
+**Gebaut** (rein, nicht in `PACKS`): `src/packs/klang-hilfen.js` mit `hilfeHtml(no, item)`, `beispielTonart(item)`,
+`akkordBtn(label, aria, chords)`, `HILFE_STUFEN` = [1, 3, 5, 7]; liest `playBtn`, `ariaOf`, `beispielStart`, `GROSS_REIN`,
+`ueber` (dazu `bisText`, `PLAY`) aus `hoeren-hilfen.js` und `kadenzSchema` aus `kadenz-hilfen.js`; `playBtn` unverändert
+(Test: keine Option `chords`). Inhalt wie Abschnitt 4: 1 Tabelle „Intervall · Stufen · Halbtöne · zusammen ·
+nacheinander“ (große bzw. reine Form je Abstand über `beispielStart(item)`), 3 Tabelle „Intervall · Halbtöne · zusammen ·
+nacheinander“ (sechs Intervalle), 5 „▶ Dominantseptakkord und Tonika (G7 – C)“ (`data-chords="4,3"`), „▶ Leitton
+h'–c''“, „▶ Septime f''–e''“, 7 „▶ Tonika – IV. Stufe (C – F)“, „▶ Tonika – V. Stufe (C – G)“ (`data-chords="3,3"`) und
+`kadenzSchema()`. CSS-Abschnitt „Hören 2: Hilfen“ (`kl-hilfe-knoepfe`, `kl-hilfe-tab`), `sw.js` und `src/mebis-paket.js`
+je eine Zeile nach `klang-kern.js`, `CACHE` unverändert (-28).
+
+**Festlegungen, die der Plan offen ließ** (für AP 3b und AP 4):
+- Zusätzliche Exporte: `tonartHtml(no, k)` (Hilfe 5 bzw. 7 in einer beliebigen Dur-Tonart – damit der Test die Sätze an
+  allen 15 Tonarten nachrechnen kann; die App ruft sie nur über `hilfeHtml` in `beispielTonart`), `HILFE_TITEL` und
+  `HILFE_TEXT` je Stufe {1, 3, 5, 7} (AP 4 setzt sie als `helpsTitle`/`helpText`, `helps: ["tabelle"]`, `helpTable:
+  (ctx) => hilfeHtml(no, ctx.q.item)` – im Test so vorgeführt mit `engine.helpsHtml`), `BEISPIEL_C_DUR`,
+  `BEISPIEL_G_DUR`, `ZUSAMMEN_KOPF`, `NACHEINANDER_KOPF`.
+- Überschriften: 1, 3, 7 „Hilfen: Hörbeispiele“ (Abschnitt 4), 5 „Hilfen: Leitton und Septime“ (T36).
+- `beispielTonart` vergleicht über den Klang (Tonhöhenklasse des Grundtons), nicht über `k.sig`; in der Auswahl klingt nur
+  C-Dur wie C-Dur, also gleich im Ergebnis.
+- Knöpfe der Tabellen 1 und 3 zeigen nur „▶“ (Abschnitt 4: „je Zeile „▶“ zusammen und „▶“ nacheinander“); die Töne
+  nennt das `aria-label`. Alle Knöpfe tragen die Klassen von `playBtn` (`btn hr-hilfe-play`, gleiches Aussehen wie in
+  „Hören“), auch `akkordBtn`.
+- Die Töne und Lagen der Hilfen 5 und 7 kommen aus `klang-kern.aufloesungVon`/`folgeVon` (dieselben Lagen wie die
+  Aufgaben; IV und V über der Tonika).
+- Typografie wie „Kadenz“: zwischen zwei Symbolen der Strich `FORMEL_STRICH` (unteilbar, „(G7 – C)“), „IV.\u00a0Stufe“
+  und „V.\u00a0Stufe“ mit geschütztem Leerzeichen (auch im helpText 7), im Knopf „Dominant\u00adseptakkord“ mit weichem
+  Trennzeichen (Regel CLAUDE.md; im `aria-label` ohne). Sonst die Texte Zeichen für Zeichen aus Abschnitt 4.
+
+**Abweichung – CSS-Ort:** „Hören 2: Hilfen“ steht **vor** „Hören 2: Schritte“ (nach „Kadenz“), nicht danach wie in
+„Umgesetzt AP 2“ vorgesehen. Grund: `test/packs/klang-kern.test.js` (Test „CSS „Hören 2: Schritte““) verlangt „Hören 2:
+Schritte“ **direkt** vor „Hören: Baukasten“; so bleibt jede vorhandene Erwartung unverändert. **AP 3b** setzt „Hören 2:
+Vorführung“ ebenso vor „Hören 2: Schritte“ (nach „Hören 2: Hilfen“); der neue Test in `klang-hilfen.test.js` verlangt
+„Hören 2: Hilfen“ direkt vor „Hören 2: Schritte“ – AP 3b ändert diese eine Erwartung (markiert) oder setzt seinen
+Abschnitt vor „Hören 2: Hilfen“ (dann bleibt sie).
+
+**Texte – Entwurf** (nicht wörtlich in Abschnitt 10, nach dem Muster von T40/T41/T42 gebildet; Wortliste 0 Treffer):
+- `aria-label` des Knopfs „nacheinander“: „Hörbeispiel ⟨Name⟩ ⟨a⟩ bis ⟨b⟩ nacheinander abspielen“ (T40 nennt nur
+  „zusammen“).
+- `aria-label` der Knöpfe der Hilfen 5 und 7: „Hörbeispiel Dominantseptakkord und Tonika ⟨D7⟩ – ⟨T⟩ abspielen“,
+  „Hörbeispiel Leitton ⟨a⟩ bis ⟨b⟩ abspielen“, „Hörbeispiel Septime ⟨a⟩ bis ⟨b⟩ abspielen“, „Hörbeispiel Tonika –
+  IV. Stufe ⟨T⟩ – ⟨Symbol⟩ abspielen“, „Hörbeispiel Tonika – V. Stufe ⟨T⟩ – ⟨Symbol⟩ abspielen“.
+
+**Bild** (einmaliges Skript im Scratch-Ordner, Chromium, die vier Hilfen in `#pHelpsBody` der App gesetzt, 320 und 420 px,
+hell und dunkel): nichts ragt über den Rahmen (0 Elemente), Seite nicht breiter als das Fenster. Bei 320 px brechen in
+Tabelle 1 die Köpfe mit Trennstrich („Stu-fen“, „zusam-men“, „nachein-ander“; `hyphens: auto` nur unter 380 px) und
+die Namen in zwei Zeilen („große / Sekunde“); Knöpfe „▶“ 31 × 28 px (wie die Tabellen-Knöpfe in „Hören“), „▶
+Dominantseptakkord und Tonika (G7 – C)“ zweizeilig 254 × 53 px. WebKit war in dieser Umgebung nicht installiert
+**[OFFEN Bild WebKit, AP 6b]**; `ueberlauf.mjs` nicht gelaufen (Paket nicht registriert; AP 6b).
+
+**Tests:** neu `test/packs/klang-hilfen.test.js`, **19 Tests**: Exporte; Titel und Texte wörtlich (3 = Hören 7); Z6
+(`beispielTonart` für alle 15 Tonarten; Stufen 1/3: kein Knopf beginnt auf dem tiefsten Ton der Aufgabe, keiner klingt
+wie sie – 71 Einträge, 1420 Knöpfe; Stufen 5/7 jeder Eintrag bei vz 2 bis 7: Beispiel-Tonart klingt anders, Tonika und
+erster Klang des Beispiels nie die der Aufgabe; genau zwei Fassungen je Stufe, sonst gleich); jeder Knopf (2360, davon
+648 mit `data-chords`) gültig über `parsePlayAttr` und plant über `hearEvents` jeden Ton; `akkordBtn`; „Ton aus“; Tabellen
+1 und 3 mit `intervalName`/`intervalNumber`/`intervalSemitones` und eigener Helmholtz-Lesung nachgerechnet; Hilfen 5
+und 7 an allen 15 Tonarten aus `majorScale`, `midi`, `dia`, `gName`, `helm` (Leitton = Terz des D7 = VII. Stufe, +1
+Halbton und +1 Stammton zum Grundton der Tonika; Septime = IV. Stufe, −1 Halbton und −1 Stammton zur Terz; Tonika eine
+Quarte über dem Grundton des D7; IV/V 5/7 Halbtöne über der Tonika, alle Dur; Symbole; verminderte Quinte → große
+Terz); Klassen und Tags; Wortliste (auch englisch), keine Wirkung, kombinierende Zeichen, deutsche Namen – am HTML und
+am ganzen Quelltext; Importe; Nutzung über `helpsHtml`; CSS-Ort, Klassen, Tokens; Cache-Zeilen. Keine vorhandene
+Erwartung geändert.
+- **Gegenproben** am echten Quelltext in einer Kopie im Scratch-Ordner (`klang-hilfen.js`, `css/style.css`, `sw.js`, eine
+  Stelle je Lauf): **30 Veränderungen, erst 29 rot, nach der Ergänzung 30 rot** – grün blieb „fremder Import ohne
+  `from`“ (`import "./hoeren.js";`): der Import-Test liest jetzt jede Zeile mit `import` und verbietet `import(…)`. Rot
+  u. a.: `beispielTonart` immer C-Dur (Z6) bzw. über `sig`, Anfangston immer c', ohne `data-chords`, Größen vertauscht,
+  Leitton/Septime vertauscht, Stufe 7 zweimal IV, Tabelle 1 mit kleiner Sekunde, Halbtöne durch Stufen ersetzt, ohne
+  `data-together`, gleiche `aria-label`, „falsch“ bzw. „Spannung“ im Text, kombinierendes Zeichen, helpText 5 und Titel 5
+  geändert, gewöhnlicher Strich, ohne weiches Trennzeichen, ohne `kadenzSchema`, Klasse ohne Vorsatz, `style`, Hilfe
+  auch an Stufe 2, Spalte „nacheinander“ fehlt, CSS mit fester Farbe, ohne Regel, Abschnitt hinter „Schritte“,
+  Cache-Zeile fehlt.
+
+**Läufe** (20.12.2026): `npm test` **1449 Tests, 1449 grün** (vorher 1430; `# fail 0`); 55 Testdateien einzeln mit
+`timeout 120`, **0 rot**; `node docs/screens/vergleich.mjs 94c6d11`: **656 Runden, 28142 Zustände, kein Unterschied**.
+
+**[OFFEN]** Bild der Hilfen in WebKit und echtem Safari (AP 6b); Sandras Prüfung der Entwurfstexte (Abschnitt 10 und
+oben).
+
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
 - **Kollegentest in einem echten mebis-Kurs (Lehrkraft-Check)** – erst wenn die App fertig entwickelt ist, nicht nach 15 F. [OFFEN Sandra]
