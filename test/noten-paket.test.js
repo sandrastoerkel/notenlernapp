@@ -168,14 +168,16 @@ test("Korrektur nach der Prüfung (B1): Fehlermuster der Stufen 4 und 9 am erste
 
 // geändert (Welle Kadenz, AP 6): 41 Stufen im Kasten, 82 Stufen, 246 Sterne (Paket „Kadenz“: + 4 bzw. + 8; aus dem
 // Code nachgezählt 16.12.2026)
-test("Karteikasten 41 Stufen, App 82 Stufen (246 Sterne; seit Welle Kadenz), Jahrgang 5 öffnet alle 15", () => {
+// geändert (Welle Hören 2, AP 5a): 45 Stufen im Kasten, 90 Stufen, 270 Sterne (Paket „Hören 2“: + 4 bzw. + 8; aus dem
+// Code nachgezählt 21.12.2026)
+test("Karteikasten 45 Stufen, App 90 Stufen (270 Sterne; seit Welle Hören 2), Jahrgang 5 öffnet alle 15", () => {
   // Welle 13: 32 Stufen im Kasten, 64 Stufen, 192 Sterne; Welle 14 (Paket „Hören“): + 5 bzw. + 10; Welle Kadenz: + 4
   // bzw. + 8
-  assert.equal(boxIds(PACKS).length, 41);
+  assert.equal(boxIds(PACKS).length, 45);
   assert.deepEqual(boxIds([noten]), ["noten-3", "noten-5", "noten-8", "noten-10", "noten-12", "noten-14", "noten-15"]);
   const all = PACKS.flatMap((p) => p.levels);
-  assert.equal(all.length, 82);
-  assert.equal(all.length * 3, 246);
+  assert.equal(all.length, 90);
+  assert.equal(all.length * 3, 270);
   for (const j of [5, 6, 7, 13]) {
     assert.equal(dranFor(j).noten, 15);
     const s = setKlasse(fresh(), { jahrgang: j, zweig: null, dran: dranFor(j) });

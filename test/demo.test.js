@@ -177,10 +177,13 @@ test("frameMs: ohne Planung genau FRAME_MS (wie bisher), geplante Bilder bis zum
   assert.equal(frameMs({ tones: [c], beats: [0.25] }), FRAME_MS);
 });
 
-test("frameMs: die Vorführungen der anderen Pakete behalten FRAME_MS je Bild (keine Planung)", () => {
+// geändert (Welle Hören 2, AP 5a): „die anderen Pakete außer „Hören““ → „jede Stufe ohne hear“ (aus level.hear über
+// alle PACKS) – Vorführung 3 von „Hören 2“ klingt über die Planung wie intervallDemo (PLAN Welle „Hören 2“, AP 3b); dazu
+// unten: diese Vorführung hat wirklich geplante Bilder
+test("frameMs: die Vorführungen der Stufen ohne hear behalten FRAME_MS je Bild (keine Planung)", () => {
   let n = 0;
-  for (const p of PACKS_M3.filter((x) => x.id !== "hoeren")) {
-    for (const l of p.levels.filter((x) => typeof x.demo === "function")) {
+  for (const p of PACKS_M3) {
+    for (const l of p.levels.filter((x) => typeof x.demo === "function" && !x.hear)) {
       let prev = null;
       for (let k = 0; k < 8; k++) {
         const q = l.question(prev, { notes: {}, round: [] }); prev = q;
@@ -189,6 +192,9 @@ test("frameMs: die Vorführungen der anderen Pakete behalten FRAME_MS je Bild (k
     }
   }
   assert.ok(n > 100, `${n} Bilder`);
+  const k3 = PACKS_M3.find((p) => p.id === "klang").levels.find((l) => l.id === "klang-3");
+  const q3 = k3.question(null, { notes: {}, round: [] });
+  assert.ok(k3.demo(q3).frames.some((f) => timedFrame(f)), "klang-3: geplante Bilder");
 });
 
 test("mountDemo: „Abspielen“ wartet bei geplanten Bildern das Ende des Klangs ab, ungeplante Bilder FRAME_MS", () => {

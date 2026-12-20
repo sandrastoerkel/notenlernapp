@@ -21,7 +21,8 @@ const prng = (seed) => () => {
 
 test("Paket schritte: Form, Stelle in PACKS (zwischen Notenwerten und Intervallen), Kurzname", () => {
   // geändert (Welle Kadenz, AP 6): acht Pakete, „kadenz“ zwischen „dreiklang“ und „hoeren“
-  assert.deepEqual(PACKS.map((p) => p.id), ["noten", "notenwerte", "schritte", "intervalle", "tonleitern", "dreiklang", "kadenz", "hoeren"]);
+  // geändert (Welle Hören 2, AP 5a): neun Pakete, „klang“ nach „hoeren“
+  assert.deepEqual(PACKS.map((p) => p.id), ["noten", "notenwerte", "schritte", "intervalle", "tonleitern", "dreiklang", "kadenz", "hoeren", "klang"]);
   assert.equal(schritte.id, "schritte");
   assert.equal(schritte.title, "Ganz- und Halbtonschritte");
   assert.equal(schritte.short, "Tonschritte");

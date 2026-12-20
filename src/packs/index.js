@@ -12,5 +12,8 @@ import dreiklang from "./dreiklang.js";
 import kadenz from "./kadenz.js";
 // Seit Welle 14: „Hören“ als sechstes Paket, ganz hinten (PLAN Welle 14, Abschnitt 5)
 import hoeren from "./hoeren.js";
+// Seit Welle Hören 2: „Hören 2“ (Zusammenklang, Auflösung, Kadenz hören) nach „Hören“, ganz hinten (PLAN Welle
+// „Hören 2“, Abschnitt 1 und 11, AP 5a)
+import klang from "./klang.js";
 
-export const PACKS = [noten, notenwerte, schritte, intervalle, tonleitern, dreiklang, kadenz, hoeren].filter(Boolean);
+export const PACKS = [noten, notenwerte, schritte, intervalle, tonleitern, dreiklang, kadenz, hoeren, klang].filter(Boolean);

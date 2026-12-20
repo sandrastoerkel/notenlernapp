@@ -946,6 +946,10 @@ test("Vorschlag: presetForm liefert kein stoff, isPreset beachtet es nicht; Besc
 // qrHtml und Rücklesen wie unten; PLAN Welle Kadenz, AP 6 [OFFEN] bis zur Messung). „,kadenz:aa“ im Vorschlag und
 // „,kadenz:8“ im dran-Link machen die Links länger; die Grenze beim längsten dran-Link liegt jetzt bei drei Paketen
 // (vorher vier), mit den schmalsten Masken passen drei ganze Pakete (vorher vier).
+// geändert (Welle Hören 2, AP 5a): alle Zahlen mit dem neunten Paket „Hören 2“ neu gemessen (21.12.2026, Node, linkFor,
+// qrHtml und Rücklesen wie unten; PLAN Welle „Hören 2“, Abschnitt 15). „,klang:aa“ im Vorschlag (+ 9) und „,klang:8“
+// im dran-Link (+ 8) machen die Links länger; der längste Link mit Voreinstellung braucht jetzt Version 10 (vorher 9);
+// die Grenzen bleiben: beim längsten dran-Link drei Pakete, mit den schmalsten Masken drei ganze Pakete.
 test("Vorschlag: Länge und QR-Code der Links nach Abschnitt 3.5 (Länge, Version, Rücklesen; Grenze bei drei Paketen)", () => {
   const miss = (f) => {
     const link = linkFor(BASE, f, PACKS);
@@ -962,8 +966,9 @@ test("Vorschlag: Länge und QR-Code der Links nach Abschnitt 3.5 (Länge, Versio
   // Jahrgang 6 + alle Stufen ohne Hilfen
   const j6 = miss({ ...form(6), stoff: ALLE_IDS });
   // geändert (Welle Kadenz, AP 6): 99 → 109 (+ „,kadenz:aa“), 154 → 164, Version 9 bleibt
-  assert.equal(j6.link.length - `${BASE}#klasse=6`.length, 109, "&stoff=… mit allen Paketen");
-  assert.deepEqual([j6.len, j6.version], [164, 9]);
+  // geändert (Welle Hören 2, AP 5a): 109 → 118 (+ „,klang:aa“), 164 → 173, Version 9 bleibt
+  assert.equal(j6.link.length - `${BASE}#klasse=6`.length, 118, "&stoff=… mit allen Paketen");
+  assert.deepEqual([j6.len, j6.version], [173, 9]);
   // längster Link mit Voreinstellung bei „Was ist dran?“ (alle Jahrgänge, Zweige, Tonarten) + alle Stufen
   let preset = { len: 0 };
   for (const j of JAHRGAENGE) for (const mug of [false, true]) for (const vz of VZ_WERTE) {
@@ -971,7 +976,8 @@ test("Vorschlag: Länge und QR-Code der Links nach Abschnitt 3.5 (Länge, Versio
     if (r.len > preset.len) preset = r;
   }
   // geändert (Welle Kadenz, AP 6): 170 → 180, Version 9 bleibt
-  assert.deepEqual([preset.len, preset.version], [180, 9], preset.link);
+  // geändert (Welle Hören 2, AP 5a): 180 → 189 (+ „,klang:aa“), Version 9 → 10 (gemessen)
+  assert.deepEqual([preset.len, preset.version], [189, 10], preset.link);
   // längster dran-Link (wie im Test „vz: der längste Link …“): ohne Vorschlag 168 / Version 9 (geändert (Welle Kadenz,
   // AP 6): vorher 159, + „,kadenz:8“), mit allen Stufen kein Code (277, vorher 258)
   let lang = { len: 0 };
@@ -982,22 +988,28 @@ test("Vorschlag: Länge und QR-Code der Links nach Abschnitt 3.5 (Länge, Versio
     const r = miss(f);
     if (r.len > lang.len) lang = { ...r, f };
   }
-  assert.deepEqual([lang.len, lang.version], [168, 9], lang.link);
-  assert.deepEqual([miss({ ...lang.f, stoff: ALLE_IDS }).len, miss({ ...lang.f, stoff: ALLE_IDS }).version], [277, null]);
+  // geändert (Welle Hören 2, AP 5a): 168 → 176 (+ „,klang:8“), Version 9 bleibt; mit allen Stufen 277 → 294, kein Code
+  assert.deepEqual([lang.len, lang.version], [176, 9], lang.link);
+  assert.deepEqual([miss({ ...lang.f, stoff: ALLE_IDS }).len, miss({ ...lang.f, stoff: ALLE_IDS }).version], [294, null]);
   // Grenze beim längsten dran-Link: Pakete mit den breitesten Masken (alle Stufen eines Pakets, breitester Teil zuerst,
   // bei gleicher Breite Reihenfolge der Pakete): geändert (Welle Kadenz, AP 6, gemessen 16.12.2026): 1 → 189 (10),
   // 2 → 204 (10), ab 3 (219) kein Code (vorher 1 → 180 (9), 2 → 195 (10), 3 → 210 (10), ab 4 (225) kein Code);
   // acht Pakete statt sieben
   const breite = (p) => linkFor(BASE, { ...form(5), stoff: ohneHilfen(p).map((x) => x.l.id) }, PACKS).length;
   const nachBreite = [...PACKS].sort((a, b) => breite(b) - breite(a));
-  const grenze = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => miss({ ...lang.f, stoff: nachBreite.slice(0, n).flatMap((p) => ohneHilfen(p).map((x) => x.l.id)) }));
-  assert.deepEqual(grenze.map((r) => [r.len, r.version]), [[189, 10], [204, 10], [219, null], [234, null], [245, null], [256, null], [267, null], [277, null]]);
+  // geändert (Welle Hören 2, AP 5a, gemessen 21.12.2026): neun Pakete statt acht; 1 → 197 (10), 2 → 212 (10), ab 3
+  // (227) kein Code – Grenze weiter bei drei Paketen
+  const grenze = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => miss({ ...lang.f, stoff: nachBreite.slice(0, n).flatMap((p) => ohneHilfen(p).map((x) => x.l.id)) }));
+  assert.deepEqual(grenze.map((r) => [r.len, r.version]), [[197, 10], [212, 10], [227, null], [242, null], [253, null], [264, null], [275, null], [285, null], [294, null]]);
   // Gegenstück (gemessen 14.12.2026, nicht im Plan): mit den schmalsten Masken passen beim längsten dran-Link noch vier
   // ganze Pakete in den Code (213 Zeichen = Kapazität von Version 10), erst fünf nicht mehr
   // geändert (Welle Kadenz, AP 6, gemessen 16.12.2026): drei ganze Pakete (206 Zeichen, Version 10), ab vier (217)
   // kein Code; das schmalste Paket ist jetzt „Kadenz“ (Maske „aa“)
   const schmal = [1, 2, 3, 4, 5].map((n) => miss({ ...lang.f, stoff: [...nachBreite].reverse().slice(0, n).flatMap((p) => ohneHilfen(p).map((x) => x.l.id)) }));
-  assert.deepEqual(schmal.map((r) => [r.len, r.version]), [[184, 10], [195, 10], [206, 10], [217, null], [232, null]]);
+  // geändert (Welle Hören 2, AP 5a, gemessen 21.12.2026): drei ganze Pakete (212 Zeichen, Version 10), ab vier (223)
+  // kein Code; das schmalste Paket ist jetzt „Hören 2“ („,klang:aa“, eins kürzer als „,kadenz:aa“)
+  assert.deepEqual(schmal.map((r) => [r.len, r.version]), [[191, 10], [201, 10], [212, 10], [223, null], [234, null]]);
+  assert.deepEqual([...nachBreite].reverse().slice(0, 2).map((p) => p.id), ["klang", "kadenz"]);
 });
 
 // Seite mit Ersatz-DOM: Häkchen setzen über das Ereignis „change“ an #tStoff

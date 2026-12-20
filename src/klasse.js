@@ -55,11 +55,17 @@ export const vzOf = (state) => vzVon(state && state.klasse);
 //   ab 7 → 8 (Mu7 Inhalte „Aspekte der Harmonik: Einfache Kadenz, Haupt- und Nebenstufen“, Kompetenzerwartung „…
 //   verwenden sie, ebenso wie den Dominantseptakkord, bei der Liedbegleitung auf der Grundlage von Akkordsymbolen.“
 //   → 1–8), danach Wiederholung („Schon dran gewesen“). MuG wie die anderen.
-const D5 = { noten: 15, notenwerte: 10, schritte: 3, intervalle: 2, tonleitern: 6, dreiklang: 0, kadenz: 0, hoeren: 4 };
-const D6 = { noten: 15, notenwerte: 10, schritte: 3, intervalle: 4, tonleitern: 10, dreiklang: 8, kadenz: 0, hoeren: 10 };
-const D7 = { noten: 15, notenwerte: 10, schritte: 3, intervalle: 4, tonleitern: 10, dreiklang: 14, kadenz: 8, hoeren: 10 };
+// - Hören 2 (klang, seit Welle Hören 2; LehrplanPLUS wie oben, nicht neu abgerufen, Zitate in docs/PLAN.md, Welle
+//   „Hören 2“, „Quelle“ und Abschnitt 7): 5 → 0; 6 → 4 (Mu6 „bestimmen Intervalle bis zur Quinte sowie
+//   Dreiklangsformen in Dur und Moll nach dem Höreindruck“ – der Satz sagt nicht, ob nacheinander oder zusammen – →
+//   Intervalle im Zusammenklang 1–4); ab 7 → 8 (Mu7 „Aspekte der Harmonik: Einfache Kadenz, Haupt- und Nebenstufen“
+//   und „… ebenso wie den Dominantseptakkord …“ → Auflösung und Kadenz hören 5–8; das Hören steht dort nicht
+//   wörtlich, „angelehnt an den LehrplanPLUS“), danach Wiederholung. MuG wie die anderen.
+const D5 = { noten: 15, notenwerte: 10, schritte: 3, intervalle: 2, tonleitern: 6, dreiklang: 0, kadenz: 0, hoeren: 4, klang: 0 };
+const D6 = { noten: 15, notenwerte: 10, schritte: 3, intervalle: 4, tonleitern: 10, dreiklang: 8, kadenz: 0, hoeren: 10, klang: 4 };
+const D7 = { noten: 15, notenwerte: 10, schritte: 3, intervalle: 4, tonleitern: 10, dreiklang: 14, kadenz: 8, hoeren: 10, klang: 8 };
 // Musisches Gymnasium: ab Jahrgang 6 alle zehn Stufen der Intervalle, ab Jahrgang 7 alle 16 Stufen der Dreiklänge;
-// Hören und Kadenz wie ohne Zweig
+// Hören, Kadenz und Hören 2 wie ohne Zweig
 const mug = (d, j) => ({ ...d, ...(j >= 6 ? { intervalle: 10 } : {}), ...(j >= 7 ? { dreiklang: 16 } : {}) });
 
 // Alte Links (bis Welle 12) nennen das frühere Paket „Dreiklänge und Quintenzirkel“ als dran=akkorde:m (m von 0 bis 6).
@@ -199,7 +205,7 @@ export function parseLink(hash, packs) {
       dran[id] = n;
     }
   }
-  // nur Pakete, die es gibt (die Tabelle nennt alle acht); die Voreinstellung der Pakete aus NEU_SEIT_W14 bleibt
+  // nur Pakete, die es gibt (die Tabelle nennt alle neun); die Voreinstellung der Pakete aus NEU_SEIT_W14 bleibt
   // auch ohne das Paket stehen (so ist das Ergebnis vor und nach dem Eintragen des Pakets „Hören“ dasselbe)
   for (const id of Object.keys(dran)) if (!packs.some((p) => p.id === id) && !NEU_SEIT_W14.includes(id)) delete dran[id];
   const out = { jahrgang, zweig, dran };
@@ -262,11 +268,12 @@ function stoffTeil(k, packs) {
 }
 
 // Pakete, die nach dem Start der Jahrgänge dazukamen (Welle 14, PLAN Abschnitt 9; seit Welle Kadenz auch „kadenz“,
-// PLAN Welle Kadenz, Abschnitt 6 und F14 – der Name der Liste bleibt). Fehlt ihr Schlüssel in einem gespeicherten oder
+// PLAN Welle Kadenz, Abschnitt 6 und F14; seit Welle Hören 2 auch „klang“, PLAN Welle „Hören 2“, Abschnitt 7 – der
+// Name der Liste bleibt). Fehlt ihr Schlüssel in einem gespeicherten oder
 // verlinkten dran (Einstellung von vor Welle 14 bzw. von vor Welle Kadenz), gilt die Voreinstellung des Jahrgangs und
 // Zweigs – kanonische Form wie vz: Es wird nichts umgestellt und nichts gespeichert. Für die alten Pakete bleibt
 // „fehlt = 0“.
-export const NEU_SEIT_W14 = Object.freeze(["hoeren", "kadenz"]);
+export const NEU_SEIT_W14 = Object.freeze(["hoeren", "kadenz", "klang"]);
 
 // „dran bis Stufe n“ eines Pakets aus einer Einstellung k ({ jahrgang, zweig, dran }) – die einzige Stelle, die
 // k.dran liest (dranOf, sameKlasse, eigen; store.klasseDran). Ganze Zahl ≥ 0 aus k.dran[packId]; fehlt der Schlüssel

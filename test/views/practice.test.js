@@ -173,7 +173,10 @@ test("Startkarte: zweischrittige Stufen sagen „Beide Schritte müssen stimmen.
     "dreiklang-1", "dreiklang-3", "dreiklang-5", "dreiklang-7", "dreiklang-9", "dreiklang-11", "dreiklang-13", "dreiklang-15",
     // geändert (Welle Kadenz, AP 6): das registrierte Paket „Kadenz“ – Stufen mit Hilfen 1, 3, 5, 7 fragen in zwei Schritten
     "kadenz-1", "kadenz-3", "kadenz-5", "kadenz-7",
-    "hoeren-3", "hoeren-7", "hoeren-9"]);
+    "hoeren-3", "hoeren-7", "hoeren-9",
+    // geändert (Welle Hören 2, AP 5a): das registrierte Paket „Hören 2“ – Stufen 3, 5, 7 fragen in zwei Schritten
+    // (ZWEI_SCHRITTE in klang.js; PLAN Welle „Hören 2“, Abschnitt 3)
+    "klang-3", "klang-5", "klang-7"]);
   // die Startkarte nutzt startHint
   const src = readFileSync(new URL("../../src/views/practice.js", import.meta.url), "utf8");
   assert.match(src, /\$\("#pHint"\)\.textContent = startHint\(level, \{ state: ctx\.state \}\)/);
@@ -542,6 +545,8 @@ test("helpOffer: Stufe ohne Hilfen unter 8 Richtigen → die Stufe mit Hilfen di
     // geändert (Welle Kadenz, AP 6): das registrierte Paket „Kadenz“, vier Paare
     kadenz: ["2→1", "4→3", "6→5", "8→7"],
     hoeren: ["2→1", "4→3", "6→5", "8→7", "10→9"],
+    // geändert (Welle Hören 2, AP 5a): das registrierte Paket „Hören 2“, vier Paare
+    klang: ["2→1", "4→3", "6→5", "8→7"],
   });
 });
 
@@ -602,7 +607,14 @@ test("hearGate: nur mit Hörstufe; ohne Web Audio kein Start, bei Ton aus erst e
   assert.equal(hearGate([other, HEAR_LEVEL], { muted: true, available: true }).kind, "muted");
   // keine Stufe außerhalb des Pakets „Hören“ ist eine Hörstufe: ihre Startkarten unverändert (Prüfung M1: gilt auch mit
   // dem Paket aus AP 3)
-  for (const p of PACKS.filter((x) => x.id !== "hoeren")) for (const l of p.levels) assert.equal(hearGate([l], { muted: true, available: false }), null, l.id);
+  // geändert (Welle Hören 2, AP 5a): „außerhalb des Pakets „Hören““ → „jede Stufe ohne hear“ (zwei Hörpakete);
+  // dazu: jede Hörstufe sperrt ohne Web Audio
+  let ohne = 0;
+  for (const p of PACKS) for (const l of p.levels) {
+    if (l.hear) assert.equal(hearGate([l], { muted: true, available: false }).kind, "none", l.id);
+    else { assert.equal(hearGate([l], { muted: true, available: false }), null, l.id); ohne++; }
+  }
+  assert.equal(ohne, 72, "90 Stufen, davon 18 Hörstufen");
 });
 
 test("Startkarte der Hörstufe: erste Zeile Kopfhörer-Hinweis, Tastatur-Hinweis mit Ziffern und W", () => {
@@ -621,7 +633,12 @@ test("Startkarte der Hörstufe: erste Zeile Kopfhörer-Hinweis, Tastatur-Hinweis
   // level.keysHint (Paket) hat Vorrang
   assert.equal(keysHint({ ...HEAR_LEVEL, keysHint: "eigen" }), "eigen");
   // vorhandene Stufen ohne hear (alle außerhalb des Pakets „Hören“): Hinweise wie bisher
-  for (const p of PACKS.filter((x) => x.id !== "hoeren")) for (const l of p.levels) assert.ok(!startHint(l, { state: fresh() }).includes(HEAR_NOTE), l.id);
+  // geändert (Welle Hören 2, AP 5a): „außerhalb des Pakets „Hören““ → „jede Stufe ohne hear“ (zwei Hörpakete); dazu:
+  // jede Hörstufe beginnt mit HEAR_NOTE
+  for (const p of PACKS) for (const l of p.levels) {
+    if (l.hear) assert.ok(startHint(l, { state: fresh() }).startsWith(`${HEAR_NOTE}\n`), l.id);
+    else assert.ok(!startHint(l, { state: fresh() }).includes(HEAR_NOTE), l.id);
+  }
 });
 
 test("Quelltext: Startkarte, Start und gemischte Runden prüfen den Ton; #pHear über den Antworten in #pPlay", () => {
@@ -709,7 +726,8 @@ test("Startkarte: Satz zum Stummmodus in jeder Hörstufe, sonst nicht; ohne Web 
     assert.equal(hearSilent(l, { available: false }), "", l.id);
     if (l.hear) hoer++;
   }
-  assert.equal(hoer, 10);
+  // geändert (Welle Hören 2, AP 5a): 10 → 18 Hörstufen (dazu die acht von „Hören 2“; aus dem Code nachgezählt)
+  assert.equal(hoer, 18);
   const src = readFileSync(new URL("../../src/views/practice.js", import.meta.url), "utf8");
   // unter den Startknöpfen (vor #pNeeds; kein Text zwischen den Knöpfen), nicht im Hinweis
   assert.match(src, /\$\("#pNeeds"\)\.before\(silent\);\s*silent\.textContent = hearSilent\(level, \{ available: audio\.available\(\) \}\);\s*silent\.hidden = !silent\.textContent;/);
@@ -750,14 +768,15 @@ test("Stoff: Texte der Auswahl- und Ergebniskarte wörtlich wie im Feinplan", ()
 });
 
 // geändert (Welle Kadenz, AP 6): 37 → 41 Stufen ohne Hilfen (dazu Kadenz 2, 4, 6, 8; aus dem Code nachgezählt)
-test("Stoff: Auswahlkarte zeigt genau die 41 Stufen ohne Hilfen, je Paket in der Reihenfolge der Pakete", () => {
+// geändert (Welle Hören 2, AP 5a): 41 → 45 (dazu Hören 2, Stufen 2, 4, 6, 8; aus dem Code nachgezählt)
+test("Stoff: Auswahlkarte zeigt genau die 45 Stufen ohne Hilfen, je Paket in der Reihenfolge der Pakete", () => {
   const m = stoffModel(fresh(), PACKS, ST_DAY);
   assert.deepEqual(allLevels(m).map((l) => l.id), boxIds(PACKS));
-  assert.equal(allLevels(m).length, 41);
+  assert.equal(allLevels(m).length, 45);
   assert.deepEqual(m.groups.map((g) => g.id), PACKS.filter((p) => p.levels.some(inBox)).map((p) => p.id));
   const h = stoffCardHtml(m);
-  assert.equal((h.match(/<input type="checkbox" data-st-id=/g) || []).length, 41);
-  assert.equal((h.match(/<label class="st-level/g) || []).length, 41, "jedes Häkchen in einem <label>");
+  assert.equal((h.match(/<input type="checkbox" data-st-id=/g) || []).length, 45);
+  assert.equal((h.match(/<label class="st-level/g) || []).length, 45, "jedes Häkchen in einem <label>");
   assert.equal((h.match(/<details class="st-details"/g) || []).length, m.groups.length);
   // „alle“ nicht im <summary> (kein Bedienelement im Knopf zum Aufklappen)
   for (const sum of h.match(/<summary[\s\S]*?<\/summary>/g)) assert.ok(!sum.includes("<input"), sum);
@@ -774,8 +793,9 @@ test("Stoff: gesperrte Stufen grau, nicht wählbar, mit „frei ab 8/10 in Stufe
   assert.ok(allLevels(m).every((l) => l.locked), "frischer Stand: alle Stufen ohne Hilfen gesperrt");
   const h = stoffCardHtml(m);
   // geändert (Welle Kadenz, AP 6): 37 → 41
-  assert.equal((h.match(/class="st-level st-locked"/g) || []).length, 41);
-  assert.equal((h.match(/data-st-id="[^"]+" disabled/g) || []).length, 41);
+  // geändert (Welle Hören 2, AP 5a): 41 → 45 (dazu Hören 2, Stufen 2, 4, 6, 8)
+  assert.equal((h.match(/class="st-level st-locked"/g) || []).length, 45);
+  assert.equal((h.match(/data-st-id="[^"]+" disabled/g) || []).length, 45);
   assert.ok(h.includes(keepStufe(lockText(noten, noten.levels[2]))));
   // Demo-Freischaltung: alles offen, keine Sperre, kein disabled
   const o = { ...fresh(), unlockAll: true };

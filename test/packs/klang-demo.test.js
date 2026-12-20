@@ -495,7 +495,9 @@ test("Wortliste, keine Wirkung, kombinierende Zeichen, deutsche Namen: alle Text
   assert.ok(FORBIDDEN.test("falsch") && WIRKUNG.test("Spannung") && MARK.test("a\u0301"));
 });
 
-test("Quelltext: liest nur die Module des Plans, keine Registrierung in PACKS", () => {
+// geändert (Welle Hören 2, AP 5a): „keine Registrierung in PACKS“ → index.js liest das Modul nicht direkt (nur über
+// klang.js); die Registrierung selbst (klang.js in index.js) ist seit AP 5a gewollt
+test("Quelltext: liest nur die Module des Plans; index.js liest das Modul nicht direkt", () => {
   const zeilen = SRC.split("\n").filter((l) => /^\s*import\b/.test(l) || /^\s*\}\s*from\b/.test(l));
   assert.ok(!/\bimport\s*\(/.test(SRC));
   const imports = [...SRC.matchAll(/^import[\s\S]*?from "([^"]+)";$/gm)].map((m) => m[1]).sort();
@@ -504,7 +506,8 @@ test("Quelltext: liest nur die Module des Plans, keine Registrierung in PACKS", 
   assert.deepEqual(imports, ["../chord.js", "../demo.js", "../music.js", "../staff.js", "./dreiklang-demo.js", "./dreiklang-kern.js",
     "./hoeren-demo.js", "./hoeren-hilfen.js", "./hoeren-kern.js", "./intervalle.js", "./kadenz-hilfen.js", "./kadenz-kern.js", "./klang-hilfen.js", "./klang-kern.js"]);
   const index = readFileSync(new URL("../../src/packs/index.js", import.meta.url), "utf8");
-  assert.ok(!/\.\/klang/.test(index));
+  assert.ok(!/\.\/klang-demo/.test(index));
+  assert.deepEqual([...index.matchAll(/from "(\.\/klang[^"]*)"/g)].map((m) => m[1]), ["./klang.js"]);
 });
 
 test("CSS „Hören 2: Vorführung“: nach „Kadenz“, vor „Hören 2: Hilfen“; nur kl-demo-Klassen, Farben nur über Tokens; jede kl-demo-Klasse des Moduls hat eine Regel, kl-demo-regel ein order", () => {

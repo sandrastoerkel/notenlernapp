@@ -39,7 +39,8 @@ const steps = (notes) => notes.slice(1).map((n, i) => midi(n) - midi(notes[i]));
 test("Paket ist registriert und steht zwischen Intervallen und Dreiklängen (seit Welle 11)", () => {
   // geändert (Welle 16): „schritte“ zwischen Notenwerten und Intervallen
   // geändert (Welle Kadenz, AP 6): „kadenz“ zwischen „dreiklang“ und „hoeren“
-  assert.deepEqual(PACKS.map((p) => p.id), ["noten", "notenwerte", "schritte", "intervalle", "tonleitern", "dreiklang", "kadenz", "hoeren"]); // „Hören“ seit Welle 14, „Kadenz“ seit Welle Kadenz
+  // geändert (Welle Hören 2, AP 5a): „klang“ nach „hoeren“
+  assert.deepEqual(PACKS.map((p) => p.id), ["noten", "notenwerte", "schritte", "intervalle", "tonleitern", "dreiklang", "kadenz", "hoeren", "klang"]); // „Hören“ seit Welle 14, „Kadenz“ seit Welle Kadenz, „Hören 2“ seit Welle Hören 2
   assert.equal(tonleitern.title, "Tonleitern");
   assert.equal(tonleitern.subtitle, "Dur-Tonleitern bauen und lesen");
   // Kein Jahrgang im Paket (seit Welle 11, Schritt 11: der Jahrgang kommt über src/klasse.js)

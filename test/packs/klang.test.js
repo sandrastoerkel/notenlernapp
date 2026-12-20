@@ -74,7 +74,9 @@ function klingtWie(a, b) {
 
 /* ---------- Paket und Stufen ---------- */
 
-test("Paket: id klang, Titel und Kurzname „Hören 2“, Untertitel (T2), 8 Stufen klang-1 … -8, Lerntafeln, kein Blitz; noch nicht in PACKS", () => {
+// geändert (Welle Hören 2, AP 5a): „noch nicht in PACKS“ → in PACKS als letztes Paket, genau einmal eingetragen
+// (Registrierung in AP 5a, PLAN Welle „Hören 2“, Abschnitt 11)
+test("Paket: id klang, Titel und Kurzname „Hören 2“, Untertitel (T2), 8 Stufen klang-1 … -8, Lerntafeln, kein Blitz; in PACKS als letztes Paket", () => {
   assert.equal(klang.id, "klang");
   assert.equal(klang.title, "Hören 2");
   assert.equal(klang.short, "Hören 2");
@@ -84,9 +86,11 @@ test("Paket: id klang, Titel und Kurzname „Hören 2“, Untertitel (T2), 8 Stu
   assert.deepEqual(klang.levels.map((l) => l.no), NOS);
   assert.deepEqual(klang.learn.map((b) => b.title), [...TAFELN]);
   assert.equal(klang.learn.filter((b) => b.mount).length, 3);
-  assert.ok(!PACKS.includes(klang) && !PACKS.some((p) => p.id === "klang"), "Registrierung erst in AP 5a");
+  assert.equal(PACKS.at(-1), klang, "Registrierung in AP 5a: ganz hinten, nach „Hören“");
+  assert.equal(PACKS.at(-2).id, "hoeren");
+  assert.equal(PACKS.filter((p) => p.id === "klang").length, 1);
   const index = readFileSync(new URL("../../src/packs/index.js", import.meta.url), "utf8");
-  assert.ok(!/\.\/klang/.test(index));
+  assert.deepEqual([...index.matchAll(/from "(\.\/klang[^"]*)"/g)].map((m) => m[1]), ["./klang.js"], "index.js liest nur klang.js");
 });
 
 test("Z13: alle acht Stufen sind Hörstufen (hear: true), Auswahlknöpfe, warten nach der Antwort (autoNext: false); items = Vorrat der Voreinstellung", () => {
@@ -595,7 +599,9 @@ test("Notenzeile vor und nach der Antwort gleich hoch, 5–8 auch gleich breit (
 /* ---------- Kanten (Abschnitt 7) ---------- */
 
 test("Kanten-Form: needs, stepNeeds, skill und guess wie Abschnitt 7; Ziele vorhanden, ohne Hilfen, früher, mit skill; needs nur, wo die Voreinstellung etwas anderes ergäbe", () => {
-  const ALLE = [...PACKS, klang];
+  // geändert (Welle Hören 2, AP 5a): klang steht jetzt in PACKS (bis AP 5a: [...PACKS, klang])
+  const ALLE = PACKS;
+  assert.equal(ALLE.at(-1), klang);
   const TAB = {
     1: { needs: ["hoeren-6"] },
     2: { needs: ["hoeren-6"], skill: "Intervalle im Zusammenklang hören" },
@@ -638,7 +644,12 @@ test("Kanten-Form: needs, stepNeeds, skill und guess wie Abschnitt 7; Ziele vorh
   assert.deepEqual([...ref], ["klang-2"]);
   assert.deepEqual(klang.levels.filter((l) => l.skill).map((l) => l.id), ["klang-2"]);
   // keine Stufe ohne hear hat eine Kante auf das Paket (Z11, Teil Paket: es gibt sie gar nicht)
-  for (const p of PACKS) for (const l of p.levels) assert.ok(!needsOf(PACKS, l.id).some((id) => id.startsWith("klang-")), l.id);
+  // geändert (Welle Hören 2, AP 5a): seit der Registrierung zählen die Stufen des Pakets mit (klang-3/-4 → klang-2) –
+  // die Zusage gilt den Stufen ohne hear (Z11); jede Stufe mit einer Kante auf das Paket ist eine Stufe des Pakets
+  for (const p of PACKS) for (const l of p.levels) {
+    if (!needsOf(PACKS, l.id).some((id) => id.startsWith("klang-"))) continue;
+    assert.ok(l.hear === true && p === klang, l.id);
+  }
 });
 
 test("guess genau an der Stufe mit nur zwei Knöpfen in einem Schritt (6); Stufen 5 und 7 haben zwei Schritte", () => {

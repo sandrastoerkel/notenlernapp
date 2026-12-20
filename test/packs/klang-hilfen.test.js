@@ -405,7 +405,9 @@ test("Wortliste, keine Wirkung und kombinierende Zeichen: direkt an allen Texten
   assert.ok(MARK.test("a\u0301") && !MARK.test("\u00ad\u2060\u00a0"));
 });
 
-test("Quelltext: liest nur die Module des Plans (music.js, hoeren-kern, hoeren-hilfen, kadenz-hilfen, kadenz-kern, dreiklang-kern, klang-kern); keine Registrierung in PACKS", () => {
+// geändert (Welle Hören 2, AP 5a): „keine Registrierung in PACKS“ → index.js liest das Modul nicht direkt (nur über
+// klang.js); die Registrierung selbst (klang.js in index.js) ist seit AP 5a gewollt
+test("Quelltext: liest nur die Module des Plans (music.js, hoeren-kern, hoeren-hilfen, kadenz-hilfen, kadenz-kern, dreiklang-kern, klang-kern); index.js liest das Modul nicht direkt", () => {
   const src = readFileSync(new URL("../../src/packs/klang-hilfen.js", import.meta.url), "utf8");
   // jede Zeile mit „import“ (auch ohne „from“, Gegenprobe AP 3a: `import "./hoeren.js";` blieb sonst unbemerkt) und
   // kein dynamisches import(…)
@@ -414,7 +416,8 @@ test("Quelltext: liest nur die Module des Plans (music.js, hoeren-kern, hoeren-h
   assert.ok(!/\bimport\s*\(/.test(src), "kein dynamisches import");
   assert.deepEqual(imports, ["../music.js", "./dreiklang-kern.js", "./hoeren-hilfen.js", "./hoeren-kern.js", "./kadenz-hilfen.js", "./kadenz-kern.js", "./klang-kern.js"]);
   const index = readFileSync(new URL("../../src/packs/index.js", import.meta.url), "utf8");
-  assert.ok(!/\.\/klang/.test(index));
+  assert.ok(!/\.\/klang-hilfen/.test(index));
+  assert.deepEqual([...index.matchAll(/from "(\.\/klang[^"]*)"/g)].map((m) => m[1]), ["./klang.js"]);
 });
 
 test("So nutzt es AP 4: helpsHtml mit helpTable (ctx) => hilfeHtml(no, ctx.q.item) zeigt Text und Hörbeispiele zur Aufgabe", () => {

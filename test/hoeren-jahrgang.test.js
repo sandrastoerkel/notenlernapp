@@ -21,7 +21,16 @@ import { mitHoeren, HOEREN_ID } from "./hoeren-stummel.js";
 const PACKS = mitHoeren(ECHTE_PACKS);
 const HOEREN = PACKS.find((p) => p.id === HOEREN_ID);
 const ANDERE = PACKS.filter((p) => p.id !== HOEREN_ID);
-const HOER_IDS = HOEREN.levels.map((l) => l.id);
+// geändert (Welle Hören 2, AP 5a; PLAN Welle „Hören 2“, Abschnitt 8, Z11 und Z13, Planprüfung B3): mit „Hören 2“ gibt
+// es zwei Hörpakete. HOER_IDS sind jetzt alle Hörstufen aus PACKS (aus level.hear abgeleitet, nicht aus der Paket-ID;
+// bis AP 5a: die Stufen von „Hören“); HOEREN_IDS bleiben die Stufen von „Hören“ (Tests zu dran.hoeren), ANDERE bleibt
+// für die Tests zu dran.hoeren. OHNE_HOEREN: die Pakete nur mit ihren Stufen ohne hear (Vergleich „mit und ohne
+// Hörstufen“ für needsOf und basicsPlan); HOERSTUFEN: alle Stufen mit hear.
+const HOEREN_IDS = HOEREN.levels.map((l) => l.id);
+const ALLE_STUFEN = PACKS.flatMap((p) => p.levels);
+const HOERSTUFEN = ALLE_STUFEN.filter((l) => l.hear);
+const HOER_IDS = HOERSTUFEN.map((l) => l.id);
+const OHNE_HOEREN = PACKS.map((p) => ({ ...p, levels: p.levels.filter((l) => !l.hear) })).filter((p) => p.levels.length);
 const HEUTE = "2026-12-04";
 const NOW = new Date("2026-12-04T12:00:00");
 const ZWEIGE = [null, "mug"];
@@ -45,7 +54,8 @@ const bisVon = (k) => ("hoeren" in k.dran ? k.dran.hoeren : dranFor(k.jahrgang, 
 test("Tabelle: Hören in Jahrgang 5 bis Stufe 4, ab 6 alle zehn; MuG gleich; NEU_SEIT_W14", () => {
   // geändert (Welle Kadenz, AP 6): „kadenz“ kam nach dem Start der Jahrgänge dazu und steht deshalb auch in der Liste
   // (PLAN Welle Kadenz, Abschnitt 6 und F14; ohne Eintrag stünde das Paket in Jahrgang 7 unter „Darüber hinaus“)
-  assert.deepEqual([...NEU_SEIT_W14], ["hoeren", "kadenz"]);
+  // geändert (Welle Hören 2, AP 5a): ebenso „klang“ (PLAN Welle „Hören 2“, Abschnitt 7; Nachprüfung B1)
+  assert.deepEqual([...NEU_SEIT_W14], ["hoeren", "kadenz", "klang"]);
   for (const z of ZWEIGE) for (const j of JAHRGAENGE) assert.equal(dranFor(j, z).hoeren, j === 5 ? 4 : 10, `${j} ${z}`);
   assert.ok(Object.isFrozen(NEU_SEIT_W14));
 });
@@ -138,7 +148,8 @@ test("Zusage 2: ein Wechsel des Jahrgangs (auch Entfernen) schließt keine Stufe
     // Ausgangslage wie nach dem Laden eines alten Stands: Einstellung ohne Marke für hoeren
     const s0 = Object.assign(fresh(), { klasse: clone(a), klasseOffen: ohne(a.dran, "hoeren") });
     migrateKlasseOffen(s0);
-    const vorher = HOER_IDS.filter((id) => isUnlocked(s0, HOEREN, id));
+    // geändert (Welle Hören 2, AP 5a): HOEREN_IDS (die Stufen von „Hören“), weil HOER_IDS jetzt beide Hörpakete nennt
+    const vorher = HOEREN_IDS.filter((id) => isUnlocked(s0, HOEREN, id));
     for (const b of ziele) {
       const s = clone(s0);
       if (b) setKlasse(s, clone(b)); else clearKlasse(s);
@@ -223,23 +234,35 @@ test("Zusage 1: Laden legt nichts zu „Hören“ an; ein aktueller Stand wird b
 
 /* ---------- Zusage 3: nichts anderes hängt an „Hören“ ---------- */
 
-test("Zusage 3: keine Kante aus einem anderen Paket auf „Hören“ (needs, stepNeeds, requires)", () => {
-  for (const p of ECHTE_PACKS.filter((x) => x.id !== HOEREN_ID)) for (const l of p.levels) {
+// geändert (Welle Hören 2, AP 5a; Z11): „anderes Paket“ → „Stufe ohne hear“ (aus level.hear über alle PACKS), „auf
+// Hören“ → „auf eine Hörstufe“ (beide Hörpakete); die Erwartung bleibt so streng wie vorher (kein Ziel mit hear, kein
+// Ziel aus „Hören“, Voraussetzungen mit und ohne Hörstufen dieselben). Dazu: jede Stufe von „Hören 2“ ist eine
+// Hörstufe (sonst fiele sie hier aus der Prüfung heraus).
+test("Zusage 3: keine Kante aus einer Stufe ohne hear auf eine Hörstufe (needs, stepNeeds, requires)", () => {
+  const klang = ECHTE_PACKS.find((p) => p.id === "klang");
+  assert.ok(klang && klang.levels.length === 8 && klang.levels.every((l) => l.hear === true), "jede Stufe von „Hören 2“ hört");
+  assert.equal(HOER_IDS.length, 18, "Hören 10 + Hören 2 8 (aus dem Code nachgezählt)");
+  let n = 0;
+  for (const p of ECHTE_PACKS) for (const l of p.levels.filter((x) => !x.hear)) {
     const ziele = [...needsOf(PACKS, l.id), ...(Array.isArray(l.stepNeeds) ? l.stepNeeds.flat() : []), ...(l.requires ? [l.requires] : [])];
     for (let i = 0; i < 3; i++) ziele.push(...(stepNeedsOf(l, null, i) || []));
     for (const id of ziele) assert.ok(!HOER_IDS.includes(id) && !String(id).startsWith("hoeren"), `${l.id} → ${id}`);
-    // die Voraussetzungen sind mit und ohne „Hören“ dieselben
-    assert.deepEqual(needsOf(PACKS, l.id), needsOf(ANDERE, l.id), l.id);
+    // die Voraussetzungen sind mit und ohne Hörstufen dieselben
+    assert.deepEqual(needsOf(PACKS, l.id), needsOf(OHNE_HOEREN, l.id), l.id);
+    n++;
   }
+  assert.equal(n, 82 - 10, "jede Stufe ohne hear (82 Stufen der Pakete ohne „Hören 2“ minus 10 aus „Hören“)");
 });
 
 // Ergebnisse in „Hören“: nichts, alles geschafft, alles gespielt und schwach, gemischt, mit Kasten und Marke
+// geändert (Welle Hören 2, AP 5a; Z11): über die Hörstufen beider Pakete (HOER_IDS, Kasten aus HOERSTUFEN), Marke
+// für beide Pakete
 function hoerErgebnisse() {
   const out = [{}];
   const all = (best) => Object.fromEntries(HOER_IDS.map((id) => [id, { stars: best >= 8 ? 3 : 0, best, played: 2, last: best, day: HEUTE }]));
   out.push({ levels: all(10) }, { levels: all(2) });
   out.push({ levels: Object.fromEntries(HOER_IDS.filter((_, i) => i % 3 === 0).map((id) => [id, { stars: 2, best: 9, played: 1, last: 9, day: HEUTE }])) });
-  out.push({ levels: all(9), rep: Object.fromEntries(boxIds([HOEREN]).map((id, i) => [id, { fach: 1 + (i % 5), faellig: HEUTE, zuletzt: "2026-12-01" }])), klasseOffen: { hoeren: 10 } });
+  out.push({ levels: all(9), rep: Object.fromEntries(boxIds([{ levels: HOERSTUFEN }]).map((id, i) => [id, { fach: 1 + (i % 5), faellig: HEUTE, zuletzt: "2026-12-01" }])), klasseOffen: { hoeren: 10, klang: 8 } });
   out.push({ basics: Object.fromEntries(HOER_IDS.map((id) => [id, HEUTE])), basicsOk: Object.fromEntries(HOER_IDS.map((id) => [id, HEUTE])) });
   return out;
 }
@@ -253,7 +276,9 @@ const mitErgebnis = (s, e) => {
   return t;
 };
 
-test("Zusage 3: kein Ergebnis in „Hören“ ändert isUnlocked, sections, needsOf, basicsPlan oder basicsOffer einer anderen Stufe", () => {
+// geändert (Welle Hören 2, AP 5a; Z11): „Hören“ → beide Hörpakete, „andere Stufe“ → jede Stufe ohne hear (aus
+// level.hear über alle PACKS); fremd über HOER_IDS (beide Pakete); needsOf/basicsPlan gegen OHNE_HOEREN; nicht gelockert
+test("Zusage 3: kein Ergebnis in einer Hörstufe ändert isUnlocked, sections, needsOf, basicsPlan oder basicsOffer einer Stufe ohne hear", () => {
   const basis = [fresh()];
   const b = fresh(); for (const p of ANDERE) p.levels.slice(0, 3).forEach((l) => recordRound(b, l.id, 8, NOW)); basis.push(b);
   for (const j of [5, 6, 9]) basis.push(setKlasse(fresh(), { jahrgang: j, zweig: null, dran: dranFor(j) }));
@@ -266,10 +291,10 @@ test("Zusage 3: kein Ergebnis in „Hören“ ändert isUnlocked, sections, need
       const sec = sections(s, PACKS);
       const fremd = (list) => (list || []).filter((id) => !HOER_IDS.includes(id));
       if (sec0) for (const key of ["jetzt", "gewesen", "hinaus"]) assert.deepEqual(fremd(sec[key]), fremd(sec0[key]), key);
-      for (const p of ANDERE) for (const l of p.levels) {
+      for (const p of PACKS) for (const l of p.levels.filter((x) => !x.hear)) {
         assert.equal(isUnlocked(s, p, l.id), isUnlocked(s0, p, l.id), `${l.id}`);
-        assert.deepEqual(needsOf(PACKS, l.id), needsOf(ANDERE, l.id));
-        assert.deepEqual(basicsPlan(PACKS, l.id), basicsPlan(ANDERE, l.id));
+        assert.deepEqual(needsOf(PACKS, l.id), needsOf(OHNE_HOEREN, l.id));
+        assert.deepEqual(basicsPlan(PACKS, l.id), basicsPlan(OHNE_HOEREN, l.id));
         assert.deepEqual(basicsOffer(s, PACKS, l.id, HEUTE), basicsOffer(s0, PACKS, l.id, HEUTE), l.id);
         n++;
       }
@@ -280,8 +305,10 @@ test("Zusage 3: kein Ergebnis in „Hören“ ändert isUnlocked, sections, need
 
 /* ---------- Zusage 4: ohne Ton kein Nachteil ---------- */
 
-const KASTEN_HOEREN = boxIds([HOEREN]);
-const KASTEN_ANDERE = boxIds(ANDERE);
+// geändert (Welle Hören 2, AP 5a; Z13, Planprüfung B3 und Nachprüfung C1): die Hörstufen im Kasten beider Pakete
+// (aus level.hear; bis AP 5a: boxIds([HOEREN])), die anderen aus den Stufen ohne hear
+const KASTEN_HOEREN = boxIds([{ levels: HOERSTUFEN }]);
+const KASTEN_ANDERE = boxIds(OHNE_HOEREN);
 // Kasten-Stände: jede Teilmenge der Hör-Stufen im Kasten (fällig oder nicht, verschiedene Fächer), dazu keine, eine
 // oder vier fällige Stufen anderer Pakete
 function kastenStaende() {
@@ -303,7 +330,8 @@ test("Zusage 4: Wiederholen ohne Ton nimmt keine Hörstufe, wie ohne sie; mit To
   for (const s of kastenStaende()) {
     const stumm = { ...s, muted: true };
     const plan = reviewPlan(stumm, PACKS, HEUTE);
-    for (const e of plan) assert.ok(!isHearLevel(HOEREN.levels.find((l) => l.id === e.id)) && !HOER_IDS.includes(e.id), e.id);
+    // geändert (Welle Hören 2, AP 5a): die Stufe aus allen Paketen (bis AP 5a nur aus „Hören“)
+    for (const e of plan) assert.ok(!isHearLevel(ALLE_STUFEN.find((l) => l.id === e.id)) && !HOER_IDS.includes(e.id), e.id);
     // genau der Plan, als wären die Hörstufen nicht im Kasten
     const ohneHoeren = { ...stumm, rep: Object.fromEntries(Object.entries(s.rep).filter(([id]) => !HOER_IDS.includes(id))) };
     assert.deepEqual(plan, reviewPlan(ohneHoeren, PACKS, HEUTE));
@@ -315,7 +343,11 @@ test("Zusage 4: Wiederholen ohne Ton nimmt keine Hörstufe, wie ohne sie; mit To
     assert.deepEqual(stumm.rep, s.rep);
     n++;
   }
-  assert.equal(n, 32 * 3 * 3);
+  // geändert (Welle Hören 2, AP 5a): 2⁵ → 2⁹ Teilmengen – neun Hörstufen im Kasten (Hören 2, 4, 6, 8, 10 und Hören 2
+  // 2, 4, 6, 8), je drei Stände der anderen Pakete und drei Fälligkeiten: 2⁹ · 3 · 3 = 4608
+  assert.equal(KASTEN_HOEREN.length, 9);
+  assert.equal(n, 2 ** 9 * 3 * 3);
+  assert.equal(n, 4608);
 });
 
 test("Zusage 4: nach einer Runde „Wiederholen“ ohne Ton sind die Hörstufen unverändert im Kasten und weiter fällig", () => {
@@ -346,8 +378,16 @@ test("hearOnlyWaiting: nur bei Ton aus und nur Hörstufen fällig", () => {
     if (want) assert.deepEqual(reviewPlan(t, PACKS, HEUTE), []);
   }
   // die Hörstufen im Kasten sind genau die ohne Hilfen (2, 4, 6, 8, 10)
-  assert.deepEqual(KASTEN_HOEREN, HOEREN.levels.filter(inBox).map((l) => l.id));
-  assert.deepEqual(KASTEN_HOEREN.map((id) => HOEREN.levels.find((l) => l.id === id).no), [2, 4, 6, 8, 10]);
+  // geändert (Welle Hören 2, AP 5a; Nachprüfung C1): die Hörstufen ohne Hilfen beider Pakete, je Paket mit Nummern:
+  // hoeren 2, 4, 6, 8, 10 und klang 2, 4, 6, 8
+  assert.deepEqual(KASTEN_HOEREN, HOERSTUFEN.filter(inBox).map((l) => l.id));
+  const paketVon = (id) => PACKS.find((p) => p.levels.some((l) => l.id === id));
+  const nummern = {};
+  for (const id of KASTEN_HOEREN) {
+    const p = paketVon(id);
+    (nummern[p.id] ||= []).push(p.levels.find((l) => l.id === id).no);
+  }
+  assert.deepEqual(nummern, { hoeren: [2, 4, 6, 8, 10], klang: [2, 4, 6, 8] });
 });
 
 /* ---------- Prüfung M1: ohne Web Audio kein Nachteil (Zusage 4, „nichts anderes hängt davon ab“) ---------- */
@@ -368,7 +408,9 @@ test("Zusage 4 ohne Web Audio: „Wiederholen“ lässt die Hörstufen aus wie b
     assert.deepEqual(t.rep, s.rep);
     n++;
   }
-  assert.equal(n, 32 * 3 * 3 * 2);
+  // geändert (Welle Hören 2, AP 5a): 2⁹ Teilmengen der neun Hörstufen im Kasten (wie oben) · 3 · 3 · 2 = 9216
+  assert.equal(n, 2 ** 9 * 3 * 3 * 2);
+  assert.equal(n, 9216);
 });
 
 /* ---------- Welle Kadenz, AP 6: Zusage Z9 – „Kadenz“ im Jahrgang wie „Hören“ (PLAN Welle Kadenz, Abschnitte 6–8) ---------- */

@@ -53,7 +53,8 @@ test("inBox und boxIds: nur Stufen ohne Hilfen, in der Reihenfolge der Pakete", 
   // Welle 12: 30 Stufen im Kasten (bisher 31); Welle 13: 32 (− 6 + 8, die Stufen ohne Hilfen von „Dreiklänge“);
   // Welle 14: 37 (+ 5, die Stufen ohne Hilfen von „Hören“)
   // geändert (Welle Kadenz, AP 6): 41 (+ 4, die Stufen ohne Hilfen von „Kadenz“: 2, 4, 6, 8)
-  assert.equal(ids.length, 41);
+  // geändert (Welle Hören 2, AP 5a): 45 (+ 4, die Stufen ohne Hilfen von „Hören 2“: 2, 4, 6, 8; aus dem Code nachgezählt)
+  assert.equal(ids.length, 45);
 });
 
 test("enter: Fach 1, fällig morgen, nur ohne vorhandenen Eintrag", () => {
@@ -396,6 +397,11 @@ const NEEDS = {
   "hoeren-5": ["hoeren-2", "intervall-2"], "hoeren-6": ["hoeren-2", "intervall-2"],
   "hoeren-7": ["hoeren-6", "intervall-4"], "hoeren-8": ["hoeren-6", "intervall-4"],
   "hoeren-9": ["hoeren-8", "dreiklang-2"], "hoeren-10": ["hoeren-8", "dreiklang-2"],
+  // geändert (Welle Hören 2, AP 5a): das registrierte Paket „Hören 2“ (PLAN Welle „Hören 2“, Abschnitt 7)
+  "klang-1": ["hoeren-6"], "klang-2": ["hoeren-6"],
+  "klang-3": ["klang-2", "hoeren-8"], "klang-4": ["klang-2", "hoeren-8"],
+  "klang-5": ["hoeren-2", "dreiklang-12"], "klang-6": ["hoeren-2", "dreiklang-12"],
+  "klang-7": ["hoeren-6", "kadenz-6"], "klang-8": ["hoeren-6", "kadenz-6"],
 };
 // Voraussetzungen je Denkschritt (zweischrittige Stufen laut Tabelle)
 const STEP_NEEDS = {
@@ -418,6 +424,8 @@ const STEP_NEEDS = {
   "kadenz-1": [["dreiklang-2"], []], "kadenz-3": [["kadenz-2"], ["intervall-4"]],
   "kadenz-5": [["dreiklang-10"], ["kadenz-2"]], "kadenz-7": [[], ["kadenz-6"]],
   "hoeren-3": [[], ["notenwerte-5"]], "hoeren-7": [["hoeren-6"], ["intervall-4"]], "hoeren-9": [["hoeren-8"], ["dreiklang-2"]],
+  // geändert (Welle Hören 2, AP 5a): Paket „Hören 2“ (PLAN Welle „Hören 2“, Abschnitt 7)
+  "klang-3": [["klang-2"], ["hoeren-8"]], "klang-5": [["hoeren-2"], ["dreiklang-12"]],
 };
 const SKILLS = {
   "noten-3": "Linien und Zwischenräume im Violinschlüssel", "noten-5": "Noten im Violinschlüssel",
@@ -435,6 +443,8 @@ const SKILLS = {
   "kadenz-2": "Akkordsymbole Dur und Moll", "kadenz-6": "Haupt- und Nebenstufen als Akkordsymbol",
   // Welle 14 (Abschnitt 7; skill nur an Zielen einer Kante, darum nicht an hoeren-4 und -10)
   "hoeren-2": "Ganz- und Halbtonschritt hören", "hoeren-6": "Intervalle bis zur Quinte hören", "hoeren-8": "Groß, klein und rein hören",
+  // geändert (Welle Hören 2, AP 5a): Paket „Hören 2“ (Abschnitt 7; skill nur an klang-2, dem einzigen Ziel im Paket)
+  "klang-2": "Intervalle im Zusammenklang hören",
 };
 const ALL = PACKS.flatMap((p, pi) => p.levels.map((l, li) => ({ l, pi, li })));
 const posOf = (id) => ALL.find((e) => e.l.id === id);
@@ -446,8 +456,9 @@ function sample(l, n = 200) {
 }
 
 // geändert (Welle Kadenz, AP 6): 82 Stufen (+ 8 aus „Kadenz“; aus dem Code nachgezählt)
-test("Voraussetzungen: die ganze Tabelle (jede der 82 Stufen; Welle 14: 74, Welle 13: 64)", () => {
-  assert.equal(ALL.length, 82);
+// geändert (Welle Hören 2, AP 5a): 90 Stufen (+ 8 aus „Hören 2“; aus dem Code nachgezählt)
+test("Voraussetzungen: die ganze Tabelle (jede der 90 Stufen; Welle Kadenz: 82, Welle 14: 74, Welle 13: 64)", () => {
+  assert.equal(ALL.length, 90);
   assert.deepEqual(Object.keys(NEEDS).sort(), ALL.map((e) => e.l.id).sort());
   for (const { l } of ALL) assert.deepEqual(needsOf(PACKS, l.id), NEEDS[l.id], l.id);
   // stepNeeds genau an den Stufen der Tabelle
@@ -565,7 +576,8 @@ test("skillOf und needsText", () => {
 test("guess: genau die Stufen mit zwei Antwortknöpfen (Tonschritte 1–3, bis Welle 16 Tonleitern 1–3, Dreiklänge 2)", () => {
   const guess = ALL.filter(({ l }) => l.guess === true).map(({ l }) => l.id);
   // Welle 14: Hören 1, 2 (Ganz- oder Halbtonschritt) und 10 (Dur oder Moll ohne Hilfen)
-  assert.deepEqual(guess, ["schritte-1", "schritte-2", "schritte-3", "dreiklang-2", "hoeren-1", "hoeren-2", "hoeren-10"]);
+  // geändert (Welle Hören 2, AP 5a): dazu Hören 2, Stufe 6 (Leitton oder Septime, zwei Knöpfe; PLAN Abschnitt 7)
+  assert.deepEqual(guess, ["schritte-1", "schritte-2", "schritte-3", "dreiklang-2", "hoeren-1", "hoeren-2", "hoeren-10", "klang-6"]);
   for (const { l } of ALL) {
     const qs = sample(l, 100);
     const twoButtons = qs.every((q) => {
@@ -1156,13 +1168,20 @@ test("stoffSuggest (Welle 15 C): ohne Jahrgang leer; mit Jahrgang die Voraussetz
   setKlasse(s7, { jahrgang: 7, zweig: null, dran: dranFor(7) });
   // geändert (Welle Kadenz, AP 6): Jahrgang 7 hat jetzt auch Kadenz 1–8 unter „Jetzt dran“; deren Voraussetzungen
   // dreiklang-2 (Kadenz 1/2), kadenz-2 (3–6) und kadenz-6 (7/8) kommen dazu, alle offen und ohne Hilfen
-  assert.deepEqual(stoffSuggest(s7, PACKS), ["intervall-4", "tonleitern-6", "dreiklang-2", "dreiklang-4", "dreiklang-10", "dreiklang-12", "kadenz-2", "kadenz-6"]);
+  // geändert (Welle Hören 2, AP 5a): dazu Hören 2, Stufen 5–8 unter „Jetzt dran“; deren Voraussetzungen hoeren-2 (5/6)
+  // und hoeren-6 (7/8) kommen dazu (dreiklang-12 und kadenz-6 standen schon da), offen und ohne Hilfen; Liste und
+  // Reihenfolge aus dem Lauf (Reihenfolge der Pakete)
+  assert.deepEqual(stoffSuggest(s7, PACKS), ["intervall-4", "tonleitern-6", "dreiklang-2", "dreiklang-4", "dreiklang-10", "dreiklang-12", "kadenz-2", "kadenz-6", "hoeren-2", "hoeren-6"]);
   // Jahrgang 8 bringt nichts Neues: leer (der Knopf erscheint dann nicht)
   const s8 = fresh();
   setKlasse(s8, { jahrgang: 8, zweig: null, dran: dranFor(8) });
   assert.deepEqual(stoffSuggest(s8, PACKS), []);
   // eigener Zuschnitt nur mit Intervallen: Voraussetzungen in „Noten lesen“ (noten-12, -14) sind gesperrt → fehlen
-  const z = { ...fresh(), klasse: { jahrgang: 6, zweig: null, dran: { noten: 0, notenwerte: 0, intervalle: 6, tonleitern: 0, dreiklang: 0, hoeren: 0 } } };
+  // geändert (Welle Hören 2, AP 5a): dazu klang: 0 – „klang“ steht in NEU_SEIT_W14, ein fehlender Schlüssel gälte als
+  // Voreinstellung (Jahrgang 6: 4) und der Zuschnitt wäre nicht mehr „nur Intervalle“ (dann käme klang-2 dazu, unten)
+  const ohneKlang = { jahrgang: 6, zweig: null, dran: { noten: 0, notenwerte: 0, intervalle: 6, tonleitern: 0, dreiklang: 0, hoeren: 0 } };
+  assert.deepEqual(stoffSuggest({ ...fresh(), klasse: ohneKlang }, PACKS), ["intervall-2", "intervall-4", "klang-2"]);
+  const z = { ...fresh(), klasse: { jahrgang: 6, zweig: null, dran: { noten: 0, notenwerte: 0, intervalle: 6, tonleitern: 0, dreiklang: 0, hoeren: 0, klang: 0 } } };
   const zu = new Set(sections(z, PACKS).jetzt.flatMap((id) => needsOf(PACKS, id)));
   assert.ok(zu.has("noten-12") && zu.has("noten-14"));
   assert.deepEqual(stoffSuggest(z, PACKS), ["intervall-2", "intervall-4"]);

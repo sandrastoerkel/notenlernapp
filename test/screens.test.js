@@ -293,7 +293,9 @@ test("Hörprobe: HOERCHECK – Akkorde nacheinander nach der Antwort (Stufen mit
 // Schritt 2: der Dreiklang nach Grundton und Terz) erwarten beim Schrittwechsel genau eine neue Planung hearEvents(q, s)
 test("Hörprobe: HOERCHECK – Schritt mit eigenem Klang (hearChanged, aus PACKS): genau eine neue Planung, fehlt sie, wird es gemeldet", async () => {
   const mit = HEAR_LEVELS.filter((l) => { const q = l.question(null); return q.steps && q.steps.length > 1 && engineMod.hearChanged(q, 0, 1); });
-  assert.deepEqual(mit.map((l) => l.id), ["hoeren-9"]);
+  // geändert (Welle Hören 2, AP 5a): dazu Hören 2, Stufe 7 (Schritt 1 nur Tonika und zweiter Akkord, Schritt 2 alle
+  // vier über q.hearChords; PLAN Welle „Hören 2“, Abschnitt 3 und 11)
+  assert.deepEqual(mit.map((l) => l.id), ["hoeren-9", "klang-7"]);
   await probe(async ({ set, tick }) => {
     for (const l of mit) {
       const q = l.question(null);
@@ -394,10 +396,11 @@ import { boxIds, stoffOf, setStoff, afterStoffLevels, isDueEntry } from "../src/
 import { stoffLabel } from "../src/views/practice.js";
 
 // geändert (Welle Kadenz, AP 6): 37 → 41 (dazu Kadenz 2, 4, 6, 8; aus dem Code nachgezählt)
-test("Stoff: STOFF_IDS sind alle Stufen ohne Hilfen aus PACKS (41), in der Reihenfolge der Pakete", () => {
+// geändert (Welle Hören 2, AP 5a): 41 → 45 (dazu Hören 2, Stufen 2, 4, 6, 8; aus dem Code nachgezählt)
+test("Stoff: STOFF_IDS sind alle Stufen ohne Hilfen aus PACKS (45), in der Reihenfolge der Pakete", () => {
   assert.deepEqual(STOFF_IDS, PACKS.flatMap((p) => p.levels.filter(inBox).map((l) => l.id)));
   assert.deepEqual(STOFF_IDS, boxIds(PACKS));
-  assert.equal(STOFF_IDS.length, 41);
+  assert.equal(STOFF_IDS.length, 45);
 });
 
 // Erwartung wie STOFF_EXPECT in der Seite, hier mit denselben Funktionen der App gerechnet
@@ -430,7 +433,8 @@ test("Stoff: stoffCardDiff – richtige Karte ohne Fehler; jede einzelne Abweich
   const card = stoffCardOf(exp);
   assert.match(stoffCardDiff(exp, { ...card, levels: card.levels.slice(1) }).join(), /fehlen: /);
   // geändert (Welle Kadenz, AP 6): 41 Stufen ohne Hilfen (vorher 37)
-  assert.match(stoffCardDiff(exp, { ...card, levels: [...card.levels].reverse() }).join(), /^Stufen 41 statt 41/);
+  // geändert (Welle Hören 2, AP 5a): 45 Stufen ohne Hilfen (vorher 41)
+  assert.match(stoffCardDiff(exp, { ...card, levels: [...card.levels].reverse() }).join(), /^Stufen 45 statt 45/);
   // Startknopf und Satz
   assert.match(stoffCardDiff(exp, { ...card, start: !card.start }).join(), /Startknopf/);
   assert.match(stoffCardDiff(exp, { ...card, none: !card.none }).join(), /Wähle mindestens eine Stufe/);
@@ -660,13 +664,14 @@ test("Vorschlag: vorschlagProbe – Stände aus fresh() über uebernimmKlasse, E
   const heute = "2026-12-14";
   const P = vorschlagProbe(BASIS, heute);
   const vollstaendig = (s) => { for (const k of Object.keys(fresh())) assert.ok(k in s, k); };
-  // Einstellungen kanonisch (wie aus einem Link) und mit allen 41 Stufen bzw. ohne Vorschlag (Welle Kadenz: vorher 37)
+  // Einstellungen kanonisch (wie aus einem Link) und mit allen 45 Stufen bzw. ohne Vorschlag (Welle Kadenz: vorher 37,
+  // Welle Hören 2: vorher 41)
   for (const k of [P.lang, P.alt, P.ohne, P.fuenf]) assert.deepEqual(parseLink(P.hashOf(k), PACKS), k);
   assert.deepEqual(P.lang.stoff, STOFF_IDS);
   assert.deepEqual(P.fuenf.stoff, STOFF_IDS);
   assert.ok(!("stoff" in P.ohne));
   assert.deepEqual(P.lang.dran, eigenDran(13, "mug"));
-  // längster klasseText: kein Jahrgang × Zweig × Auswahl × Tonarten (mit allen 41) ergibt einen längeren
+  // längster klasseText: kein Jahrgang × Zweig × Auswahl × Tonarten (mit allen 45) ergibt einen längeren
   for (const j of JAHRGAENGE) for (const z of [null, "mug"]) for (const vz of [2, 4, 7]) {
     for (const dran of [dranFor(j, z), eigenDran(j, z)]) assert.ok(klasseText({ jahrgang: j, zweig: z, dran, vz, stoff: STOFF_IDS }).length <= klasseText(P.lang).length);
   }
@@ -695,7 +700,7 @@ test("Vorschlag: vorschlagProbe – Stände aus fresh() über uebernimmKlasse, E
   // „eigene Auswahl“ heißt: angehakt ist etwas anderes als der bisherige Vorschlag des Geräts (Gegenprobe M11)
   assert.notDeepEqual(stoffOf(P.dialoge[0].s, PACKS), stoffLkOf(P.dialoge[0].s, PACKS));
   assert.ok(stoffOf(P.dialoge[0].s, PACKS).length > 0);
-  // Karten: „gleich“ (alle offen, alle 41 vorgeschlagen und angehakt, je Stufe drei Marken), „mit gesperrten“
+  // Karten: „gleich“ (alle offen, alle 45 vorgeschlagen und angehakt, je Stufe drei Marken), „mit gesperrten“
   const g = P.karten.gleich, eg = stoffExpLk(g);
   vollstaendig(g);
   assert.ok(eg.levels.every((l) => l.open) && eg.lk.gleich && eg.lk.zu === 0 && eg.chosen.join() === STOFF_IDS.join());
@@ -718,7 +723,8 @@ test("Vorschlag: vorschlagProbe – Stände aus fresh() über uebernimmKlasse, E
   assert.equal(P.startseite.hint, klasseHint(P.lang));
   assert.equal(P.startseite.note, klasseNote(P.lang));
   // geändert (Welle Kadenz, AP 6): 37 → 41 Stufen im Vorschlag (alle Stufen ohne Hilfen)
-  assert.equal(P.lehrkraft.alle, stoffZahlText(41));
+  // geändert (Welle Hören 2, AP 5a): 41 → 45 (dazu Hören 2, Stufen 2, 4, 6, 8)
+  assert.equal(P.lehrkraft.alle, stoffZahlText(45));
   assert.equal(P.lehrkraft.qrTooLong, QR_TOO_LONG);
 });
 
@@ -790,7 +796,8 @@ test("Vorschlag: STOFF_CARD liest Zeile, Knopf und Marken der echten Karte (stof
       if (exp.lk) assert.ok(card.levels.filter((l) => l.lk).every((l) => l.lkLast));
     }
     // geändert (Welle Kadenz, AP 6): 37 → 41
-    assert.equal(stoffExpLk(P.karten.gleich).levels.length, 41);
+    // geändert (Welle Hören 2, AP 5a): 41 → 45
+    assert.equal(stoffExpLk(P.karten.gleich).levels.length, 45);
   } finally { if (had) globalThis.document = old; else delete globalThis.document; }
 });
 
@@ -1011,7 +1018,8 @@ test("pruefung.mjs: Szene „kadenz“ am Ende – vz 2, 4, 7, Reiter „Kadenz�
   assert.ok(sc.indexOf("zeile.includes(sub)") < sc.indexOf("await levelScenes("), "erst den Untertitel prüfen, dann die Szenen");
 });
 
-test("vorschlag.mjs: längste Auswahl auf „Für Lehrkräfte“ mit allen Stufen ohne Hilfen angehakt (STOFF_IDS, seit Welle Kadenz 41, darunter die Kadenz ohne Hilfen)", () => {
+// geändert (Welle Hören 2, AP 5a): 41 → 45, darunter die vier Stufen ohne Hilfen von „Hören 2“ (Titel und Zahl)
+test("vorschlag.mjs: längste Auswahl auf „Für Lehrkräfte“ mit allen Stufen ohne Hilfen angehakt (STOFF_IDS, seit Welle Hören 2 45, darunter Kadenz und Hören 2 ohne Hilfen)", () => {
   const v = code(src("vorschlag.mjs"));
   assert.match(v, /import \{[^}]*\bSTOFF_IDS\b[^}]*\} from "\.\/spiel\.mjs";/);
   const teil5 = v.slice(v.indexOf("async function lehrkraftUndDialoge"), v.indexOf("/* 6. Probe-Dialoge"));
@@ -1032,6 +1040,9 @@ test("vorschlag.mjs: längste Auswahl auf „Für Lehrkräfte“ mit allen Stufe
   const kd = packById("kadenz").levels.filter(inBox).map((l) => l.id);
   assert.equal(kd.length, 4);
   assert.ok(kd.every((id) => STOFF_IDS.includes(id)));
+  const kl = packById("klang").levels.filter(inBox).map((l) => l.id);
+  assert.deepEqual(kl, ["klang-2", "klang-4", "klang-6", "klang-8"]);
+  assert.ok(kl.every((id) => STOFF_IDS.includes(id)));
   assert.equal(STOFF_IDS.length, PACKS.flatMap((x) => x.levels).filter(inBox).length);
-  assert.equal(STOFF_IDS.length, 41);
+  assert.equal(STOFF_IDS.length, 45);
 });

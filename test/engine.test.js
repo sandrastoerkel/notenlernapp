@@ -543,6 +543,10 @@ test("helpsTitle: nennt nur, was die Stufe zeigt; alle Stufen mit Klaviatur und 
     // Welle 14 (PLAN Abschnitt 3)
     ["hoeren-1", "Hilfen: Hörbeispiele"], ["hoeren-3", "Hilfen: Grundschlag und Zählen"], ["hoeren-5", "Hilfen: Hörbeispiele"],
     ["hoeren-7", "Hilfen: Hörbeispiele"], ["hoeren-9", "Hilfen: Hörbeispiele"],
+    // geändert (Welle Hören 2, AP 5a): das Paket „Hören 2“ steht jetzt in PACKS, nach „Hören“; Überschriften wie PLAN
+    // Welle „Hören 2“, Abschnitt 4 (HILFE_TITEL in klang-hilfen.js; die Liste zählt jede Stufe mit Hilfen aller PACKS auf)
+    ["klang-1", "Hilfen: Hörbeispiele"], ["klang-3", "Hilfen: Hörbeispiele"],
+    ["klang-5", "Hilfen: Leitton und Septime"], ["klang-7", "Hilfen: Hörbeispiele"],
   ]);
   assert.equal(helpsTitle({ helps: ["tabelle"], helpTable: "<table></table>" }), "Hilfen: Tabelle");
   assert.equal(helpsTitle({ helps: ["klaviatur", "tabelle"] }), "Hilfen: Klaviatur", "Tabelle ohne helpTable wird nicht gezeigt");
@@ -861,7 +865,9 @@ test("Nächste Aufgabe steht nur einmal da (alle Pakete)", () => withDoc(() => {
       stop();
     }
     // geändert (Welle Kadenz, AP 6): 34 → 38, das registrierte Paket „Kadenz“ hat Vorführungen in 1, 3, 5, 7
-    assert.equal(withDemo, 38, "Noten lesen 1, 2, 4, 6, 7, 9, 11, 13; Notenwerte 1, 4, 6, 8; Intervalle 1, 3, 5, 8; Tonleitern 1, 2, 4, 6, 8, 10, 12; Dreiklänge 1, 3, 5, 7, 9, 11, 13, 15; Kadenz 1, 3, 5, 7 (Welle Kadenz); Hören 3, 7, 9 (Welle 14)");
+    // geändert (Welle Hören 2, AP 5a): 38 → 41, das registrierte Paket „Hören 2“ hat Vorführungen in 3, 5, 7
+    // (VORFUEHRUNGEN in klang-demo.js; aus dem Code nachgezählt)
+    assert.equal(withDemo, 41, "Noten lesen 1, 2, 4, 6, 7, 9, 11, 13; Notenwerte 1, 4, 6, 8; Intervalle 1, 3, 5, 8; Tonleitern 1, 2, 4, 6, 8, 10, 12; Dreiklänge 1, 3, 5, 7, 9, 11, 13, 15; Kadenz 1, 3, 5, 7 (Welle Kadenz); Hören 3, 7, 9 (Welle 14); Hören 2: 3, 5, 7 (Welle Hören 2)");
     assert.ok(without > 0);
   } finally { stop(); mock.timers.reset(); }
 }));
@@ -2492,7 +2498,15 @@ test("isHearKey: W und w ohne Strg/Alt/Cmd; isHear nur mit level.hear", () => {
   assert.equal(isHear({ hear: true }), true); assert.equal(isHear({}), false); assert.equal(isHear(null), false);
   // keine Stufe außerhalb des Pakets „Hören“ ist eine Hörstufe (Prüfung M1: über die Paket-ID, damit der Test mit dem
   // Paket aus AP 3 weiter gilt)
-  for (const p of PACKS.filter((x) => x.id !== "hoeren")) for (const l of p.levels) assert.equal(isHear(l), false, l.id);
+  // geändert (Welle Hören 2, AP 5a): zwei Hörpakete – keine Stufe außerhalb von „Hören“ und „Hören 2“ ist eine
+  // Hörstufe (weiter über die Paket-ID); dazu: jede Stufe beider Pakete ist eine Hörstufe
+  const HOERPAKETE = ["hoeren", "klang"];
+  for (const p of PACKS.filter((x) => !HOERPAKETE.includes(x.id))) for (const l of p.levels) assert.equal(isHear(l), false, l.id);
+  for (const id of HOERPAKETE) {
+    const p = PACKS.find((x) => x.id === id);
+    assert.ok(p && p.levels.length > 0, id);
+    for (const l of p.levels) assert.equal(isHear(l), true, l.id);
+  }
 });
 
 // Ersatz-AudioContext für den Ablauf: protokolliert jeden Oszillator (Frequenz, Start, Ende)
@@ -3382,8 +3396,11 @@ test("hearEvents: playChords wirkt nur nach der Antwort und nur, wenn brauchbar 
 
 test("q.playChords fehlt in jeder Aufgabe der Pakete vor der Welle Kadenz (Klang dort unverändert)", () => {
   // Pakete der Welle Kadenz setzen das Feld in Stufen 7 und 8; alle anderen nie (PLAN Welle Kadenz, Abschnitt 6)
+  // geändert (Welle Hören 2, AP 5a): „Hören 2“ (später als die Welle Kadenz) setzt q.playChords in den Stufen 5–8
+  // (PLAN Welle „Hören 2“, Abschnitt 6; geprüft in test/packs/klang.test.js) – der Test gilt weiter für jedes Paket vor
+  // der Welle Kadenz; die Untergrenze 74 · 20 bleibt
   let n = 0;
-  for (const pack of PACKS.filter((p) => p.id !== "kadenz")) for (const level of pack.levels) {
+  for (const pack of PACKS.filter((p) => p.id !== "kadenz" && p.id !== "klang")) for (const level of pack.levels) {
     let prev = null;
     for (let i = 0; i < 20; i++) {
       const q = level.question(prev, { state: fresh(), round: [] });
@@ -3592,9 +3609,13 @@ test("hearChanged mit hearChords: anderer Klang des Schritts → true, gleicher 
 // Altes hearChanged (Stand 94c6d11, Zeichen für Zeichen) als Vergleich
 const hearChangedAlt = (q, a, b) => { const x = hearOf(q, a), y = hearOf(q, b); return x.hear !== y.hear || x.hearMode !== y.hearMode; };
 
+// geändert (Welle Hören 2, AP 5a): „Hören 2“ steht jetzt in PACKS und setzt hearChords in den Stufen 5–8 (PLAN Welle
+// „Hören 2“, Abschnitt 6; Form geprüft in test/packs/klang.test.js) – der Test gilt für jede Stufe der acht Pakete
+// von vor der Welle (ALTE_PACKS); die Zahlen bleiben (82 · 60, 10 · 60)
+const ALTE_PACKS = PACKS.filter((p) => p.id !== "klang");
 test("Jede Aufgabe jeder Stufe aus PACKS (60 je Stufe): ohne hearChords; hearChordsOf ist in jedem Schritt KEINE_KLAENGE, hearChanged und hearEvents wie vorher", () => {
   let n = 0, schritte = 0, hoer = 0;
-  for (const pack of PACKS) for (const level of pack.levels) {
+  for (const pack of ALTE_PACKS) for (const level of pack.levels) {
     let prev = null;
     for (let i = 0; i < 60; i++) {
       const q = level.question(prev, { state: fresh(), round: [] });
@@ -3618,7 +3639,8 @@ test("Jede Aufgabe jeder Stufe aus PACKS (60 je Stufe): ohne hearChords; hearCho
       prev = q; n++;
     }
   }
-  assert.equal(n, PACKS.reduce((s, p) => s + p.levels.length, 0) * 60);
+  assert.equal(n, ALTE_PACKS.reduce((s, p) => s + p.levels.length, 0) * 60);
+  assert.equal(ALTE_PACKS.length, 8, "die acht Pakete von vor der Welle Hören 2");
   assert.ok(n >= 82 * 60, `${n} Aufgaben`);
   assert.ok(schritte > 0, "zweischrittige Aufgaben kommen vor");
   assert.ok(hoer >= 10 * 60, `${hoer} Hör-Aufgaben`);
@@ -3683,8 +3705,11 @@ test("Jeder vorhandene Abspielknopf der Hilfen (60 Aufgaben je Stufe) und Lernta
     assert.equal("chords" in p, false, wo);
     assert.equal(hearChordsOf(playAttrQuestion(p)), KEINE_KLAENGE, wo);
   };
+  // geändert (Welle Hören 2, AP 5a): die Knöpfe von „Hören 2“ tragen data-chords (akkordBtn, PLAN Abschnitt 4) – der
+  // Test gilt für die Pakete von vor der Welle (ALTE_PACKS); für „Hören 2“ unten: jeder Knopf mit data-chords ergibt
+  // über parsePlayAttr einen gültigen Klang (Untergrenzen aus den Hilfen 5, 7 und den Tafeln 3, 5)
   let hilfen = 0, tafeln = 0;
-  for (const pack of PACKS) for (const level of pack.levels) {
+  for (const pack of ALTE_PACKS) for (const level of pack.levels) {
     if (!hasHelps(level)) continue;
     let prev = null;
     for (let i = 0; i < 60; i++) {
@@ -3693,9 +3718,30 @@ test("Jeder vorhandene Abspielknopf der Hilfen (60 Aufgaben je Stufe) und Lernta
       prev = q;
     }
   }
-  for (const pack of PACKS) for (const card of pack.learn || []) {
+  for (const pack of ALTE_PACKS) for (const card of pack.learn || []) {
     for (const ds of datasetsIn(card.render({ state: fresh() }))) { pruefe(ds, `${pack.id}: ${card.title || ""}`); tafeln++; }
   }
+  const klang = PACKS.find((p) => p.id === "klang");
+  let mitChords = 0;
+  const pruefeKlang = (ds, wo) => {
+    const p = parsePlayAttr(ds);
+    assert.ok(p, `${wo}: ${JSON.stringify(ds)}`);
+    if (ds.chords === undefined) { assert.equal("chords" in p, false, wo); return; }
+    assert.ok(Array.isArray(p.chords) && p.chords.length >= 2, wo);
+    assert.deepEqual(hearChordsOf(playAttrQuestion(p)), p.chords, wo);
+    mitChords++;
+  };
+  for (const level of klang.levels) {
+    if (!hasHelps(level)) continue;
+    let prev = null;
+    for (let i = 0; i < 20; i++) {
+      const q = level.question(prev, { state: fresh(), round: [] });
+      for (const ds of datasetsIn(helpsHtml(level, q, { state: fresh() }))) pruefeKlang(ds, level.id);
+      prev = q;
+    }
+  }
+  for (const card of klang.learn || []) for (const ds of datasetsIn(card.render({ state: fresh() }))) pruefeKlang(ds, `klang: ${card.title || ""}`);
+  assert.ok(mitChords >= 2 * 20 + 2, `${mitChords} Knöpfe mit data-chords in „Hören 2“`);
   // Untergrenzen: es gibt solche Knöpfe wirklich (Paket „Hören“: Hilfen 1, 3, 5, 7, 9 und 12 Knöpfe der Lerntafeln)
   assert.ok(hilfen >= 5 * 60 * 2, `${hilfen} Knöpfe in Hilfen`);
   assert.ok(tafeln >= 12, `${tafeln} Knöpfe in Lerntafeln`);

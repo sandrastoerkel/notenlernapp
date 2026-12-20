@@ -36,10 +36,12 @@ const RARE = (n) => (n.acc === 1 && (n.letter === "E" || n.letter === "H")) || (
 /* ---------- Paket und Stufen ---------- */
 
 // geändert (Welle Kadenz, AP 6): Titel „das achte“ statt „das siebte“; „kadenz“ vor „hoeren“ (PLAN Welle Kadenz, F2)
-test("Paket „Hören“: letztes Paket (seit Welle Kadenz das achte), 10 Stufen hoeren-1 … -10, alle Hörstufen, Hilfen in den ungeraden", () => {
+// geändert (Welle Hören 2, AP 5a): „Hören“ ist jetzt das vorletzte Paket, nach ihm „Hören 2“ (klang; PLAN Welle
+// „Hören 2“, Abschnitt 11, AP 5a) – Titel und Paketliste
+test("Paket „Hören“: vorletztes Paket (seit Welle Kadenz das achte, danach „Hören 2“), 10 Stufen hoeren-1 … -10, alle Hörstufen, Hilfen in den ungeraden", () => {
   // geändert (Welle 16): „schritte“ zwischen Notenwerten und Intervallen; „Hören“ bleibt das letzte Paket
-  assert.deepEqual(PACKS.map((p) => p.id), ["noten", "notenwerte", "schritte", "intervalle", "tonleitern", "dreiklang", "kadenz", "hoeren"]);
-  assert.equal(PACKS.at(-1), hoeren);
+  assert.deepEqual(PACKS.map((p) => p.id), ["noten", "notenwerte", "schritte", "intervalle", "tonleitern", "dreiklang", "kadenz", "hoeren", "klang"]);
+  assert.equal(PACKS.at(-2), hoeren);
   assert.equal(hoeren.title, "Hören");
   assert.equal(hoeren.short, "Hören");
   assert.equal(hoeren.subtitle, "Intervalle, Dur und Moll, Rhythmus – erst hören, dann antworten");
@@ -766,7 +768,10 @@ test("gewichtete Auswahl: eine unsichere Gruppe kommt öfter; ohne notes gleichv
 
 /* ---------- Voraussetzungen (Abschnitt 7) ---------- */
 
-test("Voraussetzungen wie Abschnitt 7; keine Kante aus einem anderen Paket zeigt auf „Hören“", () => {
+// geändert (Welle Hören 2, AP 5a): „aus einem anderen Paket“ → „aus einer Stufe ohne hear“ – „Hören 2“ (selbst
+// Hörstufen) verweist auf hoeren-2, -6, -8 (PLAN Welle „Hören 2“, Abschnitt 7; Zusage Z11: keine Stufe ohne hear hat
+// eine Kante auf eine Hörstufe); dazu: jede Stufe, die auf „Hören“ zeigt, ist eine Hörstufe
+test("Voraussetzungen wie Abschnitt 7; keine Kante aus einer Stufe ohne hear zeigt auf „Hören“", () => {
   // geändert (Welle 16): Hören 1, 2 → schritte-3 (alt tonleitern-3)
   assert.deepEqual(L.map((l) => needsOf(PACKS, l.id)), [
     ["schritte-3"], ["schritte-3"], ["notenwerte-5"], ["notenwerte-5", "notenwerte-7"], ["hoeren-2", "intervall-2"], ["hoeren-2", "intervall-2"],
@@ -778,7 +783,7 @@ test("Voraussetzungen wie Abschnitt 7; keine Kante aus einem anderen Paket zeigt
   assert.deepEqual(L.filter((l) => l.skill).map((l) => [l.no, l.skill]), [[2, "Ganz- und Halbtonschritt hören"], [6, "Intervalle bis zur Quinte hören"], [8, "Groß, klein und rein hören"]]);
   for (const p of PACKS.filter((x) => x !== hoeren)) for (const l of p.levels) {
     const t = [...needsOf(PACKS, l.id), ...(l.stepNeeds || []).flat(), ...[0, 1].flatMap((i) => stepNeedsOf(l, null, i) || [])];
-    assert.ok(!t.some((id) => id.startsWith("hoeren-")), `${l.id} → Hören`);
+    assert.ok(l.hear === true || !t.some((id) => id.startsWith("hoeren-")), `${l.id} → Hören`);
   }
   // Ziele ohne Hilfen
   for (const l of L) for (const id of needsOf(PACKS, l.id)) assert.ok(inBox(PACKS.flatMap((p) => p.levels).find((x) => x.id === id)), `${l.id} → ${id}`);
@@ -862,7 +867,8 @@ test("PRECACHE: die vier Dateien des Pakets", () => {
 
 test("Lerntafeln im Reiter „Hören“ (ohne Schlüsselwahl), „Theorie lernen“ führt für alle 10 Stufen dorthin", async () => {
   const { LEARN_TABS, learnTabOf, tabHasClef } = await import("../../src/views/learn.js");
-  assert.deepEqual(LEARN_TABS.at(-1), { id: "hoeren", label: "Hören" });
+  // geändert (Welle Hören 2, AP 5a): „Hören“ ist der vorletzte Reiter, danach „Hören 2“ (bis AP 5a der letzte)
+  assert.deepEqual(LEARN_TABS.slice(-2), [{ id: "hoeren", label: "Hören" }, { id: "klang", label: "Hören 2" }]);
   assert.equal(tabHasClef(PACKS, "hoeren"), false);
   for (const l of L) assert.equal(learnTabOf(PACKS, l.id), "hoeren", l.id);
   assert.ok(hoeren.learn.length > 0);
@@ -880,6 +886,8 @@ test("SCHRITTE wie Abschnitt 12", () => {
 // Welle 15 mit sechs Paketen 148 Zeichen, Version 8)
 // geändert (Welle Kadenz, AP 6): mit acht Paketen 168 Zeichen (159 + „,kadenz:8“), QR-Code weiter Version 9 (gemessen
 // 16.12.2026 mit linkFor/qrHtml in Node; Jahrgang 5, MuG, vz 2)
+// geändert (Welle Hören 2, AP 5a): mit neun Paketen 176 Zeichen (168 + „,klang:8“), QR-Code weiter Version 9 (gemessen
+// 21.12.2026 mit linkFor/qrHtml in Node; Jahrgang 5, MuG, vz 2; PLAN Welle „Hören 2“, Abschnitt 15)
 test("längster Link mit dem Paket „Hören“: Länge und QR-Version gemessen, liest sich zurück", () => {
   const BASE = "https://sandrastoerkel.github.io/notenlernapp/";
   let max = { len: 0 };
@@ -893,7 +901,7 @@ test("längster Link mit dem Paket „Hören“: Länge und QR-Version gemessen,
     assert.equal(lies(m).text, link);
     if (link.length > max.len) max = { len: link.length, version: m.version, link };
   }
-  assert.equal(max.len, 168, max.link);
+  assert.equal(max.len, 176, max.link);
   assert.equal(max.version, 9);
 });
 

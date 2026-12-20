@@ -48,7 +48,8 @@ test("Paket in der Registry, 16 Stufen dreiklang-1 … -16, Hilfen in den ungera
   // seit Welle 14 steht „Hören“ dahinter (das letzte Paket); Vergleich über die IDs (ein Vergleich der Pakete selbst
   // schriebe beim Scheitern beide ganz aus)
   // geändert (Welle Kadenz, AP 6): „Kadenz“ steht zwischen „Dreiklänge“ und „Hören“ (F2); Dreiklänge jetzt drittletztes
-  assert.deepEqual(PACKS.slice(-3).map((p) => p.id), ["dreiklang", "kadenz", "hoeren"], "Dreiklänge vor Kadenz und Hören, als drittletztes Paket");
+  // geändert (Welle Hören 2, AP 5a): „Hören 2“ steht ganz hinten; Dreiklänge jetzt viertletztes Paket
+  assert.deepEqual(PACKS.slice(-4).map((p) => p.id), ["dreiklang", "kadenz", "hoeren", "klang"], "Dreiklänge vor Kadenz, Hören und Hören 2, als viertletztes Paket");
   assert.equal(dreiklang.id, "dreiklang");
   assert.equal(dreiklang.title, "Dreiklänge");
   assert.equal(dreiklang.short, "Dreiklänge");
