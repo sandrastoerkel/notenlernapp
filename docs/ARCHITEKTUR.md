@@ -354,7 +354,7 @@ Taktstrich 16,42, nichts außerhalb der viewBox; die Zahlen stehen in `test/chor
 dort an die Konstanten gebunden.
 **Rechenkern „Kadenz“ (seit Welle Kadenz, AP 2; PLAN Welle Kadenz, Abschnitte 2, 3 und 6).** `packs/kadenz-kern.js`
 (rein, alles aus `music.js` gerechnet; liest `tonarten`, `VZ_BEREICH`, `VZ_VOR` aus `dreiklang-kern.js` und `placeLow`
-aus `chord.js`; noch nicht registriert): `akkordSymbol(root, type)` = `gName(root)` + „m“ bei Moll (nur „dur“ und
+aus `chord.js`): `akkordSymbol(root, type)` = `gName(root)` + „m“ bei Moll (nur „dur“ und
 „moll“, sonst wirft sie: C, Am, Fism, B, Bm, Esm); `KADENZ_MIT_VZ` = [1 … 8] (alle Stufen hängen von vz ab);
 `KADENZ_STUFEN` = [1, 4, 5, 1]; `FORMEL_STRICH` = `"\u00a0–\u2060\u00a0"` und `KADENZ_FORMEL` (die römischen Zahlen
 von `KADENZ_STUFEN` über `ROMAN`, verbunden mit `FORMEL_STRICH`: „I – IV – V – I“ als eine unteilbare Zeile; seit dem
@@ -379,7 +379,7 @@ Moll (Bass)“, „Terz von Am“, „IV. Stufe als Symbol“, „Kadenz in D-Du
 **Rechenkern „Hören 2“ (seit Welle „Hören 2“, AP 2; PLAN Welle „Hören 2“, Abschnitte 2, 5 und 6, „Umgesetzt AP 2“).**
 `packs/klang-kern.js` (rein; liest `music.js`, `staff.js`, `chord.js`, `hoeren-kern.js`, aus `dreiklang-kern.js`
 `tonarten`, `d7`, `symbol`, `VZ_BEREICH`, `VZ_VOR`, aus `kadenz-kern.js` `akkordSymbol`, `FORMEL_STRICH`, aus
-`dreiklang-demo.js` `kopfX`; noch nicht registriert): `vorrat(no, vz)` – 1–4 ist `hoeren-kern.vorrat(5)` selbst (die
+`dreiklang-demo.js` `kopfX`): `vorrat(no, vz)` – 1–4 ist `hoeren-kern.vorrat(5)` selbst (die
 71 Intervalle, ohne vz), 5–6 `{ art: "aufloesung", k, stimme: "leitton" | "septime", d7, tonika, von, nach, key:
 "<k.sig>|<stimme>" }` (2 · T), 7–8 `{ art: "folge", k, folge, chords, syms, key: "<k.sig>|<45 …>" }` (4 · T; gemerkt,
 eingefroren; vz 2 bis 7, sonst 4; `KLANG_MIT_VZ` = [5, 6, 7, 8]); `aufloesungVon(k)` (Dominantseptakkord in
@@ -398,7 +398,7 @@ Lagen nach der Messung in AP 2 eine Lage tiefer als im Plan (kein Kopf in Lage 1
 `packs/klang-hilfen.js` (rein; liest `music.js`, aus `hoeren-kern.js` `IV`, `IV_KEYS`, `paarText`, aus
 `hoeren-hilfen.js` `playBtn`, `ariaOf`, `bisText`, `beispielStart`, `GROSS_REIN`, `ueber`, `PLAY`, aus `kadenz-hilfen.js`
 `kadenzSchema`, aus `kadenz-kern.js` `FORMEL_STRICH`, aus `dreiklang-kern.js` `keyBySig`, aus `klang-kern.js`
-`aufloesungVon`, `folgeVon`; noch nicht registriert): `hilfeHtml(no, item)` (`HILFE_STUFEN` = [1, 3, 5, 7], sonst "";
+`aufloesungVon`, `folgeVon`): `hilfeHtml(no, item)` (`HILFE_STUFEN` = [1, 3, 5, 7], sonst "";
 1: Tabelle „Intervall · Stufen · Halbtöne · zusammen · nacheinander“ mit der großen bzw. reinen Form je Abstand über
 `beispielStart(item)`, 3: „Intervall · Halbtöne · zusammen · nacheinander“ mit allen sechs Intervallen, je Zeile zwei
 Knöpfe „▶“ – zusammen mit `data-together`, nacheinander ohne; 5 und 7: Knöpfe in `beispielTonart(item)`),
@@ -414,7 +414,7 @@ AP 3b“).** `packs/klang-demo.js` (rein; liest `music.js`, `staff.js`, `chord.j
 `akkordSymbol`, `FORMEL_STRICH`, aus `hoeren-kern.js` `CLEF`, `IV`, `LEER_LABEL`, `paarText`, `halbtoeneText`, aus
 `hoeren-demo.js` `stufenNoten`, `hoeheOf`, `HEAR_BEATS`, `BEISPIEL_TERZ`, aus `hoeren-hilfen.js` `ariaOf`, `PLAY`, aus
 `kadenz-hilfen.js` `kadenzSchema`, aus `klang-kern.js` `SCHRITTE`, `RICHTUNG`, `STIMMEN`, `vorrat`, aus `klang-hilfen.js`
-`hilfeHtml`, `akkordBtn`, `HILFE_TEXT`, `BEISPIEL_C_DUR`; noch nicht registriert): `VORFUEHRUNGEN` {3, 5, 7} (nur
+`hilfeHtml`, `akkordBtn`, `HILFE_TEXT`, `BEISPIEL_C_DUR`): `VORFUEHRUNGEN` {3, 5, 7} (nur
 `q.item`; AP 4 setzt sie als `level.demo`) – `intervallDemo(item)` (5 Bilder: beide Töne zusammen vor leerer Zeile,
 der tiefere Ton allein (`tieferAllein`), der höhere mit den Stufen, Halbtöne an der Klaviatur mit `COUNT_RULE`,
 Ergebnis zusammen; Marken aus „Hören“), `aufloesungDemo(item)` (7 Bilder in der Zeile `KADENZ_W` mit Vorzeichnung:

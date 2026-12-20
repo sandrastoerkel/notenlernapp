@@ -13379,6 +13379,32 @@ steht als eigene Erwartung daneben).
 Voreinstellung braucht jetzt QR-Version 10 statt 9 – ob der Code auf „Für Lehrkräfte“ und im Druck noch gut lesbar
 ist, ist im Browser nicht angesehen [OFFEN AP 6b].
 
+### Geprüft AP 5a (Fable, 21.12.2026): A0 B0 C4 – C2, C3 behoben, C1/C4 notiert
+
+Zum Stand a4715e8. Behoben im Commit „Welle Hören 2, AP 5a: Prüfung Fable (A0 B0 C4) – C2, C3 behoben, C1/C4 notiert“:
+- **C2** `docs/ARCHITEKTUR.md`: die veralteten Klammerzusätze „noch nicht registriert“ bei Rechenkern, Hilfen und
+  Vorführungen „Hören 2“ gestrichen, ebenso beim Rechenkern „Kadenz“ (seit Welle Kadenz registriert).
+- **C3** `test/engine.test.js`, Test „Jeder vorhandene Abspielknopf …“: die Prüfung der Knöpfe von „Hören 2“ lief mit
+  20 Aufgaben je Stufe und nur einer Untergrenze (≥ 42). Jetzt 60 Aufgaben je Stufe mit Hilfen und feste Zahlen
+  [mit `data-chords`, ohne] je Quelle, aus einem Lauf gezählt (je Aufgabe einer Stufe dieselben): Hilfen `klang-1`
+  [0, 8], `klang-3` [0, 12], `klang-5` [1, 2], `klang-7` [2, 0]; Lerntafeln 1 … 6 [0, 12], [0, 0], [1, 2], [0, 0],
+  [4, 0], [0, 0]; dazu die Liste der Stufen mit Hilfen und 4 · 60 Aufgaben. Datei unter `timeout 120` in etwa 10 s.
+  Gegenprobe in einer Kopie: in Hilfe 7 nur ein Knopf (`knoepfe(zwei(4))`) → **rot** („klang-7 Aufgabe 0“); mit der
+  alten Untergrenze wäre sie grün geblieben (20 + 20 + 5 = 45 ≥ 42).
+- **Notiert, nicht gebaut:**
+  - **C1** Ein Lehrkraft-Link mit `dran=hoeren:0`, vor dem Update ausgegeben, bekommt jetzt in Jahrgang 6 `klang: 4`
+    bzw. in Jahrgang 7 mit `hoeren:0,kadenz:0` die Stufen `klang-5` … `-8` unter „Jetzt dran“: Der Code folgt Z9
+    („fehlender Schlüssel = Voreinstellung“, `dranBis`). Hat die Lehrkraft „Hören“ bewusst abgewählt, kommt „Hören 2“
+    trotzdem. [OFFEN Sandra]; die am leichtesten umkehrbare Wahl ist, es wie gebaut zu lassen; eine Änderung ginge in
+    `dranBis` (z. B. fehlendes `klang` folgt einem gesetzten `hoeren: 0`) mit Test in AP 5b.
+  - **C4** Der längste Link mit Voreinstellung und allen Stufen (189 Zeichen) braucht QR-Version 10 (`MAX_VERSION` 10,
+    Kapazität 213 Zeichen): Lesbarkeit bei 320 px und im Druck in AP 6b ansehen [OFFEN AP 6b].
+- Fables Gegenproben: **8 von 8 rot** (R1 `isHearLevel` nur für „hoeren“, R2 `hearGate` nur für „hoeren“, R3 MuG ab 6
+  `klang: 8`, R4 `kadenz-7` `stepNeeds` mit `klang-2`, R5 `klang-1` ohne `hear`, R6 Reiter „Hören 2“ vor „Hören“, R7 `D7`
+  `klang: 6`, R8 Kurzname). Fables Läufe: `npm test` 1496/1496, `vergleich.mjs 94c6d11` 656 Runden verglichen, kein
+  Unterschied.
+- Läufe nach den Korrekturen: `npm test` **1496 Tests, 1496 grün**; 57 Testdateien einzeln mit `timeout 120`, **0 rot**.
+
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
 - **Kollegentest in einem echten mebis-Kurs (Lehrkraft-Check)** – erst wenn die App fertig entwickelt ist, nicht nach 15 F. [OFFEN Sandra]

@@ -3721,27 +3721,38 @@ test("Jeder vorhandene Abspielknopf der Hilfen (60 Aufgaben je Stufe) und Lernta
   for (const pack of ALTE_PACKS) for (const card of pack.learn || []) {
     for (const ds of datasetsIn(card.render({ state: fresh() }))) { pruefe(ds, `${pack.id}: ${card.title || ""}`); tafeln++; }
   }
+  // „Hören 2“ (Prüfung AP 5a, C3): jeder Knopf ist gültig, mit data-chords ein Klang aus mindestens zwei Akkorden; die
+  // Zahl der Knöpfe [mit data-chords, ohne] je Quelle fest – je Aufgabe einer Stufe dieselbe (60 Aufgaben je Stufe),
+  // je Lerntafel 1 … 6 (gezählt am 21.12.2026 aus einem Lauf: Hilfen 1 [0, 8], 3 [0, 12], 5 [1, 2], 7 [2, 0];
+  // Tafeln 1 [0, 12], 3 [1, 2], 5 [4, 0], die übrigen ohne Knopf)
   const klang = PACKS.find((p) => p.id === "klang");
-  let mitChords = 0;
   const pruefeKlang = (ds, wo) => {
     const p = parsePlayAttr(ds);
     assert.ok(p, `${wo}: ${JSON.stringify(ds)}`);
-    if (ds.chords === undefined) { assert.equal("chords" in p, false, wo); return; }
+    if (ds.chords === undefined) { assert.equal("chords" in p, false, wo); return 0; }
     assert.ok(Array.isArray(p.chords) && p.chords.length >= 2, wo);
     assert.deepEqual(hearChordsOf(playAttrQuestion(p)), p.chords, wo);
-    mitChords++;
+    return 1;
   };
-  for (const level of klang.levels) {
-    if (!hasHelps(level)) continue;
+  const zaehle = (html, wo) => {
+    const ds = datasetsIn(html);
+    const mit = ds.reduce((n, d) => n + pruefeKlang(d, wo), 0);
+    return [mit, ds.length - mit];
+  };
+  const HILFEN_KLANG = { "klang-1": [0, 8], "klang-3": [0, 12], "klang-5": [1, 2], "klang-7": [2, 0] };
+  const TAFELN_KLANG = [[0, 12], [0, 0], [1, 2], [0, 0], [4, 0], [0, 0]];
+  assert.deepEqual(klang.levels.filter(hasHelps).map((l) => l.id), Object.keys(HILFEN_KLANG));
+  let aufgabenKlang = 0;
+  for (const level of klang.levels.filter(hasHelps)) {
     let prev = null;
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 60; i++) {
       const q = level.question(prev, { state: fresh(), round: [] });
-      for (const ds of datasetsIn(helpsHtml(level, q, { state: fresh() }))) pruefeKlang(ds, level.id);
-      prev = q;
+      assert.deepEqual(zaehle(helpsHtml(level, q, { state: fresh() }), level.id), HILFEN_KLANG[level.id], `${level.id} Aufgabe ${i}`);
+      prev = q; aufgabenKlang++;
     }
   }
-  for (const card of klang.learn || []) for (const ds of datasetsIn(card.render({ state: fresh() }))) pruefeKlang(ds, `klang: ${card.title || ""}`);
-  assert.ok(mitChords >= 2 * 20 + 2, `${mitChords} Knöpfe mit data-chords in „Hören 2“`);
+  assert.equal(aufgabenKlang, 4 * 60);
+  assert.deepEqual((klang.learn || []).map((card) => zaehle(card.render({ state: fresh() }), `klang: ${card.title || ""}`)), TAFELN_KLANG);
   // Untergrenzen: es gibt solche Knöpfe wirklich (Paket „Hören“: Hilfen 1, 3, 5, 7, 9 und 12 Knöpfe der Lerntafeln)
   assert.ok(hilfen >= 5 * 60 * 2, `${hilfen} Knöpfe in Hilfen`);
   assert.ok(tafeln >= 12, `${tafeln} Knöpfe in Lerntafeln`);
