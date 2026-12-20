@@ -190,3 +190,8 @@ Regeln für jeden Eintrag: Ja/Nein-Frage mit eigenem Startzustand; nennt Welle, 
 - **Startzustand: Lehrkraft-Link „bis 7 Vorzeichen“, Hören 2, Stufe 8, Ton an, Kopfhörer, nacheinander I – IV – V – I in Fis-Dur und in Ges-Dur beantwortet.** „Ist es in Ordnung, dass dieselbe Folge in Fis-Dur und Ges-Dur eine Oktave auseinander klingt?“ (Folge von AP 2; ob sie direkt hintereinander kommen dürfen, entscheidet AP 4, C2)
 - **Startzustand: Hören 2, Stufe 6, Ton an, Handy-Lautsprecher ohne Kopfhörer, Aufgabe in Des-Dur (As7 ab dem kleinen as).** „Hörst du den tiefsten Ton des Dominantseptakkords deutlich?“ (Opus/Fable können das nicht hören; Hörprobe AP 6b ersatzweise)
 
+
+## Welle „Hören 2“ AP 3a (Zweig `welle-hoeren2` d8f9a2c, 20.12.2026, nicht live; Opus-Bau, Fable A0 B1 C7)
+- **Startzustand: PLAN „Umgesetzt AP 3a“, Liste „Texte – Entwurf“ (erst nach AP 5a in der App, Hören 2, Stufe 5 bzw. 7, Hilfe geöffnet, Screenreader an).** „Sind die neuen Vorlese-Texte der Knöpfe („Hörbeispiel Leitton … bis … abspielen“, „Hörbeispiel Septime …“, „Hörbeispiel Dominantseptakkord und Tonika …“, „Hörbeispiel Tonika – IV. Stufe …“, „… nacheinander abspielen“) so in Ordnung?“ Urteil Fable: du-frei, kurz, urteilsfrei, in Ordnung.
+- **Startzustand: Handy 320 px breit, Hören 2, Stufe 1, Hilfe mit Tabelle geöffnet.** „Lassen sich die zwei ▶-Knöpfe „zusammen“ und „nacheinander“ in einer Zeile sicher mit dem Finger treffen?“ (Fable C6; Knöpfe 31 × 28 px; Bild in AP 6b)
+- **Startzustand: Hören 2, Stufe 7, Hilfe geöffnet.** „Soll das Schema „I – IV – V – I“ unter den Hörbeispielen stehen bleiben, obwohl auch I – V – IV – I richtig sein kann?“ (Fable C7; sonst nur auf Lerntafel 5)
