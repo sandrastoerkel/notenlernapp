@@ -51,6 +51,7 @@ const PRECACHE = [
   "./src/packs/hoeren-demo.js",
   "./src/packs/klang-kern.js",
   "./src/packs/klang-hilfen.js",
+  "./src/packs/klang-demo.js",
   "./src/views/home.js",
   "./src/views/practice.js",
   "./src/views/learn.js",

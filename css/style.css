@@ -952,6 +952,28 @@ svg.ok .beam { fill: var(--ok); } svg.bad .beam { fill: var(--bad); }
 .kd-tafel-sym { font-weight: 800; white-space: nowrap; }
 @media (max-width: 380px) { .kd-tafel-tab th, .kd-tafel-tab td { padding: 3px 4px; } }
 
+/* ===== Hören 2: Vorführung (Welle „Hören 2“, AP 3b; nur Klassen mit dem Vorsatz kl-demo-) ===== */
+/* Steht direkt nach „Kadenz“ und vor „Hören 2: Hilfen“ (PLAN „Umgesetzt AP 3a“, Abweichung CSS-Ort): die Tests der
+   Abschnitte „Hören 2: Hilfen“ und „Hören 2: Schritte“ bleiben unverändert. Vorführungen (src/packs/klang-demo.js):
+   Färbung über Tokens wie bei „Kadenz“ – kl-demo-s1/-s2 färbt einen ganzen Akkord samt Symbol (über --ink), Ringe
+   tragen die Klasse ihres Schritts (kl-demo-t1 violett, kl-demo-t2 grün, kl-demo-t0 vor den Schritten in der Farbe
+   der Schrift). Die Bühne enthält nur .demo-staff, .demo-keys (order im Abschnitt „Vorführung“) und den Satz zum
+   Zählen .kl-demo-regel (order hier; unter 600 px ist die Bühne display: contents, LESSONS). */
+.kl-demo-s1 { --ink: var(--step1); }
+.kl-demo-s2 { --ink: var(--step2); }
+.kl-demo-ring { fill: none; stroke-width: 2.2; }
+.kl-demo-ring.kl-demo-t0 { stroke: var(--fg); }
+.kl-demo-ring.kl-demo-t1 { stroke: var(--step1); }
+.kl-demo-ring.kl-demo-t2 { stroke: var(--step2); }
+.kl-demo-regel { margin: 0; color: var(--muted); }
+@media (max-width: 599px) { .kl-demo-regel { order: 4; } }
+/* Lerntafeln im Reiter „Hören 2“: jede Tafel über die ganze Breite des Rasters; Satz über der Tafel, Knöpfe der Folgen
+   nebeneinander (bei 320 px umbrechend); Abspielknöpfe mindestens 44 × 44 px zum Tippen (wie in „Hören“) */
+.kl-demo-tafel { grid-column: 1 / -1; display: grid; gap: 10px; min-width: 0; }
+.kl-demo-satz { margin: 0; overflow-wrap: anywhere; }
+.kl-demo-knoepfe { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.kl-demo-tafel [data-play] { min-height: 44px; min-width: 44px; }
+
 /* ===== Hören 2: Hilfen (Welle „Hören 2“, AP 3a; nur Klassen mit dem Vorsatz kl-hilfe-) ===== */
 /* Steht vor „Hören 2: Schritte“, nicht danach: test/packs/klang-kern.test.js verlangt „Hören 2: Schritte“ direkt vor
    „Hören: Baukasten“ (vorhandene Tests bleiben unverändert; PLAN „Umgesetzt AP 3a“). Hörbeispiele
