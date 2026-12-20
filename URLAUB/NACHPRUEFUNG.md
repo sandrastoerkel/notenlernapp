@@ -211,3 +211,10 @@ Regeln für jeden Eintrag: Ja/Nein-Frage mit eigenem Startzustand; nennt Welle, 
 - **Startzustand: Hören 2, Stufe 5, Aufgabe mit Leitton, richtig beantwortet.** „Ist die Rückmeldung „Richtig! aufwärts → Leitton (…)“ mit kleinem Anfang nach dem Ausrufezeichen in Ordnung?“ (Fable C5)
 - **Startzustand: Hören 2, Stufe 5 oder 6, mehrere Aufgaben nacheinander.** „Ist es in Ordnung, dass nie zwei gleich klingende Tonarten (z. B. Fis-Dur und Ges-Dur) direkt nacheinander kommen?“ (Festlegung Bau, AP 2 C2) Urteil Fable: ohne Befund.
 - **Startzustand: Hören 2, Stufe 5 oder 6, Titel.** „Ist die Trennstelle „Dominant-|septakkord“ (weiches Trennzeichen) in Titel, Hinweis und Untertitel in Ordnung?“ Urteil Fable: entspricht CLAUDE.md.
+
+## Welle „Hören 2“ AP 5a (Zweig `welle-hoeren2` 12f3d72, 21.12.2026, nicht live; Opus-Bau, Fable A0 B0 C4)
+- **Startzustand: Lehrkraft-Link `#klasse=6&dran=hoeren:0`, vor dem Update verteilt, auf einem Gerät nach dem Update geöffnet, Startseite.** „Ist es in Ordnung, dass dann „Hören 2“ Stufe 1–4 unter „Jetzt dran“ steht, obwohl „Hören“ abgewählt ist?“ (Fable C1; Code folgt Plan Z9 „fehlender Schlüssel = Voreinstellung“; bei Nein: `dranBis` setzt `klang` auf 0, wenn `dran.hoeren` ausdrücklich 0 ist, Test in AP 5b)
+- **Startzustand: Lehrkraft-Link `#klasse=7&dran=hoeren:0,kadenz:0`, Startseite.** „Ist es in Ordnung, dass dann „Hören 2“ Stufe 5–8 unter „Jetzt dran“ steht?“ (Fable C1, wie oben)
+- **Startzustand: „Für Lehrkräfte“, Jahrgang 10, Musisches Gymnasium, alle 45 Stufen als Vorschlag, QR-Code am Beamer bzw. ausgedruckt.** „Lässt sich der QR-Code (jetzt Version 10, 189 Zeichen) mit einem Schul-Tablet sicher lesen?“ (Fable C4; vorher Version 9; Bild in AP 6b)
+- **Startzustand: Jahrgang 5 (Link `#klasse=5`), Startseite.** „Ist es richtig, dass „Hören 2“ in Jahrgang 5 ganz unter „Darüber hinaus“ steht, in Jahrgang 6 Stufe 1–4 und ab Jahrgang 7 alle acht unter „Jetzt dran“?“ (Tabelle aus PLAN §7, Fable ohne Befund)
+

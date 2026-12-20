@@ -9,6 +9,8 @@
 
 - **18.12.2026, Welle Kadenz AP 7b (ef63721):** (1) Hilfe-Klaviatur bei Ces-Dur: Taste von ces' heißt „H“ – so lassen oder einen Satz „Ces klingt auf der Taste H“ ergänzen? (2) README-Bilder: alle zwölf neu rendern oder nur die vier aus AP 7b? Gebaut wird mit dem Stand, der sich am leichtesten zurücknehmen lässt (nichts geändert, 4 neu).
 
+- **21.12.2026, Welle Hören 2 AP 5a (12f3d72), Fable C1:** Ein vor dem Update verteilter Lehrkraft-Link mit `dran=hoeren:0` bekommt „Hören 2“ mit der Voreinstellung (Jahrgang 6: Stufe 1–4, ab 7: alle) unter „Jetzt dran“. Soll „Hören 2“ in diesem Fall auch auf 0 stehen? Gebaut bleibt der Stand des Plans (Z9), weil er sich am leichtesten ändern lässt (eine Zeile in `dranBis` und ein Test).
+
 ## Entschieden von Sandra (im Chat während des Urlaubs-Laufs)
 
 - **13.12.2026, Wortliste:** Die Liste „verbotene Wörter“ gilt nicht mehr (in den pädagogischen Leitlinien schon am 02.12.2026 entfernt). Läufe werten solche Wörter nicht mehr als Befund und legen deswegen keine Fragen mehr an. Die veralteten Zeilen in `CLAUDE.md` und die zugehörigen Wortprüfungen in Tests/Skripten dürfen in einem späteren Arbeitspaket entfernt werden (Sandras Ja).

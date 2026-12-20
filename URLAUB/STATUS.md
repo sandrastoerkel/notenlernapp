@@ -1,13 +1,13 @@
 # Notenheld – Status Urlaubs-Lauf
 
 ## Sperre
-Lauf 2026-12-20 20:20 UTC (2026-12-21 04:20 KL), Cloud, Opus koordiniert – Welle Hören 2 AP 5a
+frei
 
 ## Jetzt dran (höchstens 5 Zeilen)
-- **Live: `main` 94c6d11 = Welle „Kadenz + Akkordsymbole“** (Cache -28). Arbeitszweig `welle-hoeren2` 481f6d5 (Plan, AP 1, 2, 3a, 3b, 4 fertig, Fable-geprüft, gepusht)
-- Nächstes Arbeitspaket: **Welle „Hören 2“ AP 5a Registrierung, Jahrgang und alle Listen, die dadurch rot werden** nach `docs/PLAN.md` §11 AP 5a (`klang` in `PACKS`, `LEARN_TABS`, `klasse.js`, fremde Testlisten je Stelle); dazu Fable AP 4 C5 (`texte.test.js` über `PACKS` muss `klang` erfassen); für AP 6b: Startkarten 1–8 bei 320 × 640, Knöpfe Stufe 8, C6 AP 3a, C4 AP 3b, WebKit-Bilder
+- **Live: `main` 94c6d11 = Welle „Kadenz + Akkordsymbole“** (Cache -28). Arbeitszweig `welle-hoeren2` 12f3d72 (Plan, AP 1, 2, 3a, 3b, 4, 5a fertig, Fable-geprüft, gepusht; `klang` jetzt in `PACKS`)
+- Nächstes Arbeitspaket: **Welle „Hören 2“ AP 5b „Für Lehrkräfte“ und Zusagen Z8, Z9, Z12** nach `docs/PLAN.md` §11 AP 5b (`#tVzNote`, Kommentar `lehrkraft.js`, `lehrkraft.test.js:269-279`, neue Tests `sicherung*`, Z9 in `hoeren-jahrgang`, Jahrgang 6 in `klasse.test.js`); dazu Fable AP 5a C1 (FRAGEN) bei Z9 beachten; für AP 6b: QR Version 10 (AP 5a C4), Startkarten 1–8 bei 320 × 640, Knöpfe Stufe 8, C6 AP 3a, C4 AP 3b, WebKit-Bilder
 - Browser: `node $(npm root -g)/playwright/cli.js install webkit firefox`; `ueberlauf` 320/420 nebeneinander je ~20 min
-- Offen: Fable C8/C9 + Nachprüfung C1/C3 Kadenz (später); AP 3b C2/C3, AP 4 C1/C2/C5 (Sandra); flaky `npm test` 1×1387/1 (Test unbekannt, beobachten); Fable-Nachprüfung 15 H; Fragen 18.12.; [OFFEN] Zweige `welle-15g`, `welle-16`, `welle-15e`, `welle-15h-css`, `welle-kadenz` löschen (API 403 bisher)
+- Offen: Fable C8/C9 + Nachprüfung C1/C3 Kadenz (später); AP 3b C2/C3, AP 4 C1/C2/C5, AP 5a C1 (Sandra); flaky `npm test` 1×1387/1 (Test unbekannt, beobachten); Fable-Nachprüfung 15 H; Fragen 18.12./21.12.; [OFFEN] Zweige `welle-15g`, `welle-16`, `welle-15e`, `welle-15h-css`, `welle-kadenz` löschen (API 403 bisher)
 
 ## Einträge (ein Eintrag je Lauf, höchstens ca. 500 Zeichen)
 
@@ -76,3 +76,5 @@ Lauf 2026-12-20 20:20 UTC (2026-12-21 04:20 KL), Cloud, Opus koordiniert – Wel
 **Lauf 2026-12-20 16:20 – 16:58 KL (Cloud, Opus koordiniert) – Welle Hören 2: AP 3b Vorführungen und Lerntafeln** – Opus-Bau 2ad8331, 2e878f8 (`klang-demo.js`: Vorführungen 3/5/7, sechs Tafeln `data-kl-board`, 16 Tests, CSS „Hören 2: Vorführung“, sw/mebis-Zeile; Festlegungen im PLAN). **Fable A0 B3 C4** → B1–B3, C1 in Tests behoben a4eaf38, C2/C3 → Sandra, C4 → AP 6b; gepusht. `npm test` 1465/0, 56 Dateien einzeln 0 rot, `vergleich 94c6d11` 656 Runden/0. Gegenproben 50/50 + Fable 8/20 → nach Korrektur 12/12 rot. Bericht `berichte/2026-12-20_Lauf_WelleHoeren2_AP3b.md`.
 
 **Lauf 2026-12-20 22:20 – 23:04 KL (Cloud, Opus koordiniert) – Welle Hören 2: AP 4 Stufen** – Opus-Bau 8d357d9, 5e6d511 (`klang.js` 8 Stufen, noch nicht in `PACKS`; 30 Tests; sw/mebis-Zeile; keine neuen Texte). **Fable A0 B1 C5** → B1 (Auswahl mit `notes`), C3, C4 behoben fc6e17e, 481f6d5; C1/C2/C5 → NACHPRUEFUNG; gepusht. `npm test` 1496/0, 57 Dateien einzeln 0 rot, `vergleich 94c6d11` 656 Runden/0. Gegenproben 38/38 + Fable 16/20 → nach Korrektur 4/4 rot. Bericht `berichte/2026-12-20_Lauf_WelleHoeren2_AP4.md`.
+
+**Lauf 2026-12-21 04:20 – 05:15 KL (Cloud, Opus koordiniert) – Welle Hören 2: AP 5a Registrierung, Jahrgang, fremde Listen** – Opus-Bau 65e7f77, a4715e8 (`klang` in `PACKS`, Reiter „Hören 2“, Jahrgang 0/4/8; fremde Tests in 26 Dateien markiert; 90 Stufen/45 im Kasten/270 Sterne nachgezählt; Voreinstellungs-Link 189 Zeichen → QR 10). **Fable A0 B0 C4** → C2/C3 behoben 12f3d72, C1 → Sandra, C4 → AP 6b; gepusht. `npm test` 1496/0, 57 Dateien einzeln 0 rot, `vergleich 94c6d11` 656 Runden/0. Gegenproben 15/15 + Fable 8/8 + C3 1/1 rot. Bericht `berichte/2026-12-21_Lauf_WelleHoeren2_AP5a.md`.
