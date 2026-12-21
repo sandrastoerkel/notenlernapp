@@ -13598,7 +13598,12 @@ Reihenfolge; M28 `CACHE` -30 → die drei geänderten Cache-Tests der Hören-2-D
 720 Runden, „nur im neuen Stand: klang-1 … klang-8“, **656 Runden verglichen: kein Unterschied**. Browser (Playwright
 aus `/opt/node-tools/node_modules` über `NODE_PATH`, `CHROME=/usr/bin/google-chrome`, Server `python3 -m http.server
 8080`): `node docs/screens/ueberlauf.mjs --selftest` in Ordnung (lädt das ganze Skript, alle Abbrüche vor dem Lauf –
-`KL_VZ`, `KL_TAFELN`, `START_CARDS` – greifen nicht); `node --check` für jedes geänderte Skript. Volle Läufe
+`KL_VZ`, `KL_TAFELN`, `START_CARDS` – greifen nicht); `node --check` für jedes geänderte Skript. Nachtrag (eigener Commit nach
+diesem Eintrag): `NUR='^hoeren2$' OUT=<Arbeitsordner der Sitzung> node docs/screens/pruefung.mjs` (nur die neue Szene,
+Chromium): **288 Bilder (144 Ansichten × 2), keine Fehler beim Erzeugen, Code 0, 403 s**; Hörprobe: 76 Klänge vor der
+Antwort (davon 60 Klangfolgen) und 64 nach der Antwort (davon 48 mit Akkorden nacheinander), zusammen 1176 Töne, 0
+Klicks, gegen `hearEvents` ohne Abweichung. Ein Bild angesehen (420 px hell, Stufe 5 bei vz 2, Schritt 2 vor der Antwort):
+leere Zeile, Frage, Knöpfe und offene Hilfen wie erwartet. Die übrigen Bilder sieht AP 6b an. Volle Läufe
 (`ueberlauf.mjs` 320/420, `vorschlag.mjs`, `mebis.mjs`, `pruefung.mjs`, `screenshots.mjs`) nach Plan in AP 6b.
 Wortliste (Nachhilfe, Therapie, Held, Champion, mühelos, revolutionieren, Begabung, Fehler, falsch) über alle
 hinzugefügten Zeilen (`git diff 4323cec`): 0 Treffer außer der Aufzählung in diesem Satz.
