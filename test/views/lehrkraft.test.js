@@ -266,7 +266,8 @@ test("Seite „Für Lehrkräfte“: der Satz steht unter den Zeilen der Pakete i
 });
 
 /* ---------- Welle Kadenz, AP 6: Satz unter den Tonarten und Zeile „Kadenz und Akkordsymbole“ (neue Fälle) ---------- */
-test("Welle Kadenz: #tVzNote – erster Satz unverändert, zweiter Satz „Ebenso für alle Stufen von „Kadenz und Akkordsymbole“.“", () => {
+// Titel geändert (Welle Hören 2, AP 5b; Prüfung AP 5b, C4): der Test prüft drei Sätze
+test("Welle Kadenz und Hören 2: #tVzNote – erste zwei Sätze unverändert, dritter Satz „Ebenso für die Stufen 5 bis 8 von „Hören 2“.“", () => {
   const note = html.match(/<p class="small muted lk-vz-note" id="tVzNote">([\s\S]*?)<\/p>/);
   assert.ok(note, "#tVzNote mit den Klassen wie bisher");
   // geändert (Welle Hören 2, AP 5b; PLAN Welle „Hören 2“, Abschnitt 7, F16, T55, Z12): dritter Satz „Ebenso für die
@@ -1149,15 +1150,21 @@ const zuege = (level, vz) => {
   return out;
 };
 // Hängt die Stufe von der Tonarten-Auswahl ab? Aus dem Code gemessen (question mit Spielstand), nicht aus einer Liste:
-// mit vz 7 kommt eine Tonart über 4 Vorzeichen, mit vz 2 keine über 2; sonst sind die Aufgaben bei vz 2 und vz 7
-// dieselben (dieselbe Saat, dieselben Einträge).
+// mit vz 7 kommt eine Tonart über 4 Vorzeichen. Dann gilt für jedes vz 2 … 7 (Prüfung AP 5b, C2): die meisten
+// Vorzeichen in 300 Aufgaben sind genau vz. Sonst sind die Aufgaben bei jedem vz dieselben wie bei vz 2 (dieselbe Saat,
+// dieselben Einträge).
 const sig = (it) => (it && it.k && Number.isInteger(it.k.sig) ? Math.abs(it.k.sig) : null);
+const VZ_ALLE = [2, 3, 4, 5, 6, 7];
 function haengtVonVzAb(level) {
-  const a = zuege(level, 2), b = zuege(level, 7);
-  const ueber4 = b.some((it) => sig(it) !== null && sig(it) > 4);
-  if (ueber4) assert.ok(a.every((it) => sig(it) !== null && sig(it) <= 2), `${level.id}: bei vz 2 nur bis 2 Vorzeichen`);
-  else assert.ok(a.every((it, i) => it === b[i]), `${level.id}: ohne Abhängigkeit bei vz 2 und 7 dieselben Aufgaben`);
-  return ueber4;
+  const je = Object.fromEntries(VZ_ALLE.map((vz) => [vz, zuege(level, vz)]));
+  const haengt = je[7].some((it) => sig(it) !== null && sig(it) > 4);
+  for (const vz of VZ_ALLE) {
+    if (haengt) {
+      assert.ok(je[vz].every((it) => sig(it) !== null), `${level.id} vz ${vz}: jede Aufgabe mit Tonart`);
+      assert.equal(Math.max(...je[vz].map(sig)), vz, `${level.id}: bei vz ${vz} höchstens und mindestens einmal ${vz} Vorzeichen`);
+    } else assert.ok(je[vz].every((it, i) => it === je[2][i]), `${level.id}: ohne Abhängigkeit bei vz ${vz} dieselben Aufgaben wie bei vz 2`);
+  }
+  return haengt;
 }
 
 test("Welle Hören 2, Z12: der dritte Satz von #tVzNote nennt genau die Stufen von „Hören 2“, die von der Tonarten-Auswahl abhängen (aus question gemessen)", () => {

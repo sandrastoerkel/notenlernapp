@@ -520,17 +520,22 @@ test("Welle Hören 2, Z9 (Stand Plan, Prüfung AP 5a C1 offen): alter Link mit d
     assert.equal(dranBis(k7, KLANG_ID), 8);
     const s = setKlasse(fresh(), k7);
     assert.deepEqual(sections(s, PACKS).jetzt.filter((id) => KLANG_IDS.includes(id)), KLANG_IDS.slice(4));
-    // b) derselbe Link, vor dem Update gespeichert (dran ohne klang): der fehlende Schlüssel folgt der Voreinstellung
-    for (const [j, link, bis] of [[6, "hoeren:0", 4], [7, "hoeren:0,kadenz:0", 8]]) {
-      const alt = { jahrgang: j, zweig, dran: ohne(parseLink(`#klasse=${j}${z}&dran=${link}`, PACKS).dran, KLANG_ID) };
-      assert.equal(alt.dran.hoeren, 0);
-      assert.equal(dranBis(alt, KLANG_ID), bis, `${j} ${zweig}`);
-      const raw = { ...fresh(), klasse: clone(alt), klasseOffen: clone(alt.dran) };
-      const st = load(memStorage({ [KEY_V2]: JSON.stringify(raw) }), NOW, boxIds(PACKS));
-      const want = j === 6 ? KLANG_IDS.slice(0, 4) : KLANG_IDS.slice(4);
-      assert.deepEqual(sections(st, PACKS).jetzt.filter((id) => KLANG_IDS.includes(id)), want, `${j} ${zweig}`);
-    }
   }
+  // b) vor dem Update gespeichert (dran ohne klang, hoeren: 0) – für jeden Jahrgang × Zweig (Prüfung AP 5b, C1): der
+  // fehlende Schlüssel folgt der Voreinstellung des Jahrgangs, die Abschnitte wie Abschnitt 7
+  let n = 0;
+  for (const j of JAHRGAENGE) for (const zweig of ZWEIGE) {
+    const alt = { jahrgang: j, zweig, dran: ohne({ ...dranFor(j, zweig), hoeren: 0 }, KLANG_ID) };
+    assert.equal(dranBis(alt, "hoeren"), 0);
+    assert.equal(dranBis(alt, KLANG_ID), klangBis(j), `${j} ${zweig}`);
+    const raw = { ...fresh(), klasse: clone(alt), klasseOffen: clone(alt.dran) };
+    const st = load(memStorage({ [KEY_V2]: JSON.stringify(raw) }), NOW, boxIds(PACKS));
+    const want = j === 6 ? KLANG_IDS.slice(0, 4) : j === 7 ? KLANG_IDS.slice(4) : [];
+    assert.deepEqual(sections(st, PACKS).jetzt.filter((id) => KLANG_IDS.includes(id)), want, `${j} ${zweig}`);
+    for (const l of KLANG.levels) if (l.no <= klangBis(j)) assert.ok(isUnlocked(st, KLANG, l.id), `${j} ${zweig} ${l.id}`);
+    n++;
+  }
+  assert.equal(n, JAHRGAENGE.length * ZWEIGE.length);
 });
 
 test("Welle Hören 2, Z9: Stand ohne dran.klang – Abschnitte wie Abschnitt 7, kein neuer Dialog, nichts schließt sich", () => {
