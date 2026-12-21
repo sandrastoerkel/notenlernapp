@@ -13405,6 +13405,81 @@ Zum Stand a4715e8. Behoben im Commit „Welle Hören 2, AP 5a: Prüfung Fable (A
   Unterschied.
 - Läufe nach den Korrekturen: `npm test` **1496 Tests, 1496 grün**; 57 Testdateien einzeln mit `timeout 120`, **0 rot**.
 
+### Umgesetzt AP 5b – „Für Lehrkräfte“ und Zusagen Z8, Z9, Z12 (Opus, 21.12.2026, Urlaubs-Lauf)
+
+Zweig `welle-hoeren2` ab 12f3d72. Commits: d84cc84 (Code und Tests), 2b79f71 (Test zu C1 geschärft nach Gegenprobe
+M16), dieser Eintrag.
+
+**Gebaut:**
+- `index.html`: nur `#tVzNote` – dritter Satz „Ebenso für die Stufen 5 bis 8 von „Hören 2“.“ (F16, T55; die ersten
+  zwei Sätze Zeichen für Zeichen wie bisher). Kein neuer Wortlaut außerhalb von Abschnitt 10 (T55 steht dort schon).
+- `src/views/lehrkraft.js`: nur der Kommentar über `HOEREN_PAKET_ID` (Planprüfung C4): „diese Stufen“ meint die
+  Zeilen der Hörpakete darüber („Hören“ und „Hören 2“). **Abweichung (nur Kommentar):** auch der zweite Satz des
+  Kommentars ist nachgezogen („keine Kante von einer Stufe ohne hear auf eine Hörstufe, keine fremde Stufe öffnet sich
+  über ein Hörpaket“ statt „keine Kante auf hoeren-*“) – seit AP 5a (Z11) prüfen die Tests genau das. Kein Code.
+- Keine Link-Änderung: `test/packs/hoeren.test.js:881-899` und `test/views/lehrkraft.test.js:949-995` unverändert
+  (`git diff 12f3d72`) und grün.
+
+**Geänderte Erwartung** (markiert „geändert (Welle Hören 2, AP 5b)“ mit Grund): `test/views/lehrkraft.test.js:269-279`
+– der ganze Satz `#tVzNote` mit dem dritten Satz (Grund: die Stufen 5 bis 8 von „Hören 2“ hängen ebenso von der
+Tonarten-Auswahl ab; F16). Sonst keine vorhandene Erwartung geändert.
+
+**Neue Tests** (angehängt, 7):
+- `test/sicherung.test.js` + `test/sicherung-faelle.js` (Z8): `gespieltHoeren2()` baut über die echten Schreibwege einen
+  Stand mit Stufen von „Hören 2“ (levels, notes mit den drei statKeys der Stufen 1–8, rep, stoff, geuebt, Jahrgang 7
+  mit `dran.klang: 6`, `vz` 7 und Vorschlag `klang:a` über `uebernimmKlasse`); Paket und Stufen-IDs aus `PACKS` über
+  den Titel. Rundlauf `backupText` → `readBackup` gleich, Format 1 und 2 laden denselben Stand, Format 4 „neuer“;
+  `SICHERUNG_FORMAT` 3, `STAND_FELDER`, `FELD_OK` unverändert; die Schreibwege legen kein zusätzliches Feld an; im
+  Kasten genau 2, 4, 6, 8.
+- `test/views/lehrkraft.test.js` (Z12): der dritte Satz wird gelesen (Stufen a bis b, Paket über den Titel) und mit
+  der **aus `question` gemessenen** Abhängigkeit verglichen (je Stufe 300 Züge mit vz 2 und vz 7, feste Saat: bei vz 7
+  eine Tonart über 4 Vorzeichen, bei vz 2 keine über 2; ohne Abhängigkeit bei vz 2 und 7 dieselben Einträge) und mit
+  `KLANG_MIT_VZ`. Dazu die Zeile „Hören 2“ in „Was ist dran?“: direkt nach „Hören“, letzte Zeile, Auswahl 0 … 8, Satz
+  „Hören braucht Ton …“ einmal darunter, Voreinstellung 5: 0, 6: 4, ab 7: 8 (mit und ohne MuG), nie im Link.
+- `test/hoeren-jahrgang.test.js` (Z9, wie die Fälle zu „Kadenz“): `dranBis`/`dranOf`/`klasseDran` für jeden Jahrgang ×
+  Zweig × {klang fehlt, 0 … 8} (180 Einstellungen: 9 Jahrgänge · 2 Zweige · 10 Werte),
+  „Hören 2“ ändert kein „dran bis“ eines anderen Pakets; Stand ohne
+  `dran.klang`, geladen wie auf dem Gerät: Abschnitte wie Abschnitt 7 (5 hinaus; 6: 1–4 jetzt, 5–8 hinaus; 7: 1–4
+  gewesen, 5–8 jetzt; ab 8 gewesen), dieselben Abschnitte und dieselben offenen Stufen wie mit dem Link nach dem
+  Update, `sameKlasse` mit dem Link desselben Jahrgangs wahr (kein neuer Dialog), Laden legt nichts zu `klang` an,
+  keine Stufe anderer Pakete wechselt von offen zu gesperrt, „Jahrgang entfernen“ schließt nichts. **Stand Plan
+  (Prüfung AP 5a, C1, [OFFEN Sandra]):** ein eigener Test hält fest, dass ein alter Link mit `dran=hoeren:0` „Hören 2“
+  trotzdem nach der Voreinstellung bekommt – gelesen jetzt (parseLink setzt die Voreinstellung) und als vor dem Update
+  gespeicherter Stand ohne `dran.klang`. Entscheidet Sandra anders, wird dieser Test umgedreht (Änderung in `dranBis`
+  und, für Links, in `parseLink`).
+- `test/klasse.test.js`: Jahrgang 6 (mit und ohne MuG) – „Jetzt dran“ endet mit `klang-1` … `-4`, 5–8 „Darüber
+  hinaus“, „Jetzt dran“ = die Stufen zwischen Voreinstellung 5 und 6 aus der Tabelle; Geschafftes wandert nach „Schon
+  dran gewesen“.
+
+**Gegenproben** (Kopie aus `git clone -b welle-hoeren2` im Arbeitsordner der Sitzung, ohne `.git`, je die genannten
+Testdateien): **16 von 16 rot** – im ersten Lauf 15 von 16; M16 blieb grün und ist jetzt ein Test (2b79f71).
+- M1 Paket-ID `klang2` (Plan) → `sicherung.test.js` rot (Z8).
+- M2 `"klang"` fehlt in `NEU_SEIT_W14` (Plan) → `hoeren-jahrgang.test.js` rot (drei neue Z9-Tests und `:48`);
+  `klasse.test.js` bleibt grün (der neue Test dort liest einen Link, der `klang` immer setzt).
+- M3 Stufe 7 nimmt `vorrat(7)` ohne vz (Plan) → `lehrkraft.test.js` rot (Z12).
+- M4 dritter Satz fehlt, M5 Satz nennt „5 bis 7“ → je `lehrkraft.test.js` rot (geänderte Erwartung und Z12).
+- M6 `KLANG_MIT_VZ` ohne 8, M14 Stufe 5 ohne vz → je `lehrkraft.test.js` rot (Z12).
+- M7 `D6` `klang: 3` → `klasse.test.js`, `hoeren-jahrgang.test.js` rot. M8 MuG ab 6 `klang: 8` → `klasse.test.js`,
+  `hoeren-jahrgang.test.js`, `lehrkraft.test.js` rot.
+- M9 `FELD_OK.klasse` lehnt `dran.klang` ab, M10 `STUFE` lehnt `klang-n` ab → je `sicherung.test.js` rot (Z8).
+- M11 Laden hebt `klasseOffen` über `dranMitNeuen` (legt `klasseOffen.klang` an) → `hoeren-jahrgang.test.js` rot.
+- M12 Zeile „Hören 2“ fehlt in „Was ist dran?“, M15 „Hören 2“ vor „Hören“ in `PACKS` → `lehrkraft.test.js` rot (M15
+  auch `klasse.test.js`).
+- M13 fehlendes `klang` = Voreinstellung des Vorjahrs → `hoeren-jahrgang.test.js` rot.
+- M16 fehlendes `klang` folgt einem gesetzten `hoeren: 0` (die Alternative zu C1) → im ersten Lauf **grün** (der Test
+  las nur den Link; `parseLink` setzt `klang` immer), nach 2b79f71 `hoeren-jahrgang.test.js` rot.
+
+**Läufe** (nach 2b79f71): `npm test` **1503 Tests, 1503 grün, 0 rot** (1496 + 7 neue); 57 Testdateien einzeln mit
+`timeout 120`: **0 rot**; `node docs/screens/vergleich.mjs 94c6d11` (nach d84cc84; 2b79f71 ändert nur einen Test):
+alt 656 Runden, neu 720 Runden, „nur im neuen Stand: klang-1 … klang-8“, **656 Runden verglichen: kein Unterschied**.
+Wortliste (Nachhilfe, Therapie, Held, Champion, mühelos, revolutionieren, Begabung, Fehler, falsch) über alle
+hinzugefügten Zeilen: 0 Treffer. Browser-Läufe (`ueberlauf.mjs`) nach Plan erst in AP 6b.
+
+**Texte – Entwurf, nach Rückkehr von Sandra prüfen:** keine neuen Wortlaute; der Satz ist T55 in Abschnitt 10.
+
+**Offen:** C1 aus „Geprüft AP 5a“ bleibt [OFFEN Sandra] (Test hält den Stand des Plans fest); Darstellung des Satzes
+`#tVzNote` (jetzt drei Sätze) bei 320 px im Browser nicht angesehen [OFFEN AP 6b].
+
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
 - **Kollegentest in einem echten mebis-Kurs (Lehrkraft-Check)** – erst wenn die App fertig entwickelt ist, nicht nach 15 F. [OFFEN Sandra]
