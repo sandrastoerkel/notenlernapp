@@ -13701,7 +13701,52 @@ Summe gleichzeitig klingender Töne über alle Aufgaben (Nennwerte, ohne Hüllku
 der Stufen 5/6); Klänge nacheinander überlappen nach Nennwert nicht (Abstand 1 s, Dauer 0,9 s). Tonumfang MIDI 54–80.
 Wie es klingt: [OFFEN Hörprobe Sandra].
 
-Bilder und `pruefung.mjs`: Zahlen folgen als eigener Commit.
+**`pruefung.mjs`** (voll, Chromium, nebenher teils mit einem zweiten Browser-Lauf): **2078 Bilder (1039 Ansichten × 2)
+und 514 Teilbilder, „Keine Fehler beim Erzeugen.“**, Code 0, 2645 s; Hörprobe 140 Klänge vor der Antwort (davon 76
+Klangfolgen) und 126 nach der Antwort (12 mit Grundschlag, 60 mit Akkorden nacheinander), 1802 Töne, 96 Klicks, ohne
+Abweichung.
+
+**Bilder angesehen** (Read der PNG; Zeilen nach der Antwort mit einem einmaligen Skript: echte Runde der Stufe 5 bzw. 7
+bei vz 7 und Stufe 1, dann `revealOf(Eintrag)` der App in `#pStaff` gesetzt und fotografiert, 320 px, Pixeldichte 2,
+hell und dunkel, Chromium und WebKit; 76 Zeilen je Schema und Motor):
+- Stufen 5/6 (Leitton und Septime) in As-, A-, Ces-, Cis-, E-, G-, Ges-, D-, Des-Dur und Stufen 7/8 (alle vier Folgen)
+  in denselben Tonarten: Vorzeichnung, Symbole, Köpfe und Taktstriche ganz im Rahmen, `scrollWidth` = `clientWidth`
+  (286) in allen 152 + 152 Bildern; außer den Ringen (unten) keine Berührung zu sehen. Tiefste Lage: D-/Des-Dur in 5/6 mit einer Hilfslinie
+  (cis'/c'), G-/Ges-Dur in 7/8 ohne Abschneiden; A-Dur hat seit AP 2 keine zwei Hilfslinien mehr (Lagen überholt).
+  Hell und dunkel gleich gut lesbar; WebKit wie Chromium.
+- **Ringe (C4 aus AP 3b, „Umgesetzt AP 2“):** Jeder Ring (14 × 10) liegt über dem Nachbarkopf eine Terz darüber bzw.
+  darunter; in Vorführung 5, Bild 6 (zwei Ringe in der Tonika, z. B. D-Dur d'/fis') überlappen sich die zwei Ringe. Welcher
+  Kopf gemeint ist, ist im Bild zu erkennen (Mitte des Rings) – **Befund S4 (C)**.
+- Sekunden der Stufen 1–4 (alle 22 Einträge k2/g2): Köpfe nebeneinander, Vorzeichen davor (bei As–B und Cis–Dis zwei
+  Vorzeichen untereinander vor dem tieferen Kopf), nichts abgeschnitten.
+- Startseite bei 320 px (ganze Seite, hell): **neun Pakete** (`noten` … `klang`), „Hören 2 – 0 von 8 geschafft“ als
+  letztes; Seite 320 px breit. „Lernen“ bei 320 px: **zehn Reiter** (Reihenfolge = `LEARN_TABS`), die Leiste rollt;
+  „Hören 2“ gewählt steht bei 207–298 px ganz im Bild. Reiter „Hören 2“ (dunkel): Lerntafeln mit Tabelle (▶ je 44 px),
+  Vorführungen, Kadenz-Knöpfe in zwei Spalten. **Befund S5 (C):** In der Lerntafel bricht „C-Dur“ am Bindestrich („von
+  C-“ / „Dur: g' – h' – d'' – f''.“), Tonartnamen sonst überall mit normalem Bindestrich (`music.js`).
+- **C6 aus AP 3a:** Die Knöpfe ▶ in der Hilfe-Tabelle der Stufen 1/3 sind bei 320 px klein (AP 3a: 31 × 28 px), zwei je
+  Zeile (Abstand im Bild geschätzt, nicht gemessen); in „Lernen“ dieselbe Tabelle mit 44 px. Am Gerät mit Kinderfingern [OFFEN Sandra].
+- **C4 aus AP 3b:** längster Satz der Vorführung 5 („fis'' ist die Septime. Zwischen Leitton und Septime liegt eine
+  verminderte Quinte (6 Halbtöne).“, Cis-Dur) in `.demo-say` bei 320 px: **3 Zeilen**, 254 px breit, kein Überlauf, das
+  Feld wächst von 48 auf 70 px (Chromium und WebKit gleich) – die Knöpfe darunter rutschen bei diesem Bild um 22 px
+  (**Befund S6, C**).
+- **C5b aus AP 6a:** Stufe 5, Schritt 2 bei vz 7 (Aufgabe in D-Dur): Die Hilfe zeigt die Knöpfe „Dominantseptakkord und
+  Tonika (G7 – C)“, „Leitton h'–c''“, „Septime f''–e''“ ohne das Wort „Beispiel“ oder „in C-Dur“. Urteil: **nicht
+  sicher als Beispiel zu erkennen** – ein Kind kann meinen, die Aufgabe stehe in C-Dur (Nachprüf-Liste).
+- Stufe 8 nach der Antwort (320 px, dunkel, H-Dur): Zeile, Satz „Richtig wäre: …“ und vier Knöpfe in zwei Spalten
+  einzeilig, „Nächste Aufgabe“ im ersten Bildschirm.
+
+**Befunde für ein kleines Korrektur-AP** (nicht in AP 6b behoben, weil Text- bzw. Layoutentscheidung):
+- **S1 (B)** Startkarten 3, 4, 5 mit Empfehlung bei 320 × 640 über 580 (609/590/594) – Akzeptanzkriterium 4.
+- **S3 (B)** Stufe 4: dritte Zeile der Antwortknöpfe unter dem ersten Bildschirm (594 bzw. 604 px).
+- **S2 (C)** ohne Web Audio mit Empfehlung steht der Satz „Auf diesem Gerät kann die App keinen Ton spielen …“ unter
+  „Grundlagen wiederholen“ und bei Stufe 3–6 (teils) unter 580.
+- **S4, S5, S6 (C)** wie oben.
+
+**Weiter offen:** Hörprobe am Gerät [OFFEN Hörprobe Sandra]; echtes Safari/iPhone; QR-Code im echten Druck und mit
+Kamera [OFFEN Sandra]; `uhr40.mjs` nicht gelaufen (kein Eingriff ins Wiederholen).
+
+**Läufe am Ende:** `npm test` **1512 / 1512, 0 rot** (Code 0, 124 s; nur PLAN und HANDOFF geändert).
 
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
