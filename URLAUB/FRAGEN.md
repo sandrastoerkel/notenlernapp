@@ -11,6 +11,8 @@
 
 - **21.12.2026, Welle Hören 2 AP 5a (12f3d72), Fable C1:** Ein vor dem Update verteilter Lehrkraft-Link mit `dran=hoeren:0` bekommt „Hören 2“ mit der Voreinstellung (Jahrgang 6: Stufe 1–4, ab 7: alle) unter „Jetzt dran“. Soll „Hören 2“ in diesem Fall auch auf 0 stehen? Gebaut bleibt der Stand des Plans (Z9), weil er sich am leichtesten ändern lässt (eine Zeile in `dranBis` und ein Test).
 
+- **21.12.2026, Welle Hören 2 AP 5b (4323cec), Fable C3:** Auf „Für Lehrkräfte“ steht unter der Tonarten-Auswahl jetzt zweimal „Ebenso …“ hintereinander (Kadenz, dann „Ebenso für die Stufen 5 bis 8 von „Hören 2“.“, Wortlaut T55 aus dem Plan). Zu einem Satz zusammenziehen, z. B. „Ebenso für alle Stufen von „Kadenz und Akkordsymbole“ und für die Stufen 5 bis 8 von „Hören 2“.“? Gebaut bleibt T55 (die ersten zwei Sätze unverändert).
+
 ## Entschieden von Sandra (im Chat während des Urlaubs-Laufs)
 
 - **13.12.2026, Wortliste:** Die Liste „verbotene Wörter“ gilt nicht mehr (in den pädagogischen Leitlinien schon am 02.12.2026 entfernt). Läufe werten solche Wörter nicht mehr als Befund und legen deswegen keine Fragen mehr an. Die veralteten Zeilen in `CLAUDE.md` und die zugehörigen Wortprüfungen in Tests/Skripten dürfen in einem späteren Arbeitspaket entfernt werden (Sandras Ja).

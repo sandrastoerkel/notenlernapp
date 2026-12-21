@@ -1,13 +1,13 @@
 # Notenheld – Status Urlaubs-Lauf
 
 ## Sperre
-Lauf 2026-12-21 02:20 UTC (10:20 KL) – Welle Hören 2 AP 5b
+frei
 
 ## Jetzt dran (höchstens 5 Zeilen)
-- **Live: `main` 94c6d11 = Welle „Kadenz + Akkordsymbole“** (Cache -28). Arbeitszweig `welle-hoeren2` 12f3d72 (Plan, AP 1, 2, 3a, 3b, 4, 5a fertig, Fable-geprüft, gepusht; `klang` jetzt in `PACKS`)
-- Nächstes Arbeitspaket: **Welle „Hören 2“ AP 5b „Für Lehrkräfte“ und Zusagen Z8, Z9, Z12** nach `docs/PLAN.md` §11 AP 5b (`#tVzNote`, Kommentar `lehrkraft.js`, `lehrkraft.test.js:269-279`, neue Tests `sicherung*`, Z9 in `hoeren-jahrgang`, Jahrgang 6 in `klasse.test.js`); dazu Fable AP 5a C1 (FRAGEN) bei Z9 beachten; für AP 6b: QR Version 10 (AP 5a C4), Startkarten 1–8 bei 320 × 640, Knöpfe Stufe 8, C6 AP 3a, C4 AP 3b, WebKit-Bilder
+- **Live: `main` 94c6d11 = Welle „Kadenz + Akkordsymbole“** (Cache -28). Arbeitszweig `welle-hoeren2` 4323cec (Plan, AP 1, 2, 3a, 3b, 4, 5a, 5b fertig, Fable-geprüft, gepusht)
+- Nächstes Arbeitspaket: **Welle „Hören 2“ AP 6a Skripte, Cache, Doku** nach `docs/PLAN.md` §11 AP 6a (`ueberlauf.mjs` mit `KLANG_MIT_VZ`, `pruefung.mjs` Szene „hoeren2“ → `/tmp/notenheld-pruefung-whoeren2/`, `vorschlag.mjs`, `screenshots.mjs`, `screens.test.js:110-112`, `:901-936`); dazu AP 5b C4-Rest (Kommentare `src/klasse.js:296-297, :309-310`, `src/store.js:617, :633-635` um `klang`); für AP 6b: QR Version 10 (AP 5a C4), `#tVzNote` bei 320 px, Startkarten 1–8 bei 320 × 640, Knöpfe Stufe 8, C6 AP 3a, C4 AP 3b, WebKit-Bilder
 - Browser: `node $(npm root -g)/playwright/cli.js install webkit firefox`; `ueberlauf` 320/420 nebeneinander je ~20 min
-- Offen: Fable C8/C9 + Nachprüfung C1/C3 Kadenz (später); AP 3b C2/C3, AP 4 C1/C2/C5, AP 5a C1 (Sandra); flaky `npm test` 1×1387/1 (Test unbekannt, beobachten); Fable-Nachprüfung 15 H; Fragen 18.12./21.12.; [OFFEN] Zweige `welle-15g`, `welle-16`, `welle-15e`, `welle-15h-css`, `welle-kadenz` löschen (API 403 bisher)
+- Offen: Fable C8/C9 + Nachprüfung C1/C3 Kadenz (später); AP 3b C2/C3, AP 4 C1/C2/C5, AP 5a C1, AP 5b C3 (Sandra); flaky `npm test` 1×1387/1 (Test unbekannt, beobachten); Fable-Nachprüfung 15 H; Fragen 18.12./21.12.; [OFFEN] Zweige `welle-15g`, `welle-16`, `welle-15e`, `welle-15h-css`, `welle-kadenz` löschen (API 403 bisher)
 
 ## Einträge (ein Eintrag je Lauf, höchstens ca. 500 Zeichen)
 
@@ -78,3 +78,5 @@ Lauf 2026-12-21 02:20 UTC (10:20 KL) – Welle Hören 2 AP 5b
 **Lauf 2026-12-20 22:20 – 23:04 KL (Cloud, Opus koordiniert) – Welle Hören 2: AP 4 Stufen** – Opus-Bau 8d357d9, 5e6d511 (`klang.js` 8 Stufen, noch nicht in `PACKS`; 30 Tests; sw/mebis-Zeile; keine neuen Texte). **Fable A0 B1 C5** → B1 (Auswahl mit `notes`), C3, C4 behoben fc6e17e, 481f6d5; C1/C2/C5 → NACHPRUEFUNG; gepusht. `npm test` 1496/0, 57 Dateien einzeln 0 rot, `vergleich 94c6d11` 656 Runden/0. Gegenproben 38/38 + Fable 16/20 → nach Korrektur 4/4 rot. Bericht `berichte/2026-12-20_Lauf_WelleHoeren2_AP4.md`.
 
 **Lauf 2026-12-21 04:20 – 05:03 KL (Cloud, Opus koordiniert) – Welle Hören 2: AP 5a Registrierung, Jahrgang, fremde Listen** – Opus-Bau 65e7f77, a4715e8 (`klang` in `PACKS`, Reiter „Hören 2“, Jahrgang 0/4/8; fremde Tests in 26 Dateien markiert; 90 Stufen/45 im Kasten/270 Sterne nachgezählt; Voreinstellungs-Link 189 Zeichen → QR 10). **Fable A0 B0 C4** → C2/C3 behoben 12f3d72, C1 → Sandra, C4 → AP 6b; gepusht. `npm test` 1496/0, 57 Dateien einzeln 0 rot, `vergleich 94c6d11` 656 Runden/0. Gegenproben 15/15 + Fable 8/8 + C3 1/1 rot. Bericht `berichte/2026-12-21_Lauf_WelleHoeren2_AP5a.md`.
+
+**Lauf 2026-12-21 10:20 – 11:00 KL (Cloud, Opus koordiniert) – Welle Hören 2: AP 5b „Für Lehrkräfte“, Zusagen Z8, Z9, Z12** – Opus-Bau d84cc84, 2b79f71, 4d9eeb1 (`#tVzNote` dritter Satz T55, Kommentar `lehrkraft.js`, 1 markierte Erwartung `lehrkraft.test.js:269-279`, 7 neue Tests). **Fable A0 B0 C4** → C1, C2, C4-Titel behoben bed881b, 4323cec; C3 → Sandra, C4-Rest → AP 6a; gepusht. `npm test` 1503/0, 57 Dateien einzeln 0 rot, `vergleich 94c6d11` 656 Runden/0. Gegenproben 16/16 + Fable 14/14 + Korrektur 5/5 rot. Bericht `berichte/2026-12-21_Lauf_WelleHoeren2_AP5b.md`.
