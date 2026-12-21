@@ -223,3 +223,13 @@ Regeln für jeden Eintrag: Ja/Nein-Frage mit eigenem Startzustand; nennt Welle, 
 - **Startzustand: Hören 2, Stufe 5 (mit Hilfen), beliebige Aufgabe, Hilfe vor der Antwort geöffnet.** „Ist es in Ordnung, dass die Hilfe ein festes Hörbeispiel in C-Dur bzw. G-Dur nennt („D7 – G“, „Leitton fis'–g'“), ohne dass dabei „Beispiel“ steht?“ (Fable C5b; Urteil Fable: verrät weder Tonart noch Antwort der Aufgabe; Bild in AP 6b)
 - **Startzustand: Zweig `welle-hoeren2`, Datei `LESSONS.md`, Abschnitt „Regelvorschläge“.** „Soll der Plan vor der Dateizuordnung mit `grep -rn "v0.2.0-" test/` nach festgeschriebenen Cache-Nummern suchen?“ (Fable C1, Vorschlag; nicht in `CLAUDE.md`)
 
+
+## Welle „Hören 2“ AP 6b (Zweig `welle-hoeren2` dd6a632, 22.12.2026, nicht live; Opus-Messung, Fable A0 B2 C11; Bilder `pruefung.mjs`)
+- **Startzustand: iPhone, Ton an, Reiter „Üben“ → „Alle Stufen öffnen (Demo)“ → „Hören 2“, Stufe 5 → „Runde starten“.** „Klingen Dominantseptakkord und Tonika für dich etwa gleich laut?“ (Opus rechnerisch: 0,44 gegen 0,38, +1,25 dB; kein Urteil über den Klang)
+- **Startzustand: iPhone, Ton an, „Alle Stufen öffnen (Demo)“, „Hören 2“ Stufe 1, erste Aufgabe.** „Hörst du über den Lautsprecher des iPhones beide Töne des Zusammenklangs?“ [OFFEN Hörprobe]
+- **Startzustand: „Alle Stufen öffnen (Demo)“, „Hören 2“ Stufe 5, erste Aufgabe, Schritt 1 beantwortet, „Hilfen“ aufgeklappt.** „Ist für dich erkennbar, dass die drei ▶-Knöpfe (G7 – C, h'–c'', f''–e'') ein Beispiel sind und nicht die Aufgabe?“ Urteil Opus und Fable: eher nicht (AP 6a C5b).
+- **Startzustand: Handy, „Alle Stufen öffnen (Demo)“, „Hören 2“ Stufe 1, erste Aufgabe, „Hilfen“ aufgeklappt.** „Triffst du jeden ▶-Knopf der Tabelle beim ersten Tippen?“ (gemessen 31 × 28 px; Urteil Opus: unsicher)
+- **Startzustand: 320 px, „Alle Stufen öffnen (Demo)“, „Hören 2“ Stufe 5, eine Aufgabe beantwortet, Vorführung bis Bild 6 von 7.** „Erkennst du, welche zwei Notenköpfe die Ringe meinen?“ Urteil Opus/Fable: ja, trotz Überlappung.
+- **Startzustand: 320 px, Reiter „Lernen“ → „Hören 2“, Tafel zum Dominantseptakkord.** „Ist der Zeilenumbruch „C-“/„Dur“ für dich in Ordnung?“
+- **Startzustand: 320 px, „Hören 2“ Stufe 5, Vorführung in Cis-Dur, Bild mit dem längsten Satz.** „Ist es in Ordnung, dass die Knöpfe unter dem dreizeiligen Satz um 22 px springen?“ Urteil Opus: ja, gering.
+- **Startzustand: nach dem Live-Gang, „Für Lehrkräfte“, Jahrgang 10, Musisches Gymnasium, alle Stufen gewählt, QR-Code ausgedruckt.** „Öffnet die Kamera des iPhones vom Ausdruck den Link?“ (Bildschirm: drei Leser lesen; Druck [OFFEN])

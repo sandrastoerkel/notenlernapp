@@ -1,13 +1,13 @@
 # Notenheld – Status Urlaubs-Lauf
 
 ## Sperre
-Lauf 2026-12-21 14:20 UTC (22:20 KL), Cloud, Opus koordiniert – Welle Hören 2 AP 6b
+frei
 
 ## Jetzt dran (höchstens 5 Zeilen)
-- **Live: `main` 94c6d11 = Welle „Kadenz + Akkordsymbole“** (Cache -28). Arbeitszweig `welle-hoeren2` a685086 (Plan, AP 1 … 5b, 6a fertig, Fable-geprüft, gepusht; Cache auf dem Zweig -29)
-- Nächstes Arbeitspaket: **Welle „Hören 2“ AP 6b Läufe, Bilder, Hörprobe** nach `docs/PLAN.md` §11 AP 6b (`ueberlauf` 320/420, `mebis`, `vorschlag`, `pruefung` in Chromium/WebKit/Gecko; Startkarten 1–8 bei 320 × 640; Knöpfe Stufe 8; Bilder; Hörprobe rechnerisch); dazu QR Version 10 (AP 5a C4), `#tVzNote` 320 px, C6 AP 3a, C4 AP 3b, AP 6a C5b (Hilfen Stufe 5 als Beispiel erkennbar?); danach Gesamtprüfung Fable, Push auf `main`, `CLAUDE.md` „Stand“ (Koordinator)
-- Browser: `NODE_PATH=/opt/node-tools/node_modules CHROME=/usr/bin/google-chrome`; `node $(npm root -g)/playwright/cli.js install webkit firefox` prüfen; `ueberlauf` 320/420 nebeneinander je ~20 min
-- Offen: AP 6a C1 (3 Cache-Tests erwarten genau -29, LESSONS-Vorschlag); Fable C8/C9 + Nachprüfung C1/C3 Kadenz; AP 3b C2/C3, AP 4 C1/C2/C5, AP 5a C1, AP 5b C3 (Sandra); flaky `npm test` 1×1387/1 (beobachten); Fable-Nachprüfung 15 H; [OFFEN] alte Zweige löschen (API 403 bisher)
+- **Live: `main` 94c6d11 = Welle „Kadenz + Akkordsymbole“** (Cache -28). Arbeitszweig `welle-hoeren2` dd6a632 (Plan, AP 1 … 6b fertig, Fable-geprüft, gepusht; Cache auf dem Zweig -29)
+- Nächstes Arbeitspaket: **Welle „Hören 2“ Korrektur-AP 6c** nach PLAN „Geprüft AP 6b“ (Fable B1/B2): nur Texte in `src/packs/klang.js` kürzen (Hinweis Stufe 3, Titel Stufe 4, Hinweis Stufe 5, Stufe 6 nach Wahl; Entwürfe → NACHPRUEFUNG), Erwartungen `klang.test.js` :111/:135–137/:143 melden; dann `ueberlauf` 320 ganz (Ziel Code 0), Startkarten Ton an/aus/ohne Web Audio, Antwortknöpfe Stufe 4 (+ Stufe 3 Schritt 2), Startseite/Statistik; danach Fable-Gesamtprüfung (3 Perspektiven, Z1–Z14), Push auf `main`, `CLAUDE.md` „Stand“
+- Browser: `NODE_PATH=/opt/node-tools/node_modules CHROME=/usr/bin/google-chrome`; WebKit/Firefox nach Neustart: `node /opt/node-tools/node_modules/playwright/cli.js install webkit firefox` (~1 min, nach `/opt/pw-browsers`); `ueberlauf` 320/420 je ~25 min
+- Offen: AP 6b C-Hinweise (S2/S2b, S4–S6, C5b, C6 → Sandra; Zahlen ohne Protokoll; Beschriftung „Konsolenfehler“); AP 6a C1 (Cache-Tests -29); Fable C8/C9 + Nachprüfung C1/C3 Kadenz; AP 3b C2/C3, AP 4 C1/C2/C5, AP 5a C1, AP 5b C3 (Sandra); flaky `npm test` 1×1387/1 (beobachten); Fable-Nachprüfung 15 H; [OFFEN] alte Zweige löschen (API 403 bisher)
 
 ## Einträge (ein Eintrag je Lauf, höchstens ca. 500 Zeichen)
 
@@ -82,3 +82,5 @@ Lauf 2026-12-21 14:20 UTC (22:20 KL), Cloud, Opus koordiniert – Welle Hören 2
 **Lauf 2026-12-21 10:20 – 11:00 KL (Cloud, Opus koordiniert) – Welle Hören 2: AP 5b „Für Lehrkräfte“, Zusagen Z8, Z9, Z12** – Opus-Bau d84cc84, 2b79f71, 4d9eeb1 (`#tVzNote` dritter Satz T55, Kommentar `lehrkraft.js`, 1 markierte Erwartung `lehrkraft.test.js:269-279`, 7 neue Tests). **Fable A0 B0 C4** → C1, C2, C4-Titel behoben bed881b, 4323cec; C3 → Sandra, C4-Rest → AP 6a; gepusht. `npm test` 1503/0, 57 Dateien einzeln 0 rot, `vergleich 94c6d11` 656 Runden/0. Gegenproben 16/16 + Fable 14/14 + Korrektur 5/5 rot. Bericht `berichte/2026-12-21_Lauf_WelleHoeren2_AP5b.md`.
 
 **Lauf 2026-12-21 16:20 – 17:10 KL (Cloud, Opus koordiniert) – Welle Hören 2: AP 6a Skripte, Cache, Doku** – Opus-Bau 17d4559, 24031f6, 62c5466, 85cbd7e (Skripte mit „Hören 2“, Szene `hoeren2`, Cache -29, Doku; 8 markierte Erwartungen, davon 3 Cache-Tests in `klang-*.test.js`). **Fable A0 B1 C6** → B1, C2, C3, C5a behoben a685086; gepusht. `npm test` 1512/0, 57 Dateien einzeln 0 rot, `vergleich 94c6d11` 656/0. Gegenproben 28/28 + Fable 9/12 (→ behoben) + 3/3 rot. Probelauf `pruefung` hoeren2 288 Bilder/0. Bericht `berichte/2026-12-21_Lauf_WelleHoeren2_AP6a.md`.
+
+**Lauf 2026-12-21 22:20 – 2026-12-22 00:15 KL (Cloud, Opus koordiniert) – Welle Hören 2: AP 6b Läufe, Bilder, Hörprobe** – Opus-Messung 2386155, f10e9d3, ac858d4 (nur PLAN/HANDOFF), dd6a632 „Geprüft“; gepusht. `npm test` 1512/0, 57 Dateien einzeln 0 rot, `vergleich 94c6d11` 656/0; `ueberlauf` 320 0/0, Code 1 (3 Startkarten > 580), 420 0/0/0; `mebis` 3 Motoren je 105/0; `vorschlag` 0; `pruefung` 2078 Bilder/0. **Fable A0 B2 C11** (S1 Startkarten 3/4/5, S3 Knöpfe Stufe 4) → Korrektur-AP 6c, kein Push auf `main`. Bericht `berichte/2026-12-22_Lauf_WelleHoeren2_AP6b.md`.
