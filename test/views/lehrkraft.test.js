@@ -269,7 +269,10 @@ test("Seite „Für Lehrkräfte“: der Satz steht unter den Zeilen der Pakete i
 test("Welle Kadenz: #tVzNote – erster Satz unverändert, zweiter Satz „Ebenso für alle Stufen von „Kadenz und Akkordsymbole“.“", () => {
   const note = html.match(/<p class="small muted lk-vz-note" id="tVzNote">([\s\S]*?)<\/p>/);
   assert.ok(note, "#tVzNote mit den Klassen wie bisher");
-  assert.equal(plainText(note[1]), "Gilt für die Stufen 9 bis 16 von „Dreiklänge“. Ebenso für alle Stufen von „Kadenz und Akkordsymbole“.");
+  // geändert (Welle Hören 2, AP 5b; PLAN Welle „Hören 2“, Abschnitt 7, F16, T55, Z12): dritter Satz „Ebenso für die
+  // Stufen 5 bis 8 von „Hören 2“.“ – die Stufen 5 bis 8 von „Hören 2“ hängen ebenso von der Tonarten-Auswahl ab; die
+  // ersten zwei Sätze bleiben Zeichen für Zeichen
+  assert.equal(plainText(note[1]), "Gilt für die Stufen 9 bis 16 von „Dreiklänge“. Ebenso für alle Stufen von „Kadenz und Akkordsymbole“. Ebenso für die Stufen 5 bis 8 von „Hören 2“.");
   // der Paketname im Satz ist der Titel des Pakets (kein eigener Text)
   assert.ok(note[1].includes(`„${PACKS.find((p) => p.id === "kadenz").title}“`));
   // genau einmal auf der Seite, in der Karte „Was ist dran?“ unter der Auswahl #tVz
@@ -1128,4 +1131,83 @@ test("Vorschlag: Probe-Pakete – ohne Stufe ohne Hilfen fehlt das Paket, Nummer
   assert.deepEqual(stoffFormToggle(packs, [], { pack: "probea", on: true }), []);
   assert.deepEqual(stoffFormToggle(packs, [], { id: "probeb-x", on: true }), []);
   assert.deepEqual(stoffFormToggle(packs, ["probeb-y"], { pack: "probeb", on: false }), []);
+});
+
+/* ---------- Welle Hören 2, AP 5b: Zusage Z12 und Zeile „Hören 2“ (PLAN Welle „Hören 2“, Abschnitte 7 und 8) ---------- */
+import { fresh as freshStand } from "../../src/store.js";
+import { KLANG_MIT_VZ as KLANG_MIT_VZ_LK } from "../../src/packs/klang.js";
+
+const KLANG = PACKS.find((p) => p.title === "Hören 2");
+// Zufall mit fester Saat (wie test/packs/klang.test.js)
+const saat = (s) => { let x = s; return () => { x = (x * 16807) % 2147483647; return x / 2147483647; }; };
+const standVz = (vz) => ({ ...freshStand(), klasse: { jahrgang: 7, zweig: null, dran: {}, vz } });
+// Folge der Aufgaben einer Stufe mit der Tonarten-Auswahl vz (300 Züge, feste Saat je Stufe)
+const zuege = (level, vz) => {
+  const rand = saat(level.no * 7919 + 1), out = [];
+  let prev = null;
+  for (let i = 0; i < 300; i++) { prev = level.question(prev, { state: standVz(vz), rand }); out.push(prev.item); }
+  return out;
+};
+// Hängt die Stufe von der Tonarten-Auswahl ab? Aus dem Code gemessen (question mit Spielstand), nicht aus einer Liste:
+// mit vz 7 kommt eine Tonart über 4 Vorzeichen, mit vz 2 keine über 2; sonst sind die Aufgaben bei vz 2 und vz 7
+// dieselben (dieselbe Saat, dieselben Einträge).
+const sig = (it) => (it && it.k && Number.isInteger(it.k.sig) ? Math.abs(it.k.sig) : null);
+function haengtVonVzAb(level) {
+  const a = zuege(level, 2), b = zuege(level, 7);
+  const ueber4 = b.some((it) => sig(it) !== null && sig(it) > 4);
+  if (ueber4) assert.ok(a.every((it) => sig(it) !== null && sig(it) <= 2), `${level.id}: bei vz 2 nur bis 2 Vorzeichen`);
+  else assert.ok(a.every((it, i) => it === b[i]), `${level.id}: ohne Abhängigkeit bei vz 2 und 7 dieselben Aufgaben`);
+  return ueber4;
+}
+
+test("Welle Hören 2, Z12: der dritte Satz von #tVzNote nennt genau die Stufen von „Hören 2“, die von der Tonarten-Auswahl abhängen (aus question gemessen)", () => {
+  const note = plainText(html.match(/<p class="small muted lk-vz-note" id="tVzNote">([\s\S]*?)<\/p>/)[1]);
+  const saetze = note.split(/(?<=\.) /);
+  assert.equal(saetze.length, 3, note);
+  const m = saetze[2].match(/^Ebenso für die Stufen (\d+) bis (\d+) von „([^“]+)“\.$/);
+  assert.ok(m, saetze[2]);
+  // der Paketname im Satz ist der Titel des Pakets (kein eigener Text), das Paket steht in PACKS
+  const pack = PACKS.find((p) => p.title === m[3]);
+  assert.ok(pack, m[3]);
+  assert.equal(pack, KLANG);
+  const genannt = [];
+  for (let no = +m[1]; no <= +m[2]; no++) genannt.push(no);
+  // Satz = Messung = Konstante des Kerns (KLANG_MIT_VZ liest auch die Skripte)
+  const gemessen = pack.levels.filter(haengtVonVzAb).map((l) => l.no);
+  assert.deepEqual(gemessen, genannt);
+  assert.deepEqual([...KLANG_MIT_VZ_LK], genannt);
+  assert.deepEqual(genannt, [5, 6, 7, 8]);
+  // die Stufen davor hängen nicht davon ab (sonst stimmte „die Stufen 5 bis 8“ nicht)
+  assert.ok(pack.levels.length > genannt.length);
+});
+
+test("Welle Hören 2: Karte „Was ist dran?“ hat die Zeile „Hören 2“ direkt nach „Hören“ als letzte Zeile, Auswahl „noch nichts“ bis Stufe 8, Satz „Hören braucht Ton …“ darunter", () => {
+  const alt = globalThis.document;
+  try {
+    const els = fakeDom();
+    initLehrkraft({ packs: PACKS, show() {}, renderTop() {} });
+    const h = els.get("#tDran").innerHTML;
+    const zeilen = [...h.matchAll(/<span class="dran-pack">([^<]*)<\/span>\s*<select data-pack="([^"]+)">([\s\S]*?)<\/select>/g)];
+    assert.deepEqual(zeilen.map((m) => m[2]), PACKS.map((p) => p.id));
+    const ids = zeilen.map((m) => m[2]);
+    const kl = zeilen.find((m) => m[2] === KLANG.id);
+    assert.ok(kl, "Zeile „Hören 2“");
+    assert.equal(kl[1], "Hören 2");
+    assert.equal(ids.indexOf(KLANG.id), ids.indexOf("hoeren") + 1);
+    assert.equal(ids.at(-1), KLANG.id);
+    const werte = [...kl[3].matchAll(/<option value="(\d+)">/g)].map((m) => +m[1]);
+    assert.deepEqual(werte, [0, ...KLANG.levels.map((l) => l.no)]);
+    assert.deepEqual(werte, [0, 1, 2, 3, 4, 5, 6, 7, 8]);
+    // der Satz „Hören braucht Ton …“ steht genau einmal, unter beiden Hörzeilen (direkt unter „Hören 2“)
+    assert.equal(h.split(HOEREN_HINWEIS).length - 1, 1);
+    assert.ok(h.indexOf(`data-pack="${KLANG.id}"`) < h.indexOf(HOEREN_HINWEIS));
+    assert.ok(h.indexOf('data-pack="hoeren"') < h.indexOf(HOEREN_HINWEIS));
+    // Voreinstellung (PLAN Abschnitt 7): Jahrgang 5 „noch nichts“, 6 bis Stufe 4, ab 7 alle acht; MuG gleich
+    for (const j of JAHRGAENGE) for (const mug of [false, true]) {
+      assert.equal(presetForm(j, mug).dran[KLANG.id], j === 5 ? 0 : j === 6 ? 4 : 8, `${j} ${mug}`);
+    }
+    // die Voreinstellung steht nie im Link (Link-Längen misst AP 5a; hier nur: kein „klang“ ohne Abweichung)
+    for (const j of JAHRGAENGE) for (const mug of [false, true]) assert.ok(!linkFor(BASE, presetForm(j, mug), PACKS).includes(KLANG.id), `${j} ${mug}`);
+    assert.equal(linkFor(BASE, form(6, false, { [KLANG.id]: 8 }), PACKS), `${BASE}#klasse=6&dran=${KLANG.id}:8`);
+  } finally { globalThis.document = alt; }
 });

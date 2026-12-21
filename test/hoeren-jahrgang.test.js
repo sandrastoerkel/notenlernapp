@@ -469,3 +469,103 @@ test("Welle Kadenz, Z9: Stand ohne dran.kadenz – Abschnitte (7 jetzt, ab 8 gew
   }
   assert.equal(n, JAHRGAENGE.length * ZWEIGE.length * KADENZ_IDS.length);
 });
+
+/* ---------- Welle Hören 2, AP 5b: Zusage Z9 – „Hören 2“ im Jahrgang (PLAN Welle „Hören 2“, Abschnitte 7 und 8) ---------- */
+
+// Paket aus PACKS über den Titel (nicht über die ID): eine andere Paket-ID fiele hier auf
+const KLANG = PACKS.find((p) => p.title === "Hören 2");
+const KLANG_ID = KLANG.id;
+const KLANG_IDS = KLANG.levels.map((l) => l.id);
+// Voreinstellung „dran bis“ von „Hören 2“ (Abschnitt 7): Jahrgang 5 nichts, 6 bis Stufe 4, ab 7 alle acht; MuG gleich
+const klangBis = (j) => (j === 5 ? 0 : j === 6 ? 4 : 8);
+// Jahrgang × Zweig × { klang fehlt (Einstellung von vor der Welle), 0 … 8 }, die anderen Pakete mit der Voreinstellung
+const KL_WERTE = [undefined, ...Array.from({ length: KLANG.levels.length + 1 }, (_, i) => i)];
+const KL_EINSTELLUNGEN = JAHRGAENGE.flatMap((j) => ZWEIGE.flatMap((zweig) => KL_WERTE.map((h) => {
+  const dran = ohne(dranFor(j, zweig), KLANG_ID);
+  return { jahrgang: j, zweig, dran: h === undefined ? dran : { ...dran, [KLANG_ID]: h } };
+})));
+
+test("Welle Hören 2, Z9: dranBis(k, \"klang\") = Wert bzw. Voreinstellung (5: 0, 6: 4, ab 7: 8) für jeden Jahrgang × Zweig × {mit, ohne dran.klang}", () => {
+  assert.equal(KLANG_ID, "klang");
+  assert.equal(KLANG.levels.length, 8);
+  assert.ok(NEU_SEIT_W14.includes(KLANG_ID));
+  for (const z of ZWEIGE) for (const j of JAHRGAENGE) assert.equal(dranFor(j, z)[KLANG_ID], klangBis(j), `${j} ${z}`);
+  let ohneKlang = 0;
+  for (const k of KL_EINSTELLUNGEN) {
+    const mit = KLANG_ID in k.dran;
+    if (!mit) ohneKlang++;
+    const want = mit ? k.dran[KLANG_ID] : klangBis(k.jahrgang);
+    assert.equal(dranBis(k, KLANG_ID), want, JSON.stringify(k));
+    assert.equal(dranOf(k, KLANG_ID), want);
+    assert.equal(klasseDran({ klasse: k }, KLANG_ID), want);
+    // „Hören 2“ ändert kein „dran bis“ der anderen Pakete
+    for (const p of PACKS) if (p.id !== KLANG_ID) assert.equal(dranBis(k, p.id), dranBis({ ...k, dran: { ...k.dran, [KLANG_ID]: 0 } }, p.id), `${p.id} ${JSON.stringify(k)}`);
+  }
+  assert.equal(ohneKlang, JAHRGAENGE.length * ZWEIGE.length);
+  assert.equal(KL_EINSTELLUNGEN.length, JAHRGAENGE.length * ZWEIGE.length * 10);
+});
+
+// Stand Plan Z9 (Prüfung AP 5a, C1, [OFFEN Sandra]): ein fehlender Schlüssel klang folgt der Voreinstellung des
+// Jahrgangs – auch, wenn ein alter Link „Hören“ abgewählt hat (dran=hoeren:0). Entscheidet Sandra anders, wird dieser
+// Test umgedreht (Änderung in dranBis).
+test("Welle Hören 2, Z9 (Stand Plan, Prüfung AP 5a C1 offen): alter Link mit dran=hoeren:0 – „Hören 2“ folgt trotzdem der Voreinstellung", () => {
+  for (const zweig of ZWEIGE) {
+    const z = zweig ? "&zweig=mug" : "";
+    const k6 = parseLink(`#klasse=6${z}&dran=hoeren:0`, PACKS);
+    assert.equal(dranBis(k6, "hoeren"), 0);
+    assert.equal(dranBis(k6, KLANG_ID), 4);
+    const k7 = parseLink(`#klasse=7${z}&dran=hoeren:0,kadenz:0`, PACKS);
+    assert.equal(dranBis(k7, KLANG_ID), 8);
+    const s = setKlasse(fresh(), k7);
+    assert.deepEqual(sections(s, PACKS).jetzt.filter((id) => KLANG_IDS.includes(id)), KLANG_IDS.slice(4));
+  }
+});
+
+test("Welle Hören 2, Z9: Stand ohne dran.klang – Abschnitte wie Abschnitt 7, kein neuer Dialog, nichts schließt sich", () => {
+  let n = 0;
+  const erwartet = (j, no) => {
+    // Abschnitt 7: Jahrgang 5 alles „Darüber hinaus“; 6: 1–4 „Jetzt dran“, 5–8 „Darüber hinaus“; 7: 1–4 „Schon dran
+    // gewesen“, 5–8 „Jetzt dran“; ab 8 alles „Schon dran gewesen“
+    if (j === 5) return "hinaus";
+    if (j === 6) return no <= 4 ? "jetzt" : "hinaus";
+    if (j === 7) return no <= 4 ? "gewesen" : "jetzt";
+    return "gewesen";
+  };
+  const ANDERE_KL = PACKS.filter((p) => p.id !== KLANG_ID);
+  for (const j of JAHRGAENGE) for (const zweig of ZWEIGE) {
+    const def = dranFor(j, zweig), altK = { jahrgang: j, zweig, dran: ohne(def, KLANG_ID) };
+    // gespeicherter Stand von vor der Welle (Einstellung und Marke ohne klang), geladen wie auf dem Gerät
+    const raw = { ...fresh(), klasse: clone(altK), klasseOffen: clone(altK.dran) };
+    recordRound(raw, "noten-2", 9, NOW);
+    recordRound(raw, "hoeren-6", 9, NOW);
+    const vorher = Object.fromEntries(ANDERE_KL.map((p) => [p.id, p.levels.filter((l) => isUnlocked(raw, p, l.id)).map((l) => l.id)]));
+    const mem = memStorage({ [KEY_V2]: JSON.stringify(raw) });
+    const s = load(mem, NOW, boxIds(PACKS));
+    assert.ok(!JSON.stringify(s).includes(`"${KLANG_ID}`), `${j} ${zweig}: Laden legt nichts zu „Hören 2“ an`);
+    const sec = sections(s, PACKS);
+    for (const l of KLANG.levels) { assert.ok(sec[erwartet(j, l.no)].includes(l.id), `${j} ${zweig} ${l.id} ${erwartet(j, l.no)}`); n++; }
+    // derselbe Stand mit der Voreinstellung ausdrücklich (Link nach dem Update) zeigt dieselben Abschnitte
+    const neu = setKlasse(clone(s), parseLink(`#klasse=${j}${zweig ? "&zweig=mug" : ""}`, PACKS));
+    assert.deepEqual(sections(neu, PACKS), sec);
+    // bis „dran“ offen; jede Stufe genau so offen wie mit der Voreinstellung ausdrücklich
+    for (const l of KLANG.levels) {
+      if (l.no <= klangBis(j)) assert.ok(isUnlocked(s, KLANG, l.id), `${j} ${zweig} ${l.id} offen`);
+      assert.equal(isUnlocked(s, KLANG, l.id), isUnlocked(neu, KLANG, l.id), `${j} ${zweig} ${l.id}`);
+    }
+    // keine Stufe der anderen Pakete wechselt durch das Update von offen zu gesperrt
+    for (const p of ANDERE_KL) for (const id of vorher[p.id]) assert.ok(isUnlocked(s, p, id), `${j} ${zweig} ${id}`);
+    // der Link desselben Jahrgangs ist dieselbe Einstellung (kein neuer Dialog), ohne „eigene Auswahl“
+    const link = `#klasse=${j}${zweig ? "&zweig=mug" : ""}`;
+    assert.ok(sameKlasse(s.klasse, parseLink(link, PACKS)), link);
+    assert.ok(sameKlasse(parseLink(link, PACKS), s.klasse), link);
+    assert.equal(buildLink("", s.klasse, PACKS), link);
+    assert.ok(!klasseText(s.klasse).includes("eigene Auswahl"), klasseText(s.klasse));
+    // ein anderer Wert für klang ist eine andere Einstellung
+    for (let h = 0; h <= KLANG.levels.length; h++) assert.equal(sameKlasse(altK, { ...altK, dran: { ...altK.dran, [KLANG_ID]: h } }), h === def[KLANG_ID]);
+    // „Jahrgang entfernen“ schließt nichts
+    const offen = KLANG_IDS.filter((id) => isUnlocked(s, KLANG, id));
+    clearKlasse(s);
+    for (const id of offen) assert.ok(isUnlocked(s, KLANG, id), `entfernt ${j} ${zweig} ${id}`);
+  }
+  assert.equal(n, JAHRGAENGE.length * ZWEIGE.length * KLANG_IDS.length);
+});

@@ -1084,3 +1084,53 @@ test("Welle Kadenz, Z8: Stand mit kadenz-n (levels, notes, rep, stoff, geuebt, k
   for (const id of ["kadenz-2", "kadenz-4", "kadenz-6", "kadenz-8"]) assert.ok(BOX.includes(id), id);
   for (const id of ["kadenz-1", "kadenz-3", "kadenz-5", "kadenz-7"]) assert.equal(BOX.includes(id), false, id);
 });
+
+// Welle Hören 2, AP 5b – Z8 (neuer Fall, vorhandene Erwartungen bleiben): kein neues Spielstand-Feld. Ein Stand mit
+// gespielten Stufen von „Hören 2“ (levels, notes, rep, stoff, geuebt, klasse.dran und klasse.stoff) liest sich über die
+// Sicherungsdatei zurück; STAND_FELDER, FELD_OK und SICHERUNG_FORMAT bleiben wie seit Welle 15 E; Dateien mit Format
+// 1 und 2 laden denselben Stand. Paket-ID und Stufen-IDs aus PACKS (test/sicherung-faelle.js, gespieltHoeren2).
+import { gespieltHoeren2, HOEREN2 } from "./sicherung-faelle.js";
+import { statOf as klangStatZ8, vorrat as klangVorratZ8 } from "../src/packs/klang.js";
+
+test("Welle Hören 2, Z8: Stand mit Stufen von „Hören 2“ (levels, notes, rep, stoff, geuebt, klasse.dran, klasse.stoff) – Rundlauf über backupText/readBackup, Format 1–3 laden gleich, keine neuen Felder", () => {
+  const now = new KLDate("2026-12-21T08:00:00Z");
+  assert.ok(HOEREN2, "Paket „Hören 2“ in PACKS");
+  const K = HOEREN2, ids = K.levels.map((l) => l.id);
+  // keine neuen Felder: dieselben Listen und dasselbe Format wie seit Welle 15 E
+  assert.equal(SICHERUNG_FORMAT, 3);
+  assert.deepEqual(STAND_FELDER, [...Object.keys(fresh()), "stoff", "geuebt"]);
+  assert.deepEqual(Object.keys(FELD_OK).sort(), [...STAND_FELDER].sort());
+  // die Schreibwege legen für „Hören 2“ kein Feld an, das ein Stand ohne „Hören 2“ nicht auch hat
+  assert.deepEqual(Object.keys(gespieltHoeren2()).sort(), Object.keys(gespielt()).sort());
+  const s = gespieltHoeren2();
+  // der Probe-Stand trägt Einträge von „Hören 2“ in jedem genannten Feld
+  for (const no of [1, 2, 5, 8]) assert.ok(s.levels[ids[no - 1]], ids[no - 1]);
+  // die statKeys der Antworten (Stufen 1–4 teilen sich den ersten Eintrag des Vorrats, 5/6 und 7/8 ebenso: drei Schlüssel)
+  const klangNotes = [...new Set([1, 2, 3, 4, 5, 6, 7, 8].map((no) => klangStatZ8(no, klangVorratZ8(no)[0])))];
+  assert.equal(klangNotes.length, 3, klangNotes.join(" | "));
+  for (const k of klangNotes) assert.ok(s.notes[k] && s.notes[k].ok + s.notes[k].bad > 0, k);
+  assert.ok(s.rep[ids[1]] && s.rep[ids[5]] && s.geuebt[ids[5]], "Kasten und geübt");
+  assert.deepEqual(s.stoff, [ids[1], ids[5], ids[7]]);
+  assert.equal(s.klasse.dran[K.id], 6);
+  assert.equal(s.klasse.vz, 7);
+  assert.deepEqual(s.klasse.stoff, [ids[1], ids[3]]);
+  assert.equal(standOk(s), true);
+  const datei = JSON.parse(backupText(s, now));
+  assert.equal(datei.format, 3);
+  assert.deepEqual(Object.keys(datei.stand).filter((k) => !STAND_FELDER.includes(k)), []);
+  const r = readBackup(JSON.stringify(datei), BOX, now);
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.stand, snap(s));
+  assert.equal(r.stand.klasse.dran[K.id], 6);
+  assert.deepEqual(r.stand.klasse.stoff, [ids[1], ids[3]]);
+  assert.deepEqual(r.stand.rep[ids[1]], snap(s.rep[ids[1]]));
+  for (const k of klangNotes) assert.deepEqual(r.stand.notes[k], snap(s.notes[k]), k);
+  // Dateien Format 1 und 2 (ältere Apps) laden in dieser App denselben Stand
+  for (const format of [1, 2]) assert.deepEqual(readBackup(JSON.stringify({ ...datei, format }), BOX, now).stand, snap(s), `Format ${format}`);
+  // eine neuere Datei: neuer (unverändert)
+  assert.deepEqual(readBackup(JSON.stringify({ ...datei, format: SICHERUNG_FORMAT + 1 }), BOX, now), { ok: false, grund: "neuer" });
+  // im Kasten: genau die Stufen ohne Hilfen (2, 4, 6, 8)
+  assert.deepEqual(ids.filter((id) => BOX.includes(id)), [2, 4, 6, 8].map((no) => ids[no - 1]));
+  // ein Gegenstück: ein Stand ohne „Hören 2“ mit denselben übrigen Einträgen lädt ebenso (die Fälle treffen nur das Paket)
+  assert.equal(readBackup(backupText(gespielt(), now), BOX, now).ok, true);
+});

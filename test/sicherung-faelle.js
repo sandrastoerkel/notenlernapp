@@ -173,3 +173,32 @@ export function boeseStaende(basis = fresh()) {
   out.push(["prototype oben", { ...basis, prototype: {} }]);
   return out;
 }
+
+// Welle Hören 2, AP 5b (Z8): gespielt() und dazu gespielte Stufen von „Hören 2“ – nur über die echten Schreibwege
+// (Sterne, Antworten mit den statKeys des Pakets, Karteikasten, Auswahl „Wiederholen nach Stoff“, geübt, Jahrgang mit
+// dran für das Paket und Vorschlag der Lehrkraft aus einem Link). Paket und Stufen-IDs kommen aus PACKS (Titel
+// „Hören 2“), nicht als hingeschriebene ID: eine andere Paket-ID muss dann an der Form der Sicherung scheitern.
+import { statOf as klangStat, vorrat as klangVorrat } from "../src/packs/klang.js";
+import { parseLink } from "../src/klasse.js";
+import { uebernimmKlasse } from "../src/repeat.js";
+
+export const HOEREN2 = PACKS.find((p) => p.title === "Hören 2");
+export function gespieltHoeren2() {
+  const s = gespielt();
+  const K = HOEREN2, id = (no) => K.levels.find((l) => l.no === no).id;
+  const t = (d) => new Date(`2026-12-${String(d).padStart(2, "0")}T10:00:00Z`);
+  recordRound(s, id(1), 9, t(14));
+  recordRound(s, id(2), 10, t(14));
+  recordRound(s, id(5), 6, t(15));
+  recordRound(s, id(8), 3, t(16));
+  for (const no of [1, 2, 3, 4, 5, 6, 7, 8]) recordAnswer(s, klangStat(no, klangVorrat(no)[0]), no % 3 !== 0, 2.5, t(16));
+  enter(s, id(2), "2026-12-14");
+  applyReview(s, [{ id: id(2), n: 10, ok: 10 }], "2026-12-15");
+  enter(s, id(6), "2026-12-16");
+  // Jahrgang 7 mit eigener Auswahl für „Hören 2“ und Vorschlag (Stufen 2 und 4 ohne Hilfen: Maske a); vor
+  // der eigenen Auswahl, weil die Übernahme des Vorschlags die Auswahl „Wiederholen nach Stoff“ setzt
+  uebernimmKlasse(s, PACKS, parseLink(`#klasse=7&dran=${K.id}:6&vz=7&stoff=${K.id}:a`, PACKS));
+  setStoff(s, PACKS, [id(2), id(6), id(8)]);
+  markPracticed(s, [{ id: id(6), n: 4, ok: 3 }], "2026-12-17");
+  return s;
+}

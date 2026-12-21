@@ -812,3 +812,31 @@ test("Welle 15 E, Z1 (Link): parseLink mit und ohne stoff liefert dieselbe Einst
     for (const s0 of STAENDE) assert.deepEqual(sections({ ...s0, klasse: mit }, PACKS), sections({ ...s0, klasse: rest }, PACKS));
   }
 });
+
+/* ---------- Welle Hören 2, AP 5b: Jahrgang 6 – „Jetzt dran“ mit Hören 2, Stufen 1 bis 4 (PLAN Welle „Hören 2“, Abschnitt 7) ---------- */
+
+test("Welle Hören 2: Jahrgang 6 ohne Fortschritt – „Jetzt dran“ enthält klang-1 … -4, 5–8 stehen unter „Darüber hinaus“; MuG gleich", () => {
+  const K = PACKS.find((p) => p.title === "Hören 2");
+  assert.equal(K.id, "klang");
+  const kl = (ids) => ids.filter((id) => K.levels.some((l) => l.id === id));
+  for (const h of ["#klasse=6", "#klasse=6&zweig=mug"]) {
+    const s = withK(h);
+    const sec = sections(s, PACKS);
+    assert.deepEqual(kl(sec.jetzt), ["klang-1", "klang-2", "klang-3", "klang-4"], h);
+    assert.deepEqual(kl(sec.hinaus), ["klang-5", "klang-6", "klang-7", "klang-8"], h);
+    assert.deepEqual(kl(sec.gewesen), [], h);
+    // „Hören 2“ steht in „Jetzt dran“ ganz hinten (Reihenfolge der Pakete)
+    assert.deepEqual(sec.jetzt.slice(-4), ["klang-1", "klang-2", "klang-3", "klang-4"], h);
+    // die übrigen Stufen von „Jetzt dran“: neu in Jahrgang 6 gegenüber 5 (Tabelle in klasse.js)
+    const d5 = dranFor(5, h.includes("mug") ? "mug" : null), d6 = dranFor(6, h.includes("mug") ? "mug" : null);
+    assert.deepEqual(sec.jetzt, PACKS.flatMap((p) => p.levels.filter((l) => l.no > (d5[p.id] || 0) && l.no <= d6[p.id]).map((l) => l.id)), h);
+    // offen bis Stufe 4, über den Jahrgang (ohne gespielte Stufe)
+    for (const l of K.levels) if (l.no <= 4) assert.ok(isUnlocked(s, K, l.id), `${h} ${l.id}`);
+  }
+  // Geschafftes wandert nach „Schon dran gewesen“
+  const s = withK("#klasse=6");
+  recordRound(s, "klang-1", 9);
+  const sec = sections(s, PACKS);
+  assert.ok(sec.gewesen.includes("klang-1"));
+  assert.deepEqual(sec.jetzt.slice(-3), ["klang-2", "klang-3", "klang-4"]);
+});

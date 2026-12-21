@@ -60,8 +60,9 @@ export function isPreset(form, packs) {
 export const presetLabel = (jahrgang) => `Voreinstellung für Jahrgang ${jahrgang}`;
 
 // Satz unter den Paketen (Welle 14, PLAN Abschnitt 9; Wortlaut von Sandra freigegeben). Nur, wenn es das Paket „Hören“
-// gibt: „diese Stufen“ meint seine Zeile darüber. Die Zusage „nichts anderes hängt davon ab“ halten die Tests in
-// test/hoeren-jahrgang.test.js (keine Kante auf hoeren-*, keine fremde Stufe öffnet sich über „Hören“).
+// gibt: „diese Stufen“ meint die Zeilen der Hörpakete darüber („Hören“ und „Hören 2“; Welle Hören 2, AP 5b). Die
+// Zusage „nichts anderes hängt davon ab“ halten die Tests in test/hoeren-jahrgang.test.js (keine Kante von einer Stufe
+// ohne hear auf eine Hörstufe, keine fremde Stufe öffnet sich über ein Hörpaket).
 export const HOEREN_PAKET_ID = "hoeren";
 export const HOEREN_HINWEIS = "Hören braucht Ton – am besten mit Kopfhörern. Wer nicht hören kann, überspringt diese Stufen; nichts anderes hängt davon ab.";
 export const dranNoteHtml = (packs) => ((packs || []).some((p) => p.id === HOEREN_PAKET_ID)
