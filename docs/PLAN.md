@@ -13509,6 +13509,104 @@ den Tests behoben“):
 - Läufe nach den Korrekturen: `npm test` **1503 Tests, 1503 grün** (keine neuen Tests, zwei geschärft); 57 Testdateien
   einzeln mit `timeout 120`, **0 rot**.
 
+### Umgesetzt AP 6a – Skripte, Cache, Doku (Opus, 21.12.2026, Urlaubs-Lauf)
+
+Zweig `welle-hoeren2` ab 4323cec. Commits: 17d4559 (Skripte und `test/screens.test.js`), 24031f6 (Cache -29,
+`test/sw.test.js`, drei Cache-Tests der Hören-2-Dateien, Kommentare `klasse.js`/`store.js`), dieser Eintrag mit
+README, KONZEPT, ARCHITEKTUR und HANDOFF.
+
+**Gebaut** (kein App-Code außer Kommentaren und der Zeile `CACHE`; kein neuer App-Text):
+- `docs/screens/ueberlauf.mjs`: `KL = packById("klang")`; `KL_VZ` aus `KLANG_MIT_VZ` (Stufen 5–8; Abbruch vor dem Lauf,
+  wenn die Liste nicht zum Paket passt) in `VZ_LEVELS` – mit vz 2 und 7 Untertitel, Startkarte und zwei Aufgaben, jede
+  Aufgabe im Vorrat `klang-kern.vorrat(no, vz)` (`KL_KEYS`); alle acht Startkarten in `START_CARDS` und `FIRST_SCREEN`
+  (für die Messung in AP 6b und Akzeptanzkriterium 4; im Plan bei AP 6a nicht genannt, wie bei der Kadenz); Jahrgang 5, 7
+  und 9 je Paket `[DK, KD, KL]`; im Reiter „Hören 2“ so viele `data-kl-board` wie Lerntafeln mit Vorführung aus
+  `boards()` (in Node gezählt: 3) und kein `data-demo-board`, eine Abweichung, wenn der Reiter fehlt; in „Schwache Stellen“
+  jeder Eintrag aus `klang-kern.alleStatKeys()` (12) einzeln, keiner wie bei „Hören“ oder der Kadenz. Die Runde
+  „Wiederholen“ mit Hörstufen nimmt ihre Stufen weiter über `level.hear` (unverändert).
+- `docs/screens/pruefung.mjs`: Ziel `/tmp/notenheld-pruefung-whoeren2/`, Index-Titel „(Welle Hören 2)“; neue letzte
+  Szene **„hoeren2“**: jede Stufe des Pakets aus `PACKS` mit Ton; die Stufen ohne Tonarten-Auswahl einmal
+  (Voreinstellung, Bildnamen `hoeren2-…`), die aus `KLANG_MIT_VZ` mit vz 2, 4, 7 (`VZ_PROBE`, Jahrgang 13 MuG,
+  `hoeren2-vz-<n>-…`, Untertitel auf der Startseite geprüft); jede Aufgabe im Vorrat bei vz. **Abweichung (Form):**
+  statt `levelScenes` die neuen Bausteine `klangScenes` und `stepShots`, weil `levelScenes` in zwei Schritten kein Bild
+  *vor* der Antwort von Schritt 2 macht; `stepShots` fotografiert je Schritt vor der Antwort (nach Hörsperre und
+  Hörprobe) und nach der Antwort. Je Stufe: Startkarte, erste Aufgabe ganz richtig, zweite daneben bzw. Teilerfolg
+  (zwei Schritte), bei Hilfen die Vorführung Bild für Bild. Abbruch, wenn eine Stufe keine Hörstufe ist; Abweichung, wenn
+  die Hörprobe in der Szene keine Klangfolge gezählt hat. `levelScenes` und die anderen Szenen sind unverändert.
+- `docs/screens/vorschlag.mjs`: längste Auswahl mit **45** Stufen (aus dem Code nachgezählt: `PACKS` × `inBox` = 45,
+  wie im Plan); neu ein Abbruch vor dem Lauf, wenn `STOFF_IDS` nicht genau die Stufen ohne Hilfen aus `PACKS` sind.
+- `docs/screens/screenshots.mjs`: vor den Bildern „Start“ und „Lernen“ prüft das Skript, dass die Seite jedes Paket aus
+  `PACKS` (mit Jahrgang in mehreren Abschnitten) bzw. genau die Reiter aus `LEARN_TABS` in dieser Reihenfolge trägt
+  (sonst Abbruch), und gibt aus, wie viele davon ganz im Bild stehen. Bilder erzeugt erst AP 6b. **Abweichung
+  (Auslegung):** „zeigen Reiter bzw. Pakete“ ist als Prüfung vor dem Bild gebaut; die Reiterleiste und die Startseite
+  rollen, nicht alle zehn Reiter bzw. neun Pakete passen in ein Bild von 420 × 860 px – die Zahl im Bild steht in der
+  Ausgabe von AP 6b ([OFFEN AP 6b]).
+- `docs/screens/spiel.mjs`: **geprüft** – `HOERCHECK` prüfte `q.hearChords` schon vorher (über `hearEvents`, das
+  `hearChordsOf` liest; Test „jede Hörstufe aus PACKS“ seit AP 5a mit `klang-1` … `-8`), zählte sie aber nicht
+  getrennt. Deshalb neu: `HOERCHECK` meldet `folge` (vor der Antwort, `hearChordsOf(q, s)` nicht leer, Planung
+  erwartet), Zähler `HOERPROBE_STAND.folgen`, `hoerprobeText()` „… Klänge vor der Antwort (davon n Klangfolgen) …“.
+- `sw.js`: `CACHE = "notenheld-v0.2.0-29"` (die vier Module standen seit AP 2–4 in `PRECACHE`).
+- Kommentare (Prüfung AP 5b, C4 Rest): `src/klasse.js` (`sameKlasse`, `eigen`) und `src/store.js` (`klasseDran`,
+  `dranMitNeuen`) nennen jetzt auch `dran.klang` bzw. „Hören 2“. Nur Kommentare (`git diff` ohne Code-Zeile).
+- Doku: README (Einleitung, Cache-Zeile -29, Absatz Welle „Hören 2“, Skripte, „Für Lehrkräfte“, Reiter, Paketliste
+  Punkt 9, PLAN-Verweis), KONZEPT (Abschnitt „Hören“: zweites Paket; „Später“ ohne Auflösung des Dominantseptakkords
+  und Kadenz hören; Gehörbildung), ARCHITEKTUR („Welle „Hören 2“ in Kürze“, Cache, `ueberlauf.mjs`, `pruefung.mjs`,
+  `screenshots.mjs`, `spiel.mjs`, `vorschlag.mjs`), HANDOFF („Stand 21.12.2026“). `CLAUDE.md` nicht angefasst
+  (Koordinator).
+
+**Geänderte Erwartungen** (je im Test markiert „geändert (Welle Hören 2, AP 6a)“ mit Grund; nicht gelockert, jeweils
+die alte Stelle weiter verlangt und die neue dazu):
+1. `test/screens.test.js` „Skripte: keine hingeschriebene ID von „Dreiklänge““ (`START_CARDS`, `FIRST_SCREEN`): beide
+   Listen enden jetzt mit `...KL.levels.map((l) => l.id)` (Grund: Startkarten 1–8 im ersten Bildschirm, AP 6b/Akzeptanz
+   4). Im Plan bei AP 6a nicht genannt.
+2. dieselbe Stelle `:110-112`: Ziel `/tmp/notenheld-pruefung-whoeren2/`, Index „(Welle Hören 2)“ (Plan).
+3. `:936` `const VZ_LEVELS = [… , ...KD_VZ, ...KL_VZ];` (Plan).
+4. Test „ueberlauf.mjs: Kadenz-Stufen …“: `for (const p of [DK, KD, KL])` (Jahrgang über „dran“) und
+   `for (const key of [...keys, ...kdKeys, ...klKeys])` (statKeys von „Hören 2“). Im Plan als „`:901-936`“ zusammengefasst.
+5. Test „pruefung.mjs: Szene „kadenz“ am Ende“: „kadenz“ ist nicht mehr die letzte Szene; die Szene endet vor
+   „hoeren2“, verlangt bleibt: keine andere Szene dazwischen. Im Plan nicht genannt (folgt aus „neue Szene am Ende“).
+6.–8. `test/packs/klang-hilfen.test.js`, `test/packs/klang-demo.test.js`, `test/packs/klang.test.js` je der Test
+   „Cache: … CACHE unverändert“: erwarten jetzt genau `"notenheld-v0.2.0-29"` statt -28 (Grund: die Zeile `CACHE`
+   ändert nach Abschnitt 11 nur AP 6a). **Im Plan nicht genannt** – AP 6a durfte die Testdateien der APs 3a/3b/4 nach
+   der Dateizuordnung nicht ändern, ohne diese Änderung wäre `npm test` rot (3 rote Tests nach der Zeile `CACHE`).
+
+**Neue Tests** (8): in `test/screens.test.js` sieben – keine ID `klang-n` von Hand und das Paket nur über `packById` in
+jedem Skript (auch künftigen), `KL`/`KL_VZ`/Abbruch in `ueberlauf.mjs` und `pruefung.mjs`; `KLANG_MIT_VZ` = genau die
+Stufen, deren Vorrat (gemessen vz 2 gegen 7) von vz abhängt, = Stufen mit Untertitel als Funktion, alle Stufen
+Hörstufen, statKeys eindeutig und fremd zu „Hören“/Kadenz, jede Auswahl vz 2–7 in den statKeys, Lerntafeln mit
+`data-kl-board` = Tafeln mit Vorführung, kein `data-demo-board`; `ueberlauf.mjs` (Vorrat, Lerntafeln, Reiter,
+statKeys, Wiederholen über `level.hear`); `pruefung.mjs` Szene „hoeren2“ (letzte Szene, Stufen und vz, Ton, Vorrat,
+Untertitel, Bild vor/nach je Schritt, Teilerfolg, Vorführung, Abbruch, Zähler); `vorschlag.mjs` (Abbruch, 45);
+`screenshots.mjs` (Pakete/Reiter vor dem Bild); `HOERCHECK` „folge“ (Stufen mit `q.hearChords` aus `PACKS` = `KL_VZ`;
+nicht nach der Antwort, nicht bei Ton aus, nicht bei „Hören“; Zähler und Text). In `test/sw.test.js` einer – „-29, die
+vier Module im Cache“ (direkt nach `hoeren-demo.js`, am Stück).
+
+**Gegenproben** (Kopie `git clone` von 24031f6 im Arbeitsordner der Sitzung, je eine Veränderung am echten Quelltext,
+die genannte Testdatei): **28 von 28 rot.** M1 `VZ_LEVELS` ohne `KL_VZ`; M2 Vorrat-Prüfung „Hören 2“ fehlt; M3
+Lerntafeln nicht verglichen; M4 `klKeys` nicht gemessen; M5 `FIRST_SCREEN` ohne `KL`; M6 Jahrgang ohne `KL`; M7
+`"klang-5"` von Hand; M8 Ziel `-wkadenz`; M9 „hoeren2“ nur vz 4; M10 kein Bild vor der Antwort; M11 Stufen 1–4 ohne Ton;
+M12 Vorrat in „hoeren2“ nicht geprüft; M13 Abbruch `KL_VZ` fehlt; M14 kein Teilerfolg; M15 `vorschlag.mjs` ohne
+Abbruch; M16 Pakete der Startseite in fester Reihenfolge verlangt; M17 `folgen` nicht gezählt; M18 `folge` ohne
+`hearChordsOf`; M19 `folge` ohne erwartete Planung; M20 `CACHE` -28; M21 `klang.js` vor `klang-kern.js` in
+`PRECACHE`; M22 `KLANG_MIT_VZ` ohne 8 (`klang-kern.js`); M23 Untertitel in „hoeren2“ nicht geprüft; M24 Szene zwischen
+„kadenz“ und „hoeren2“; M25 Reiter „Hören 2“ nicht verlangt; M26 Meldung „keine Klangfolge“ fehlt; M27 Reiter ohne
+Reihenfolge; M28 `CACHE` -30 → die drei geänderten Cache-Tests der Hören-2-Dateien rot (`test/sw.test.js` bleibt bei
+„mindestens -29“ grün, gewollt). Keine Gegenprobe blieb grün.
+
+**Läufe:** `npm test` **1511 Tests, 1511 grün, 0 rot** (1503 + 8 neue; nach 24031f6); 57 Testdateien einzeln mit
+`timeout 120` (nach 24031f6): **0 rot**; `node docs/screens/vergleich.mjs 94c6d11` (nach 24031f6): alt 656 Runden, neu
+720 Runden, „nur im neuen Stand: klang-1 … klang-8“, **656 Runden verglichen: kein Unterschied**. Browser (Playwright
+aus `/opt/node-tools/node_modules` über `NODE_PATH`, `CHROME=/usr/bin/google-chrome`, Server `python3 -m http.server
+8080`): `node docs/screens/ueberlauf.mjs --selftest` in Ordnung (lädt das ganze Skript, alle Abbrüche vor dem Lauf –
+`KL_VZ`, `KL_TAFELN`, `START_CARDS` – greifen nicht); `node --check` für jedes geänderte Skript. Volle Läufe
+(`ueberlauf.mjs` 320/420, `vorschlag.mjs`, `mebis.mjs`, `pruefung.mjs`, `screenshots.mjs`) nach Plan in AP 6b.
+Wortliste (Nachhilfe, Therapie, Held, Champion, mühelos, revolutionieren, Begabung, Fehler, falsch) über alle
+hinzugefügten Zeilen (`git diff 4323cec`): 0 Treffer außer der Aufzählung in diesem Satz.
+
+**Offen:** [OFFEN AP 6b] alle Läufe und Bilder (Abschnitt 11, AP 6b), dabei die Zahl der Reiter/Pakete im
+README-Bild; Laufzeit von `ueberlauf.mjs` mit „Hören 2“ nicht gemessen. Weiter offen aus früheren APs: C1 aus „Geprüft AP
+5a“ [OFFEN Sandra], C3 aus „Geprüft AP 5b“ [OFFEN Sandra].
+
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
 - **Kollegentest in einem echten mebis-Kurs (Lehrkraft-Check)** – erst wenn die App fertig entwickelt ist, nicht nach 15 F. [OFFEN Sandra]

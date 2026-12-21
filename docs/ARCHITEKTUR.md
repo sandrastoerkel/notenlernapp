@@ -15,6 +15,17 @@ Vorführungen und Lerntafeln `packs/kadenz-hilfen.js`, `packs/kadenz-demo.js`; P
 (AP 7a). Kein neues Spielstand-Feld, `SICHERUNG_FORMAT` bleibt 3, keine Umstellung alter Stände; 82 Stufen, 41 im
 Kasten. Einzelheiten in den Abschnitten unten.
 
+**Welle „Hören 2“ in Kürze** (Zweig `welle-hoeren2` ab `main` 94c6d11, AP 1 bis 6a gebaut; PLAN „Welle „Hören 2““):
+Klänge nacheinander **vor** der Antwort (`q.hearChords`, `q.steps[i].hearChords`, gelesen nur über `hearChordsOf`;
+Abspielknöpfe mit `data-chords`, Engine „Klänge nacheinander vor der Antwort“); Rechenkern `packs/klang-kern.js`
+(Vorräte, `KLANG_MIT_VZ` = Stufen 5–8, `klangKey`, Zeilen mit Ringen, `alleStatKeys`); Hilfen `packs/klang-hilfen.js`;
+Vorführungen 3, 5, 7 und sechs Lerntafeln `packs/klang-demo.js` (`data-kl-board`); Paket `packs/klang.js` (id `klang`,
+„Hören 2“, 8 Hörstufen) als neuntes Paket in `PACKS` nach „Hören“, Reiter „Hören 2“, Jahrgang (5: 0, 6: 4, ab 7: 8,
+`NEU_SEIT_W14` mit `klang`), dritter Satz in `#tVzNote`; Prüfskripte (`ueberlauf.mjs`, `pruefung.mjs` Szene „hoeren2“,
+`vorschlag.mjs`, `screenshots.mjs`, Hörprobe-Zähler `folgen` in `spiel.mjs`) und Cache `notenheld-v0.2.0-29` (AP 6a).
+Kein neues Spielstand-Feld, `SICHERUNG_FORMAT` bleibt 3, keine Umstellung alter Stände; 90 Stufen, 45 im Kasten.
+Einzelheiten in den Abschnitten unten.
+
 ## Verzeichnisse
 
 ```
@@ -2074,7 +2085,7 @@ hell).
 erscheinen), jeder Eintrag als Datei existiert und die Cache-Version seit Welle 11 mindestens
 `notenheld-v0.2.0-14` ist, seit Welle 13 mindestens `-16`, seit Welle 14 mindestens `-17`, seit Welle 15 C `-19`, seit Welle 15 D `-20` mit
 `src/sicherung.js`, seit der Folgekorrektur C-N1 bis C-N3 `-21`, seit der Korrektur iPhone (10.12.2026) `-22`, seit Welle 15 F `-23` mit `src/zip.js`, `src/scorm.js`
-und `src/mebis-paket.js`, seit Welle 15 G `-24`, seit Welle 16 `-25`, seit Welle 15 E `-26`, seit Welle 15 H `-27`, seit Welle Kadenz (AP 7a, live seit 19.12.2026) `-28` (Stand: `notenheld-v0.2.0-28`; seit Welle Kadenz mit den vier Dateien des Pakets „Kadenz und Akkordsymbole“ – `kadenz.js`, `kadenz-kern.js`, `kadenz-hilfen.js`, `kadenz-demo.js`, zwischen `dreiklang-demo.js` und `hoeren.js`; seit Welle 14 mit den vier Dateien des Pakets „Hören“; seit Welle 13 mit
+und `src/mebis-paket.js`, seit Welle 15 G `-24`, seit Welle 16 `-25`, seit Welle 15 E `-26`, seit Welle 15 H `-27`, seit Welle Kadenz (AP 7a, live seit 19.12.2026) `-28`, seit Welle „Hören 2“ (AP 6a) `-29` (Stand: `notenheld-v0.2.0-29`; seit Welle „Hören 2“ mit den vier Dateien des Pakets „Hören 2“ – `klang-kern.js`, `klang-hilfen.js`, `klang-demo.js`, `klang.js`, direkt nach `hoeren-demo.js`; seit Welle Kadenz mit den vier Dateien des Pakets „Kadenz und Akkordsymbole“ – `kadenz.js`, `kadenz-kern.js`, `kadenz-hilfen.js`, `kadenz-demo.js`, zwischen `dreiklang-demo.js` und `hoeren.js`; seit Welle 14 mit den vier Dateien des Pakets „Hören“; seit Welle 13 mit
 `src/chord.js` und den vier Dateien des Pakets „Dreiklänge“, ohne `src/packs/akkorde.js`; seit Welle 12 mit
 `src/packs/noten-lage.js`, `noten-hilfen.js` und `noten-demo.js`). Beim Aktivieren löscht der Worker alte Caches
 der App und übernimmt die offenen Seiten (`clients.claim`). Im mebis-Modus registriert `app.js` keinen Worker (das
@@ -2424,7 +2435,7 @@ in `npm test`; Aufruf bei laufendem Server, Adresse über `BASE=…`, eigener Br
   „Darüber hinaus“ (Stufe 16 über `openLevel`). Seit Welle 16 (AP 3) die Tonleitern-Startkarten früherer Bedeutung
   über `renamed(…, RENAMED_SCHRITTE, …)` mit Prüfung der Eigenschaft (`TL_MORE` = früher Tonleitern 10, mit Zusatz zum
   Aufklappen `hintMore`; `TL_NEEDY` = früher Tonleitern 12, mit Empfehlung); acht Reiter in „Lernen“ über
-  `LEARN_TABS`. `test/screens.test.js` verlangt: keine Tonleitern- oder Schritte-ID von Hand in `docs/screens/*.mjs`. Seit Welle Kadenz (AP 7a): `KD = packById("kadenz")`; alle Stufen aus `KADENZ_MIT_VZ` (`kadenz-kern.js`, alle acht) gehören mit den Stufen 9 bis 16 von „Dreiklänge“ zu `VZ_LEVELS` (vz 2 und 7); bei Kadenz muss die gestellte Aufgabe (`q.item.key`) im Vorrat `kadenz-kern.vorrat(no, vz)` liegen (statt „höchstens vz Vorzeichen“); bei vz 7 der Reiter „Kadenz“ in „Lernen“ in beiden Schlüsseln (jede Tabelle mit `data-vz` wie `learnCardsHtml(…, "kadenz")`, dazu Überlauf und jede Vorführung); `START_CARDS` und `FIRST_SCREEN` mit allen acht Kadenz-Startkarten; Jahrgang 5, 7 und 9 je Paket `[DK, KD]` über `dranFor`; in „Schwache Stellen“ jeder Eintrag aus `kadenz-kern.alleStatKeys()` (59, getrennt von den Einträgen „(gehört)“). Keine Kadenz-ID von Hand (`test/screens.test.js`); die Laufzeit beider Breiten ist seitdem nicht gemessen ([OFFEN], AP 7b). Nicht geprüft: senkrechtes Abschneiden, Text über
+  `LEARN_TABS`. `test/screens.test.js` verlangt: keine Tonleitern- oder Schritte-ID von Hand in `docs/screens/*.mjs`. Seit Welle Kadenz (AP 7a): `KD = packById("kadenz")`; alle Stufen aus `KADENZ_MIT_VZ` (`kadenz-kern.js`, alle acht) gehören mit den Stufen 9 bis 16 von „Dreiklänge“ zu `VZ_LEVELS` (vz 2 und 7); bei Kadenz muss die gestellte Aufgabe (`q.item.key`) im Vorrat `kadenz-kern.vorrat(no, vz)` liegen (statt „höchstens vz Vorzeichen“); bei vz 7 der Reiter „Kadenz“ in „Lernen“ in beiden Schlüsseln (jede Tabelle mit `data-vz` wie `learnCardsHtml(…, "kadenz")`, dazu Überlauf und jede Vorführung); `START_CARDS` und `FIRST_SCREEN` mit allen acht Kadenz-Startkarten; Jahrgang 5, 7 und 9 je Paket `[DK, KD]` über `dranFor`; in „Schwache Stellen“ jeder Eintrag aus `kadenz-kern.alleStatKeys()` (59, getrennt von den Einträgen „(gehört)“). Keine Kadenz-ID von Hand (`test/screens.test.js`); die Laufzeit beider Breiten ist seitdem nicht gemessen ([OFFEN], AP 7b). Seit Welle „Hören 2“ (AP 6a): `KL = packById("klang")`; die Stufen aus `KLANG_MIT_VZ` (`klang-kern.js`, Stufen 5–8; Abbruch, wenn die Liste nicht zum Paket passt) gehören zu `VZ_LEVELS` (vz 2 und 7, Aufgabe im Vorrat `klang-kern.vorrat(no, vz)`); `START_CARDS` und `FIRST_SCREEN` mit allen acht Startkarten von „Hören 2“; Jahrgang 5, 7 und 9 je Paket `[DK, KD, KL]`; im Reiter „Hören 2“ so viele `data-kl-board` wie Lerntafeln mit Vorführung aus `boards()` und kein `data-demo-board`; in „Schwache Stellen“ jeder Eintrag aus `klang-kern.alleStatKeys()` (12, getrennt von „Hören“ und der Kadenz). Keine ID `klang-n` von Hand (`test/screens.test.js`); Laufzeit [OFFEN], AP 6b. Nicht geprüft: senkrechtes Abschneiden, Text über
   einem SVG (die Beschriftungen der Notenkarte liegen gewollt auf dem Rand der Notenzeile), Flächen von Elementen
   mit Inhalt (Karten, Knöpfe), Pseudo-Elemente (`::before`, `::after`). Vor jedem Release laufen lassen. Anlässe:
   Die Zählleiste der Hilfen in Notenwerte 8 ragte bei 320 px 26 px über ihren Rahmen; seitdem hat `.nw-count`
@@ -2438,8 +2449,8 @@ in `npm test`; Aufruf bei laufendem Server, Adresse über `BASE=…`, eigener Br
   Aufgaben), vorbereitete Spielstände mit erfundenen Zahlen (Fälligkeit erfundener Kasten-Einträge höchstens im
   Abstand des Fachs, `kommt(fach, n)`; vor dem Lauf mit `due`/`reviewPlan` der App geprüft, nach jeder Runde
   „Wiederholen“ die gesehenen Stufen gegen den Plan; ein doppelter Bildname ist ein Fehler). Ausgabe nach `OUT`
-  (Vorgabe seit Welle Kadenz `/tmp/notenheld-pruefung-wkadenz/`, in Welle 15 E bis 15 H `-w15e`, in Welle 16 `-w16`, von Welle 14 bis 15 G `-w14`, nicht im
-  Repo; seit Welle 15 E die Szene „vorschlag“, seit Welle Kadenz danach als letzte die Szene „kadenz“ (vz 2, 4, 7 aus `VZ_PROBE`: Reiter „Kadenz“ je Schlüssel mit `data-vz` wie `learnCardsHtml`, jede Stufe aus `KADENZ_MIT_VZ` über `levelScenes(pg, shot, l, { pre, zusatz, pruefe })` mit Bildnamen `vz-<n>-…` und Prüfung, dass die Aufgabe im Vorrat `kadenz-kern.vorrat(no, vz)` liegt); seit Welle 16
+  (Vorgabe seit Welle „Hören 2“ `/tmp/notenheld-pruefung-whoeren2/`, in Welle Kadenz `-wkadenz`, in Welle 15 E bis 15 H `-w15e`, in Welle 16 `-w16`, von Welle 14 bis 15 G `-w14`, nicht im
+  Repo; seit Welle 15 E die Szene „vorschlag“, seit Welle Kadenz danach als letzte die Szene „kadenz“ (vz 2, 4, 7 aus `VZ_PROBE`: Reiter „Kadenz“ je Schlüssel mit `data-vz` wie `learnCardsHtml`, jede Stufe aus `KADENZ_MIT_VZ` über `levelScenes(pg, shot, l, { pre, zusatz, pruefe })` mit Bildnamen `vz-<n>-…` und Prüfung, dass die Aufgabe im Vorrat `kadenz-kern.vorrat(no, vz)` liegt); seit Welle „Hören 2“ danach als letzte die Szene „hoeren2“ (jede Stufe von „Hören 2“ mit Ton über `klangScenes`: Startkarte, eine Aufgabe ganz richtig, eine daneben bzw. Teilerfolg, je Schritt ein Bild vor und nach der Antwort über `stepShots`, Vorführung; Stufen ohne Tonarten-Auswahl einmal, die aus `KLANG_MIT_VZ` mit vz 2, 4, 7, Bildnamen `hoeren2-…` bzw. `hoeren2-vz-<n>-…`, Aufgabe im Vorrat `klang-kern.vorrat(no, vz)`, Untertitel auf der Startseite; Abweichung, wenn die Hörprobe keine Klangfolge gezählt hat); seit Welle 16
   Probe-Stände und Startkarten mit Tonleitern-Stufen früherer Bedeutung über `renamed(…, RENAMED_SCHRITTE, …)`; seit Welle 14 mit Hörprobe und den Szenen
   „hoeren“, „hoeren-ohne-ton“, „notenwerte-grundschlag“; Hörstufen starten über „Ton einschalten und starten“; Szenen „dreiklaenge“, „dreiklaenge-vz“
   (Stufen 9 bis 16 mit vz 2, 4, 7), „umstellung-dreiklang“, „jahrgang-7-hinaus“, „lehrkraft-vz“) mit `index.md` (Commit, Nummer, Name und Inhalt jedes Bildes);
@@ -2458,7 +2469,9 @@ in `npm test`; Aufruf bei laufendem Server, Adresse über `BASE=…`, eigener Br
   und einem Beispiel-Spielstand (Jahrgang 6, zwei Stufen fällig; Zahlen erfunden). Seit Welle 13, Schritt 7 kommen
   die Stufen aus `PACKS` (die ersten vier von „Noten lesen“, die ersten drei von „Notenwerte“; fällig je Paket die
   erste davon ohne Hilfen, Sterne über `starsFor`; seit Welle 14 mit Hörprobe, Abbruch, wenn im Bild „Üben“ eine
-  Hörstufe stünde); `OUT=…` schreibt eine Probe in einen anderen Ordner, ohne die
+  Hörstufe stünde; seit Welle „Hören 2“, AP 6a prüft es vor den Bildern „Start“ und „Lernen“, dass die Seite jedes Paket
+  aus `PACKS` bzw. genau die Reiter aus `LEARN_TABS` trägt, sonst Abbruch, und gibt aus, wie viele davon ganz im Bild
+  stehen); `OUT=…` schreibt eine Probe in einen anderen Ordner, ohne die
   Bilder im Repo zu ersetzen.
 - `spiel.mjs` (seit Welle 11, Schritt 13): gemeinsame Bausteine – Playwright laden, Spielstand (`SEED_STATE`) und
   fester Zufall (`SEED_RANDOM`) per `addInitScript`, `HOLD_TIMERS` (hält das Weitergehen nach „Richtig!“ für ein
@@ -2472,7 +2485,9 @@ in `npm test`; Aufruf bei laufendem Server, Adresse über `BASE=…`, eigener Br
   `addInitScript` einen Ersatz-`AudioContext` (`HOERPROBE`), der jeden geplanten Ton und Klick je Aufgabe
   protokolliert, ohne zu klingen; `answerQuestion` wartet in Hörstufen das Ende der Hörsperre ab und prüft vor jeder
   Antwort (Schritt 0 und Schritte mit `hearChanged`) genau `hearEvents(q, s)`, nach der letzten Antwort (Hörstufen,
-  `q.pulse`, seit der Gesamtprüfung Welle Kadenz C3 auch Akkorde nacheinander über `playChordsOf(q)`, Zähler `akkorde`) genau `hearEvents(q, s, { play: true })` (`HOERCHECK`, Zähler `HOERPROBE_STAND`, Text `hoerprobeText()`).
+  `q.pulse`, seit der Gesamtprüfung Welle Kadenz C3 auch Akkorde nacheinander über `playChordsOf(q)`, Zähler `akkorde`) genau `hearEvents(q, s, { play: true })` (`HOERCHECK`, Zähler `HOERPROBE_STAND`, Text `hoerprobeText()`). Seit Welle „Hören 2“ (AP 6a) meldet `HOERCHECK`
+  vor der Antwort `folge`, wenn der Schritt Klänge nacheinander hat (`hearChordsOf(q, s)`) und eine Planung erwartet
+  war; gezählt in `HOERPROBE_STAND.folgen` („davon … Klangfolgen“). Geprüft wurden sie schon vorher über `hearEvents`.
   Die Hörprobe prüft nur, *was* geplant wird, nicht, wie es klingt. Getestet ohne Browser in `test/screens.test.js`.
 - „Wiederholen nach Stoff“ in den Skripten (seit Welle 15 C, AP 6): Bausteine in `spiel.mjs` (`STOFF_IDS`, `STOFF_EXPECT`
   rechnet in der Seite mit den Funktionen der App, `STOFF_CARD`, `stoffCardDiff`, `openStoffCard`, `stoffBoxDiff`;
@@ -2507,7 +2522,7 @@ in `npm test`; Aufruf bei laufendem Server, Adresse über `BASE=…`, eigener Br
   schon zu breite Seite ist seitdem eine Abweichung, kein Hinweis) –, und jeder Dialog aus `vorschlagProbe().dialoge`
   bei 320 × 568 und 320 × 640: ohne Rollen beide Knöpfe ganz zu sehen, ganz gerollt kein Text unter der Knopfzeile
   (`DIALOG_KNOEPFE`, `dialogKnoepfeDiff` in `spiel.mjs`; Abbruch, wenn bei 320 × 568 kein Probe-Dialog rollt).
-  Seit Welle Kadenz (AP 7a) gehören zur längsten Auswahl auf „Für Lehrkräfte“ auch alle Häkchen der Karte „Vorschlag zum Wiederholen“ (alle Pakete aufgeklappt, „alle“ je Paket); die Häkchen und der Link müssen genau `STOFF_IDS` (41) tragen.
+  Seit Welle Kadenz (AP 7a) gehören zur längsten Auswahl auf „Für Lehrkräfte“ auch alle Häkchen der Karte „Vorschlag zum Wiederholen“ (alle Pakete aufgeklappt, „alle“ je Paket); die Häkchen und der Link müssen genau `STOFF_IDS` (41, seit Welle „Hören 2“ 45) tragen. Seit Welle „Hören 2“ (AP 6a) bricht `vorschlag.mjs` vor dem Lauf ab, wenn `STOFF_IDS` nicht genau die Stufen ohne Hilfen aus `PACKS` sind (`KASTEN_IDS`).
   `mebis.mjs` legt seit 15 E ein Paket mit Vorschlag an. `pruefung.mjs`: Szene „vorschlag“.
 - `mebis.mjs` (seit Welle 15 F, AP 4): der ganze Weg des Lernpakets in jedem Motor, den Playwright hat (`ENGINE`,
   Voreinstellung `chromium,webkit,firefox`; ein fehlender Motor wird als „nicht installiert“ genannt): Seite „Für
