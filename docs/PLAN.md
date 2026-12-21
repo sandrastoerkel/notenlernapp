@@ -13480,6 +13480,35 @@ hinzugefügten Zeilen: 0 Treffer. Browser-Läufe (`ueberlauf.mjs`) nach Plan ers
 **Offen:** C1 aus „Geprüft AP 5a“ bleibt [OFFEN Sandra] (Test hält den Stand des Plans fest); Darstellung des Satzes
 `#tVzNote` (jetzt drei Sätze) bei 320 px im Browser nicht angesehen [OFFEN AP 6b].
 
+### Geprüft AP 5b (Fable, 21.12.2026): A0 B0 C4 – C1, C2, C4 (Titel) behoben, C3 und C4 (Rest) notiert
+
+Zum Stand 4d9eeb1. Behoben nur in Tests, Commit bed881b („Welle Hören 2, AP 5b: Prüfung Fable C1, C2, C4 (Titel) in
+den Tests behoben“):
+- **C1** `test/hoeren-jahrgang.test.js`, Test zu Prüfung AP 5a C1: Teil b lief nur über Jahrgang 6 und 7. Jetzt jeder
+  Jahrgang × Zweig mit gespeichertem `dran` ohne `klang` und `hoeren: 0`: `dranBis(alt, "klang")` = Voreinstellung des
+  Jahrgangs (5: 0, 6: 4, ab 7: 8), Abschnitte nach dem Laden (6: 1–4, 7: 5–8 unter „Jetzt dran“, sonst keine), offen
+  bis „dran“; 18 Fälle. Gegenprobe in einer Kopie „fehlendes `klang` folgt `hoeren: 0` erst ab Jahrgang 8“ (M17): mit
+  4d9eeb1 nur von einem älteren Test rot (`dranBis: Wert aus dran …`), der C1-Test grün; mit bed881b ist der C1-Test
+  **rot**.
+- **C2** `test/views/lehrkraft.test.js`, `haengtVonVzAb`: verglich nur vz 2 mit vz 7. Jetzt für jede Stufe und jedes vz
+  2 … 7 je 300 Aufgaben: bei den abhängigen Stufen hat jede Aufgabe eine Tonart, und die meisten Vorzeichen sind genau
+  vz; die übrigen Stufen haben bei jedem vz dieselben Aufgaben wie bei vz 2. Gegenprobe „Stufen 5–8 behandeln vz 3
+  wie 4“ (M18, `vzGueltig` in `klang-kern.js`): mit 4d9eeb1 **grün**, mit bed881b der Z12-Test **rot**. Datei unter
+  `timeout 120` in etwa 5 s.
+- **C4 (Titel)** Der Test `lehrkraft.test.js:269` sprach vom „zweiten Satz“ und prüft drei: Titel jetzt „Welle Kadenz
+  und Hören 2: #tVzNote – erste zwei Sätze unverändert, dritter Satz …“ (markiert).
+- Nach den Korrekturen weiter rot (in einer Kopie von bed881b): M16 (C1-Alternative), M3 (Stufe 7 ohne vz), M5 (Satz
+  „5 bis 7“) – mit M17 und M18 **5 von 5 rot**.
+- **Notiert, nicht gebaut:**
+  - **C3** Zwei Sätze mit „Ebenso …“ hintereinander lesen sich steif; der Wortlaut T55 bleibt wie geplant (F16).
+    [OFFEN Sandra]: Soll der Satz zusammengefasst werden?
+  - **C4 (Rest)** Veraltete Kommentare, die nur „hoeren“/„kadenz“ nennen: `src/klasse.js:296-297, :309-310`,
+    `src/store.js:617, :633-635` → AP 6a (Doku).
+- Fables Läufe: `npm test` 1503/1503; `vergleich.mjs 94c6d11` 656 Runden verglichen, kein Unterschied; Gegenproben
+  14 von 14 rot (12 durch Tests aus AP 5b, R13/R14 nur durch andere Tests → C1/C2).
+- Läufe nach den Korrekturen: `npm test` **1503 Tests, 1503 grün** (keine neuen Tests, zwei geschärft); 57 Testdateien
+  einzeln mit `timeout 120`, **0 rot**.
+
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
 - **Kollegentest in einem echten mebis-Kurs (Lehrkraft-Check)** – erst wenn die App fertig entwickelt ist, nicht nach 15 F. [OFFEN Sandra]
