@@ -108,7 +108,7 @@ test("Z13: alle acht Stufen sind Hörstufen (hear: true), Auswahlknöpfe, warten
 test("Titel (T3–T10), Untertitel (Abschnitt 2, T11) für jedes vz und Hinweise der Startkarten (T12–T18) wörtlich", () => {
   assert.deepEqual(klang.levels.map((l) => l.title), [
     "Intervalle im Zusammenklang", "Intervalle im Zusammenklang ohne Hilfen",
-    "Groß, klein, rein im Zusammenklang", "Groß, klein, rein im Zusammenklang ohne Hilfen",
+    "Groß, klein, rein im Zusammenklang", "Groß, klein, rein zusammen ohne Hilfen",
     `${D7_WORT}: Leitton und Septime`, `${D7_WORT}: Leitton und Septime ohne Hilfen`,
     "Kadenz hören", "Kadenz hören ohne Hilfen",
   ]);
@@ -132,15 +132,17 @@ test("Titel (T3–T10), Untertitel (Abschnitt 2, T11) für jedes vz und Hinweise
   assert.deepEqual(klang.levels.map((l) => l.hint), [
     "Zwei Töne klingen zusammen. Wie weit liegen sie auseinander: Sekunde, Terz, Quarte oder Quinte?",
     "Zwei Töne zusammen. Summ erst den tieferen, dann den höheren – wie weit liegen sie auseinander?",
-    "Erst der Abstand, dann genauer: Sekunden und Terzen gibt es klein und groß, Quarte und Quinte sind rein.",
+    "Erst der Abstand, dann genauer: klein, groß oder rein?",
     "Sechs Intervalle bis zur Quinte, beide Töne zusammen. Erst hören, dann wählen.",
-    `Erst klingt der ${D7_WORT}, dann die Tonika. Danach hörst du eine Stimme allein: Geht sie aufwärts oder abwärts?`,
-    "Der Leitton geht einen Halbton aufwärts, die Septime einen Halbton abwärts. Welche Stimme hörst du?",
+    `Erst klingt der ${D7_WORT}, dann die Tonika. Dann eine Stimme allein: Geht sie aufwärts oder abwärts?`,
+    "Der Leitton geht einen Halbton aufwärts, die Septime einen Halbton abwärts. Was hörst du?",
     `Vier Akkorde, der erste und der letzte sind die Tonika. Hör auf die zwei in der Mitte: IV. oder V.${NB}Stufe?`,
     `Welche Folge hörst du? Die einfache Kadenz ist I${STRICH}IV${STRICH}V${STRICH}I.`,
   ]);
-  // Hinweis 3 ist der von Hören 7 (kein neuer Text)
-  assert.equal(L[3].hint, hoeren.levels[6].hint);
+  // Korrektur-AP 6c: Hinweis 3 ist ein eigener, kürzerer Text (Startkarte bei 320 × 640, Prüfung AP 6b B1); der
+  // Hinweis von Hören 7 (live) bleibt wörtlich, wie er war, und ist nicht mehr derselbe wie der von Hören 2 Stufe 3
+  assert.equal(hoeren.levels[6].hint, "Erst der Abstand, dann genauer: Sekunden und Terzen gibt es klein und groß, Quarte und Quinte sind rein.");
+  assert.notEqual(L[3].hint, hoeren.levels[6].hint);
   // Startkarte: Hörsatz zuerst, bei zwei Schritten „Beide Schritte müssen stimmen.“
   for (const no of NOS) {
     const h = startHint(L[no], {});
