@@ -13647,7 +13647,61 @@ firefox` nachinstalliert; Server `python3 -m http.server 8080`; Rechner mit 2 Ke
   neuen Stand `klang-1 … klang-8`, **656 Runden verglichen: kein Unterschied** (Code 0, 10 s).
 - `ueberlauf.mjs --selftest`: in Ordnung (Code 0).
 
-Lange Läufe und Bilder: Zahlen folgen als eigener Commit.
+**Lange Läufe** (auf 2386155, nur Doku geändert gegenüber a685086; Chromium 158.0.8127.107):
+- `BREITEN=320 node docs/screens/ueberlauf.mjs` (dunkel): **0 Treffer (davon 0 Überlappung), 3 „Konsolenfehler“ –
+  das sind die drei Startkarten-Fehler unten, kein Fehler der Konsole**; Code 1, 1459 s. Hörprobe: 107 Klänge vor der
+  Antwort (davon 40 Klangfolgen), 124 nach der Antwort (24 mit Grundschlag, 48 mit Akkorden nacheinander), 1422 Töne,
+  184 Klicks, ohne Abweichung.
+- `BREITEN=420 node docs/screens/ueberlauf.mjs` (hell): **0 Treffer (0 Überlappung), 0 Konsolenfehler**, Code 0,
+  1442 s (beide Läufe nebeneinander). Hörprobe: 107 vor (40 Klangfolgen), 123 nach (23 Grundschlag, 48 Akkorde
+  nacheinander), 1399 Töne, 180 Klicks, ohne Abweichung.
+- **Befund S1 (Akzeptanzkriterium 4 nicht erfüllt):** Startkarten „Hören 2“ bei 320 × 640 **mit Empfehlung**: erster
+  Knopf („Grundlagen wiederholen · 6 Aufgaben“, zweizeilig, 62 px) unten bei **609** (Stufe 3), **590** (4), **594** (5),
+  Grenze 580. Ohne Empfehlung alle acht im ersten Bildschirm („Runde starten“ unten 476–527). Bei 420 px alle acht mit
+  und ohne Empfehlung darin (erster Knopf oben 443–519 bzw. 395–472). Nicht behoben (Text- bzw. Layoutfrage, eigenes
+  Korrektur-AP).
+- `node docs/screens/mebis.mjs` (Chromium, WebKit 26.6, Firefox 155.0): **je 105 ok, 0 Fehler**, Code 0, 385 s.
+- `node docs/screens/vorschlag.mjs` (3 Motoren × 320/420, Lehrkraft-Seite 320–414 px, Dialoge): **0 Abweichungen**,
+  Code 0, 135 s; längste Auswahl 45 Häkchen, Link 268 Zeichen; Seite in allen Motoren so breit wie das Fenster.
+- `screenshots.mjs` (`OUT` in einen Arbeitsordner, 8 s, Code 0): „Pakete der Startseite: 15 auf der Seite, 0 ganz im
+  Bild“, „Reiter in „Lernen“: 10 auf der Seite, 3 ganz im Bild“. Die Bilder `start-*` und `lernen-*` sind **Pixel für
+  Pixel gleich** den Bildern im Repo (0 verschiedene Pixel) – kein neuer Commit der README-Bilder; „Hören 2“ ist darin
+  nicht zu sehen (Bild 420 × 860, Paketliste und Reiterleiste rollen). `ueben/blitz/statistik/sichern` weichen ab
+  (13 824–20 247 deutlich verschiedene Pixel), nicht im Umfang von AP 6b, nicht übernommen.
+
+**Messungen mit einmaligen Skripten** (nicht im Repo; Stufen aus `packById("klang")` und `KLANG_MIT_VZ`, Chromium):
+- Startkarten 1–8 bei 320 × 640 und 420 × 640, mit/ohne Empfehlung × Ton an / Ton aus / ohne Web Audio (48 Karten je
+  Breite): **Ton an und Ton aus** gleiche Lage des ersten Knopfs (der Satz „Für diese Stufe brauchst du Ton.“ steht
+  unter „Grundlagen wiederholen“ bzw. über „Ton einschalten und starten“); Ton aus ohne Empfehlung: „Ton einschalten
+  und starten“ in allen acht im ersten Bildschirm. Über der Grenze nur die drei Karten aus S1 (je Ton an, Ton aus, ohne
+  Web Audio). **Ohne Web Audio** gibt es keinen Startknopf (gewollt), erster Knopf ist „Grundlagen wiederholen“; ohne
+  Empfehlung über 580 bei Stufe 3 (596), 5 (601), 6 (582). Mit Empfehlung steht der Satz „Auf diesem Gerät kann die App
+  keinen Ton spielen …“ unter dem Knopf, bei Stufe 3, 4, 5 und 6 ganz bzw. teilweise unter 580 (z. B. Stufe 3:
+  617–664) (**Befund S2**). Bei 420 px alles im ersten Bildschirm.
+- Antwortknöpfe der ersten Aufgabe je Schritt bei 320/420 × 640 (Ton an, Ersatz-AudioContext, vz 4 und 7, ohne
+  Empfehlung, nach der Hörsperre, ohne Rollen): alle Knöpfe einzeilig, zwei Spalten; Stufe 8: vier Folgen in zwei
+  Spalten, je Knopf eine Zeile (320 px: 140 px breit, unten 467). **Befund S3:** Stufe 4 (sechs Knöpfe in drei Zeilen)
+  unten bei **594** (320 px) bzw. **604** (420 px) > 580 – die Zeile „reine Quarte · reine Quinte“ liegt unter dem ersten
+  Bildschirm. Alle anderen Schritte unten 439–553.
+- QR-Code Version 10 (Prüfung AP 5a C4): längster Link mit Voreinstellung und allen Stufen (Adresse der echten Seite)
+  **189 Zeichen, Version 10, 57 Module**; mit `qrHtml` in `#tQr` der Seite „Für Lehrkräfte“ bei 320 px: SVG 254 × 254 px
+  (3,9 px je Modul), Seite 320 px breit; Bilder bei Pixeldichte 1, 2, 3 von OpenCV `QRCodeDetector`, `…Aruco` und
+  WeChat **genau gelesen** (3 von 3 je Bild); Druck-Medium bei 794 px: 520 × 520 px (8 px je Modul), Aruco und WeChat
+  genau, `QRCodeDetector` leer (bekannt, siehe `qr-gegenprobe.py`). Echter Ausdruck und Kamera am Gerät [OFFEN Sandra].
+- `#tVzNote` bei 320 px: 254 × 79 px (vier Zeilen), `scrollWidth` = `clientWidth`, Seite 320 px breit; im Bild lesbar.
+
+**Hörprobe rechnerisch** (Opus ersatzweise; einmaliges Skript über **jede** Aufgabe des Vorrats: Stufen 1–4 je 71 bei
+vz 4, 5/6 je 120 und 7/8 je 240 bei vz 2–7; `hearEvents` der App): Stufen 1–4 vor der Antwort 2 Töne zugleich (bei 0 s),
+nach der Antwort 4 Töne (0 / 0,9 / 1,8 s ×2); Stufe 3: 45 Aufgaben mit zwei Schritten, Schritt 2 ohne neuen Klang, 26
+(Quarte/Quinte) einschrittig. Stufen 5/6 vor Schritt 1 und nach der Antwort je 9 Töne (0 s ×4, 1 s ×3, 2 s, 3 s), Stufe 5
+Schritt 2 ohne neuen Klang. Stufe 7 vor Schritt 1 6 Töne (0 s ×3, 1 s ×3), vor Schritt 2 und nach der Antwort 12 Töne
+(0/1/2/3 s je ×3); Stufe 8 vor und nach je 12. `TONE_VOL` = 0,22 (`src/audio.js:24`): vier Töne zugleich 4 · 0,22 / √4 =
+**0,44**, Dur-Dreiklang 3 · 0,22 / √3 = **0,381**, zwei Töne 0,311; vier zu drei Tönen 1,155-fach (+1,25 dB). Höchste
+Summe gleichzeitig klingender Töne über alle Aufgaben (Nennwerte, ohne Hüllkurve): **0,44 bei 4 Tönen** (Dominantseptakkord
+der Stufen 5/6); Klänge nacheinander überlappen nach Nennwert nicht (Abstand 1 s, Dauer 0,9 s). Tonumfang MIDI 54–80.
+Wie es klingt: [OFFEN Hörprobe Sandra].
+
+Bilder und `pruefung.mjs`: Zahlen folgen als eigener Commit.
 
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
