@@ -1,13 +1,13 @@
 # Notenheld – Status Urlaubs-Lauf
 
 ## Sperre
-Lauf 2026-12-21 08:20 UTC (16:20 KL), Cloud, Opus koordiniert – Welle Hören 2 AP 6a
+frei
 
 ## Jetzt dran (höchstens 5 Zeilen)
-- **Live: `main` 94c6d11 = Welle „Kadenz + Akkordsymbole“** (Cache -28). Arbeitszweig `welle-hoeren2` 4323cec (Plan, AP 1, 2, 3a, 3b, 4, 5a, 5b fertig, Fable-geprüft, gepusht)
-- Nächstes Arbeitspaket: **Welle „Hören 2“ AP 6a Skripte, Cache, Doku** nach `docs/PLAN.md` §11 AP 6a (`ueberlauf.mjs` mit `KLANG_MIT_VZ`, `pruefung.mjs` Szene „hoeren2“ → `/tmp/notenheld-pruefung-whoeren2/`, `vorschlag.mjs`, `screenshots.mjs`, `screens.test.js:110-112`, `:901-936`); dazu AP 5b C4-Rest (Kommentare `src/klasse.js:296-297, :309-310`, `src/store.js:617, :633-635` um `klang`); für AP 6b: QR Version 10 (AP 5a C4), `#tVzNote` bei 320 px, Startkarten 1–8 bei 320 × 640, Knöpfe Stufe 8, C6 AP 3a, C4 AP 3b, WebKit-Bilder
-- Browser: `node $(npm root -g)/playwright/cli.js install webkit firefox`; `ueberlauf` 320/420 nebeneinander je ~20 min
-- Offen: Fable C8/C9 + Nachprüfung C1/C3 Kadenz (später); AP 3b C2/C3, AP 4 C1/C2/C5, AP 5a C1, AP 5b C3 (Sandra); flaky `npm test` 1×1387/1 (Test unbekannt, beobachten); Fable-Nachprüfung 15 H; Fragen 18.12./21.12.; [OFFEN] Zweige `welle-15g`, `welle-16`, `welle-15e`, `welle-15h-css`, `welle-kadenz` löschen (API 403 bisher)
+- **Live: `main` 94c6d11 = Welle „Kadenz + Akkordsymbole“** (Cache -28). Arbeitszweig `welle-hoeren2` a685086 (Plan, AP 1 … 5b, 6a fertig, Fable-geprüft, gepusht; Cache auf dem Zweig -29)
+- Nächstes Arbeitspaket: **Welle „Hören 2“ AP 6b Läufe, Bilder, Hörprobe** nach `docs/PLAN.md` §11 AP 6b (`ueberlauf` 320/420, `mebis`, `vorschlag`, `pruefung` in Chromium/WebKit/Gecko; Startkarten 1–8 bei 320 × 640; Knöpfe Stufe 8; Bilder; Hörprobe rechnerisch); dazu QR Version 10 (AP 5a C4), `#tVzNote` 320 px, C6 AP 3a, C4 AP 3b, AP 6a C5b (Hilfen Stufe 5 als Beispiel erkennbar?); danach Gesamtprüfung Fable, Push auf `main`, `CLAUDE.md` „Stand“ (Koordinator)
+- Browser: `NODE_PATH=/opt/node-tools/node_modules CHROME=/usr/bin/google-chrome`; `node $(npm root -g)/playwright/cli.js install webkit firefox` prüfen; `ueberlauf` 320/420 nebeneinander je ~20 min
+- Offen: AP 6a C1 (3 Cache-Tests erwarten genau -29, LESSONS-Vorschlag); Fable C8/C9 + Nachprüfung C1/C3 Kadenz; AP 3b C2/C3, AP 4 C1/C2/C5, AP 5a C1, AP 5b C3 (Sandra); flaky `npm test` 1×1387/1 (beobachten); Fable-Nachprüfung 15 H; [OFFEN] alte Zweige löschen (API 403 bisher)
 
 ## Einträge (ein Eintrag je Lauf, höchstens ca. 500 Zeichen)
 
@@ -80,3 +80,5 @@ Lauf 2026-12-21 08:20 UTC (16:20 KL), Cloud, Opus koordiniert – Welle Hören 2
 **Lauf 2026-12-21 04:20 – 05:03 KL (Cloud, Opus koordiniert) – Welle Hören 2: AP 5a Registrierung, Jahrgang, fremde Listen** – Opus-Bau 65e7f77, a4715e8 (`klang` in `PACKS`, Reiter „Hören 2“, Jahrgang 0/4/8; fremde Tests in 26 Dateien markiert; 90 Stufen/45 im Kasten/270 Sterne nachgezählt; Voreinstellungs-Link 189 Zeichen → QR 10). **Fable A0 B0 C4** → C2/C3 behoben 12f3d72, C1 → Sandra, C4 → AP 6b; gepusht. `npm test` 1496/0, 57 Dateien einzeln 0 rot, `vergleich 94c6d11` 656 Runden/0. Gegenproben 15/15 + Fable 8/8 + C3 1/1 rot. Bericht `berichte/2026-12-21_Lauf_WelleHoeren2_AP5a.md`.
 
 **Lauf 2026-12-21 10:20 – 11:00 KL (Cloud, Opus koordiniert) – Welle Hören 2: AP 5b „Für Lehrkräfte“, Zusagen Z8, Z9, Z12** – Opus-Bau d84cc84, 2b79f71, 4d9eeb1 (`#tVzNote` dritter Satz T55, Kommentar `lehrkraft.js`, 1 markierte Erwartung `lehrkraft.test.js:269-279`, 7 neue Tests). **Fable A0 B0 C4** → C1, C2, C4-Titel behoben bed881b, 4323cec; C3 → Sandra, C4-Rest → AP 6a; gepusht. `npm test` 1503/0, 57 Dateien einzeln 0 rot, `vergleich 94c6d11` 656 Runden/0. Gegenproben 16/16 + Fable 14/14 + Korrektur 5/5 rot. Bericht `berichte/2026-12-21_Lauf_WelleHoeren2_AP5b.md`.
+
+**Lauf 2026-12-21 16:20 – 17:10 KL (Cloud, Opus koordiniert) – Welle Hören 2: AP 6a Skripte, Cache, Doku** – Opus-Bau 17d4559, 24031f6, 62c5466, 85cbd7e (Skripte mit „Hören 2“, Szene `hoeren2`, Cache -29, Doku; 8 markierte Erwartungen, davon 3 Cache-Tests in `klang-*.test.js`). **Fable A0 B1 C6** → B1, C2, C3, C5a behoben a685086; gepusht. `npm test` 1512/0, 57 Dateien einzeln 0 rot, `vergleich 94c6d11` 656/0. Gegenproben 28/28 + Fable 9/12 (→ behoben) + 3/3 rot. Probelauf `pruefung` hoeren2 288 Bilder/0. Bericht `berichte/2026-12-21_Lauf_WelleHoeren2_AP6a.md`.

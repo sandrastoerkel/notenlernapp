@@ -218,3 +218,8 @@ Regeln für jeden Eintrag: Ja/Nein-Frage mit eigenem Startzustand; nennt Welle, 
 - **Startzustand: „Für Lehrkräfte“, Jahrgang 10, Musisches Gymnasium, alle 45 Stufen als Vorschlag, QR-Code am Beamer bzw. ausgedruckt.** „Lässt sich der QR-Code (jetzt Version 10, 189 Zeichen) mit einem Schul-Tablet sicher lesen?“ (Fable C4; vorher Version 9; Bild in AP 6b)
 - **Startzustand: Jahrgang 5 (Link `#klasse=5`), Startseite.** „Ist es richtig, dass „Hören 2“ in Jahrgang 5 ganz unter „Darüber hinaus“ steht, in Jahrgang 6 Stufe 1–4 und ab Jahrgang 7 alle acht unter „Jetzt dran“?“ (Tabelle aus PLAN §7, Fable ohne Befund)
 - **Startzustand: „Für Lehrkräfte“, Abschnitt Tonarten-Auswahl (beliebiger Jahrgang).** „Ist der dritte Satz „Ebenso für die Stufen 5 bis 8 von „Hören 2“.“ unter der Auswahl richtig und gut lesbar?“ (Welle Hören 2 AP 5b, d84cc84, `index.html` `#tVzNote`; Urteil Fable: wahr, durch Test an den Code gebunden, liest sich mit zwei „Ebenso“ hölzern → FRAGEN 21.12., C3; Bild bei 320 px in AP 6b)
+
+## Welle „Hören 2“ AP 6a (Zweig `welle-hoeren2` a685086, 21.12.2026, nicht live; Opus-Bau, Fable A0 B1 C6 → B1 behoben)
+- **Startzustand: Hören 2, Stufe 5 (mit Hilfen), beliebige Aufgabe, Hilfe vor der Antwort geöffnet.** „Ist es in Ordnung, dass die Hilfe ein festes Hörbeispiel in C-Dur bzw. G-Dur nennt („D7 – G“, „Leitton fis'–g'“), ohne dass dabei „Beispiel“ steht?“ (Fable C5b; Urteil Fable: verrät weder Tonart noch Antwort der Aufgabe; Bild in AP 6b)
+- **Startzustand: Zweig `welle-hoeren2`, Datei `LESSONS.md`, Abschnitt „Regelvorschläge“.** „Soll der Plan vor der Dateizuordnung mit `grep -rn "v0.2.0-" test/` nach festgeschriebenen Cache-Nummern suchen?“ (Fable C1, Vorschlag; nicht in `CLAUDE.md`)
+
