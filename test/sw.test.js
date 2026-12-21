@@ -235,3 +235,16 @@ test("Cache-Version seit Welle Kadenz (Paket „Kadenz und Akkordsymbole“) min
   assert.deepEqual(kd.map((f) => list.indexOf(f) - list.indexOf(kd[0])), [0, 1, 2, 3]);
   assert.equal(list.indexOf("./src/packs/hoeren.js"), list.indexOf(kd[3]) + 1);
 });
+
+test("Cache-Version seit Welle „Hören 2“ (Paket „Hören 2“) mindestens -29, die vier Module im Cache", () => {
+  // neue Module src/packs/klang-kern.js, klang-hilfen.js, klang-demo.js, klang.js; engine.js, klasse.js, store.js
+  // (Kommentar), learn.js, lehrkraft.js (Kommentar), mebis-paket.js, packs/index.js, index.html und style.css geändert
+  // (git diff 94c6d11): installierte Geräte müssen die neuen Dateien laden
+  const n = +sw.match(/^const CACHE = "notenheld-v[\d.]+-(\d+)";$/m)[1];
+  assert.ok(n >= 29, String(n));
+  const kl = ["./src/packs/klang-kern.js", "./src/packs/klang-hilfen.js", "./src/packs/klang-demo.js", "./src/packs/klang.js"];
+  for (const f of kl) assert.ok(list.includes(f), f);
+  // nach „Hören“ (Reihenfolge der Pakete), am Stück
+  assert.equal(list.indexOf(kl[0]), list.indexOf("./src/packs/hoeren-demo.js") + 1);
+  assert.deepEqual(kl.map((f) => list.indexOf(f) - list.indexOf(kl[0])), [0, 1, 2, 3]);
+});

@@ -295,8 +295,8 @@ export function dranBis(k, packId) {
 const dranIds = (...ks) => new Set(ks.flatMap((k) => Object.keys((k && k.dran) || {})));
 
 // Gleiche Einstellung? (null bzw. undefined gelten als „keine“; ein fehlendes vz zählt als 4; ein fehlendes
-// dran.hoeren bzw. dran.kadenz zählt als Voreinstellung, dranBis – ein schon bestätigter Link von vor Welle 14 bzw.
-// von vor Welle Kadenz fragt nicht noch einmal;
+// dran.hoeren, dran.kadenz bzw. dran.klang zählt als Voreinstellung, dranBis – ein schon bestätigter Link von vor
+// Welle 14, von vor Welle Kadenz bzw. von vor Welle „Hören 2“ fragt nicht noch einmal;
 // Welle 15 E: gleiche Menge stoff über stoffVon, ein fehlender Vorschlag zählt als leer – ein Link, der nur den Vorschlag
 // ändert, fragt)
 export function sameKlasse(a, b) {
@@ -307,8 +307,8 @@ export function sameKlasse(a, b) {
   return [...dranIds(a, b)].every((id) => dranBis(a, id) === dranBis(b, id));
 }
 
-// Weicht dran von der Voreinstellung des Jahrgangs ab? (über dranBis: ein fehlendes dran.hoeren bzw. dran.kadenz ist
-// keine Abweichung)
+// Weicht dran von der Voreinstellung des Jahrgangs ab? (über dranBis: ein fehlendes dran.hoeren, dran.kadenz bzw.
+// dran.klang ist keine Abweichung)
 const eigen = (k) => {
   const def = dranFor(k.jahrgang, k.zweig ?? null) || {};
   return [...new Set([...Object.keys(def), ...dranIds(k)])].some((id) => dranBis(k, id) !== (def[id] || 0));

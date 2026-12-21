@@ -753,12 +753,14 @@ test("Quelltext: klang.js liest nur die Module des Plans (adapt, music, klasse, 
   assert.ok(!/["'`]klang-\d/.test(src.replace(/\/\/.*$/gm, "").replace(/needs: \[[^\]]*\]|stepNeeds: \[[^\n]*\]/g, "")), "keine Stufen-ID von Hand außer in den Kanten");
 });
 
-test("Cache: klang.js direkt nach klang-demo.js in sw.js (PRECACHE) und src/mebis-paket.js (PAKET_DATEIEN); CACHE unverändert", () => {
+// geändert (Welle Hören 2, AP 6a): CACHE ist jetzt -29 statt unverändert -28 – die Zeile CACHE ändert nach dem Plan
+// nur AP 6a (PLAN Welle „Hören 2“, Abschnitt 11), bis dahin blieb sie -28; die Erwartung bleibt genau eine Nummer
+test("Cache: klang.js direkt nach klang-demo.js in sw.js (PRECACHE) und src/mebis-paket.js (PAKET_DATEIEN); CACHE seit AP 6a -29", () => {
   for (const f of ["../../sw.js", "../../src/mebis-paket.js"]) {
     const s = readFileSync(new URL(f, import.meta.url), "utf8");
     assert.ok(s.includes('  "./src/packs/klang-kern.js",\n  "./src/packs/klang-hilfen.js",\n  "./src/packs/klang-demo.js",\n  "./src/packs/klang.js",\n'), f);
   }
-  assert.match(readFileSync(new URL("../../sw.js", import.meta.url), "utf8"), /notenheld-v0\.2\.0-28/);
+  assert.match(readFileSync(new URL("../../sw.js", import.meta.url), "utf8"), /"notenheld-v0\.2\.0-29"/);
 });
 
 test("Gegenprobe der eigenen Rechnung: klingtWie erkennt Oktav-Paare und gleich klingende Tonarten, nicht aber verschiedene Stimmen", () => {
