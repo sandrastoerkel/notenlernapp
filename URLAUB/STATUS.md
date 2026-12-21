@@ -1,7 +1,7 @@
 # Notenheld – Status Urlaubs-Lauf
 
 ## Sperre
-frei
+Lauf 2026-12-21 14:20 UTC (22:20 KL), Cloud, Opus koordiniert – Welle Hören 2 AP 6b
 
 ## Jetzt dran (höchstens 5 Zeilen)
 - **Live: `main` 94c6d11 = Welle „Kadenz + Akkordsymbole“** (Cache -28). Arbeitszweig `welle-hoeren2` a685086 (Plan, AP 1 … 5b, 6a fertig, Fable-geprüft, gepusht; Cache auf dem Zweig -29)
