@@ -11959,7 +11959,7 @@ T = Zahl der Dur-Tonarten = 2 · vz + 1 (`tonarten(vz).length`: 5 / 9 / 15 bei v
 | 1 | Intervalle im Zusammenklang | zwei Töne zugleich | die 71 Intervalle von Hören 5–8 | Sekunde · Terz · Quarte · Quinte | ja | – | 71 |
 | 2 | Intervalle im Zusammenklang ohne Hilfen | wie 1 | wie 1 | wie 1 | – | – | 71 |
 | 3 | Groß, klein, rein im Zusammenklang | wie 1 | wie 1 | Schritt 1 wie 1, Schritt 2 klein · groß | ja | Abstand → klein oder groß | 71 |
-| 4 | Groß, klein, rein im Zusammenklang ohne Hilfen | wie 1 | wie 1 | sechs Intervalle, zwei Spalten | – | – | 71 |
+| 4 | Groß, klein, rein zusammen ohne Hilfen (bis Korrektur-AP 6c: „… im Zusammenklang ohne Hilfen“) | wie 1 | wie 1 | sechs Intervalle, zwei Spalten | – | – | 71 |
 | 5 | Dominantseptakkord: Leitton und Septime | Dominantseptakkord, Tonika, dann eine Stimme allein (zwei Töne) | je Tonart Leitton und Septime: 2 · T | Schritt 1 aufwärts · abwärts, Schritt 2 Leitton · Septime | ja | Richtung → Stimme | 10 / 18 / 30 |
 | 6 | Dominantseptakkord: Leitton und Septime ohne Hilfen | wie 5 | wie 5 | Leitton · Septime | – | – | 10 / 18 / 30 |
 | 7 | Kadenz hören | Schritt 1 Tonika und zweiter Akkord, Schritt 2 alle vier Akkorde | je Tonart vier Folgen: 4 · T | je Schritt IV · V | ja | zweiter Akkord → dritter Akkord | 20 / 36 / 60 |
@@ -12057,12 +12057,14 @@ Klang: die vier Akkorde.
 Empfehlung messen – jede der acht Karten, auch nach jeder Textänderung; die Karten der Hörstufen liegen knapp, CLAUDE.md):
 1 „Zwei Töne klingen zusammen. Wie weit liegen sie auseinander: Sekunde, Terz, Quarte oder Quinte?“ ·
 2 „Zwei Töne zusammen. Summ erst den tieferen, dann den höheren – wie weit liegen sie auseinander?“ ·
-3 „Erst der Abstand, dann genauer: Sekunden und Terzen gibt es klein und groß, Quarte und Quinte sind rein.“ (wie
-Hören 7) ·
+3 „Erst der Abstand, dann genauer: klein, groß oder rein?“ (Korrektur-AP 6c, Entwurf; bis dahin der Hinweis von
+Hören 7 „Erst der Abstand, dann genauer: Sekunden und Terzen gibt es klein und groß, Quarte und Quinte sind rein.“,
+Hören 7 bleibt so) ·
 4 „Sechs Intervalle bis zur Quinte, beide Töne zusammen. Erst hören, dann wählen.“ ·
-5 „Erst klingt der Dominantseptakkord, dann die Tonika. Danach hörst du eine Stimme allein: Geht sie aufwärts oder
-abwärts?“ ·
-6 „Der Leitton geht einen Halbton aufwärts, die Septime einen Halbton abwärts. Welche Stimme hörst du?“ ·
+5 „Erst klingt der Dominantseptakkord, dann die Tonika. Dann eine Stimme allein: Geht sie aufwärts oder abwärts?“
+(Korrektur-AP 6c, Entwurf; vorher „… Danach hörst du eine Stimme allein: …“) ·
+6 „Der Leitton geht einen Halbton aufwärts, die Septime einen Halbton abwärts. Was hörst du?“ (Korrektur-AP 6c,
+Entwurf; vorher „… Welche Stimme hörst du?“) ·
 7 „Vier Akkorde, der erste und der letzte sind die Tonika. Hör auf die zwei in der Mitte: IV. oder V. Stufe?“ ·
 8 „Welche Folge hörst du? Die einfache Kadenz ist I – IV – V – I.“
 Passt ein Hinweis nach der Messung nicht, darf er kürzer werden (wie Welle 14, „Wortlaut nach Messung“); die gekürzte
@@ -12313,9 +12315,9 @@ Hörbeispiele“), zählen nicht als neu.
 |---|---|---|
 | T1 | Paket: Titel, Kurzname, Reiter | „Hören 2“ |
 | T2 | Paket: Untertitel | „Zusammenklänge: Intervalle, Dominantseptakkord, Kadenz – erst hören, dann antworten“ |
-| T3–T10 | Titel der acht Stufen | „Intervalle im Zusammenklang“, „Groß, klein, rein im Zusammenklang“, „Dominantseptakkord: Leitton und Septime“, „Kadenz hören“, je auch mit „ ohne Hilfen“ |
+| T3–T10 | Titel der acht Stufen | „Intervalle im Zusammenklang“, „Groß, klein, rein im Zusammenklang“, „Dominantseptakkord: Leitton und Septime“, „Kadenz hören“, je auch mit „ ohne Hilfen“; Stufe 4 seit Korrektur-AP 6c „Groß, klein, rein zusammen ohne Hilfen“ (Entwurf) |
 | T11 | Untertitel-Wörter | „Aufgaben“ (6), „Folgen“ (8) nach „Dur bis n Vorzeichen“ |
-| T12–T18 | Hinweise der Startkarten | 1, 2, 4, 5, 6, 7, 8 (Abschnitt 3; Hinweis 3 ist der von Hören 7) |
+| T12–T18 | Hinweise der Startkarten | 1, 2, 4, 5, 6, 7, 8 (Abschnitt 3); seit Korrektur-AP 6c auch Hinweis 3 ein eigener Text (Entwurf), 3, 5, 6 gekürzt |
 | T19 | Stufe 5, Schritt 1: Frage | „Eine Stimme allein: Geht sie aufwärts oder abwärts?“ |
 | T20 | Stufe 5, Schritt 1: Knöpfe | „aufwärts“, „abwärts“ |
 | T21 | Stufe 5, nach Schritt 1 | „Richtig: Die Stimme geht einen Halbton ⟨aufwärts/abwärts⟩.“ und „Nicht ganz: Die Stimme geht einen Halbton ⟨aufwärts/abwärts⟩.“ |
@@ -13816,3 +13818,72 @@ nachinstalliert (fehlten im Container).
 - **B2 = S3 bei 320 px:** Antwortknöpfe Stufe 4, dritte Zeile unten 594 (Live-Schwester „Hören 8“ 566; Ursache: eine Titelzeile mehr). Bei 420 × 640 (604) nur C.
 - **Nächstes AP: Korrektur-AP 6c** (nur Texte in `src/packs/klang.js`, Entwürfe für Sandras Nachprüf-Liste): Hinweis Stufe 3 kürzen, Titel Stufe 4 kürzen (Vorschlag „Groß, klein, rein zusammen ohne Hilfen“), Hinweis Stufe 5 kürzen, Hinweis Stufe 6 nach Wahl; Fable-Proben im DOM: 563/563/571/552 (nachher neu messen). Geänderte Erwartungen `test/packs/klang.test.js` :111, :135–137, :143 mit Grund melden; „Hören 7“ (live) nicht anfassen. Danach `ueberlauf.mjs` 320 ganz (Ziel Code 0), Startkarten Ton an/aus/ohne Web Audio, Antwortknöpfe Stufe 4, Startseite/Statistik mit neuem Titel, `npm test`, Dateien einzeln.
 - C-Hinweise: S2b (ohne Web Audio, ohne Empfehlung 596/601/582 – erledigt sich in Stufe 3/5 mit AP 6c, Stufe 6 prüfen); S2, S4, S5, S6, C5b, C6 → Sandra; C6 ▶-Abstand messen; Zahlen ohne Protokoll (Dateien einzeln 115 s, Pixelzahlen der README-Bilder, `screenshots.mjs` 8 s); `pruefung.mjs` lief auf f10e9d3; Stufe 3 Schritt 2 der Antwortknöpfe nachmessen; Titel „ohne Hilfen“ auf der Startseite bei 320 px (§13) nachmessen; Beschriftung „Konsolenfehler“ in `ueberlauf.mjs` für Startkarten-Befunde später ändern; Bestand: Zeile nur „,“ in „Dafür brauchst du“ (Hören 2 Stufe 5, live Hören 8).
+
+### Umgesetzt Korrektur-AP 6c (Opus, 22.12.2026, Urlaubs-Lauf)
+
+Zweig `welle-hoeren2` ab dd6a632, Commit 9764007 (Texte und Tests). Nur Texte in `src/packs/klang.js` (Entwürfe für
+Sandras Nachprüf-Liste, PLAN Abschnitt 3 und 10 nachgezogen); `hoeren.js` (live „Hören 7“) unverändert; Cache bleibt
+`notenheld-v0.2.0-29` (kein Test verlangt einen neuen).
+
+**Texte alt → neu** (Fable-Vorschläge aus „Geprüft AP 6b“; Stufe 6 nach Messung):
+- Hinweis Stufe 3: „Erst der Abstand, dann genauer: Sekunden und Terzen gibt es klein und groß, Quarte und Quinte sind
+  rein.“ (= Hören 7) → **„Erst der Abstand, dann genauer: klein, groß oder rein?“** (eigener Text; was klein/groß und
+  was rein ist, sagen weiter Hilfe-Tabelle und Rückmeldung).
+- Titel Stufe 4: „Groß, klein, rein im Zusammenklang ohne Hilfen“ → **„Groß, klein, rein zusammen ohne Hilfen“**.
+- Hinweis Stufe 5: „Erst klingt der Dominant­septakkord, dann die Tonika. Danach hörst du eine Stimme allein: Geht sie
+  aufwärts oder abwärts?“ → **„Erst klingt der Dominant­septakkord, dann die Tonika. Dann eine Stimme allein: Geht sie
+  aufwärts oder abwärts?“** (weiter über die Konstante mit weichem Trennzeichen). Die kürzere Fassung („Erst
+  Dominant­septakkord, dann Tonika. Danach …“) nicht genommen: 571 liegt unter 580, und der Satz bleibt ein ganzer Satz.
+- Hinweis Stufe 6: „… die Septime einen Halbton abwärts. Welche Stimme hörst du?“ → **„… Was hörst du?“** (vorher 575,
+  knapp; ohne Web Audio ohne Empfehlung 582 > 580, S2b – jetzt 552 bzw. 559). Die Knöpfe fragen danach ohnehin
+  „Leitton oder Septime?“.
+- Wortliste (Nachhilfe, Therapie, Held, Champion, mühelos, revolutionieren, Begabung, Fehler, falsch): 0 Treffer in den
+  vier Texten (von Hand und `test/texte.test.js` grün).
+
+**Geänderte Testerwartungen** (`test/packs/klang.test.js`, Test „Titel (T3–T10) … wörtlich“):
+- :111 Titel Stufe 4 „Groß, klein, rein im Zusammenklang ohne Hilfen“ → „Groß, klein, rein zusammen ohne Hilfen“ –
+  Grund: neuer Titel (Prüfung AP 6b B2, Antwortknöpfe Stufe 4).
+- :135 Hinweis 3 alt → „Erst der Abstand, dann genauer: klein, groß oder rein?“ – Grund: B1 (Startkarte 3).
+- :137 Hinweis 5 „Danach hörst du eine Stimme allein“ → „Dann eine Stimme allein“ – Grund: B1 (Startkarte 5).
+- :138 Hinweis 6 „Welche Stimme hörst du?“ → „Was hörst du?“ – Grund: knappe Karte 6 (575) und S2b.
+- :143 `assert.equal(L[3].hint, hoeren.levels[6].hint)` („Hinweis 3 ist der von Hören 7“) → zwei Prüfungen:
+  `hoeren.levels[6].hint` ist wörtlich der bisherige Text (Hören 7 live unverändert) und `L[3].hint` ist nicht mehr
+  derselbe – Grund: Hinweis 3 ist jetzt ein eigener Text; die Bedeutung „Hören 7 bleibt“ ist weiter geprüft (dazu
+  wie bisher `test/packs/hoeren.test.js:86`).
+- `grep -rn` nach den alten Texten und nach „Groß, klein, rein im Zusammenklang ohne Hilfen“ in `src`, `test`,
+  `docs/screens`, README, KONZEPT, ARCHITEKTUR: sonst nur `hoeren.js:209` / `hoeren.test.js:86` (Hören 7, bleibt) und
+  PLAN (nachgezogen: Tabelle Abschnitt 2, Hinweise Abschnitt 3, T3–T10, T12–T18). Skripte nehmen Titel aus
+  `level.title`; keine weitere Liste.
+
+**Läufe vor den langen Läufen** (auf 9764007; Rechner 2 Kerne, Chromium `CHROME=/usr/bin/google-chrome`, Server
+`python3 -m http.server 8080`):
+- `npm test`: **1512 Tests, 1512 grün, 0 rot** (Code 0, 187 s).
+- `node docs/screens/vergleich.mjs 94c6d11`: alt 656 Runden / 28142 Zustände, neu 720 / 30698, nur neu `klang-1 … -8`,
+  **656 Runden verglichen: kein Unterschied** (Code 0, 10 s).
+
+**Messungen** (einmalige Skripte im Arbeitsordner, Stufen aus `packById("klang")`, Grenze = Fensterhöhe − untere Leiste
+= 580; Chromium; Zahlen = oberer–unterer Rand des ersten Knopfs im Dokument, ohne Rollen):
+
+| Karte | 320 mit Empf. (an / aus / ohne WA) | 320 ohne Empf. (an / aus / ohne WA) | 420 mit Empf. | 420 ohne Empf. (an / aus / ohne WA) |
+|---|---|---|---|---|
+| 3 | 501–563 (alle drei) | 434–476 / 465–507 / 488–550 | 496–538 | 449–491 / 480–522 / 503–545 |
+| 4 | 501–563 (alle drei) | 434–476 / 465–507 / 488–550 | 496–538 | 449–491 / 480–522 / 503–545 |
+| 5 | 509–571 (alle drei) | 461–503 / 493–535 / 516–578 | 516–558 | 469–511 / 500–542 / 523–565 |
+| 6 | 490–552 (alle drei) | 443–485 / 474–516 / 497–559 | 470–512 | 423–465 / 454–496 / 477–519 |
+
+(vorher 320 mit Empfehlung 609/590/594/575, ohne WA ohne Empfehlung 596/601/582 bei 3/5/6). „an“ = Ton an (erster
+Knopf mit Empfehlung „Grundlagen wiederholen“, ohne „Runde starten“), „aus“ = `muted` (ohne Empfehlung „Ton einschalten
+und starten“), „ohne WA“ = `AudioContext` entfernt (kein Startknopf, erster Knopf „Grundlagen wiederholen“). **Alle
+unter 580.** Knappste Stelle: Karte 5 ohne Web Audio ohne Empfehlung 578. Weiter C (S2): ohne Web Audio mit Empfehlung
+steht der Satz „Auf diesem Gerät kann die App keinen Ton spielen …“ unter dem Knopf (Karte 3: 571–617).
+- **Antwortknöpfe** (Ton an, Ersatz-AudioContext, nach der Hörsperre, ohne Rollen): 320 px Stufe 4 sechs Knöpfe in drei
+  Zeilen, je eine Textzeile, **415–566** (vorher 594; Titel im Kopf jetzt 55 px hoch); Stufe 3 Schritt 1 vier Knöpfe
+  415–515, **Schritt 2** (Aufgabe 1, „kleine Sekunde · große Sekunde“) 415–461. 420 px: Stufe 4 453–**604** (unverändert
+  über 580, nur C laut Prüfung), Stufe 3 Schritt 1 453–553, Schritt 2 (Aufgabe 3, „kleine Terz · große Terz“) 453–499.
+- **Titel Stufe 4:** Startseite 320 px 3 Zeilen (vorher 4), 420 px 2 Zeilen (vorher 2), Seite so breit wie das Fenster.
+  Statistik 320 px: Zeile „Stufe 4 · Groß, klein, rein zusammen ohne Hilfen“ **6 Zeilen** in 68 px (vorher 4 Zeilen
+  in 101 px – das lange Wort „Zusammenklang“ hielt die Spalte breiter; jetzt so schmal wie „Kadenz hören ohne Hilfen“,
+  höchste Zeile der Statistik bleibt „Stufe 6 · Dominant­septakkord …“ mit 7); 90 Zeilen ohne Überlauf; 420 px 2 Zeilen
+  (vorher 3). Im Bild lesbar (**C, für Sandra:** die Statistik-Spalte bei 320 px ist bei kurzen Wörtern schmal).
+
+**Lange Läufe:** folgen als eigener Commit (`ueberlauf.mjs` 320 und 420, Dateien einzeln, Bilder).
