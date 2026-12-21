@@ -68,7 +68,8 @@ const stufe1 = (s) => tab(["Intervall", "Stufen", "Halbtöne", ZUSAMMEN_KOPF, NA
 const stufe3 = (s) => tab(["Intervall", "Halbtöne", ZUSAMMEN_KOPF, NACHEINANDER_KOPF],
   IV_KEYS.map((k) => [IV[k].name, IV[k].halbtoene, ...ivKnoepfe(s, k)]));
 // Stufe 5 in der Tonart k: „▶ Dominantseptakkord und Tonika (G7 – C)“ (zwei Klänge), „▶ Leitton h'–c''“, „▶ Septime
-// f''–e''“ (je zwei Töne nacheinander). Töne und Lagen aus klang-kern.aufloesungVon – dieselben wie in der Aufgabe.
+// f''–e''“ (je zwei Töne nacheinander). Töne und Lagen aus klang-kern.aufloesungVon – dieselben Lagen, die die Aufgaben
+// nehmen; k ist die Beispiel-Tonart der Hilfe (beispielTonart), nicht die Tonart der Aufgabe.
 function stufe5(k) {
   const a = aufloesungVon(k), stimme = (name, { von, nach }) => playBtn(`${PLAY} ${name} ${paarText(von, nach)}`, ariaOf(`${name} ${bisText(von, nach)}`), [von, nach]);
   return knoepfe(

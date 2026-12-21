@@ -13612,6 +13612,28 @@ hinzugefügten Zeilen (`git diff 4323cec`): 0 Treffer außer der Aufzählung in 
 README-Bild; Laufzeit von `ueberlauf.mjs` mit „Hören 2“ nicht gemessen. Weiter offen aus früheren APs: C1 aus „Geprüft AP
 5a“ [OFFEN Sandra], C3 aus „Geprüft AP 5b“ [OFFEN Sandra].
 
+### Geprüft AP 6a (Fable, 21.12.2026): A0 B1 C6 – B1, C2, C3, C5a behoben, C1, C4, C5b, C6 notiert
+
+Zum Stand 85cbd7e (Bericht im Arbeitsordner der Sitzung, nicht im Repo). Fables Läufe: `npm test` 1511/1511, 57 Dateien
+einzeln 0 rot, `vergleich.mjs 94c6d11` 656 Runden kein Unterschied; eigene Gegenproben 9 von 12 rot (grün: B1, C2, C3).
+- **B1 behoben:** Die Cache-Nummer im README hatte keinen Test (README auf -28 blieb grün). Neu in `test/sw.test.js`:
+  „README nennt dieselbe Cache-Version wie sw.js (CACHE)“ – die Zeile `` `const CACHE = "…"` `` im README gleich `CACHE`.
+- **C2 behoben:** Abbruch `if (!KL_TAFELN) throw …` (`ueberlauf.mjs`) jetzt im Test „ueberlauf.mjs: Stufen 5–8 von
+  „Hören 2“ …“ verlangt.
+- **C3 behoben:** Abbruch „Untertitel von `KL_VZ` ist keine Funktion“ (`pruefung.mjs`) jetzt im ersten neuen Test
+  verlangt (in `ueberlauf.mjs` der Abbruch über `VZ_LEVELS`, das `KL_VZ` enthält).
+- **C5a behoben (nur Kommentar):** `src/packs/klang-hilfen.js` über `stufe5`: dieselben *Lagen* wie die Aufgaben, `k`
+  ist die Beispiel-Tonart der Hilfe (`beispielTonart`), nicht die Tonart der Aufgabe.
+- **Notiert:** C1 – die drei Cache-Tests in `test/packs/klang-*.test.js` erwarten genau -29 und werden beim nächsten
+  Cache-Schritt wieder rot; Regelvorschlag in LESSONS (der Plan sucht `grep -rn "v0.2.0-" test/` vor der
+  Dateizuordnung). C4 – die übrigen geänderten Erwartungen sind in Ordnung. C5b – die Hilfen der Stufe 5 zeigen ein
+  festes Hörbeispiel („D7 – G“ bzw. „G7 – C“), im Bild nicht als Beispiel gekennzeichnet: AP 6b sieht es an, ein Zusatz
+  im Text ist [OFFEN Sandra]. C6 – Doku gegen Code stimmt.
+- **Gegenproben** (Kopie der Dateien des Arbeitsbaums im Arbeitsordner der Sitzung): **3 von 3 rot** – README auf -28
+  (`test/sw.test.js`), Abbruch `KL_TAFELN` entfernt und Abbruch Untertitel `KL_VZ` entfernt (je `test/screens.test.js`).
+- **Läufe nach den Korrekturen:** `npm test` **1512 Tests, 1512 grün** (1511 + 1 neuer, zwei geschärft); 57 Testdateien
+  einzeln mit `timeout 120` **0 rot**; `vergleich.mjs 94c6d11` 656 Runden verglichen, **kein Unterschied**.
+
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
 - **Kollegentest in einem echten mebis-Kurs (Lehrkraft-Check)** – erst wenn die App fertig entwickelt ist, nicht nach 15 F. [OFFEN Sandra]

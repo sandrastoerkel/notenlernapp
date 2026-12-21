@@ -61,6 +61,9 @@
 - 2026-12-13 (Welle 16, AP 3) | Regel: In CLAUDE.md, Abschnitt „Regeln“ (Satz zu den Browser-Skripten), den Ordner von `pruefung.mjs` nicht mehr als feste Welle nennen: „`pruefung.mjs` (Bildschirmfotos aller Ansichten für Prüfungen nach `/tmp/notenheld-pruefung-w<Welle>/`, Vorgabe im Skript)“ statt „…-w14/“.
   Ort: CLAUDE.md, Abschnitt „Regeln“
   Grund: Seit Welle 16 schreibt `pruefung.mjs` nach `-w16` (Test in `test/screens.test.js`); die Regel nennt noch `-w14`, und der Builder darf Regeln nicht ändern.
+- 2026-12-21 (Welle „Hören 2“, Prüfung AP 6a, Fable C1) | Regel: Der Plan sucht vor der Dateizuordnung mit `grep -rn "v0.2.0-" test/` nach festgeschriebenen Cache-Nummern und nennt jede Fundstelle beim AP, das die Zeile `CACHE` ändert (oder die Tests lesen „mindestens n“ wie `test/sw.test.js`).
+  Ort: CLAUDE.md, Abschnitt „Arbeitsweise“ (Satz zur Dateizuordnung)
+  Grund: In Welle „Hören 2“ hielten drei Tests der APs 3a/3b/4 („CACHE unverändert“, `test/packs/klang-hilfen.test.js`, `klang-demo.test.js`, `klang.test.js`) die Nummer -28 fest; AP 6a musste sie auf -29 ändern, obwohl der Plan sie nicht nannte, und beim nächsten Cache-Schritt werden sie wieder rot.
 
 ## Übernommene Regeln
 

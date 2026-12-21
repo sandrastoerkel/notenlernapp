@@ -248,3 +248,12 @@ test("Cache-Version seit Welle „Hören 2“ (Paket „Hören 2“) mindestens 
   assert.equal(list.indexOf(kl[0]), list.indexOf("./src/packs/hoeren-demo.js") + 1);
   assert.deepEqual(kl.map((f) => list.indexOf(f) - list.indexOf(kl[0])), [0, 1, 2, 3]);
 });
+
+// Prüfung AP 6a (Fable, B1): die Cache-Nummer im README ist positiv gegen sw.js geprüft (LESSONS 19.12.2026)
+test("README nennt dieselbe Cache-Version wie sw.js (CACHE)", () => {
+  const cache = sw.match(/^const CACHE = "(notenheld-v[\d.]+-\d+)";$/m)[1];
+  const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+  const m = readme.match(/`const CACHE = "(notenheld-v[\d.]+-\d+)"`/);
+  assert.ok(m, "README ohne Zeile `const CACHE = …`");
+  assert.equal(m[1], cache);
+});

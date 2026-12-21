@@ -1079,6 +1079,10 @@ test("Skripte: keine hingeschriebene ID von „Hören 2“ (klang-n), auch nicht
     assert.match(c, /const KL_VZ = KL\.levels\.filter\(\(l\) => KLANG_MIT_VZ\.includes\(l\.no\)\);/, f);
     assert.match(c, /if \(KL_VZ\.length !== KLANG_MIT_VZ\.length \|\| !KL_VZ\.length \|\| KL_VZ\.length >= KL\.levels\.length\) throw new Error\(/, f);
     assert.match(c, /import \{ KLANG_MIT_VZ, [^}]*\} from "\.\.\/\.\.\/src\/packs\/klang-kern\.js";/, f);
+    // Prüfung AP 6a (Fable, C3): Abbruch, wenn eine Stufe aus KL_VZ keinen Untertitel als Funktion hat (in ueberlauf.mjs
+    // über VZ_LEVELS, das KL_VZ enthält)
+    if (f === "pruefung.mjs") assert.match(c, /for \(const l of KL_VZ\) if \(typeof l\.subtitle !== "function"\) throw new Error\(/, f);
+    else assert.match(c, /for \(const l of VZ_LEVELS\) if \(typeof l\.subtitle !== "function"\) throw new Error\(/, f);
   }
 });
 
@@ -1119,6 +1123,8 @@ test("ueberlauf.mjs: Stufen 5–8 von „Hören 2“ mit vz 2 und 7 (Aufgabe aus
   assert.match(u, /else if \(KL_VZ\.includes\(l\)\) \{ if \(!it \|\| !KL_KEYS\(l, vz\)\.has\(it\.key\)\) errs\.push\(/);
   // Lerntafeln: Zahl aus boards() (mit Vorführung), in der Seite gezählt, keine data-demo-board; der Reiter muss da sein
   assert.match(u, /const KL_TAFELN = klangBoards\(\)\.filter\(\(b\) => b\.mount\)\.length;/);
+  // Prüfung AP 6a (Fable, C2): Abbruch vor dem Lauf, wenn es keine Lerntafel mit Vorführung gibt
+  assert.match(u, /const KL_TAFELN = [^\n]*\nif \(!KL_TAFELN\) throw new Error\(/);
   assert.match(u, /if \(t === KL\.id\) \{/);
   assert.match(u, /if \(n\.kl !== KL_TAFELN \|\| n\.iv\) errs\.push\(/);
   assert.match(u, /if \(!ltabs\.includes\(KL\.id\)\) errs\.push\(/);
