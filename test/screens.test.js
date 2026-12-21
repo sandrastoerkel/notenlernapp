@@ -105,12 +105,16 @@ test("Skripte: keine hingeschriebene ID von „Dreiklänge“; alte IDs von „a
   // geändert (Welle Kadenz, AP 7a): hinter den Stufen von „Dreiklänge“ alle Stufen von „Kadenz und Akkordsymbole“ (PLAN
   // Welle Kadenz, Abschnitt 3: Startkarten 1–8 mit dem ersten Knopf im ersten Bildschirm); vorher endeten beide Listen
   // mit DK – verschärft, die Stellen für „Dreiklänge“ bleiben verlangt
-  assert.match(u, /const START_CARDS = \[[^\]]*DK_CARD,\s*\.\.\.DK\.levels\.filter\(hasHelps\)\.map\(\(l\) => l\.id\), \.\.\.KD\.levels\.map\(\(l\) => l\.id\)\];/);
-  assert.match(u, /const FIRST_SCREEN = \[[^\]]*\.\.\.DK\.levels\.map\(\(l\) => l\.id\), \.\.\.KD\.levels\.map\(\(l\) => l\.id\)\];/);
-  // pruefung.mjs schreibt nach /tmp/notenheld-pruefung-wkadenz/ (geändert (Welle Kadenz, PLAN AP 7a: Ziel -wkadenz); in
-  // Welle 15 E und 15 H -w15e, in Welle 16 -w16, seit Prüfung M3 der Welle 14 bis Welle 15 G -w14, davor -w13)
-  assert.match(src("pruefung.mjs"), /process\.env\.OUT \|\| "\/tmp\/notenheld-pruefung-wkadenz\/"/);
-  assert.match(src("pruefung.mjs"), /Bildschirmfotos für die Prüfung \(Welle Kadenz\)/);
+  // geändert (Welle Hören 2, AP 6a): hinter den Stufen der Kadenz alle Stufen von „Hören 2“ (PLAN Welle „Hören 2“, AP 6b
+  // und Akzeptanzkriterium 4: jede der acht Startkarten im ersten Bildschirm); vorher endeten beide Listen mit KD –
+  // verschärft, die Stellen für „Dreiklänge“ und „Kadenz“ bleiben verlangt
+  assert.match(u, /const START_CARDS = \[[^\]]*DK_CARD,\s*\.\.\.DK\.levels\.filter\(hasHelps\)\.map\(\(l\) => l\.id\), \.\.\.KD\.levels\.map\(\(l\) => l\.id\), \.\.\.KL\.levels\.map\(\(l\) => l\.id\)\];/);
+  assert.match(u, /const FIRST_SCREEN = \[[^\]]*\.\.\.DK\.levels\.map\(\(l\) => l\.id\), \.\.\.KD\.levels\.map\(\(l\) => l\.id\), \.\.\.KL\.levels\.map\(\(l\) => l\.id\)\];/);
+  // pruefung.mjs schreibt nach /tmp/notenheld-pruefung-whoeren2/ (geändert (Welle Hören 2, PLAN AP 6a: Ziel -whoeren2);
+  // in Welle Kadenz -wkadenz, in Welle 15 E und 15 H -w15e, in Welle 16 -w16, seit Prüfung M3 der Welle 14 bis Welle 15 G
+  // -w14, davor -w13)
+  assert.match(src("pruefung.mjs"), /process\.env\.OUT \|\| "\/tmp\/notenheld-pruefung-whoeren2\/"/);
+  assert.match(src("pruefung.mjs"), /Bildschirmfotos für die Prüfung \(Welle Hören 2\)/);
 });
 
 // Welle 16, AP 3 (PLAN „Dateizuordnung“, AP 3; Regel in CLAUDE.md): Stufen von „Tonleitern“ und „Ganz- und
@@ -940,7 +944,9 @@ test("KADENZ_MIT_VZ nennt alle Stufen des Pakets; statKeys bei vz 7 umfassen die
 
 test("ueberlauf.mjs: Kadenz-Stufen mit vz 2 und 7 (Aufgabe aus dem Vorrat), Lerntafel „Kadenz“ bei vz 7, Jahrgang über „dran“, jeder statKey einzeln", () => {
   const u = code(src("ueberlauf.mjs"));
-  assert.match(u, /const VZ_LEVELS = \[\.\.\.DK\.levels\.filter\(\(l\) => STUFEN_MIT_VZ\.includes\(l\.no\)\), \.\.\.KD_VZ\];/);
+  // geändert (Welle Hören 2, AP 6a): dazu KL_VZ, die Stufen von „Hören 2“ aus KLANG_MIT_VZ (PLAN Welle „Hören 2“, AP 6a);
+  // vorher endete die Liste mit KD_VZ – verschärft, Dreiklänge und Kadenz bleiben verlangt
+  assert.match(u, /const VZ_LEVELS = \[\.\.\.DK\.levels\.filter\(\(l\) => STUFEN_MIT_VZ\.includes\(l\.no\)\), \.\.\.KD_VZ, \.\.\.KL_VZ\];/);
   // geändert (Nacharbeit nach der Prüfung AP 7a, C2): auch KD_VZ.length !== KD.levels.length bricht ab, wie in
   // pruefung.mjs (vorher nur die Länge von KADENZ_MIT_VZ – eine Liste ohne eine Stufe des Pakets blieb unbemerkt)
   assert.match(u, /if \(KD_VZ\.length !== KADENZ_MIT_VZ\.length \|\| KD_VZ\.length !== KD\.levels\.length\) throw new Error\(/);
@@ -959,12 +965,14 @@ test("ueberlauf.mjs: Kadenz-Stufen mit vz 2 und 7 (Aufgabe aus dem Vorrat), Lern
   assert.match(tafel, /for \(const \[btn, clef\] of clefs\) \{/);
   assert.match(u, /await chk\(w\); await demos\("#view-learn", w\);\n\s*\}\n\s*await pg\.click\('\.tab\[data-view="home"\]'\)/);
   // Startseite mit Jahrgang: auch die Stufen der Kadenz über „dran“ unter „Darüber hinaus“
-  assert.match(u, /for \(const p of \[DK, KD\]\) for \(const l of p\.levels\.filter\(\(x\) => x\.no > \(dranFor\(j\)\[p\.id\] \|\| 0\)\)\)/);
+  // geändert (Welle Hören 2, AP 6a): dazu KL – auch die Stufen von „Hören 2“ über „dran“ unter „Darüber hinaus“
+  assert.match(u, /for \(const p of \[DK, KD, KL\]\) for \(const l of p\.levels\.filter\(\(x\) => x\.no > \(dranFor\(j\)\[p\.id\] \|\| 0\)\)\)/);
   // „Schwache Stellen“: jeder Eintrag „(gehört)“ und jeder statKey der Kadenz
   assert.match(u, /const kdKeys = kadenzStatKeys\(\);/);
   // Einträge der Kadenz: nicht leer und keiner wie bei „Hören“ (Gegenprobe R2 nach AP 7a: ohne die Zeile blieb es grün)
   assert.match(u, /const kdKeys = kadenzStatKeys\(\);\n\s*if \(!kdKeys\.length \|\| kdKeys\.some\(\(k\) => keys\.includes\(k\)\)\) errs\.push\(/);
-  assert.match(u, /for \(const key of \[\.\.\.keys, \.\.\.kdKeys\]\) \{/);
+  // geändert (Welle Hören 2, AP 6a): dazu klKeys (jeder statKey von „Hören 2“ einzeln)
+  assert.match(u, /for \(const key of \[\.\.\.keys, \.\.\.kdKeys, \.\.\.klKeys\]\) \{/);
   // VZ_PROBE ohne die Voreinstellung: vz 2 und 7 (die Voreinstellung läuft in allen Stufen)
   assert.deepEqual(VZ_PROBE.filter((v) => v !== VZ_STANDARD), [VZ_WERTE[0], VZ_WERTE.at(-1)]);
   assert.ok(STUFEN_MIT_VZ.length > 0);
@@ -972,11 +980,14 @@ test("ueberlauf.mjs: Kadenz-Stufen mit vz 2 und 7 (Aufgabe aus dem Vorrat), Lern
 
 test("pruefung.mjs: Szene „kadenz“ am Ende – vz 2, 4, 7, Reiter „Kadenz“ je Schlüssel, jede Stufe aus PACKS mit levelScenes, Aufgaben aus dem Vorrat", () => {
   const p = code(src("pruefung.mjs"));
-  const start = p.indexOf('["kadenz", async'), ende = p.indexOf("\n];", start);
+  // geändert (Welle Hören 2, AP 6a): „kadenz“ ist nicht mehr die letzte Szene, direkt nach ihr kommt „hoeren2“ (neue
+  // Szenen am Ende, PLAN Welle „Hören 2“, AP 6a); die Szene endet deshalb vor „hoeren2“ statt vor „];“ – verlangt wird
+  // weiter, dass keine andere Szene dazwischen steht
+  const start = p.indexOf('["kadenz", async'), ende = p.indexOf('\n  ["hoeren2", async', start);
   assert.ok(start > p.indexOf('["vorschlag", async') && start > 0, "Szene „kadenz“ nach „vorschlag“");
-  assert.ok(ende > start, "Szene „kadenz“ ohne Ende");
-  // die letzte Szene: nach ihr steht keine weitere
-  assert.doesNotMatch(p.slice(start + 1, ende), /\n  \["[a-z-]+", async/);
+  assert.ok(ende > start, "Szene „kadenz“ ohne Ende (vor „hoeren2“)");
+  // keine weitere Szene zwischen „kadenz“ und „hoeren2“
+  assert.doesNotMatch(p.slice(start + 1, ende), /\n  \["[a-z0-9-]+", async/);
   const sc = p.slice(start, ende);
   assert.match(sc, /for \(const vz of VZ_PROBE\) \{/);
   assert.match(sc, /withKlasse\(OFFEN, 13, "mug", vz\)/);
@@ -1045,4 +1056,167 @@ test("vorschlag.mjs: längste Auswahl auf „Für Lehrkräfte“ mit allen Stufe
   assert.ok(kl.every((id) => STOFF_IDS.includes(id)));
   assert.equal(STOFF_IDS.length, PACKS.flatMap((x) => x.levels).filter(inBox).length);
   assert.equal(STOFF_IDS.length, 45);
+});
+
+/* ---------- Welle Hören 2, AP 6a: Paket „Hören 2“ in den Skripten (PLAN Welle „Hören 2“, Abschnitt 11, AP 6a) ---------- */
+import { KLANG_MIT_VZ, alleStatKeys as klangStatKeys, vorrat as klangVorrat, statOf as klangStatOf } from "../src/packs/klang-kern.js";
+import { boards as klangBoards } from "../src/packs/klang-demo.js";
+
+// Regel aus CLAUDE.md (keine Stufen-ID von Hand) auch für klang-n, in jedem Skript in docs/screens (auch künftigen)
+test("Skripte: keine hingeschriebene ID von „Hören 2“ (klang-n), auch nicht zusammengesetzt; das Paket nur über packById", () => {
+  for (const f of ALL_SCRIPTS) {
+    const c = code(src(f));
+    assert.doesNotMatch(c, /["'`]klang-/, `${f}: ID von „Hören 2“ von Hand oder zusammengesetzt`);
+    for (const m of c.matchAll(/["'`]klang["'`]/g)) {
+      assert.match(c.slice(Math.max(0, m.index - 20), m.index), /packById\(\s*$/, `${f}: ${m[0]} – Paket nur über packById`);
+    }
+  }
+  // ueberlauf.mjs und pruefung.mjs holen das Paket über packById und die Stufen mit Tonarten-Auswahl aus KLANG_MIT_VZ;
+  // passt die Liste nicht zum Paket (leer, mehr Stufen als im Paket, alle Stufen), brechen sie vor dem Lauf ab
+  for (const f of ["ueberlauf.mjs", "pruefung.mjs"]) {
+    const c = code(src(f));
+    assert.match(c, /const KL = packById\("klang"\);/, f);
+    assert.match(c, /const KL_VZ = KL\.levels\.filter\(\(l\) => KLANG_MIT_VZ\.includes\(l\.no\)\);/, f);
+    assert.match(c, /if \(KL_VZ\.length !== KLANG_MIT_VZ\.length \|\| !KL_VZ\.length \|\| KL_VZ\.length >= KL\.levels\.length\) throw new Error\(/, f);
+    assert.match(c, /import \{ KLANG_MIT_VZ, [^}]*\} from "\.\.\/\.\.\/src\/packs\/klang-kern\.js";/, f);
+  }
+});
+
+test("KLANG_MIT_VZ nennt genau die Stufen von „Hören 2“, deren Vorrat von vz abhängt; statKeys bei vz 7 umfassen die jeder Auswahl; Lerntafeln mit data-kl-board", () => {
+  const KL = packById("klang");
+  // abhängig = bei vz 2 und 7 andere Einträge (gemessen aus vorrat); genau diese Stufen nennt KLANG_MIT_VZ, und genau
+  // sie haben einen Untertitel als Funktion
+  const ab = KL.levels.filter((l) => klangVorrat(l.no, 2).map((it) => it.key).join() !== klangVorrat(l.no, 7).map((it) => it.key).join());
+  assert.deepEqual(ab.map((l) => l.no), [...KLANG_MIT_VZ]);
+  assert.deepEqual(KL.levels.filter((l) => typeof l.subtitle === "function").map((l) => l.no), [...KLANG_MIT_VZ]);
+  assert.ok(KLANG_MIT_VZ.length > 0 && KLANG_MIT_VZ.length < KL.levels.length);
+  // alle Stufen sind Hörstufen (die Runde „Wiederholen“ in ueberlauf.mjs nimmt Hörstufen über level.hear)
+  assert.ok(KL.levels.every((l) => l.hear));
+  // klangStatKeys (für „Schwache Stellen“ in ueberlauf.mjs): jeder einmal, keiner wie bei „Hören“ oder der Kadenz, und
+  // jede Auswahl vz ergibt nur Einträge, die darin stehen
+  const keys = klangStatKeys();
+  assert.ok(keys.length > 0);
+  assert.equal(new Set(keys).size, keys.length);
+  assert.ok(keys.every((k) => !alleStatKeys().includes(k) && !kadenzStatKeys().includes(k)));
+  for (const vz of VZ_WERTE) for (const l of KL.levels) for (const it of klangVorrat(l.no, vz)) {
+    assert.ok(keys.includes(klangStatOf(l.no, it)), `${l.id} vz ${vz}: ${klangStatOf(l.no, it)} fehlt`);
+  }
+  // Reiter „Hören 2“: so viele data-kl-board wie Tafeln mit Vorführung (ueberlauf.mjs zählt sie in der Seite), keine
+  // Tafel der Intervalle
+  const n = klangBoards().filter((b) => b.mount).length;
+  assert.ok(n > 0);
+  for (const clef of ["treble", "bass", null]) {
+    const html = learnCardsHtml(PACKS, clef, { state: { klasse: { jahrgang: 13, zweig: "mug", dran: dranFor(13, "mug"), vz: 7 } } }, KL.id);
+    assert.equal((html.match(/data-kl-board="/g) || []).length, n, String(clef));
+    assert.doesNotMatch(html, /data-demo-board/);
+  }
+});
+
+test("ueberlauf.mjs: Stufen 5–8 von „Hören 2“ mit vz 2 und 7 (Aufgabe aus dem Vorrat), Startkarten im ersten Bildschirm, Lerntafeln, Jahrgang über „dran“, jeder statKey einzeln", () => {
+  const u = code(src("ueberlauf.mjs"));
+  assert.match(u, /import \{ KLANG_MIT_VZ, vorrat as klangVorrat, alleStatKeys as klangStatKeys \} from "\.\.\/\.\.\/src\/packs\/klang-kern\.js";/);
+  assert.match(u, /const KL_KEYS = \(l, vz\) => new Set\(klangVorrat\(l\.no, vz\)\.map\(\(it\) => it\.key\)\);/);
+  assert.match(u, /else if \(KL_VZ\.includes\(l\)\) \{ if \(!it \|\| !KL_KEYS\(l, vz\)\.has\(it\.key\)\) errs\.push\(/);
+  // Lerntafeln: Zahl aus boards() (mit Vorführung), in der Seite gezählt, keine data-demo-board; der Reiter muss da sein
+  assert.match(u, /const KL_TAFELN = klangBoards\(\)\.filter\(\(b\) => b\.mount\)\.length;/);
+  assert.match(u, /if \(t === KL\.id\) \{/);
+  assert.match(u, /if \(n\.kl !== KL_TAFELN \|\| n\.iv\) errs\.push\(/);
+  assert.match(u, /if \(!ltabs\.includes\(KL\.id\)\) errs\.push\(/);
+  // „Schwache Stellen“: Einträge von „Hören 2“ nicht leer und keiner wie bei „Hören“ oder der Kadenz
+  assert.match(u, /const klKeys = klangStatKeys\(\);\n\s*if \(!klKeys\.length \|\| klKeys\.some\(\(k\) => keys\.includes\(k\) \|\| kdKeys\.includes\(k\)\)\) errs\.push\(/);
+  // die Runde „Wiederholen“ mit Hörstufen nimmt ihre Stufen über level.hear (aus PACKS), wie seit Welle 14
+  assert.match(u, /filter\(\(l\) => l\.hear && inBox\(l\)\)\.slice\(0, 2\)/);
+});
+
+test("pruefung.mjs: Szene „hoeren2“ am Ende – jede Stufe aus PACKS, 5–8 mit vz 2, 4, 7, je Schritt ein Bild vor und nach der Antwort, Aufgaben aus dem Vorrat", () => {
+  const p = code(src("pruefung.mjs"));
+  const start = p.indexOf('["hoeren2", async'), ende = p.indexOf("\n];", start);
+  assert.ok(start > p.indexOf('["kadenz", async') && start > 0, "Szene „hoeren2“ nach „kadenz“");
+  assert.ok(ende > start, "Szene „hoeren2“ ohne Ende");
+  assert.doesNotMatch(p.slice(start + 1, ende), /\n  \["[a-z0-9-]+", async/, "„hoeren2“ ist die letzte Szene");
+  const sc = p.slice(start, ende);
+  // Stufen ohne Tonarten-Auswahl einmal, die aus KLANG_MIT_VZ mit jedem Wert aus VZ_PROBE, mit Ton
+  assert.match(sc, /for \(const l of KL\.levels\.filter\(\(x\) => !KL_VZ\.includes\(x\)\)\) await klangScenes\(pg, shot, l, \{ pre: "hoeren2-", pruefe: pruefer\(pg, l, VZ_STANDARD\) \}\);/);
+  assert.match(sc, /for \(const vz of VZ_PROBE\) \{\n\s*const st = \{ \.\.\.withKlasse\(OFFEN, 13, "mug", vz\), muted: false \};/);
+  assert.match(sc, /for \(const l of KL_VZ\) \{/);
+  assert.match(sc, /await klangScenes\(pg, shot, l, \{ pre: `hoeren2-vz-\$\{vz\}-`, zusatz: `, Tonarten bis \$\{vz\} Vorzeichen \(„\$\{sub\}“\)`, pruefe: pruefer\(pg, l, vz\) \}\);/);
+  assert.equal((sc.match(/muted: false/g) || []).length, 2, "beide Stände mit Ton");
+  // Aufgabe aus dem Vorrat bei vz
+  assert.match(sc, /const keys = new Set\(klangVorrat\(l\.no, vz\)\.map\(\(it\) => it\.key\)\);/);
+  assert.match(sc, /if \(!keys\.has\(key\)\) errors\.push\(/);
+  // Untertitel vor den Bildern auf der Startseite gesucht
+  assert.match(sc, /if \(!sub \|\| !zeile\.includes\(sub\)\) errors\.push\(/);
+  assert.ok(sc.indexOf("zeile.includes(sub)") < sc.indexOf("await klangScenes(pg, shot, l, { pre: `hoeren2-vz-"));
+  // die Hörprobe hat Klangfolgen gezählt
+  assert.match(sc, /if \(HOERPROBE_STAND\.folgen === folgen0\) errors\.push\(/);
+  // je Schritt ein Bild vor (before, nach Hörsperre und Hörprobe) und nach der Antwort (after)
+  const ss = p.slice(p.indexOf("async function stepShots("), p.indexOf("\n}\n", p.indexOf("async function stepShots(")));
+  assert.match(ss, /return answerQuestion\(pg, right, async \(label, s\) => \{\n\s*await shot\(pg, `\$\{id\}-\$\{art\}-schritt-\$\{s \+ 1\}-nach`/);
+  assert.match(ss, /\}, errors, async \(s, want\) => \{\n\s*await shot\(pg, `\$\{id\}-\$\{art\}-schritt-\$\{s \+ 1\}-vor`/);
+  assert.match(ss, /if \(want\) await hold\(pg\);/);
+  assert.match(ss, /await release\(pg\);/);
+  // klangScenes: zwei Aufgaben (ganz richtig, dann daneben bzw. Teilerfolg), pruefe je Aufgabe, Vorführung bei Hilfen
+  const ks = p.slice(p.indexOf("async function klangScenes("), p.indexOf("\n}\n", p.indexOf("async function klangScenes(")));
+  assert.match(ks, /await startRound\(pg\); await openHelps\(pg\);\n\s*await pruefe\(1\);\n\s*await stepShots\(pg, shot, true, id, t, "richtig"\);/);
+  assert.match(ks, /await goOn\(pg\); await openHelps\(pg\);\n\s*await pruefe\(2\);/);
+  assert.match(ks, /await stepShots\(pg, shot, two \? \[false, true\] : false, id, t, two \? "teilerfolg" : "daneben"\);/);
+  assert.match(ks, /if \(hasHelps\(l\) && \(await vis\(pg, "#pHelpsBody \[data-demo-btn\]"\)\)\) await demoFrames\(/);
+  // Abbruch, wenn eine Stufe des Pakets keine Hörstufe ist (die Szene braucht Ton und Hörprobe)
+  assert.match(p, /for \(const l of KL\.levels\) if \(!l\.hear\) throw new Error\(/);
+});
+
+test("vorschlag.mjs: Abbruch vor dem Lauf, wenn STOFF_IDS nicht die Stufen ohne Hilfen aus PACKS sind (45)", () => {
+  const v = code(src("vorschlag.mjs"));
+  assert.match(v, /const KASTEN_IDS = PACKS\.flatMap\(\(p\) => p\.levels\.filter\(inBox\)\.map\(\(l\) => l\.id\)\);/);
+  assert.match(v, /if \(STOFF_IDS\.join\(\) !== KASTEN_IDS\.join\(\)\) throw new Error\(/);
+  // aus dem Code nachgezählt (PLAN AP 6a: „45 Stufen“)
+  assert.equal(PACKS.flatMap((p) => p.levels.filter(inBox)).length, 45);
+});
+
+test("screenshots.mjs: Bilder „Start“ und „Lernen“ prüfen Pakete bzw. Reiter aus dem Code vor dem Bild", () => {
+  const c = code(src("screenshots.mjs"));
+  assert.match(c, /import \{ LEARN_TABS \} from "\.\.\/\.\.\/src\/views\/learn\.js";/);
+  assert.match(c, /\{ name: "start", view: "home", after: liste\("Pakete der Startseite", "#levelList details\.pack\[data-pack\]", "data-pack", PACKS\.map\(\(p\) => p\.id\), true\) \},/);
+  assert.match(c, /\{ name: "lernen", view: "learn", after: liste\("Reiter in „Lernen“", "#lTabs \[role=tab\]", "data-tab", LEARN_TABS\.map\(\(t\) => t\.id\)\) \},/);
+  assert.match(c, /if \(ist\.join\(\) !== soll\.join\(\)\) throw new Error\(/);
+  // Pakete: jedes mindestens einmal (mit Jahrgang in mehreren Abschnitten), kein fremdes; Reiter: genau in Reihenfolge
+  assert.match(c, /const ist = jedes \? soll\.filter\(\(id\) => r\.ids\.includes\(id\)\)\.concat\(r\.ids\.filter\(\(id\) => !soll\.includes\(id\)\)\) : r\.ids;/);
+  // die Liste wird geprüft, bevor das Bild entsteht (after vor screenshot)
+  assert.ok(c.indexOf("if (shot.after) await shot.after(page);") < c.indexOf("await page.screenshot("));
+});
+
+// Welle Hören 2, AP 6a: Klangfolgen vor der Antwort (q.hearChords) prüft HOERCHECK über hearEvents und zählt sie
+const FOLGE_LEVELS = HEAR_LEVELS.filter((l) => Array.from({ length: 10 }, () => l.question(null)).some((q) => engineMod.hearChordsOf(q, 0).length));
+test("Hörprobe: HOERCHECK – Klangfolgen vor der Antwort (Stufen mit q.hearChords aus PACKS) geprüft und als folge gemeldet, andere nicht", async () => {
+  assert.deepEqual(FOLGE_LEVELS.map((l) => l.id), packById("klang").levels.filter((l) => KLANG_MIT_VZ.includes(l.no)).map((l) => l.id));
+  await probe(async ({ set, tick }) => {
+    for (const l of FOLGE_LEVELS) {
+      const q = l.question(null);
+      set(q, l);
+      audioMod.schedule(engineMod.hearEvents(q, 0)); await tick();
+      const r = await HOERCHECK(["vor", 0]);
+      assert.deepEqual(r.errs, [], l.id); assert.equal(r.n, 1); assert.equal(r.folge, true, l.id);
+      assert.equal(r.tones, engineMod.hearChordsOf(q, 0).flat().length, l.id);
+      // fehlt die Folge: gemeldet (die erwartete Folge zählt als geprüft)
+      const r2 = await HOERCHECK(["vor", 0]);
+      assert.match(r2.errs.join(), /0 Planungen statt 1/, l.id); assert.equal(r2.folge, true, l.id);
+      // nach der Antwort zählt keine Folge
+      const last = q.steps ? q.steps.length - 1 : 0;
+      audioMod.schedule(engineMod.hearEvents(q, last, { play: true })); await tick();
+      assert.equal((await HOERCHECK(["nach", last])).folge, false, l.id);
+      // Ton aus: nichts erwartet, keine Folge
+      audioMod.setMuted(true);
+      assert.equal((await HOERCHECK(["vor", 0])).folge, false, l.id);
+      audioMod.setMuted(false);
+    }
+    // Hörstufe ohne Klangfolge (Hören): keine Folge
+    const h = HEAR_LEVELS.find((l) => !FOLGE_LEVELS.includes(l)), q = h.question(null); set(q, h);
+    audioMod.schedule(engineMod.hearEvents(q, 0)); await tick();
+    const r = await HOERCHECK(["vor", 0]);
+    assert.deepEqual(r.errs, []); assert.equal(r.folge, false);
+  });
+  assert.equal(typeof HOERPROBE_STAND.folgen, "number");
+  assert.match(hoerprobeText(), /^Hörprobe: \d+ Klänge vor der Antwort \(davon \d+ Klangfolgen\)/);
+  // hoerCheck zählt folge in HOERPROBE_STAND.folgen
+  assert.match(code(src("spiel.mjs")), /if \(r\.folge\) HOERPROBE_STAND\.folgen\+\+;/);
 });

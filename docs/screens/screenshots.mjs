@@ -19,6 +19,10 @@
 // Seit Welle 14, AP 6: Hörprobe (Ersatz-AudioContext aus spiel.mjs, es klingt nichts); der Stand hat den Ton aus, die
 // Stufe im Bild „Üben“ darf deshalb keine Hörstufe sein (geprüft über level.hear, sonst Abbruch), und der Stand
 // enthält keine Hörstufe im Kasten (die Runde „Wiederholen“ ließe sie bei Ton aus weg).
+// Seit Welle „Hören 2“, AP 6a: Die Bilder „Lernen“ und „Start“ zeigen die Reiterleiste bzw. die Paketliste. Vor dem Bild
+// wird geprüft, dass die Seite genau die Reiter aus LEARN_TABS in dieser Reihenfolge bzw. jedes Paket aus PACKS trägt
+// (mit Jahrgang steht ein Paket in mehreren Abschnitten; sonst Abbruch); wie viele davon im Bild ganz zu sehen sind,
+// steht in der Ausgabe (Reiterleiste und Startseite rollen).
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadPlaywright, launch, BASE, KEY, SEED_STATE, SEED_RANDOM, packById, hoerprobe } from "./spiel.mjs";
@@ -26,6 +30,7 @@ import { fresh, addDays, starsFor } from "../../src/store.js";
 import { dranFor } from "../../src/klasse.js";
 import { PACKS } from "../../src/packs/index.js";
 import { inBox } from "../../src/repeat.js";
+import { LEARN_TABS } from "../../src/views/learn.js";
 
 const playwright = loadPlaywright();
 const OUT = process.env.OUT || dirname(fileURLToPath(import.meta.url));
@@ -68,11 +73,26 @@ for (const id of Object.keys(STATE.rep)) if (!inBox(LEVEL[id])) throw new Error(
 // Bild „Üben“ startet die Runde von STATE.current bei Ton aus: eine Hörstufe zeigte dort nur „Ton einschalten und starten“
 for (const id of [STATE.current, ...Object.keys(STATE.rep)]) if (LEVEL[id].hear) throw new Error(`screenshots.mjs: ${id} ist eine Hörstufe (Stand mit Ton aus)`);
 
+// läuft in der Seite: Kennungen der Elemente sel (Attribut attr) in ihrer Reihenfolge und wie viele davon ganz im
+// Fenster liegen
+const LISTE = ([sel, attr]) => {
+  const els = [...document.querySelectorAll(sel)];
+  const ganz = els.filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight; });
+  return { ids: els.map((e) => e.getAttribute(attr)), ganz: ganz.length };
+};
+// Welle „Hören 2“, AP 6a: Reiter bzw. Pakete wie im Code, sonst Abbruch; die Zahl im Bild in die Ausgabe. jedes: jede
+// Kennung aus soll mindestens einmal und keine andere (Pakete), sonst genau soll in dieser Reihenfolge (Reiter)
+const liste = (was, sel, attr, soll, jedes = false) => async (page) => {
+  const r = await page.evaluate(LISTE, [sel, attr]);
+  const ist = jedes ? soll.filter((id) => r.ids.includes(id)).concat(r.ids.filter((id) => !soll.includes(id))) : r.ids;
+  if (ist.join() !== soll.join()) throw new Error(`screenshots.mjs: ${was} ${r.ids.join(", ")} statt ${soll.join(", ")}`);
+  console.log(`${was}: ${r.ids.length} auf der Seite, ${r.ganz} ganz im Bild`);
+};
 // Je Bereich: Tab anklicken, dann optional weitere Schritte
 const SHOTS = [
-  { name: "start", view: "home" },
+  { name: "start", view: "home", after: liste("Pakete der Startseite", "#levelList details.pack[data-pack]", "data-pack", PACKS.map((p) => p.id), true) },
   { name: "ueben", view: "practice", after: async (page) => { await page.click("#pStart"); await page.waitForSelector("#pPlay:not([hidden])"); } },
-  { name: "lernen", view: "learn" },
+  { name: "lernen", view: "learn", after: liste("Reiter in „Lernen“", "#lTabs [role=tab]", "data-tab", LEARN_TABS.map((t) => t.id)) },
   { name: "blitz", view: "blitz" },
   { name: "statistik", view: "stats" },
   // Welle 15 G: sechster Reiter „Sichern“ (Karte „Fortschritt sichern“)

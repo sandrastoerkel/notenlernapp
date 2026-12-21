@@ -21,15 +21,17 @@
 // 320 × 568 und 320 × 640 – ohne Rollen beide Knöpfe ganz zu sehen, ganz gerollt kein Text unter der Knopfzeile
 // (DIALOG_KNOEPFE, dialogKnoepfeDiff; Fable C2). Mindestens ein Probe-Dialog muss bei 320 × 568 rollen, sonst Abbruch.
 // Seit Welle Kadenz (AP 7a) gehören zur längsten Auswahl in 5. auch alle Häkchen der Karte „Vorschlag zum Wiederholen“
-// (alle Pakete aufgeklappt, „alle“ je Paket; STOFF_IDS = Stufen ohne Hilfen aus PACKS, seit Welle Kadenz 41); geprüft
-// werden die Häkchen und der Link (trägt genau STOFF_IDS).
+// (alle Pakete aufgeklappt, „alle“ je Paket; STOFF_IDS = Stufen ohne Hilfen aus PACKS, seit Welle Kadenz 41, seit Welle
+// „Hören 2“ 45 mit den Stufen 2, 4, 6, 8 von „Hören 2“); geprüft werden die Häkchen und der Link (trägt genau STOFF_IDS).
+// Seit Welle „Hören 2“ (AP 6a) bricht das Skript vor dem Lauf ab, wenn STOFF_IDS nicht genau die Stufen ohne Hilfen aus
+// PACKS sind (KASTEN_IDS, in der Reihenfolge der Pakete); die Zahl steht in der Ausgabe.
 // Ende mit Code 1 bei einer Abweichung oder einem Konsolenfehler; ein nicht installierter Motor zählt als Abweichung.
 import { loadPlaywright, BASE, KEY, SEED_STATE, STOFF_EXPECT, STOFF_CARD, stoffCardDiff, openStoffCard, MISS, KLASSE_DIALOG, klasseDialogDiff,
   DIALOG_KNOEPFE, dialogKnoepfeDiff, vorschlagProbe, eigenDran, STOFF_IDS } from "./spiel.mjs";
 import { PACKS } from "../../src/packs/index.js";
 import { fresh, today } from "../../src/store.js";
 import { parseLink, klasseText, stoffWaehlbar, VZ_WERTE } from "../../src/klasse.js";
-import { uebernimmKlasse, klasseStoffNote, setStoff, stoffOf, STOFF_NOTE_NEU, STOFF_NOTE_ENTFAELLT } from "../../src/repeat.js";
+import { inBox, uebernimmKlasse, klasseStoffNote, setStoff, stoffOf, STOFF_NOTE_NEU, STOFF_NOTE_ENTFAELLT } from "../../src/repeat.js";
 import { stoffModel, stoffLkInfo, stoffToggle } from "../../src/views/practice.js";
 
 const pw = loadPlaywright();
@@ -49,6 +51,9 @@ const LETZTE_STUFE = stoffWaehlbar(LETZTES).at(-1).id;
 const WAHL = [...stoffWaehlbar(ERSTES).map((x) => x.id), LETZTE_STUFE];
 if (ERSTES === LETZTES || WAHL.length < 3) throw new Error(`vorschlag.mjs: Wahl passt nicht (${WAHL.join(", ")})`);
 
+// Welle „Hören 2“, AP 6a: die längste Auswahl in 5. sind alle Stufen ohne Hilfen aus PACKS (seit Welle „Hören 2“ 45)
+const KASTEN_IDS = PACKS.flatMap((p) => p.levels.filter(inBox).map((l) => l.id));
+if (STOFF_IDS.join() !== KASTEN_IDS.join()) throw new Error(`vorschlag.mjs: STOFF_IDS (${STOFF_IDS.length}) sind nicht die Stufen ohne Hilfen aus PACKS (${KASTEN_IDS.length})`);
 const norm = (t) => String(t || "").replace(/\u00ad/g, "").replace(/\s+/g, " ").trim();
 // Zeile #stLkInfo, wie die App sie für den Stand s rechnet (Node)
 const lkText = (s) => { const m = stoffModel(s, PACKS, today(), { available: true }); return m.lk ? stoffLkInfo(m.lk) : null; };

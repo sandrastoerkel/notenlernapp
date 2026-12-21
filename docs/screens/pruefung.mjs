@@ -4,8 +4,9 @@
 // vorbereitete Spielstände über addInitScript. Nichts davon landet im Repo.
 //
 // Ergebnis: OUT/420-hell/NNN-name.png und OUT/320-dunkel/NNN-name.png (gleiche Nummern in beiden Ordnern) und
-// OUT/index.md mit Name und Inhalt jedes Bildes. OUT ist /tmp/notenheld-pruefung-wkadenz/, wenn nicht anders gesetzt
-// (seit Welle Kadenz; in Welle 15 E und 15 H -w15e, in Welle 16 -w16, von Prüfung M3 der Welle 14 bis Welle 15 G -w14).
+// OUT/index.md mit Name und Inhalt jedes Bildes. OUT ist /tmp/notenheld-pruefung-whoeren2/, wenn nicht anders gesetzt
+// (seit Welle „Hören 2“; in Welle Kadenz -wkadenz, in Welle 15 E und 15 H -w15e, in Welle 16 -w16, von Prüfung M3 der
+// Welle 14 bis Welle 15 G -w14).
 // Welle 12: Die Stufen von „Noten lesen“ (15) kommen aus dem Paket (LESSONS: Abdeckung aus den Listen im Code) –
 // Spielstände, Runden „Wiederholen“, Grundlagen und die Szene „noten-lesen“ (jede Stufe mit Hilfen: Startkarte,
 // Frage mit Hilfen, jeder Schritt richtig und daneben, Vorführung Bild für Bild; jede Stufe ohne Hilfen: Startkarte
@@ -46,6 +47,13 @@
 // Vorführung); jede gezeigte Aufgabe steht im Vorrat der Stufe bei vz (kadenz-kern.vorrat, alle acht Stufen hängen von vz
 // ab: KADENZ_MIT_VZ).
 //
+// Welle „Hören 2“, AP 6a: das Paket „Hören 2“ und der Reiter „Hören 2“ kommen über PACKS und LEARN_TABS in „stufen“,
+// „lernen“ und (Hörstufen über level.hear) „hoeren“; neue Szene am Ende „hoeren2“: jede Stufe des Pakets aus PACKS mit
+// Ton (klangScenes: Startkarte, dann zwei Aufgaben – ganz richtig, danach daneben bzw. Teilerfolg – mit je einem Bild
+// vor und nach der Antwort in jedem Schritt, Vorführung Bild für Bild); die Stufen ohne Tonarten-Auswahl einmal mit der
+// Voreinstellung, die Stufen aus KLANG_MIT_VZ (5–8) mit vz 2, 4 und 7 (VZ_PROBE; Jahrgang 13 MuG, alles offen), jede
+// gezeigte Aufgabe aus dem Vorrat der Stufe (klang-kern.vorrat bei vz), der Untertitel auf der Startseite.
+//
 // Playwright ist KEINE Abhängigkeit der App (siehe spiel.mjs). Aufruf bei laufendem Server:
 //   python3 -m http.server 8080 &
 //   node docs/screens/pruefung.mjs           (oder: BASE=… OUT=… SKALA=2 SEED=7 NUR=lehrkraft node …)
@@ -66,6 +74,7 @@ import { usesNames, hasHelps } from "../../src/engine.js";
 import { dranFor, sections, buildLink, VZ_WERTE, VZ_STANDARD, NEUE_PAKET_ID, ALTE_PAKET_ID } from "../../src/klasse.js";
 import { STUFEN_MIT_VZ } from "../../src/packs/dreiklang-kern.js";
 import { KADENZ_MIT_VZ, vorrat as kadenzVorrat } from "../../src/packs/kadenz-kern.js";
+import { KLANG_MIT_VZ, vorrat as klangVorrat } from "../../src/packs/klang-kern.js";
 import { learnCardsHtml } from "../../src/views/learn.js";
 import { PACKS } from "../../src/packs/index.js";
 import { HEAT_NOTES, statKey } from "../../src/packs/noten.js";
@@ -76,7 +85,7 @@ import { SICHERN_TEXT_MEBIS } from "../../src/views/sichern.js";
 import { backupText, summary, dlgMebis, DLG_ERSETZT_MEBIS, SICHERUNG_FORMAT } from "../../src/sicherung.js";
 
 const playwright = loadPlaywright();
-const OUT = process.env.OUT || "/tmp/notenheld-pruefung-wkadenz/";
+const OUT = process.env.OUT || "/tmp/notenheld-pruefung-whoeren2/";
 const TZ = "Europe/Berlin";
 const HEUTE = "2026-11-26";
 const UHR = new Date("2026-11-26T10:00:00+01:00");
@@ -125,6 +134,12 @@ const KD = packById("kadenz");
 const KD_VZ = KD.levels.filter((l) => KADENZ_MIT_VZ.includes(l.no));
 if (KD_VZ.length !== KADENZ_MIT_VZ.length || KD_VZ.length !== KD.levels.length) throw new Error(`pruefung.mjs: KADENZ_MIT_VZ (${KADENZ_MIT_VZ.join(", ")}) passt nicht zum Paket (${KD.levels.length} Stufen)`);
 for (const l of KD_VZ) if (typeof l.subtitle !== "function") throw new Error(`pruefung.mjs: ${l.id} hängt von vz ab, Untertitel ist aber keine Funktion`);
+// Welle „Hören 2“, AP 6a: Paket „Hören 2“; die Stufen mit Tonarten-Auswahl (KLANG_MIT_VZ, 5–8), alle Stufen Hörstufen
+const KL = packById("klang");
+const KL_VZ = KL.levels.filter((l) => KLANG_MIT_VZ.includes(l.no));
+if (KL_VZ.length !== KLANG_MIT_VZ.length || !KL_VZ.length || KL_VZ.length >= KL.levels.length) throw new Error(`pruefung.mjs: KLANG_MIT_VZ (${KLANG_MIT_VZ.join(", ")}) passt nicht zum Paket (${KL.levels.length} Stufen)`);
+for (const l of KL_VZ) if (typeof l.subtitle !== "function") throw new Error(`pruefung.mjs: ${l.id} hängt von vz ab, Untertitel ist aber keine Funktion`);
+for (const l of KL.levels) if (!l.hear) throw new Error(`pruefung.mjs: ${l.id} ist keine Hörstufe`);
 // Welle 14, AP 6: Hörstufen und Stufen mit Grundschlag aus PACKS (level.hear bzw. jede Aufgabe mit q.pulse)
 const HOER = PACKS.flatMap((p) => p.levels).filter((l) => l.hear);
 const PULS = PACKS.flatMap((p) => p.levels).filter((l) => !l.hear && l.items && l.items.length && Array.from({ length: 20 }, () => l.question(null)).some((q) => q.pulse === true));
@@ -438,6 +453,36 @@ async function levelScenes(pg, shot, l, { pre = "", zusatz = "", pruefe = null }
   if (pruefe) await pruefe(2);
   await answerShot(pg, shot, two ? [false, true] : false, { ...(two ? { 0: [`${id}-daneben-schritt-1`, `${t}: erster Schritt daneben, „Weiter zu Schritt 2“`] } : {}), last: [`${id}-${two ? "teilerfolg" : "daneben"}`, `${t}: ${two ? "nur der zweite Schritt richtig (Teilerfolg)" : "Rückmeldung nach „daneben“ mit Auflösung"}`] });
   if (await vis(pg, "#pHelpsBody [data-demo-btn]")) await demoFrames(pg, shot, `${id}-vorfuehrung`, `${t}: Vorführung zur Aufgabe`);
+  await goOn(pg);
+}
+// Welle „Hören 2“, AP 6a: eine Aufgabe Schritt für Schritt mit je einem Bild vor der Antwort (nach dem Ende der
+// Hörsperre und der Hörprobe) und nach der Antwort (Rückmeldung; eine richtige Antwort hält das Weitergehen an, bis das
+// Bild da ist). art steht im Bildnamen (richtig, daneben, teilerfolg)
+async function stepShots(pg, shot, right, id, t, art) {
+  return answerQuestion(pg, right, async (label, s) => {
+    await shot(pg, `${id}-${art}-schritt-${s + 1}-nach`, `${t}: ${label}`);
+    await release(pg);
+  }, errors, async (s, want) => {
+    await shot(pg, `${id}-${art}-schritt-${s + 1}-vor`, `${t}: Schritt ${s + 1} vor der Antwort (wird ${want ? "richtig" : "daneben"} beantwortet)`);
+    if (want) await hold(pg);
+  });
+}
+// Welle „Hören 2“, AP 6a: eine Stufe von „Hören 2“: Startkarte, erste Aufgabe ganz richtig, zweite daneben (zwei
+// Schritte: erst daneben, dann richtig – Teilerfolg), je Schritt ein Bild vor und nach der Antwort, bei Stufen mit
+// Hilfen die Vorführung Bild für Bild. pre vor jedem Bildnamen, zusatz hinter dem Titel, pruefe(n) nach dem Erscheinen
+// der n-ten Aufgabe
+async function klangScenes(pg, shot, l, { pre, zusatz = "", pruefe }) {
+  const id = pre + l.id, t = title(l.id) + zusatz;
+  await openLevel(pg, l.id);
+  await shot(pg, `${id}-startkarte`, `Startkarte ${t}`);
+  await startRound(pg); await openHelps(pg);
+  await pruefe(1);
+  await stepShots(pg, shot, true, id, t, "richtig");
+  await goOn(pg); await openHelps(pg);
+  await pruefe(2);
+  const two = (await pg.evaluate(CUR)).steps > 1;
+  await stepShots(pg, shot, two ? [false, true] : false, id, t, two ? "teilerfolg" : "daneben");
+  if (hasHelps(l) && (await vis(pg, "#pHelpsBody [data-demo-btn]"))) await demoFrames(pg, shot, `${id}-vorfuehrung`, `${t}: Vorführung zur Aufgabe`);
   await goOn(pg);
 }
 const norm = (t) => String(t || "").replace(/\u00ad/g, "").replace(/\s+/g, " ").trim();
@@ -1107,6 +1152,37 @@ const SCENES = [
       }
     }
   }],
+  // Welle „Hören 2“, AP 6a (am Ende, damit die Nummern davor gleich bleiben): jede Stufe des Pakets aus PACKS mit Ton,
+  // je Schritt ein Bild vor und nach der Antwort; die Stufen ohne Tonarten-Auswahl einmal (Voreinstellung), die aus
+  // KLANG_MIT_VZ mit vz 2, 4 und 7; jede Aufgabe aus dem Vorrat der Stufe bei vz
+  ["hoeren2", async ({ page, shot }) => {
+    const folgen0 = HOERPROBE_STAND.folgen;
+    const pruefer = (pg, l, vz) => {
+      const keys = new Set(klangVorrat(l.no, vz).map((it) => it.key));
+      return async (n) => {
+        const key = await pg.evaluate(async () => { const e = await import("./src/engine.js"); const q = e.currentQuestion(); return q && q.item ? q.item.key : null; });
+        if (!keys.has(key)) errors.push(`hoeren2 vz ${vz} ${l.id} Aufgabe ${n}: ${key} nicht im Vorrat bei vz ${vz}`);
+      };
+    };
+    {
+      const pg = await page({ ...withKlasse(OFFEN, 13, "mug"), muted: false });
+      for (const l of KL.levels.filter((x) => !KL_VZ.includes(x))) await klangScenes(pg, shot, l, { pre: "hoeren2-", pruefe: pruefer(pg, l, VZ_STANDARD) });
+    }
+    for (const vz of VZ_PROBE) {
+      const st = { ...withKlasse(OFFEN, 13, "mug", vz), muted: false };
+      const pg = await page(st);
+      for (const l of KL_VZ) {
+        // der Untertitel, den jede Beschreibung nennt, steht so auf der Startseite (wie in der Szene „kadenz“)
+        const sub = norm(l.subtitle({ state: st }));
+        await pg.click('.tab[data-view="home"]'); await pg.waitForTimeout(200);
+        const zeile = norm(await pg.evaluate((id) => (document.querySelector(`#levelList .level[data-id="${id}"]`) || {}).textContent, l.id));
+        if (!sub || !zeile.includes(sub)) errors.push(`hoeren2 vz ${vz} ${l.id}: Untertitel „${sub}“ nicht auf der Startseite („${zeile}“)`);
+        await klangScenes(pg, shot, l, { pre: `hoeren2-vz-${vz}-`, zusatz: `, Tonarten bis ${vz} Vorzeichen („${sub}“)`, pruefe: pruefer(pg, l, vz) });
+      }
+    }
+    // die Hörprobe hat Klangfolgen vor der Antwort (Stufen 5–8) geprüft und gezählt
+    if (HOERPROBE_STAND.folgen === folgen0) errors.push("hoeren2: keine Klangfolge vor der Antwort von der Hörprobe geprüft");
+  }],
 ];
 
 // nur die eigenen Ordner leeren (OUT selbst kann ein anderer Ordner sein)
@@ -1128,7 +1204,7 @@ try {
 } catch { /* ohne git */ }
 const rows = [...names.entries()].map(([file, { no, desc }]) => `| ${String(no).padStart(3, "0")} | ${file} | ${desc} |`);
 writeFileSync(join(OUT, "index.md"), [
-  "# Notenheld – Bildschirmfotos für die Prüfung (Welle Kadenz)",
+  "# Notenheld – Bildschirmfotos für die Prüfung (Welle Hören 2)",
   "",
   `Stand: Commit ${commit}, erzeugt mit docs/screens/pruefung.mjs am ${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC.`,
   `Uhr der App: ${HEUTE}, 10:00 Uhr (${TZ}), fest. Zufall fest (SEED ${SEED}): beide Ordner zeigen dieselben Aufgaben.`,

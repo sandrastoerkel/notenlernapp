@@ -8,6 +8,8 @@
 // Hörsperre ab (engine.isHearLocked) und prüft, dass vor der Antwort genau hearEvents(q, Schritt) geplant wurde und nach
 // der letzten Antwort (Hörstufen und Aufgaben mit q.pulse) genau hearEvents(q, Schritt, { play: true }). Die Zähler
 // stehen in HOERPROBE_STAND (für die Ausgabe der Skripte). Ohne Ersatz-AudioContext entfällt nur die Prüfung.
+// Seit Welle „Hören 2“ (AP 6a): Klangfolgen vor der Antwort (q.hearChords, engine.hearChordsOf) prüft HOERCHECK über
+// hearEvents wie jeden Klang; gezählt werden sie zusätzlich in HOERPROBE_STAND.folgen („davon … Klangfolgen“).
 //
 // Playwright ist KEINE Abhängigkeit der App (package.json bleibt ohne dependencies); es muss nur für diese Skripte
 // da sein, z. B. global installiert (siehe screenshots.mjs). Ein eigener Browser geht über CHROME=/pfad/zum/browser.
@@ -169,10 +171,10 @@ export const HOERPROBE = () => {
 export const hoerprobe = (ctx) => ctx.addInitScript(HOERPROBE);
 
 // Zähler der Hörprobe über den ganzen Lauf (für die Ausgabe der Skripte)
-export const HOERPROBE_STAND = { vor: 0, nach: 0, puls: 0, akkorde: 0, klicks: 0, toene: 0, ohne: 0 };
+export const HOERPROBE_STAND = { vor: 0, nach: 0, puls: 0, akkorde: 0, folgen: 0, klicks: 0, toene: 0, ohne: 0 };
 export const hoerprobeText = () => {
   const h = HOERPROBE_STAND;
-  return `Hörprobe: ${h.vor} Klänge vor der Antwort und ${h.nach} nach der Antwort (davon ${h.puls} mit Grundschlag, ${h.akkorde} mit Akkorden nacheinander) gegen hearEvents geprüft, zusammen ${h.toene} Töne und ${h.klicks} Klicks${h.ohne ? `; ${h.ohne} Hör-Aufgaben ohne Ersatz-AudioContext nicht geprüft` : ""}`;
+  return `Hörprobe: ${h.vor} Klänge vor der Antwort (davon ${h.folgen} Klangfolgen) und ${h.nach} nach der Antwort (davon ${h.puls} mit Grundschlag, ${h.akkorde} mit Akkorden nacheinander) gegen hearEvents geprüft, zusammen ${h.toene} Töne und ${h.klicks} Klicks${h.ohne ? `; ${h.ohne} Hör-Aufgaben ohne Ersatz-AudioContext nicht geprüft` : ""}`;
 };
 
 // läuft in der Seite: vergleicht die neuen Planungen der aktuellen Aufgabe mit hearEvents. phase "vor" (vor der Antwort
@@ -216,7 +218,9 @@ export const HOERCHECK = async ([phase, s]) => {
     if (JSON.stringify(got) !== JSON.stringify(exp)) errs.push(`${where}: geplant ${fmt(got)} – erwartet ${fmt(exp)}`);
     clicks += exp.filter((x) => x.k === "Klick").length; tones += exp.filter((x) => x.k === "Ton").length;
   }
-  return { errs, n: want.length, clicks, tones, pulse: phase === "nach" && !!q.pulse && clicks > 0, chords: phase === "nach" && chords > 0 && want.length > 0 };
+  // Klangfolge vor der Antwort (Welle „Hören 2“): der Schritt hat eigene Klänge (hearChordsOf) und eine Planung war erwartet
+  const folge = phase === "vor" && e.hearChordsOf(q, s).length > 0 && want.length > 0;
+  return { errs, n: want.length, clicks, tones, pulse: phase === "nach" && !!q.pulse && clicks > 0, chords: phase === "nach" && chords > 0 && want.length > 0, folge };
 };
 // Hörprobe auswerten (Ergebnis von HOERCHECK in die Zähler und die Fehlerliste)
 async function hoerCheck(pg, phase, s, errs) {
@@ -226,6 +230,7 @@ async function hoerCheck(pg, phase, s, errs) {
   if (phase === "vor") HOERPROBE_STAND.vor += r.n; else HOERPROBE_STAND.nach += r.n;
   if (r.pulse) HOERPROBE_STAND.puls++;
   if (r.chords) HOERPROBE_STAND.akkorde++;
+  if (r.folge) HOERPROBE_STAND.folgen++;
   HOERPROBE_STAND.klicks += r.clicks; HOERPROBE_STAND.toene += r.tones;
 }
 // läuft in der Seite: Hörsperre der aktuellen Aufgabe abwarten (nur in Hörstufen; LESSONS Welle 14, AP 1)
