@@ -26,7 +26,7 @@ Regeln für jeden Eintrag: Ja/Nein-Frage mit eigenem Startzustand; nennt Welle, 
 
 ## Prüfungen, die Opus statt Fable gemacht hat (Fable prüft nach)
 
-(noch keine)
+- Welle „Hören 2“ Korrektur-AP 6c (22.12.2026, `welle-hoeren2` 329aa1e): Opus A0 B0 C5, Bericht `berichte/2026-12-22_Pruefung_Opus_WelleHoeren2_AP6c.md` – Fable im Limit bis 25.12., 20:00 KL. (Frühere Ersatzprüfungen stehen bei ihrer Welle.)
 
 ## Andere Entscheidungen ohne Sandra
 
@@ -233,3 +233,11 @@ Regeln für jeden Eintrag: Ja/Nein-Frage mit eigenem Startzustand; nennt Welle, 
 - **Startzustand: 320 px, Reiter „Lernen“ → „Hören 2“, Tafel zum Dominantseptakkord.** „Ist der Zeilenumbruch „C-“/„Dur“ für dich in Ordnung?“
 - **Startzustand: 320 px, „Hören 2“ Stufe 5, Vorführung in Cis-Dur, Bild mit dem längsten Satz.** „Ist es in Ordnung, dass die Knöpfe unter dem dreizeiligen Satz um 22 px springen?“ Urteil Opus: ja, gering.
 - **Startzustand: nach dem Live-Gang, „Für Lehrkräfte“, Jahrgang 10, Musisches Gymnasium, alle Stufen gewählt, QR-Code ausgedruckt.** „Öffnet die Kamera des iPhones vom Ausdruck den Link?“ (Bildschirm: drei Leser lesen; Druck [OFFEN])
+
+## Welle „Hören 2“ Korrektur-AP 6c (Zweig `welle-hoeren2` 9764007/329aa1e, 22.12.2026, nicht live; Opus-Bau, Prüfung Opus ersatzweise A0 B0 C5 – **Fable prüft nach**; Bilder `berichte/2026-12-22_WelleHoeren2_AP6c_Bilder/`)
+- **Startzustand: frischer Stand, „Alle Stufen öffnen (Demo)“, 320 px, „Hören 2“ Startkarte Stufe 3.** „Ist „Erst der Abstand, dann genauer: klein, groß oder rein?“ als Hinweis klar genug, obwohl der Satz nicht mehr sagt, welche Intervalle rein sind?“ (neuer Text, Entwurf; Urteil Opus: passt)
+- **Startzustand: frischer Stand, „Alle Stufen öffnen (Demo)“, 320 px, „Hören 2“ Startkarte Stufe 4.** „Passt der Titel „Groß, klein, rein zusammen ohne Hilfen“?“ (neuer Text, Entwurf; Urteil Opus: passt)
+- **Startzustand: Seite „Für Lehrkräfte“, Auswahl der Stufen von „Hören 2“.** „Soll Stufe 3 passend zu Stufe 4 „Groß, klein, rein zusammen“ heißen?“ (Prüfer C1; jetzt „… im Zusammenklang“ / „… zusammen ohne Hilfen“; bei Ja neu messen)
+- **Startzustand: frischer Stand, „Alle Stufen öffnen (Demo)“, 320 px, „Hören 2“ Startkarte Stufe 5.** „Passt „Erst klingt der Dominantseptakkord, dann die Tonika. Dann eine Stimme allein: Geht sie aufwärts oder abwärts?“?“ (neuer Text, Entwurf; Urteil Opus: passt)
+- **Startzustand: frischer Stand, „Alle Stufen öffnen (Demo)“, 320 px, „Hören 2“ Startkarte Stufe 6.** „Passt „Der Leitton geht einen Halbton aufwärts, die Septime einen Halbton abwärts. Was hörst du?“?“ (neuer Text, Entwurf; Urteil Opus: passt)
+- **Startzustand: Statistik bei 320 px, zu „Hören 2“ Stufe 4 gerollt (Bild `6c-statistik-neu-320.png`).** „Ist die schmale Namensspalte mit 6 Zeilen für Stufe 4 in Ordnung?“ (Prüfer C2; Urteil Opus: lesbar, später CSS)
