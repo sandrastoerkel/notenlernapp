@@ -13634,6 +13634,21 @@ einzeln 0 rot, `vergleich.mjs 94c6d11` 656 Runden kein Unterschied; eigene Gegen
 - **Läufe nach den Korrekturen:** `npm test` **1512 Tests, 1512 grün** (1511 + 1 neuer, zwei geschärft); 57 Testdateien
   einzeln mit `timeout 120` **0 rot**; `vergleich.mjs 94c6d11` 656 Runden verglichen, **kein Unterschied**.
 
+### Umgesetzt AP 6b – Läufe, Bilder, Hörprobe (Opus, 21.12.2026, Urlaubs-Lauf)
+
+Zweig `welle-hoeren2` ab a685086. Kein App-Code. Browser im Container: Playwright 1.63.0 aus `/opt/node-tools`
+(`NODE_PATH`), Chromium `CHROME=/usr/bin/google-chrome`, WebKit 26.6 und Firefox 155.0 mit `playwright install webkit
+firefox` nachinstalliert; Server `python3 -m http.server 8080`; Rechner mit 2 Kernen.
+
+**Läufe vor den langen Läufen** (auf a685086):
+- `npm test`: **1512 Tests, 1512 grün, 0 rot** (Code 0, 119 s).
+- 57 Testdateien einzeln mit `timeout 300`: **0 rot** (115 s).
+- `node docs/screens/vergleich.mjs 94c6d11`: alt 656 Runden / 28142 Zustände, neu 720 Runden / 30698 Zustände, nur im
+  neuen Stand `klang-1 … klang-8`, **656 Runden verglichen: kein Unterschied** (Code 0, 10 s).
+- `ueberlauf.mjs --selftest`: in Ordnung (Code 0).
+
+Lange Läufe und Bilder: Zahlen folgen als eigener Commit.
+
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
 - **Kollegentest in einem echten mebis-Kurs (Lehrkraft-Check)** – erst wenn die App fertig entwickelt ist, nicht nach 15 F. [OFFEN Sandra]
