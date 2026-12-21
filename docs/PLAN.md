@@ -13886,4 +13886,23 @@ steht der Satz „Auf diesem Gerät kann die App keinen Ton spielen …“ unter
   höchste Zeile der Statistik bleibt „Stufe 6 · Dominant­septakkord …“ mit 7); 90 Zeilen ohne Überlauf; 420 px 2 Zeilen
   (vorher 3). Im Bild lesbar (**C, für Sandra:** die Statistik-Spalte bei 320 px ist bei kurzen Wörtern schmal).
 
-**Lange Läufe:** folgen als eigener Commit (`ueberlauf.mjs` 320 und 420, Dateien einzeln, Bilder).
+**Lange Läufe** (auf 66619c0 = Code von 9764007; Chromium, beide nebeneinander, Start 04:32 KL):
+- `ueberlauf.mjs --selftest`: in Ordnung (Code 0).
+- `BREITEN=320 node docs/screens/ueberlauf.mjs` (dunkel): **0 Treffer (davon 0 Überlappung), 0 Konsolenfehler, Code 0**,
+  1446 s (vorher 3 Startkarten-Befunde, Code 1). Startkarten „Hören 2“ mit Empfehlung, oberer Rand des ersten Knopfs
+  (Grundlagen wiederholen, 62 px hoch): 1–8 = 481, 509, 501, 501, 509, 490, 458, 412; ohne Empfehlung „Runde starten“:
+  434, 461, 434, 434, 461, 443, 411, 364. Hörprobe: 107 Klänge vor der Antwort (40 Klangfolgen), 122 nach der Antwort
+  (22 Grundschlag, 48 Akkorde nacheinander), 1421 Töne, 176 Klicks, ohne Abweichung.
+- `BREITEN=420 node docs/screens/ueberlauf.mjs` (hell): **0 Treffer (0 Überlappung), 0 Konsolenfehler, Code 0**, 1458 s.
+  Hörprobe: 107 vor (40 Klangfolgen), 122 nach (22 Grundschlag, 48 Akkorde nacheinander), 1413 Töne, 176 Klicks, ohne
+  Abweichung.
+- 57 Testdateien einzeln mit `timeout 600` (neben den beiden Läufen, `nice`): **0 rot** (159 s).
+- **Bilder angesehen** (320 × 640, Pixeldichte 2, Chromium, hell, mit Empfehlung; im Arbeitsordner, nicht im Repo):
+  Startkarten 3, 4, 5, 6 – Titel, leere Zeile, Hinweis, Tipp und „Grundlagen wiederholen“ ganz über der unteren Leiste,
+  der Knopf ist ganz zu sehen; Stufe 6 zeigt dazu den Anfang von „Runde starten“. Hinweis 5 trennt „Dominant-/septakkord“
+  am weichen Trennzeichen. Statistik 320 px mit Stufe 4 (6 Zeilen) lesbar, nichts abgeschnitten.
+
+**Offen:** S2 (ohne Web Audio mit Empfehlung steht der Satz unter dem Knopf), S4, S5, S6, C5b, C6 (▶-Abstand) wie in
+„Geprüft AP 6b“ (→ Sandra / später); Statistik-Spalte bei 320 px schmal (C, neu gesehen); Stufe 4 Antwortknöpfe bei
+420 × 640 unten 604 (C, unverändert); WebKit/Firefox für diese Messungen nicht gelaufen [OFFEN, nur Chromium]; neue Texte
+sind Entwürfe [OFFEN Sandra]. **Als Nächstes:** Prüfung Korrektur-AP 6c, dann Prüfung der ganzen Welle.
