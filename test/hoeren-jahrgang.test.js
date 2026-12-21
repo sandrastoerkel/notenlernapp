@@ -511,13 +511,25 @@ test("Welle Hören 2, Z9: dranBis(k, \"klang\") = Wert bzw. Voreinstellung (5: 0
 test("Welle Hören 2, Z9 (Stand Plan, Prüfung AP 5a C1 offen): alter Link mit dran=hoeren:0 – „Hören 2“ folgt trotzdem der Voreinstellung", () => {
   for (const zweig of ZWEIGE) {
     const z = zweig ? "&zweig=mug" : "";
+    // a) der alte Link, in dieser App gelesen: parseLink setzt die Voreinstellung für jedes nicht genannte Paket
     const k6 = parseLink(`#klasse=6${z}&dran=hoeren:0`, PACKS);
     assert.equal(dranBis(k6, "hoeren"), 0);
+    assert.equal(k6.dran[KLANG_ID], 4);
     assert.equal(dranBis(k6, KLANG_ID), 4);
     const k7 = parseLink(`#klasse=7${z}&dran=hoeren:0,kadenz:0`, PACKS);
     assert.equal(dranBis(k7, KLANG_ID), 8);
     const s = setKlasse(fresh(), k7);
     assert.deepEqual(sections(s, PACKS).jetzt.filter((id) => KLANG_IDS.includes(id)), KLANG_IDS.slice(4));
+    // b) derselbe Link, vor dem Update gespeichert (dran ohne klang): der fehlende Schlüssel folgt der Voreinstellung
+    for (const [j, link, bis] of [[6, "hoeren:0", 4], [7, "hoeren:0,kadenz:0", 8]]) {
+      const alt = { jahrgang: j, zweig, dran: ohne(parseLink(`#klasse=${j}${z}&dran=${link}`, PACKS).dran, KLANG_ID) };
+      assert.equal(alt.dran.hoeren, 0);
+      assert.equal(dranBis(alt, KLANG_ID), bis, `${j} ${zweig}`);
+      const raw = { ...fresh(), klasse: clone(alt), klasseOffen: clone(alt.dran) };
+      const st = load(memStorage({ [KEY_V2]: JSON.stringify(raw) }), NOW, boxIds(PACKS));
+      const want = j === 6 ? KLANG_IDS.slice(0, 4) : KLANG_IDS.slice(4);
+      assert.deepEqual(sections(st, PACKS).jetzt.filter((id) => KLANG_IDS.includes(id)), want, `${j} ${zweig}`);
+    }
   }
 });
 
