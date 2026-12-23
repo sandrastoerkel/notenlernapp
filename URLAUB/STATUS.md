@@ -1,7 +1,7 @@
 # Notenheld – Status Urlaubs-Lauf
 
 ## Sperre
-Lauf seit 2026-12-23 02:20 UTC (10:20 KL) – Gesamtprüfung Welle „Hören 2“ (Sperre vom 22.12. 10:20 KL verfallen, > 3 h)
+frei
 
 ## Jetzt dran (höchstens 5 Zeilen)
 - **Live: `main` 94c6d11 = Welle „Kadenz + Akkordsymbole“** (Cache -28). Arbeitszweig `welle-hoeren2` 329aa1e (Plan, AP 1 … 6c fertig und geprüft, gepusht; Cache auf dem Zweig -29; `ueberlauf` 320 und 420 Code 0)
@@ -86,3 +86,5 @@ Lauf seit 2026-12-23 02:20 UTC (10:20 KL) – Gesamtprüfung Welle „Hören 2�
 **Lauf 2026-12-21 22:20 – 2026-12-22 00:15 KL (Cloud, Opus koordiniert) – Welle Hören 2: AP 6b Läufe, Bilder, Hörprobe** – Opus-Messung 2386155, f10e9d3, ac858d4 (nur PLAN/HANDOFF), dd6a632 „Geprüft“; gepusht. `npm test` 1512/0, 57 Dateien einzeln 0 rot, `vergleich 94c6d11` 656/0; `ueberlauf` 320 0/0, Code 1 (3 Startkarten > 580), 420 0/0/0; `mebis` 3 Motoren je 105/0; `vorschlag` 0; `pruefung` 2078 Bilder/0. **Fable A0 B2 C11** (S1 Startkarten 3/4/5, S3 Knöpfe Stufe 4) → Korrektur-AP 6c, kein Push auf `main`. Bericht `berichte/2026-12-22_Lauf_WelleHoeren2_AP6b.md`.
 
 **Lauf 2026-12-22 04:20 – 05:15 KL (Cloud, Opus koordiniert) – Welle Hören 2: Korrektur-AP 6c Texte der Startkarten** – Opus-Bau 9764007 (Hinweise Stufe 3/5/6, Titel Stufe 4 kürzer, Entwurf; 5 Erwartungen `klang.test.js` mit Grund, Hören 7 unverändert), 66619c0, a711030, 329aa1e (PLAN/HANDOFF); gepusht. `npm test` 1512/0, 57 Dateien einzeln 0 rot, `vergleich 94c6d11` 656/0; `ueberlauf` 320 0/0/0 **Code 0** (vorher 1), 420 0/0/0 Code 0; Startkarten 563/563/571/552 < 580. **Fable im Limit → Opus ersatzweise A0 B0 C5**, Gegenproben 6/6 rot. Bericht `berichte/2026-12-22_Lauf_WelleHoeren2_AP6c.md`.
+
+**Lauf 2026-12-23 10:20 – 10:35 KL (Cloud, Opus koordiniert) – abgebrochen/Limit (Sandra: „Stoppe den Urlaubs-Lauf bis Samstag, Kontingent nahezu erschöpft“)** – Nichts gebaut, kein Commit auf `welle-hoeren2` (bleibt 329aa1e), keine Tests gelaufen, keine Prüfung (Fable nicht aufgerufen). Die Sperre vom Lauf 2026-12-22 10:20 KL war verfallen (Lauf ohne Eintrag, vermutlich Limit) und ist gelöst. „Jetzt dran“ unverändert: Gesamtprüfung Welle „Hören 2“. Wochenzählung bei Start: 43 Läufe seit Fr 18.12. 20:00 KL.
