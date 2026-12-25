@@ -13818,6 +13818,666 @@ Zweig `welle-hoeren2` ab 329aa1e. Commits: 4871ff5 (C2), dieser Eintrag mit B1.
 in Tests und `kadenz-kern.js`); `ueberlauf.mjs` in WebKit/Gecko; Hörprobe am Gerät; Texte Entwürfe [OFFEN Sandra].
 **Als Nächstes:** Liedanfänge, zuerst der Plan (`URLAUB/AUFTRAG.md`, Punkt 6).
 
+## Welle „Liedanfänge“ (Plan AP 0)
+
+**Plan von Fable** (26.12.2026, Urlaubs-Lauf; nur Plan, kein Code). Auftrag: `URLAUB/AUFTRAG.md`, Punkt 6 („Liedanfänge
+als Merkhilfe + eigene Beispiele der Schülerinnen und Schüler – Liste in `URLAUB/unterlagen/` (nur gemeinfreie Lieder
+mit belegten Noten; Intervalle ohne Lied bleiben leer)“) und PLAN „Entscheidungen Sandra 10.12.2026“, Punkt 13 („Claude
+stellt eine Liste zusammen … nichts aus dem Gedächtnis notiert; Schülerinnen und Schüler dürfen eigene Beispiele
+hinzufügen (neues Spielstand-Feld → Form im Feinplan, STAND_FELDER/FELD_OK/SICHERUNG_FORMAT)“) und Punkt 17 („nur
+gemeinfreie Lieder mit belegten Noten …; Intervalle ohne passendes Lied bleiben leer (dort nur eigene Beispiele der
+Schüler); nicht gemeinfreie Lieder werden auch nicht als Titel genannt“). Frühere Stellen: Welle 5 („Liedanfänge …
+gehören zu den Intervall-Hörstufen und müssen vorher Lied für Lied geprüft werden“), Welle 14, F8 (Option A: nicht in
+Welle 14). Punkt 7 des Auftrags (Leitton-Hilfe, „B für H“) ist seit Welle Kadenz erledigt. Zweig `welle-liedanfaenge`
+ab `origin/main` 684f0bf (Welle „Hören 2“, live). Alle Zeilenangaben: Stand 684f0bf. Cache dieser Welle:
+**`notenheld-v0.2.0-30`**. Offene Fragen sind von Fable mit der eigenen Empfehlung entschieden (Abschnitt 14; kommen
+auf `URLAUB/FRAGEN.md` unter „Entschieden ohne Sandra“ und auf `URLAUB/NACHPRUEFUNG.md`). Planprüfung: steht noch aus
+(Abschnitt 16). **Hinweis zur Zeit:** Der Auftrag gilt bis 26.12.2026, 24:00 Uhr Kuala Lumpur. Bau auf dem Zweig bleibt
+danach möglich; **Push auf `main` braucht ab dann wieder Sandras Ja je Schritt.**
+
+**Kurz:** Keine neue Stufe, kein neues Paket (F1). Die Liedanfänge kommen an zwei Stellen: (1) eine neue Lerntafel
+**„Liedanfänge als Merkhilfe“** im Reiter „Hören“ mit **24 Plätzen** (12 Intervalle von der kleinen Sekunde bis zur
+Oktave, je aufwärts und abwärts), davon **16 mit Liedern** (zusammen **35 Einträge, 34 verschiedene Lieder**, alle aus
+der Recherche-Liste) und **8 leer** (dort nur eigene Beispiele); jedes Lied mit Abspielknopf (vorhandener synthetischer
+Klang, Töne gleich lang). (2) ein Block **„Merkhilfe: Liedanfänge“** in den aufklappbaren Hilfen von „Hören“ 5 und 7
+(ein Lied je Intervall der Stufe, dazu die eigenen Beispiele). Schülerinnen und Schüler tragen auf der Lerntafel
+**eigene Beispiele** als freien Text ein (höchstens 3 je Platz, je höchstens 60 Zeichen; nur Text, kein Klang, keine
+Bewertung, kein Netz). Dafür **ein neues Spielstand-Feld `lieder`**, `SICHERUNG_FORMAT` **3 → 4**. Keine Änderung an
+der Engine, an Stufen-IDs, am Lehrkraft-Link, am Jahrgang; kein alter Stand wird umgestellt. 90 Stufen, 45 im Kasten
+bleiben.
+
+**Quelle (bindend):** `URLAUB/unterlagen/2026-12-10_Liedanfaenge-Intervalle.md` (Zweig `urlaub`; Recherche vom
+10.12.2026, Töne aus dem LilyPond- bzw. ABC-Quelltext der Notenbeispiele in Wikipedia/Wikibooks, Permalinks mit
+`oldid`). **Benutzt werden nur Lieder aus dieser Liste, mit genau den Tönen der Liste.** Nichts ist aus dem Gedächtnis
+ergänzt oder berichtigt; was in der Liste zweifelhaft ist, bleibt weg und steht unter [OFFEN] (Abschnitt 2 und 15).
+Gemeinfrei ist die Melodie; der Notensatz der Wiki-Grafiken wird nicht übernommen (die App zeigt Tonnamen als Text und
+spielt die Töne selbst, F8).
+
+### 1. Ausgangslage – Abgleich mit dem Code (684f0bf)
+
+Gezählt am 26.12.2026 mit `npm test`, mit `node` über `PACKS` und von Hand aus der Liste (der Bau zählt in AP 1 und
+AP 5 neu, bei Abweichung gilt Code bzw. Liste):
+- `npm test`: **1512 Tests, 1512 grün** (`# pass 1512`, `# fail 0`), 57 Testdateien
+  (`ls test/*.test.js test/*/*.test.js | wc -l`).
+- Pakete (`src/packs/index.js:19`; `PACKS` und `repeat.inBox`): noten 15 (7 ohne Hilfen), notenwerte 10 (5), schritte
+  3 (1), intervalle 10 (6), tonleitern 10 (5), dreiklang 16 (8), kadenz 8 (4), hoeren 10 (5), klang 8 (4) – zusammen
+  **90 Stufen, 45 ohne Hilfen**. Die Welle ändert daran nichts.
+- **Recherche-Liste, nachgezählt:** 54 Liedzeilen und eine Zeile „Weitere geprüfte Beispiele“ mit 4 Liedern; zwei
+  Lieder stehen zweimal („Summ, summ, summ“, „Alle Jahre wieder“) → **56 verschiedene Lieder**. PLAN „Entscheidungen
+  Sandra 10.12.2026“, Punkt 17 nennt „37 geprüft“; woher die 37 stammt, ist nicht belegt – **die Liste gilt**
+  (Abweichung auch im Bericht und in HANDOFF). 7 Plätze ohne Lied nennt die Liste selbst als [OFFEN] (Tritonus
+  aufwärts, kleine Sexte abwärts, große Sexte abwärts, kleine Septime aufwärts, große Septime auf- und abwärts, Oktave
+  abwärts).
+- Wo Intervalle gehört werden: „Hören“ 5–8 (`src/packs/hoeren.js:203-211`, `RAW`; sechs Intervalle `IV` k2, g2, k3, g3, r4,
+  r5, **nur aufwärts, nacheinander**, `hoeren-kern.js:17-21`), „Hören 2“ 1–4 (dieselben, zusammen). Hilfen mit
+  Hörbeispielen: `hoeren-hilfen.js` – Stufe 5 Tabelle „Intervall · Stufen · Halbtöne · ▶“ mit den vier großen bzw.
+  reinen Formen (`GROSS_REIN`, `:71`), Stufe 7 alle sechs (`:73`); Anfangston der Beispiele `beispielStart(item)`
+  (`:17-20`: c', liegt die Aufgabe auf c', g' – „kein Abgleichen gleicher Töne“); Knopf `playBtn(label, aria, notes,
+  opts)` (`:28-36`: `data-play` MIDI-Nummern, `opts.beats` → `data-beats`). Die Stufe hängt die Hilfe über
+  `helpTable: (ctx) => hilfeHtml(no, ctx.q.item)` ein (`hoeren.js:167`); die Engine gibt `{ state, q }` mit
+  (`engine.js:947`, `helpsHtml` `:396-416`). In gemischten Runden gibt es keine Hilfen (`:947`, `!r.mixed`).
+- **Der Klang ist da, die Engine braucht nichts Neues:** Ein Knopf mit `data-play="62,67,67,67"` und
+  `data-beats="1,1,1,1"` spielt vier Töne nacheinander, je einen Schlag (`parsePlayAttr` `engine.js:670-696`,
+  `playAttrQuestion` `:698-701`, `hearEvents`; ein Schlag = `BEAT_MS` 600 ms, `audio.js:12`). Bei „Ton aus“ schreibt
+  `playButton` (`engine.js:1370-1385`) den Satz `MUTED_TEXT` hinter den Knopf. Delegation über `[data-play]` in der
+  Runde (`engine.js:893`) und in „Lernen“ (`views/learn.js:77-82`).
+- Lerntafeln: `pack.learn` = Liste von `{ title, render(c), mount?, clef?, tab?, spruch? }`; „Lernen“ zeigt je Reiter
+  die Tafeln des Pakets (`views/learn.js:96-100`). Reiter „Hören“: sieben Tafeln aus `hoeren-demo.js` (`TAFELN`
+  `:258-261`, `boards()` `:265-269`), `hoeren.js:253` `learn: boards()`. `test/packs/hoeren-demo.test.js:44-49` und
+  `test/views/learn.test.js:115` zählen die Titel auf; `learn.test.js:53` zählt alle Tafeln mit `mount`.
+- **Vorbild für Text vom Kind im Spielstand:** Merksprüche (`src/sprueche.js`): `state.sprueche[id] = { wahl } |
+  { eigen: "…" }`, `SPRUCH_MAX` 80, Text nur über `esc` bzw. `textContent`; Verdrahtung `wireSprueche` in
+  `views/learn.js:122-147` (Delegation am Bereich `#lLegend`, `ctx.save()`); bleibt beim Zurücksetzen erhalten
+  (`store.js:776-780`).
+- Sicherung (`src/sicherung.js`): `SICHERUNG_FORMAT` 3 (`:24`); `STAND_FELDER` = Felder von `fresh()` plus `"stoff"`,
+  `"geuebt"` (`:104`); `FELD_OK` (`:167-183`), `standOk` lehnt jedes unbekannte Feld ab; `mergeImport` (`:220-232`)
+  nimmt alles aus der Datei außer `klasse`/`klasseOffen`. Tests: `test/sicherung.test.js:74, :901` (Format 3 als
+  Zahl), `:912` (Schleife `[1, 2, 3, SICHERUNG_FORMAT + 1]`), `:830-866` (C-N2: Schreibstellen im Quelltext und
+  `alleSchreibwege()`), `test/sicherung-faelle.js:57` (`alleSchreibwege`), `:75` (`GUELTIG`), `:86` (`GENAU`), `:152`
+  (`boeseStaende`); `test/scorm.test.js:129` (Format 3 als Zahl).
+- mebis-Modus: Der Stand steht als Sicherungstext in `cmi.suspend_data`, höchstens `SUSPEND_MAX` 64 000 Zeichen, sonst
+  gepackt (`scorm.js:15, :132-138`). Ein neues Feld mit Text vergrößert ihn (Abschnitt 6, Rechnung).
+- Cache `notenheld-v0.2.0-29` (`sw.js:4`). **Festgeschriebene Cache-Nummer in Tests** (`grep -rn 'v0\\.2\\.0-' test`;
+  Regelvorschlag LESSONS 21.12.2026): `test/packs/klang-hilfen.test.js:456`, `klang-demo.test.js:546`,
+  `klang.test.js:765` (je `/"notenheld-v0\.2\.0-29"/`) – AP 5 ändert alle drei (Abschnitt 11). `test/sw.test.js`
+  liest „mindestens n“ und README gegen `sw.js` (`:253-260`).
+- Reihenfolge in `PRECACHE`/`PAKET_DATEIEN`: `test/sw.test.js:248` verlangt `klang-kern.js` **direkt nach**
+  `hoeren-demo.js`, `klang.test.js:763` die vier `klang`-Zeilen am Stück – neue Dateien stehen deshalb nicht dazwischen
+  (Abschnitt 11).
+- CSS: die vier Abschnitte „Hören: …“ stehen als Block direkt vor „Lehrkräfte: Tonarten“
+  (`test/packs/hoeren.test.js:844`), „Hören 2: Schritte“ davor (`klang-kern.test.js:551-555`), „Hören 2: Hilfen“ direkt
+  davor (`klang-hilfen.test.js:432`), „Hören 2: Vorführung“ davor (`klang-demo.test.js:513`), die fünf Abschnitte der
+  Welle 13 als letzte (`test/css.test.js:250-255`). Klassen mit Vorsatz `lied-` gibt es nicht
+  (`grep -c "\.lied-" css/style.css`: 0).
+- Netzwege in `src/`: nur `fetch` in `mebis-paket.js` (übergeben) und im Service Worker
+  (`grep -rn "fetch\|XMLHttp\|sendBeacon\|WebSocket" src sw.js`). Einen Test gegen neue Netzwege gibt es nicht (offenes
+  C1 der Gesamtprüfung „Hören 2“) – diese Welle bringt ihn für ihre Module (Z5).
+- Das Wort „Tritonus“ kommt in der App bisher nicht vor (`grep -rn Tritonus src index.html`: 0); „Intervalle“ 5/6
+  nennt 6 Halbtöne „übermäßige Quarte“ bzw. „verminderte Quinte“ (F15).
+
+### 2. Umfang und Inhalt
+
+**Keine neue Stufe** (F1). Neu sind eine Lerntafel, ein Block in zwei Hilfen und das Eintragen eigener Beispiele.
+
+**Plätze.** Ein Platz = Zahl der Halbtöne (1 bis 12) und Richtung. Kennung `"<n>-auf"` bzw. `"<n>-ab"` (`"1-auf"` …
+`"12-ab"`), 24 Plätze in fester Reihenfolge (nach Halbtönen, je erst aufwärts, dann abwärts). Name des Platzes aus
+`music.js` (`intervalLabel`): kleine Sekunde, große Sekunde, kleine Terz, große Terz, reine Quarte, **Tritonus** (6
+Halbtöne, F15), reine Quinte, kleine Sexte, große Sexte, kleine Septime, große Septime, reine Oktave; dazu „aufwärts“
+bzw. „abwärts“. Die Lerntafel zeigt zwei Gruppen (F3): **„Bis zur Quinte“** (Halbtöne 1, 2, 3, 4, 5, 7: 12 Plätze,
+offen) und **„Über die Quinte hinaus“** (Halbtöne 6, 8, 9, 10, 11, 12: 12 Plätze, in einem zugeklappten `<details>`).
+
+**Auswahl aus der Liste** (F4, F5, F6): je Platz höchstens **drei** Lieder in der Reihenfolge der Liste (ihre
+Empfehlung „★ beste“ zuerst). Nicht aufgenommen:
+- **7 Lieder, weil der Eintrag der Liste offen oder in sich nicht stimmig ist** (alle [OFFEN], Abschnitt 15):
+  „Schneeflöckchen, Weißröckchen“ (Gemeinfreiheit der Melodie in der Liste [OFFEN]); „Leise rieselt der Schnee“
+  (Melodie-Herkunft [OFFEN]); „Kling, Glöckchen“ (Lebensdaten des Komponisten [OFFEN]); „Swing Low, Sweet Chariot“
+  (Liste: „bedingt [OFFEN]“, keine saubere Notenquelle); **„Ode an die Freude“** (die Liste führt sie unter „große
+  Sekunde aufwärts“, ihre eigenen Töne fis' – fis' – g' ergeben an der markierten Stelle aber **1 Halbton** – der
+  Eintrag widerspricht sich; nicht aus dem Gedächtnis berichtigt, sondern weggelassen); „Herbei, o ihr Gläub'gen“
+  (die Liste belegt die Gemeinfreiheit nur für die Melodie von Wade, nicht für den deutschen oder englischen Text,
+  dessen Anfang sie nennt); **„Bunt sind schon die Wälder“** (Textstelle „und der Herbst be-ginnt“ hat 5 Silben, die
+  Töne der Liste a' – a' – g' – h' – cis' – d' sind 6; welche Silbe auf welchem Ton liegt, geht aus der Liste nicht
+  hervor – damit bleibt die kleine Septime abwärts leer).
+- 4 Lieder der Zeile „Weitere geprüfte Beispiele“ (nur je zwei Töne, keine Textstelle mit Markierung: „Das Wandern ist
+  des Müllers Lust“, „Ein Jäger aus Kurpfalz“, „Es tönen die Lieder“, „Auld Lang Syne“).
+- 11 Lieder jenseits der ersten drei ihres Platzes (belegt, als Reserve in `docs/LIEDANFAENGE.md`, Abschnitt 6):
+  „Stille Nacht“, „Lied der Deutschen“, „Macht hoch die Tür“, „Greensleeves“, „Auf einem Baum ein Kuckuck“, „Tochter
+  Zion“, „Ihr Kinderlein, kommet“, „Wenn ich ein Vöglein wär“, „For He's a Jolly Good Fellow“, „Ein Männlein steht im
+  Walde“, „Brüderchen, komm tanz mit mir“.
+- Rechnung: 34 aufgenommen + 7 + 4 + 11 = 56 Lieder der Liste.
+
+**Die 35 Einträge** (Töne in Helmholtz-Schreibweise wie in der Liste, b = B, h = H; „Paar“ = die zwei Töne des
+Intervalls, gezählt ab 1; Halbtöne am 26.12.2026 für jeden Eintrag aus den Tönen nachgezählt, 35 von 35 stimmen mit dem
+Platz überein; Text in der Schreibweise der Liste, ⟦…⟧ = dort fett; Quelle = `oldid` des Permalinks in der Liste: dw =
+de.wikipedia, ew = en.wikipedia, db = de.wikibooks):
+
+| Nr. | Platz | Titel | Text bzw. Stelle (Liste) | Töne (Liste) | Paar | Vermerk | Quelle |
+|---|---|---|---|---|---|---|---|
+| 1 | 1-auf | Kommt ein Vogel geflogen | „⟦Kommt ein⟧ Vo-gel“ | a' b' c'' | 1–2 | – | dw 270785137 |
+| 2 | 1-ab | Für Elise (Beethoven) | Wechselnote am Anfang | e'' dis'' e'' dis'' | 1–2 | – | ew 1381296828 |
+| 3 | 1-ab | Joy to the World | „⟦Joy to⟧ the world“ | d'' cis'' h' a' | 1–2 | – | ew 1390482003 |
+| 4 | 1-ab | Summ, summ, summ | „Summ ⟦summ summ⟧!“ | d'' c'' h' | 2–3 | zweites Intervall | dw 270163297 |
+| 5 | 2-auf | Alle meine Entchen | „⟦Al-le⟧ mei-ne“ | c' d' e' f' g' | 1–2 | – | dw 271445921 |
+| 6 | 2-auf | Bruder Jakob (Frère Jacques) | „⟦Bru-der⟧ Ja-kob“ | d' e' fis' d' | 1–2 | – | dw 267454112 |
+| 7 | 2-auf | Fuchs, du hast die Gans gestohlen | „⟦Fuchs, du⟧ hast“ | d' e' fis' g' | 1–2 | – | dw 246341239 |
+| 8 | 2-ab | Summ, summ, summ | „⟦Summ summ⟧ summ“ | d'' c'' h' | 1–2 | – | dw 270163297 |
+| 9 | 2-ab | Schlaf, Kindlein, schlaf | „⟦Schlaf, Kind⟧-lein“ | a' g' g' f' | 1–2 | – | dw 253778190 |
+| 10 | 2-ab | Alle Jahre wieder | „Al-⟦le Jah⟧-re“ | a' h' a' g' | 2–3 | zweites Intervall | dw 269928115 |
+| 11 | 3-auf | Die Vogelhochzeit | „⟦Ein Vo⟧-gel woll-te“ | h' d'' h' d'' | 1–2 | – | dw 260731563 |
+| 12 | 3-auf | Guten Abend, gut' Nacht (Brahms) | „Gu-ten ⟦A⟧-bend“ | g' g' b' | 2–3 | nach gleichen Tönen | dw 271362636 |
+| 13 | 3-auf | Heidenröslein | „Sah ein ⟦Knab⟧“ | fis' fis' a' | 2–3 | nach gleichen Tönen | dw 268254302 |
+| 14 | 3-ab | Kuckuck, Kuckuck, ruft's aus dem Wald | „⟦Ku-ckuck⟧“ | d'' h' d'' h' | 1–2 | – | dw 270233513 |
+| 15 | 3-ab | Hänschen klein | „⟦Häns-chen⟧ klein“ | c'' a' a' b' g' | 1–2 | – | dw 271769524 |
+| 16 | 3-ab | Der Kuckuck und der Esel | „⟦Der Ku⟧-ckuck“ | c'' a' c'' a' | 1–2 | – | dw 262888666 |
+| 17 | 4-auf | Alle Vögel sind schon da | „⟦Al-le⟧ Vö-gel“ | d' fis' a' d'' | 1–2 | – | dw 268278777 |
+| 18 | 4-auf | When the Saints Go Marching In | „Oh ⟦when⟧ the saints“ | c' e' f' g' | 1–2 | – | dw 268342019 |
+| 19 | 4-auf | Kumbaya | „⟦Kum-ba⟧-ya“ | d' fis' a' | 1–2 | – | db 1080747 |
+| 20 | 4-ab | Beethoven, 5. Sinfonie | „ta-ta-ta-⟦taa⟧“ | g' g' g' es' | 3–4 | nach gleichen Tönen | ew 1383986536 |
+| 21 | 5-auf | O Tannenbaum | „⟦O Tan⟧-nen-baum“ | d' g' g' g' | 1–2 | – | dw 272527769 |
+| 22 | 5-auf | Ich geh' mit meiner Laterne | „⟦Ich geh'⟧ mit“ | d' g' g' | 1–2 | – | dw 272324152 |
+| 23 | 5-auf | Die Gedanken sind frei | „Die Ge-⟦dan⟧-ken“ | g' g' c'' | 2–3 | nach gleichen Tönen | dw 272175430 |
+| 24 | 5-ab | Eine kleine Nachtmusik (Mozart) | Hauptthema | g'' d'' g'' d'' | 1–2 | – | ew 1389220771 |
+| 25 | 5-ab | Morgen, Kinder, wird's was geben | „⟦Mor-gen⟧, Kin-der“ | g' d' e' d' | 1–2 | – | dw 272246378 |
+| 26 | 6-ab | Im Märzen der Bauer | „der Bau-er ⟦die Röß⟧-lein“ | f' b' b' d'' c'' c'' es'' a' | 7–8 | nicht der Anfang: mitten in der ersten Zeile | dw 263686163 |
+| 27 | 7-auf | Morgen kommt der Weihnachtsmann | „Mor-gen ⟦kommt⟧“ | d' d' a' a' | 2–3 | nach gleichen Tönen | dw 269623464 |
+| 28 | 7-auf | Wer hat die schönsten Schäfchen | „⟦Wer hat⟧ die“ | f' c'' c'' b' | 1–2 | – | dw 269264378 |
+| 29 | 7-auf | Also sprach Zarathustra (R. Strauss) | Trompeten-Motiv | c' g' c'' | 1–2 | – | ew 1387506698 |
+| 30 | 7-ab | Hamborger Veermaster | „⟦Ick heff⟧ mol“ | g' c' e' e' | 1–2 | – | dw 260006032 |
+| 31 | 7-ab | Drunken Sailor | „… with the ⟦drun-ken⟧“ | a' a' a' a' a' a' a' d' | 7–8 | nach gleichen Tönen | dw 260438552 |
+| 32 | 8-auf | Go Down Moses | „⟦When Is⟧-rael“ | h g' g' fis' | 1–2 | – | dw 264429107 |
+| 33 | 9-auf | Es waren zwei Königskinder | „⟦Es wa⟧-ren“ | c' a' a' a' | 1–2 | – | dw 269783694 |
+| 34 | 9-auf | My Bonnie Is Over the Ocean | „⟦My Bon⟧-nie“ | d' h' a' g' | 1–2 | – | ew 1390394540 |
+| 35 | 12-auf | Happy Birthday | „Hap-⟦py birth⟧-day dear …“ | d' d' d'' h' g' | 2–3 | nicht der Anfang: dritte Zeile | ew 1390385198 |
+
+- Je Platz: 1-auf 1 · 1-ab 3 · 2-auf 3 · 2-ab 3 · 3-auf 3 · 3-ab 3 · 4-auf 3 · 4-ab 1 · 5-auf 3 · 5-ab 2 · 6-ab 1 ·
+  7-auf 3 · 7-ab 2 · 8-auf 1 · 9-auf 2 · 12-auf 1 = **35 Einträge auf 16 Plätzen**. „Summ, summ, summ“ steht zweimal
+  (Nr. 4 und 8) → **34 Lieder**. **8 Plätze leer:** 6-auf, 8-ab, 9-ab, 10-auf, 10-ab, 11-auf, 11-ab, 12-ab.
+- Nr. 31: Die Liste schreibt „a' (6×) – a' – d'“, also sieben a' und dann d'. Nr. 26 und 35 sind keine Liedanfänge
+  (die Liste sagt es selbst); sie stehen mit Vermerk da, weil es für ihren Platz sonst kein Lied gäbe (F6).
+- AP 1 liest jede der 35 Zeilen noch einmal gegen die Datei auf dem Zweig `urlaub` (Titel, Text, Töne, `oldid`); bei
+  einer Abweichung gilt die Liste, und sie steht in „Umgesetzt AP 1“. Kein Bauer und kein Prüfer ergänzt ein Lied, einen
+  Ton oder eine Silbe aus dem Gedächtnis.
+
+### 3. Lerntafel „Liedanfänge als Merkhilfe“ (Reiter „Hören“)
+
+Platz im Reiter: **vierte Tafel**, nach „So hörst du ein Intervall“ (F20); ohne Schlüssel, ohne `mount`. Aufbau
+(Wortlaut: Entwurf, Abschnitt 10; Platzhalter ⟨Platz⟩ „große Terz aufwärts“, ⟨a–b⟩ Tonpaar über `paarText`):
+
+1. Einleitung (T2) und der Satz zum Klang (T3).
+2. Gruppe „Bis zur Quinte“ (12 Plätze), darunter `<details>` „Über die Quinte hinaus: Tritonus, Sexten, Septimen,
+   Oktave“ (12 Plätze). Je Platz ein Abschnitt (`<section class="lied-platz" data-lied-platz="4-auf">`):
+   - Kopf: Name des Platzes, „⟨n⟩ Halbtöne“ (bei 1: „1 Halbton“) und ein Vergleichsknopf „▶ ⟨a–b⟩“ mit dem bloßen
+     Intervall: aufwärts über c' (`spell(c', Stufen − 1, Halbtöne)`), abwärts von c'' nach unten; Tritonus aufwärts
+     c'–fis', abwärts c''–fis' (beides 6 Halbtöne; der Test rechnet nur die Halbtöne nach). `aria-label` wie in
+     „Hören“: „Hörbeispiel ⟨Name⟩ ⟨a⟩ bis ⟨b⟩ abspielen“.
+   - Lieder des Platzes (0 bis 3 Zeilen): Titel · Textstelle mit den markierten Silben in `<b>` (bei Stücken ohne Text
+     die Bezeichnung der Liste: „Wechselnote am Anfang“, „Hauptthema“, „Trompeten-Motiv“) · das Tonpaar ⟨a–b⟩ · Vermerk
+     (T8), wenn einer da ist · Knopf „▶“ (`aria-label` „Hörbeispiel Liedanfang ⟨Titel⟩ abspielen“).
+   - Platz ohne Lied: der Satz T9.
+   - „Deine Beispiele“: die eigenen Einträge des Platzes als Liste (je Eintrag der Text und ein Knopf „Entfernen“),
+     darunter der Knopf „Eigenes Beispiel“ – erst nach dem Antippen erscheinen Feld, „Hinzufügen“ und die Meldezeile
+     (so stehen nicht 24 Felder auf der Tafel).
+3. Unter den Gruppen einmal: T14 (die App prüft das Beispiel nicht) und T15 (wo es gespeichert wird).
+
+**Klang eines Lieds:** alle Töne der Liste nacheinander, **in der Tonart der Quelle** (F9), **jeder Ton einen Schlag
+lang** (`data-beats` lauter 1; 600 ms je Ton, kein Vorzähler, kein Grundschlag). Die Liste belegt nur Tonhöhen, keinen
+Rhythmus – deshalb spielt die App keinen und behauptet keinen (F7, T3, Z10). Längster Eintrag: 8 Töne = 4,8 s.
+Tiefster Ton h (Nr. 32, MIDI 59), höchster g'' (Nr. 24, MIDI 79) – beides im Bereich, den „Hören 2“ schon spielt
+(dort tiefster Ton ges, höchste Lage 9 = g'', PLAN „Umgesetzt AP 2“ der Welle „Hören 2“). Ein neuer Knopf beendet den vorigen Klang (`views/learn.js:77-82`, vorhanden).
+
+**Keine Notenzeile** (F8): Die Tafel zeigt das Tonpaar als Text, wie die Tafel „Intervalle bis zur Quinte“
+(`hoeren-demo.js:202-209`). Eine Zeile mit Köpfen ohne Rhythmus wäre ein eigenes Arbeitspaket (Satz von bis zu acht
+Köpfen mit Vorzeichen, Messung in drei Motoren) – Frage 6 an Sandra.
+
+**Eigene Beispiele eintragen** (nur hier, nicht in der Runde, F14):
+- Feld `type="text"`, `maxlength` = `LIED_MAX`, `autocomplete="off"`, Schriftgröße wie `.spruch-eigen` (mindestens
+  16 px am Handy, sonst zoomt Safari beim Antippen – in WebKit messen), `aria-label` „Eigenes Beispiel: ⟨Platz⟩“,
+  `aria-describedby` auf die Meldezeile (`aria-live="polite"`). Enter im Feld = „Hinzufügen“.
+- Nach „Hinzufügen“: Eintrag erscheint in der Liste, Feld wird leer und behält den Fokus, Meldung T12. Nach
+  „Entfernen“: Eintrag weg, Fokus auf den Knopf „Eigenes Beispiel“ bzw. das Feld des Platzes (nie auf `<body>`;
+  LESSONS „Fokus im echten Browser prüfen“).
+- Geprüft wird nur die Form (Abschnitt 6): nicht leer, höchstens 60 Zeichen, keine Steuerzeichen, nicht doppelt,
+  höchstens 3 je Platz. **Ob das Lied zum Intervall passt, prüft die App nicht** und sagt das (T14); der
+  Vergleichsknopf des Platzes steht direkt darüber. Keine Punkte, keine Sterne, kein Zähler, kein Urteil (Z7).
+- Der Text des Kindes steht überall nur als Text (`esc` bzw. `textContent`), nie als HTML (Z6).
+- Die App nennt selbst kein Lied außerhalb der Liste – auch nicht als Platzhalter im Feld (Punkt 17; Platzhalter
+  „Titel oder Liedzeile“).
+
+### 4. Block „Merkhilfe: Liedanfänge“ in den Hilfen von „Hören“ 5 und 7
+
+Unter der vorhandenen Tabelle der Hörbeispiele (die bleibt Zeichen für Zeichen, `hoeren-hilfen.js` wird nicht
+angefasst) hängt `hoeren.js` für die Stufen 5 und 7 einen Block an (F2, F16):
+
+- Überschrift T16. Je Intervall der Tabelle eine Zeile in derselben Reihenfolge – Stufe 5: große Sekunde, große Terz,
+  reine Quarte, reine Quinte (`GROSS_REIN`); Stufe 7: alle sechs (`IV_KEYS`) – mit dem **ersten Lied** des Platzes
+  „⟨n⟩-auf“ (Nr. 5, 17, 21, 27; in Stufe 7 dazu Nr. 1 und 11): „⟨Name⟩: ⟨Titel⟩“ und Knopf „▶“. Dahinter die eigenen
+  Beispiele dieses Platzes als Text (T17), wenn es welche gibt. Darunter T18 (Verweis auf die Lerntafel).
+- **Die Hilfe verrät nichts** (Z4): Der Block ist für jede Aufgabe der Stufe derselbe (alle Intervalle der Knöpfe,
+  nicht nur das richtige) – bis auf den Anfangston. Wie die Hörbeispiele beginnt jedes Lied auf
+  `beispielStart(item)`: Das Lied wird so versetzt, dass der **erste Ton des markierten Paars** c' ist (liegt die
+  Aufgabe auf c': g') – `toeneAb(lied, start)` rechnet jeden Ton über `spell` (Stufen und Halbtöne zum ersten Ton des
+  Paars bleiben gleich). Bei den sechs Liedern ist der erste Ton des Paars auch der erste Ton des Lieds (Paar 1–2)
+  oder dessen Wiederholung (Nr. 27: d' d' a' a'), also beginnt kein Liedknopf auf dem tiefsten Ton der Aufgabe.
+  Nachgerechnet am 26.12.2026 von Hand für beide Anfangstöne: Nr. 1 c' des' es' / g' as' b'; Nr. 5 c' d' e' f' g' /
+  g' a' h' c'' d''; Nr. 11 c' es' c' es' / g' b' g' b'; Nr. 17 c' e' g' c'' / g' h' d'' g''; Nr. 21 c' f' f' f' /
+  g' c'' c'' c''; Nr. 27 c' c' g' g' / g' g' d'' d'' – kein Doppelvorzeichen, keine seltene Schreibweise (`RARE`); der
+  Test rechnet es neu.
+- Der Block steht in keiner anderen Stufe: nicht in 6 und 8 (ohne Hilfen), nicht in „Hören 2“ (F2, Frage 5), nicht im
+  Paket „Intervalle“ (dort wird gelesen, nicht gehört).
+- Kein Text einer Startkarte ändert sich, keine Frage, keine Rückmeldung, kein Knopf der Aufgabe. `vergleich.mjs`
+  zeigt deshalb nur das Feld `helps` der Stufen `hoeren-5` und `hoeren-7` als Unterschied (Z1) – wie `dreiklang-13`
+  in Welle Kadenz.
+
+### 5. Klang und Maße
+
+- Kein neuer Klangweg: Alle Knöpfe sind `playBtn(…, { beats })` aus `hoeren-hilfen.js` (nur gelesen). Pegel: ein Ton
+  zur Zeit (`TONE_VOL` 0,22) – leiser als jeder Akkord der App. Dauer je Ton 600 ms ([OFFEN Hörprobe]: ob das Tempo
+  passt; es ist eine Zahl in `hoeren-lieder.js`, `LIED_SCHLAG = 1`).
+- Bei „Ton aus“ steht hinter dem Knopf der vorhandene Satz (`MUTED_TEXT`); ohne Web Audio spielt der Knopf nichts, wie
+  jeder Abspielknopf der Lerntafeln (Z11, vorhandenes Verhalten).
+- Maße, auf die sich niemand verlässt: keine Notenzeile, keine Markierung an Köpfen. Zu messen ist nur Überlauf
+  (Abschnitt 11, AP 6): die Tafel mit 24 Plätzen, je 3 eigenen Beispielen aus 60 Zeichen ohne Leerzeichen bei 320 px
+  und 420 px (`overflow-wrap: anywhere`), das aufgeklappte Feld, der Block in den Hilfen mit den längsten Titeln
+  („Kuckuck, Kuckuck, ruft's aus dem Wald“ steht nur auf der Tafel; im Block ist der längste „Morgen kommt der
+  Weihnachtsmann“) und mit drei eigenen Beispielen je Zeile; Knöpfe mindestens 44 × 44 px (wie
+  `.hr-demo-tafel [data-play]`, `css/style.css:1071 ff.`).
+
+### 6. Genaue Formen (neue Felder; geprüft gegen „vorhandene Tests bleiben unverändert“)
+
+**Spielstand: `state.lieder`** (neu, einziges neues Feld)
+- Form: einfaches Objekt `{ "<Platz>": ["<Text>", …] }`. Schlüssel nur Plätze (`/^(?:[1-9]|1[0-2])-(?:auf|ab)$/`,
+  genau die 24 aus `PLAETZE`); Wert ein Array mit **1 bis `LIED_JE_PLATZ` (3)** Texten; jeder Text ein String mit
+  **1 bis `LIED_MAX` (60)** Zeichen (`length`, wie `SPRUCH_MAX`), in NFC, ohne Leerraum am Anfang und Ende, ohne
+  Steuerzeichen (U+0000–U+001F, U+007F); in einem Platz kein Text zweimal (Vergleich ohne Groß-/Kleinschreibung).
+- **Fehlt bei der Voreinstellung** (F11): Das Feld steht nicht in `fresh()` – wie `stoff` und `geuebt`
+  (`store.js:59-64`). Es entsteht mit dem ersten Beispiel; wird das letzte Beispiel eines Platzes entfernt, verschwindet
+  der Schlüssel; wird der letzte Platz leer, verschwindet das Feld. Ein Stand ohne eigene Beispiele sieht deshalb
+  genau so aus wie heute, und kein vorhandener Test, der `fresh()` oder einen geladenen Stand als Ganzes vergleicht,
+  ändert sich.
+- **Gelesen nur über `eigeneOf(state, platz)`** (`src/lieder.js`, rein): das Array des Platzes; ohne Feld, ohne Platz
+  oder bei unbrauchbarer Form die Konstante `KEINE_EIGENEN` (ein eingefrorenes leeres Array). Unbrauchbare Einträge
+  (kein String, zu lang) überspringt die Lesefunktion, statt zu werfen.
+- **Geschrieben nur über** `fuegeHinzu(state, platz, text)` → `{ ok, grund, text }` (`grund`: `null`, `"platz"`,
+  `"leer"`, `"lang"`, `"zeichen"`, `"doppelt"`, `"voll"`; gespeichert wird der Text in NFC, getrimmt, innen mehrfacher
+  Leerraum zu einem Leerzeichen) und `entferne(state, platz, index)` → `true`/`false` (beide in `src/lieder.js`; sie
+  verändern nur `state.lieder`). Meldung zum Grund: `meldungEigen(r)` (Texte T12). Die Ansicht ruft danach
+  `ctx.save()` – derselbe Weg wie beim eigenen Merkspruch, also auch im mebis-Modus.
+- **Sicherung** (im selben Arbeitspaket AP 2, Regel CLAUDE.md): `STAND_FELDER` bekommt `"lieder"`
+  (`sicherung.js:104`); `FELD_OK.lieder` prüft genau die Form oben (ein leeres Objekt `{}` ist erlaubt – die App
+  schreibt es nicht, lehnt es aber nicht ab; ein leeres Array, ein vierter Text, 61 Zeichen, ein fremder Schlüssel,
+  ein Steuerzeichen, ein doppelter Text, ein nicht getrimmter Text machen die Datei zu „keine Sicherung“);
+  **`SICHERUNG_FORMAT` 3 → 4**, Kopfkommentar ergänzt. Dateien mit Format 1 bis 3 laden wie bisher (sie tragen das
+  Feld nicht); eine App vor dieser Welle meldet bei Format 4 „neuere Version … Lade die App neu“ (vorhandener Weg).
+  `MARKER_AB_FORMAT` bleibt (kein neuer Marker, keine Umstellung).
+- **Zurücksetzen** (`store.reset`, `:776-780`): eigene Beispiele **bleiben**, wie die Merksprüche (F12) – sie sind
+  Notizen, kein Fortschritt. `reset` übernimmt `lieder` nur, wenn es da ist und ein einfaches Objekt ist (bedingt
+  gespreizt: ohne Feld entsteht kein Schlüssel `lieder`).
+- **Sicherung laden** (`mergeImport`, unverändert): Die Beispiele kommen aus der Datei; die des Geräts werden ersetzt,
+  wie der ganze Fortschritt (F13; der Dialog sagt „… wird durch die Sicherung ersetzt“).
+- **Laden** (`fromSaved`/`load`): AP 2 prüft am Code, dass ein gespeichertes `lieder` unverändert durchläuft und ein
+  Stand ohne das Feld nach dem Laden weiter keins hat (Test); nichts wird beim Laden geschrieben.
+- **mebis-Modus:** Der Stand wächst im ungünstigsten Fall um 24 Plätze × 3 Texte × 60 Zeichen = 4320 Zeichen Text; mit
+  Anführungszeichen, Kommas und Schlüsseln und wenn jedes Zeichen in JSON doppelt zählt (`"` oder `\`) unter 10 000
+  Zeichen (Rechnung: 24 · 3 · (120 + 3) + 24 · 12 = 9144). Ein Test hält die Grenze „höchstens 10 000 Zeichen mehr“
+  fest und dass der vollste Probestand der Tests damit weiter in `cmi.suspend_data` passt (direkt oder gepackt).
+- **Lehrkraft-Link, Jahrgang, QR-Code:** nichts Neues. Der Link wird auf „Für Lehrkräfte“ aus dem Formular gebaut,
+  nicht aus dem Stand; `lieder` kommt dort nicht vor (Z5).
+
+**Daten und Funktionen (`src/lieder.js`, rein, ohne DOM, ohne Spielstand außer den drei Funktionen oben)**
+- `PLAETZE`: 24 eingefrorene Einträge `{ id, halbtoene, richtung: "auf" | "ab", name, gruppe: "quinte" | "weiter" }`.
+- `LIEDER`: 35 eingefrorene Einträge `{ id, platz, titel, text: [davor, markiert, danach] | null, stelle:
+  "<Bezeichnung>" | null, toene: [Noten { letter, octave, acc }], paar: <Index des ersten Tons des Paars, ab 0>,
+  vermerk: null | "gleich" | "zweites" | "zeile1" | "zeile3", quelle: "dw:272527769" }`. `id` nur `[a-z0-9-]`, je
+  Eintrag eindeutig („summ-1-ab“, „summ-2-ab“); die `id` steht nie im Spielstand. Genau eines von `text` und `stelle`
+  ist gesetzt.
+- `liederVon(platz)` (Einträge in Listenreihenfolge), `erstesLied(platz)`, `platzVon(halbtoene, richtung)`,
+  `toeneAb(lied, start)` (versetzt; `null`, wenn `spell` keinen Ton liefert), `paarVon(lied)`.
+- Konstanten `LIED_MAX` 60, `LIED_JE_PLATZ` 3, `KEINE_EIGENEN`, `PLATZ_ID` (regulärer Ausdruck, auch von
+  `sicherung.js` gelesen – eine Quelle für die Form).
+
+**HTML (`src/packs/hoeren-lieder.js`, rein; liest `lieder.js`, `music.js`, aus `hoeren-hilfen.js` nur `playBtn`,
+`ariaOf`, `bisText`, `beispielStart`, `PLAY`, aus `hoeren-kern.js` `IV`, `paarText`; `esc` aus `sprueche.js`)**
+- `liedTafel()` → Lerntafel `{ title, render(c) }` (kein `mount`, kein `clef`); `tafelHtml(state)`.
+- `eigeneHtml(state, platz)` → HTML der Liste „Deine Beispiele“ eines Platzes (die Ansicht setzt es nach jeder
+  Änderung neu ein; Container `[data-lied-eigen="<Platz>"]`).
+- `liedBlock(no, item, state)` → HTML des Blocks der Hilfen für `no` 5 oder 7, sonst `""`; `LIED_STUFEN` = `[5, 7]`.
+- `aktion(state, { art: "dazu" | "weg", platz, text, index })` → `{ ok, meldung }` (ruft `fuegeHinzu`/`entferne`;
+  damit ist der Ablauf ohne Browser testbar; die Ansicht reicht nur Ereignisse durch).
+- Attribute für die Verdrahtung: `data-lied-platz`, `data-lied-auf` (Knopf „Eigenes Beispiel“), `data-lied-feld`,
+  `data-lied-dazu`, `data-lied-weg="<Index>"`, `data-lied-eigen`, `data-lied-msg`.
+
+**Verdrahtung**
+- `src/packs/hoeren.js`: `learn` = die sieben Tafeln aus `boards()` mit `liedTafel()` an vierter Stelle
+  (`hoeren-demo.js` bleibt unverändert); `helpsOf(no)`: `helpTable: (ctx) => hilfeHtml(no, item) + liedBlock(no, item,
+  ctx && ctx.state)` – für 1, 3, 9 liefert `liedBlock` `""`, ihr HTML bleibt gleich.
+- `src/views/learn.js`: `wireLieder(root, c)` neben `wireSprueche` (`:74`, `:122`): Delegation am Bereich `#lLegend`
+  für Klick und Enter, ruft `aktion`, setzt `eigeneHtml` und die Meldung, `c.save()`. Kein Neuaufbau der ganzen Tafel
+  (eine laufende Vorführung daneben bleibt stehen).
+- **Quellen-Doku `docs/LIEDANFAENGE.md`** (neu, F17): Tabelle mit einer Zeile je Eintrag von `LIEDER` (`id`, Platz,
+  Titel, Text, Töne, Paar, Vermerk, Permalink ausgeschrieben, Vermerk der Liste zur Gemeinfreiheit), darunter die
+  Reserve (11 Lieder) und die nicht aufgenommenen mit Grund. Ein Test liest die Datei und vergleicht jede Zeile mit
+  `LIEDER` (Z2). In der App selbst steht keine Quellenangabe und keine fremde Adresse.
+
+### 7. Jahrgang, Voraussetzungen, Wiederholen
+
+Nichts ändert sich: keine Stufe, keine Kante, kein „dran“, kein Karteikasten-Eintrag, keine Zeile auf „Für Lehrkräfte“,
+kein Wort im Link. Die Lerntafel steht jedem offen (Lerntafeln sind nie gesperrt). Der Block in den Hilfen steht, wo
+die Stufe offen ist. Eigene Beispiele zählen nirgends mit (keine Erfahrungspunkte, keine Tagesserie, keine Statistik).
+
+### 8. Zusagen (jede mit Test über alle Zustände und Gegenprobe in einer Kopie)
+
+| Nr. | Zusage | Test | Gegenprobe (muss rot werden) |
+|---|---|---|---|
+| Z1 | Bisheriges Verhalten bleibt: jede Runde jeder Stufe wie in 684f0bf – bis auf den Bereich der Hilfen von `hoeren-5` und `hoeren-7` | `node docs/screens/vergleich.mjs 684f0bf` nach jedem AP: bis AP 3 0 Unterschiede; ab AP 4 Unterschiede nur im Feld `helps` von `hoeren-5` und `hoeren-7` (Zeile „je Paket“), dort beginnt das neue HTML mit dem alten | `liedBlock` liefert auch für Stufe 9 etwas |
+| Z2 | „Nichts aus dem Gedächtnis“: Jeder Eintrag von `LIEDER` hat genau eine Zeile in `docs/LIEDANFAENGE.md` mit Permalink (`oldid`), Titel, Text und Tönen gleich; die Halbtöne zwischen den zwei Tönen des Paars und die Richtung – aus `music.js` neu gerechnet – ergeben den Platz; `LIEDER` hat 35 Einträge, 34 Titel | `test/lieder.test.js`, jeder Eintrag | ein Ton von Nr. 21 einen Halbton höher; eine Zeile der Doku ohne `oldid` |
+| Z3 | Die App nennt nur Lieder der Liste: jeder Titel, den Tafel und Block zeigen, steht in `LIEDER`; kein Platzhalter, `aria-label` oder Satz nennt ein anderes Lied; je Platz höchstens 3 | `test/packs/hoeren-lieder.test.js` (alle Titel aus dem HTML gegen `LIEDER`) | ein Platzhalter mit einem Liedtitel |
+| Z4 | Die Hilfe verrät nichts: Der Block der Stufen 5 und 7 ist für jede Aufgabe der Stufe gleich bis auf den Anfangston (zwei Fassungen: c' und g'); er nennt jedes Intervall der Tabelle in fester Reihenfolge; kein Liedknopf beginnt auf dem tiefsten Ton der Aufgabe oder klingt wie die Aufgabe; mit eigenen Beispielen ebenso | `hoeren-lieder.test.js`, jeder Eintrag von `vorrat(5)` und `vorrat(7)`, je ohne und mit vollem `lieder` | `toeneAb` versetzt nicht (Quelle bleibt) – „Alle Vögel“ d'–fis' gliche der Aufgabe d'–fis' |
+| Z5 | Eigene Beispiele verlassen das Gerät nicht von selbst: kein Netzweg in `src/lieder.js`, `src/packs/hoeren-lieder.js` und im neuen Teil von `learn.js` (kein `fetch`, `XMLHttpRequest`, `sendBeacon`, `WebSocket`, `navigator.share`, kein `<img`, `src=`, `href="http`); `lieder` kommt in `klasse.js`, `qr.js`, `mebis-paket.js`, `views/lehrkraft.js` nicht vor; der Lehrkraft-Link ist für jeden Stand mit und ohne `lieder` derselbe. Sie stehen im Stand, also in der Sicherungsdatei und – im mebis-Modus – in mebis; T15 sagt genau das | `test/lieder.test.js` (Quelltext), `test/sicherung.test.js`, `test/scorm.test.js` | `fetch(` in `hoeren-lieder.js` |
+| Z6 | Text vom Kind bleibt Text: für jeden Platz und jeden feindlichen Wert (`<img onerror>`, `"`, `&`, `</b>`) über `fuegeHinzu` bis ins HTML von Tafel und Block: maskiert; über eine Sicherungsdatei: jede falsche Form je Feld → „keine Sicherung“ | `hoeren-lieder.test.js`, `sicherung.test.js` mit `sicherung-faelle.js` (`GENAU.lieder`) | `eigeneHtml` ohne `esc` |
+| Z7 | Nichts wird bewertet: Nach jeder Folge von „Hinzufügen“ und „Entfernen“ (2000 zufällige Schritte über alle Plätze, auch abgelehnte) ist der Stand bis auf `lieder` gleich (kein `xp`, `answered`, `levels`, `rep`, `dayStreak`, `notes`); keine Meldung enthält ein Urteil über das Lied | `test/lieder.test.js` | `fuegeHinzu` zählt `xp` hoch |
+| Z8 | Sicherung: `STAND_FELDER` enthält `lieder`, `FELD_OK.lieder` die Form, `SICHERUNG_FORMAT` 4; nach **jedem** der 2000 Schritte aus Z7 ist der Stand `standOk` und liest sich über `backupText` → `readBackup` gleich zurück (auch wenn das Feld wieder fehlt); Dateien mit Format 1–3 laden; Format 5 → „neuer“; `alleSchreibwege()` kennt den neuen Schreibweg | `test/sicherung.test.js`, `test/sicherung-faelle.js` | `"lieder"` fehlt in `STAND_FELDER`; `LIED_MAX` in `FELD_OK` 59 |
+| Z9 | Leere Plätze bleiben leer: genau die 8 Plätze 6-auf, 8-ab, 9-ab, 10-auf, 10-ab, 11-auf, 11-ab, 12-ab zeigen kein Lied und den Satz T9; die anderen 16 zeigen ihre Lieder in Listenreihenfolge; jeder der 24 Plätze hat den Bereich „Deine Beispiele“ | `hoeren-lieder.test.js` | ein Lied auf einem falschen Platz |
+| Z10 | „alle gleich lang“ (T3): Jeder Liedknopf trägt `data-beats` aus lauter gleichen Werten, so viele wie Töne, keinen Vorzähler und keinen Grundschlag; `parsePlayAttr` nimmt ihn an; die MIDI-Nummern sind die Töne der Liste (Tafel) bzw. die versetzten (Block) | `hoeren-lieder.test.js` | ein Knopf ohne `data-beats` |
+| Z11 | Grenzen gelten überall gleich: `maxlength` des Felds = `LIED_MAX` = Grenze in `fuegeHinzu` = Grenze in `FELD_OK`; `LIED_JE_PLATZ` ebenso; der vierte Eintrag, der 61-Zeichen-Text, der leere, der doppelte werden abgelehnt und ändern den Stand nicht | `test/lieder.test.js`, `sicherung.test.js` | `FELD_OK` erlaubt 4 je Platz |
+| Z12 | Zurücksetzen und Laden: `reset` behält `lieder` (und erzeugt ohne Feld keinen Schlüssel); „Sicherung laden“ nimmt `lieder` aus der Datei; ein Stand ohne Feld bleibt nach `load` ohne Feld | `test/store.test.js`, `test/sicherung.test.js` (neu angehängt) | `reset` setzt `lieder: undefined` |
+| Z13 | „Die App prüft dein Beispiel nicht.“ (T14): `fuegeHinzu` liest weder `LIEDER` noch Töne; derselbe Text ist auf jedem Platz erlaubt | `test/lieder.test.js` | – |
+| Z14 | „Nichts verlässt das Gerät“, „Der Link enthält nur …“ (Seite „Für Lehrkräfte“) bleiben wahr | vorhandene Tests bleiben grün, dazu Z5 | – |
+
+### 9. Nicht in dieser Welle
+
+Eine Stufe „Welches Lied beginnt so?“ (F1); Notenzeile zu den Liedern (F8); Rhythmus der Liedanfänge (F7); Lieder in
+„Hören 2“ und im Paket „Intervalle“ (F2); ein „Lieblingslied“ je Platz zum Auswählen; Klang oder Noten zu eigenen
+Beispielen; Intervalle abwärts oder über die Quinte hinaus als Hörstufen; die 7 offenen Lieder und die 11 der Reserve;
+englische Fassung.
+
+### 10. Texte – Entwurf, nach Rückkehr von Sandra prüfen
+
+Alle neuen App-Texte dieser Welle („du“; kurz, urteilsfrei). Wortliste geprüft (Nachhilfe, Therapie, Held, Champion,
+mühelos, revolutionieren, Begabung, Fehler, falsch; tutoring, wrong, mistake, fail, hero, effortless, streak): 0
+Treffer im Entwurf und in den 34 Titeln und Textstellen. Keine Beschreibung, wie ein Intervall „wirkt“. Jedes AP prüft
+seine Texte mit `test/texte.test.js` und `test/glyphen.test.js` erneut (deshalb „Entfernen“ als Wort, kein „✕“).
+
+| Nr. | Wo | Text bzw. Muster |
+|---|---|---|
+| T1 | Lerntafel: Titel | „Liedanfänge als Merkhilfe“ |
+| T2 | Lerntafel: Einleitung | „Ein Lied, das du kennst, hilft dir, ein Intervall wiederzuerkennen. Sing den Anfang in Gedanken und achte auf die zwei hervorgehobenen Silben: Zwischen ihnen liegt das Intervall.“ |
+| T3 | Lerntafel: Satz zum Klang | „▶ spielt die Töne nacheinander, alle gleich lang. Den Rhythmus kennst du vom Singen.“ |
+| T4 | Lerntafel: Gruppen | „Bis zur Quinte“ und (Zeile zum Aufklappen) „Über die Quinte hinaus: Tritonus, Sexten, Septimen, Oktave“ |
+| T5 | Platz: Name | „⟨Intervall⟩ aufwärts“, „⟨Intervall⟩ abwärts“ (Namen aus `music.js`; 6 Halbtöne: „Tritonus“) |
+| T6 | Platz: Kopfzeile | „⟨n⟩ Halbtöne“ bzw. „1 Halbton“; Knopf „▶ ⟨a–b⟩“ (`aria-label` „Hörbeispiel ⟨Name⟩ ⟨a⟩ bis ⟨b⟩ abspielen“, Muster von „Hören“) |
+| T7 | Liedzeile | „⟨Titel⟩ · ⟨Textstelle⟩ · ⟨a–b⟩“, Knopf „▶“ mit `aria-label` „Hörbeispiel Liedanfang ⟨Titel⟩ abspielen“ |
+| T8 | Vermerke | „nach gleichen Tönen“ · „das zweite Intervall im Lied“ · „nicht der Anfang: mitten in der ersten Zeile“ · „nicht der Anfang: dritte Zeile“ |
+| T9 | Platz ohne Lied | „Hier steht kein Lied. Kennst du eins, das so beginnt? Trag es ein.“ |
+| T10 | Eigene Beispiele: Überschrift und Knopf | „Deine Beispiele“; Knopf „Eigenes Beispiel“ |
+| T11 | Feld | Platzhalter „Titel oder Liedzeile“; `aria-label` „Eigenes Beispiel: ⟨Platz⟩“; Knopf „Hinzufügen“; Knopf je Eintrag „Entfernen“ (`aria-label` „Beispiel ⟨Text⟩ entfernen“) |
+| T12 | Meldungen | „Gespeichert.“ · „Entfernt.“ · „Schreib einen Titel oder eine Liedzeile.“ (leer) · „Höchstens 60 Zeichen.“ · „Das steht hier schon.“ · „Hier ist Platz für 3 Beispiele. Entferne eins, dann passt ein neues.“ · „Das geht hier nicht: Nimm nur Buchstaben, Zahlen und Satzzeichen.“ (Steuerzeichen) |
+| T13 | Bezeichnungen der Stücke ohne Text | „Wechselnote am Anfang“, „Hauptthema“, „Trompeten-Motiv“ (Wortlaut der Liste) |
+| T14 | Lerntafel: unter den Gruppen | „Die App prüft dein Beispiel nicht. Sing die ersten zwei Töne und vergleiche mit ▶ neben dem Intervall.“ |
+| T15 | Lerntafel: unter den Gruppen | „Deine Beispiele werden mit deinem Fortschritt gespeichert und kommen mit in die Sicherung.“ |
+| T16 | Hilfen 5 und 7: Überschrift des Blocks | „Merkhilfe: Liedanfänge“ |
+| T17 | Hilfen: Zeile | „⟨Intervall⟩: ⟨Titel⟩“ mit Knopf „▶“; dahinter „Dein Beispiel: ⟨Text⟩“ bzw. „Deine Beispiele: ⟨Text⟩ · ⟨Text⟩“ |
+| T18 | Hilfen: Fuß | „Mehr Lieder und eigene Beispiele: Lernen → Hören.“ |
+| T19 | Titel und Textstellen der 34 Lieder | wie in Abschnitt 2 (Wortlaut der Liste, nicht neu getextet) |
+| T20 | Doku | README (Abschnitt zur Welle, Cache, Satz für Lehrkräfte: „Eigene Liedbeispiele der Schülerinnen und Schüler stehen im Fortschritt – auf dem Gerät, in der Sicherungsdatei und, als mebis-Lernpaket, in mebis.“), KONZEPT (Abschnitt „Hören“: „Später“ kürzen, Absatz zu den Liedanfängen), ARCHITEKTUR, THIRD_PARTY.md (Satz: „Liedanfänge: gemeinfreie Melodien; Töne aus den in `docs/LIEDANFAENGE.md` genannten Quellen abgelesen, kein Notensatz übernommen.“) |
+
+**20 Einträge** (T1–T20; Muster mit Platzhaltern zählen je einmal). Die Hilfetexte von „Hören“ 5 und 7 (`helpText`,
+`helpsTitle`) bleiben wörtlich.
+
+### 11. Arbeitspakete (nacheinander, je ein Lauf von etwa 1 Stunde für einen Opus-Bauer)
+
+Reihenfolge **AP 1 → AP 2 → AP 3 → AP 4 → AP 5 → AP 6** (sechs Läufe), keine parallelen Schritte. Jede Datei gehört
+genau einem AP; **Ausnahmen, weil die APs nacheinander laufen:** `src/lieder.js` und `test/lieder.test.js` (AP 1 Daten,
+AP 2 hängt die drei Funktionen zum Spielstand und ihre Tests an – kein vorhandener Test von AP 1 ändert sich); `sw.js`
+und `src/mebis-paket.js` (je neuer Datei die eine Zeile in `PRECACHE` bzw. `PAKET_DATEIEN` im AP, das die Datei anlegt:
+`./src/lieder.js` nach `./src/klasse.js`, `./src/packs/hoeren-lieder.js` direkt nach `./src/packs/hoeren.js` – **nicht**
+zwischen `hoeren-demo.js` und `klang-kern.js`, `test/sw.test.js:248`; die Tests `test/sw.test.js`,
+`test/mebis-paket.test.js`, `test/packs/hoeren.test.js:863` vorher lesen; die Zeile `CACHE` nur in AP 5);
+`docs/ARCHITEKTUR.md` (jedes AP schreibt seine Felder sofort dazu, AP 5 fasst zusammen); `docs/PLAN.md` (jedes AP
+seinen Abschnitt „Umgesetzt AP n“ **in diesem Abschnitt der Welle, nicht am Dateiende** – Befund C3 der Gesamtprüfung
+„Hören 2“ –, sofort committen, Zahlen langer Läufe als eigener Commit). Nach jedem AP: `npm test`, jede Testdatei
+einzeln mit `timeout 120`, `node docs/screens/vergleich.mjs 684f0bf`, unabhängige Prüfung vor dem nächsten AP. Vor
+jedem AP: `LESSONS.md` lesen.
+
+**AP 1 – Daten und Quellen-Doku** (rein, nichts ist verdrahtet)
+- Neu `src/lieder.js`: `PLAETZE`, `LIEDER`, `liederVon`, `erstesLied`, `platzVon`, `toeneAb`, `paarVon`, `LIED_MAX`,
+  `LIED_JE_PLATZ`, `PLATZ_ID` (Abschnitt 6; noch **keine** Funktion, die den Stand schreibt). Liest nur `music.js`.
+- Neu `docs/LIEDANFAENGE.md` (Abschnitt 6). Quelle der Zeilen: `git show
+  origin/urlaub:URLAUB/unterlagen/2026-12-10_Liedanfaenge-Intervalle.md`; jede der 35 Zeilen einzeln dagegen lesen.
+- Neu `test/lieder.test.js`: Z2; Zählung 24 Plätze, 16 mit Lied, 8 leer, 35 Einträge, 34 Titel, höchstens 3 je Platz
+  (Z9, Teil Daten); `toeneAb` für jedes Lied auf c' und g' (Halbtöne und Stufen zum ersten Ton des Paars gleich; die
+  sechs ersten Lieder der Plätze 1-auf, 2-auf, 3-auf, 4-auf, 5-auf, 7-auf ohne `null` und ohne seltene Schreibweise);
+  genau eines von `text`/`stelle`; Wortliste über alle Titel und Textstellen.
+- `sw.js`/`src/mebis-paket.js`: je eine Zeile `./src/lieder.js`.
+- Erwartung: `vergleich.mjs 684f0bf` 0 Unterschiede; kein vorhandener Test geändert.
+
+**AP 2 – Spielstand-Feld `lieder` und Sicherung** (ein Lauf, weil Feld, `STAND_FELDER`, `FELD_OK` und Format
+zusammengehören)
+- `src/lieder.js`: `KEINE_EIGENEN`, `eigeneOf`, `fuegeHinzu`, `entferne`, `meldungEigen` (T12).
+- `src/sicherung.js`: `STAND_FELDER` + `"lieder"`, `FELD_OK.lieder` (liest `PLATZ_ID`, `LIED_MAX`, `LIED_JE_PLATZ`
+  aus `lieder.js`), `SICHERUNG_FORMAT` 4, Kopfkommentar. `src/store.js`: nur `reset` (und der Kommentar in `fresh()`
+  „bewusst nicht hier: … lieder“).
+- Vorhandene Erwartungen, die sich zwingend ändern (markiert „geändert (Welle Liedanfänge, AP 2)“ mit Grund „Format
+  4“): `test/sicherung.test.js:74` und `:901` (`assert.equal(SICHERUNG_FORMAT, 3)` → 4), `:912` (Schleife `[1, 2, 3,
+  SICHERUNG_FORMAT + 1]` → `[1, 2, 3, 4, SICHERUNG_FORMAT + 1]`; Format 4 verhält sich wie 2 und 3),
+  `test/scorm.test.js:129` (3 → 4, Text der Meldung). Vor dem Bau noch einmal suchen: `grep -rn "SICHERUNG_FORMAT\|
+  format: [0-9]\|\"format\":" test docs/screens/*.mjs` – jede weitere Stelle kommt in „Umgesetzt AP 2“.
+- `test/sicherung-faelle.js`: `alleSchreibwege()` um `fuegeHinzu` und `entferne` (so, dass `lieder` am Ende dasteht),
+  `GUELTIG.lieder` = `[{}]`, `GENAU.lieder` (leeres Array, 4 Texte, 61 Zeichen, leerer Text, Zahl statt Text,
+  Steuerzeichen, Leerraum am Rand, doppelt, Schlüssel „13-auf“, „0-ab“, „4-hoch“, `__proto__`, HTML als Schlüssel).
+  Der Test C-N2 (`sicherung.test.js:830-866`) findet die Schreibstellen selbst: Er erkennt den Stand nur unter den
+  Namen `s`, `state`, `ctx.state`, `hooks.state`, `c.state` – die Funktionen in `lieder.js` nennen ihren Parameter
+  deshalb `state`; die Liste bekannter Felder `:836-839` bekommt `"lieder"` (angehängt).
+- Neu angehängt: `test/lieder.test.js` (Z7, Z11, Z13; jede Meldung je Grund), `test/sicherung.test.js` (Z8 mit den
+  2000 Schritten, Z12 Laden), `test/store.test.js` (Z12 `reset` mit und ohne Feld), `test/scorm.test.js` (Rechnung
+  „höchstens 10 000 Zeichen mehr“, vollster Stand passt).
+- `docs/ARCHITEKTUR.md` (Abschnitte „Fortschritt“ und „Sicherungsdatei“: Feld, Lese- und Schreibfunktion, Format 4).
+- Erwartung: `vergleich.mjs` 0 Unterschiede; geänderte Erwartungen genau die vier Stellen oben.
+
+**AP 3 – Lerntafel und Block als HTML** (Modul fertig, noch nicht eingehängt)
+- Neu `src/packs/hoeren-lieder.js` (Abschnitt 6: `liedTafel`, `tafelHtml`, `eigeneHtml`, `liedBlock`, `LIED_STUFEN`,
+  `aktion`, `LIED_SCHLAG`).
+- `css/style.css`: neuer Abschnitt **„Liedanfänge“** (nur Klassen mit dem Vorsatz `lied-`; Farben nur über Tokens,
+  hell und dunkel). Ort: **vor** „Hören 2: Vorführung“ – vorher die vier Tests lesen, die die Reihenfolge festhalten
+  (`klang-demo.test.js:513`, `klang-hilfen.test.js:432`, `klang-kern.test.js:551`, `hoeren.test.js:844`,
+  `css.test.js:250-255`); verlangt einer „direkt nach Kadenz“, steht der Abschnitt vor den Kadenz-Abschnitten und das
+  kommt in „Umgesetzt AP 3“. Kein vorhandener CSS-Test wird geändert.
+- Neu `test/packs/hoeren-lieder.test.js`: Z3, Z4, Z6 (Teil HTML), Z9, Z10; jeder Knopf über `parsePlayAttr` gültig,
+  sichtbar „▶ …“ bzw. „▶“, `aria-label` nach Muster; Vergleichsknöpfe der 24 Plätze (Halbtöne und Richtung
+  nachgerechnet); `aktion` für jeden Grund; Tafel mit leerem, teilweise gefülltem und vollem `lieder`; Wortliste und
+  Glyphen des Moduls direkt; CSS: jede `lied-`-Klasse des Moduls hat eine Regel.
+- `sw.js`/`mebis-paket.js`: je eine Zeile `./src/packs/hoeren-lieder.js`.
+- Erwartung: `vergleich.mjs` 0 Unterschiede; kein vorhandener Test geändert.
+
+**AP 4 – Einhängen: Reiter „Hören“, Hilfen 5 und 7, Eingabe**
+- `src/packs/hoeren.js` (`learn`, `helpsOf`), `src/views/learn.js` (`wireLieder`, Aufruf in `init`).
+- Vorhandene Erwartungen, die sich zwingend ändern (markiert „geändert (Welle Liedanfänge, AP 4)“ mit Grund):
+  - `test/packs/hoeren-demo.test.js:49` (`hoeren.learn` hat acht Titel: `TAFELN` mit „Liedanfänge als Merkhilfe“ an
+    vierter Stelle; `:44-47` – `TAFELN` und `boards()` – bleiben)
+  - `test/views/learn.test.js:115` (Tafeln des Reiters „Hören“: acht Titel)
+  - `test/packs/hoeren-hilfen.test.js:24` (`helpTable({})` = `hilfeHtml(no)` gilt für 1, 3, 9; für 5 und 7 =
+    `hilfeHtml(no) + liedBlock(no)`) – die übrigen Tests dieser Datei lesen `hilfeHtml` direkt und bleiben
+    (`:58`, `:76`, `:126`, `:145`), `:214` (`html.includes(hilfeHtml(no, q.item))`) bleibt wahr
+- Vor dem Bau suchen: `grep -rn "helpTable\|hoeren.learn\|learn.length\|helps:" test docs/screens/*.mjs` und
+  `grep -rn "filter((c) => c.mount)" test` (`learn.test.js:53` bleibt: die neue Tafel hat kein `mount`); jede weitere
+  Stelle kommt in „Umgesetzt AP 4“.
+- Neu angehängt: `test/packs/hoeren.test.js` (Stufen 5 und 7: Hilfe = Tabelle + Block, mit `ctx.state` die eigenen
+  Beispiele; Stufen 1, 3, 9 unverändert; Stufen 6, 8 ohne Hilfen), `test/views/learn.test.js` (Tafel im Reiter „Hören“
+  an vierter Stelle, in keinem anderen Reiter; `tabHasClef` „hoeren“ bleibt falsch), `test/lieder.test.js` (Z5:
+  Quelltext der drei Dateien ohne Netzweg).
+- Im Browser von Hand bzw. mit einem einmaligen Skript im Scratch-Ordner (Chromium und WebKit, 320 px): Beispiel
+  eintragen, Fokus bleibt im Feld; entfernen, Fokus nicht auf `<body>`; neu laden, Beispiel steht da; Hilfe von
+  „Hören“ 5 zeigt es; Ton aus → Satz hinter dem Knopf. Ergebnis in „Umgesetzt AP 4“.
+- Erwartung `vergleich.mjs 684f0bf`: Unterschiede nur `hoeren-5` und `hoeren-7`, Feld `helps` (Zahl aus dem Lauf).
+
+**AP 5 – Skripte, Cache, Doku**
+- `docs/screens/ueberlauf.mjs` (Reiter „Hören“ mit der Tafel: leer und mit vollem `lieder` – 24 Plätze × 3 Texte ×
+  60 Zeichen, davon einer ohne Leerzeichen; `<details>` offen; aufgeklapptes Feld; Hilfen von `hoeren-5` und
+  `hoeren-7` mit vollem `lieder`), `docs/screens/pruefung.mjs` (Szene „lieder“: Tafel hell und dunkel, beide Gruppen,
+  ein Platz mit Feld und Meldung, Hilfen 5 und 7 je ohne und mit eigenen Beispielen; Ziel
+  **`/tmp/notenheld-pruefung-wlied/`**). Probe-Stände aus `fresh()` und über `fuegeHinzu` (Regel CLAUDE.md), die
+  Stufen über `PACKS` und `LIED_STUFEN`, nie von Hand; das Skript prüft vor dem Lauf, dass `LIED_STUFEN` Stufen mit
+  Hilfen sind, und bricht sonst ab.
+- `test/screens.test.js`: `:113-116` (Ziel von `pruefung.mjs`, geändert), Regeln für die neuen Teile der Skripte
+  (angehängt).
+- `sw.js` `CACHE` = `notenheld-v0.2.0-30`; `test/sw.test.js` (Test „mindestens -30, die zwei Module im Cache“
+  angehängt); **geändert:** `test/packs/klang-hilfen.test.js:456`, `klang-demo.test.js:546`, `klang.test.js:765` –
+  statt der festen Nummer -29 „mindestens 29“ wie `test/sw.test.js` (Grund: Regelvorschlag LESSONS 21.12.2026; sonst
+  werden sie bei jedem Cache-Schritt rot).
+- Doku: `README.md` (Welle, Cache – positiv gegen `sw.js` geprüft –, Satz T20), `docs/KONZEPT.md` (Abschnitt „Hören“),
+  `docs/ARCHITEKTUR.md` (Zusammenfassung: Module, Feld, Format 4), `THIRD_PARTY.md` (Satz T20), `HANDOFF.md`, PLAN
+  „Umgesetzt AP 5“; `CLAUDE.md` „Stand“ nur durch den Koordinator (vor dem Push, LESSONS 25.12.2026).
+- Erwartung `vergleich.mjs`: wie nach AP 4.
+
+**AP 6 – Läufe, Bilder, Hörprobe** (keine Datei außer Zahlen in PLAN „Umgesetzt AP 6“ und `HANDOFF.md`; Befunde gehen
+als kleines Korrektur-AP zurück)
+- Läufe: `ueberlauf.mjs` `BREITEN=320` und `BREITEN=420` getrennt im Hintergrund (Zeitlimit je mindestens 30 Minuten),
+  `mebis.mjs` und `vorschlag.mjs` in Chromium, WebKit, Gecko (Format 4 im mebis-Rahmen), `pruefung.mjs`.
+- In WebKit und Gecko zusätzlich die Tafel auf `scrollWidth` messen (Seite mit Formularfeldern, LESSONS 14.12.2026),
+  Feld antippen ohne Zoom (Schriftgröße), Tastatur: Tab-Reihenfolge Platz → „Eigenes Beispiel“ → Feld → „Hinzufügen“.
+- Bilder ansehen: Tafel bei 320 px hell und dunkel, voller Platz, leerer Platz, Block in den Hilfen bei 320 px.
+- Hörprobe (Opus urteilt ersatzweise, alles auf die Nachprüf-Liste): Planung je Liedknopf (Zahl und Beginn der Töne
+  aus `hearEvents`), kein Urteil darüber, ob man das Lied erkennt ([OFFEN Hörprobe Sandra]).
+
+### 12. Prüfungen und Erwartungen
+
+- Je AP: unabhängige Prüfung, Gegenproben am echten Quelltext in einer Kopie (eine ganze Code-Stelle je Lauf; jede
+  grüne wird ein Test). Am Ende: Prüfung der ganzen Welle aus drei Perspektiven (Lehrkraft, Jugendliche, Wissenschaft),
+  Zusagen Z1–Z14 gegen den Code.
+- Wissenschaft: Der Prüfer liest alle 35 Einträge von `LIEDER` und `docs/LIEDANFAENGE.md` **gegen die Recherche-Datei**
+  (nicht gegen sein Gedächtnis) und zählt die Halbtöne jedes Paars mit einem eigenen Skript aus `music.js` nach;
+  0 Abweichungen erwartet. Fällt ihm an einem Lied etwas auf, das die Liste nicht belegt, wird es [OFFEN] – nicht
+  „berichtigt“.
+- **Akzeptanzkriterien der Welle:** (1) `npm test` grün, jede Testdatei einzeln grün; (2) `vergleich.mjs 684f0bf`
+  Unterschiede nur `helps` in `hoeren-5` und `hoeren-7`; (3) `ueberlauf.mjs` 320 und 420 je 0 Treffer, 0
+  Überlappungen, 0 Konsolenfehler; (4) Z1–Z14 je mit Test und roter Gegenprobe; (5) kein Text mit einem Wort der
+  Wortliste; (6) jedes Lied der App steht in der Liste, mit Quelle in `docs/LIEDANFAENGE.md`; (7) eine Sicherung mit
+  eigenen Beispielen lädt in drei Motoren; (8) live `sw.js` = -30 nach dem Push.
+- Push auf `main`: nur bei A0 B0 und – nach dem 26.12.2026, 24:00 Uhr Kuala Lumpur – nur mit Sandras Ja.
+- Testzahl: vor der Welle 1512 (57 Dateien); jede neue Zahl aus dem Lauf.
+
+### 13. Risiken
+
+1. **Gleich lange Töne klingen nicht wie das Lied.** Die Merkhilfe trägt der Titel und die Textstelle; der Knopf ist
+   eine Stütze. T3 sagt es offen. Erkennt Sandra die Lieder so nicht, ist der Rhythmus ein eigenes kleines Paket mit
+   neuer Recherche (Frage 2).
+2. **Format 4:** Ein Gerät mit altem Cache meldet bei einer neuen Sicherung „neuere Version … Lade die App neu“; im
+   mebis-Rahmen meldet ein altes Paket den Stand als „neuer“ (vorhandener Weg, wie bei Format 2 und 3). `sw.js`
+   antwortet aus dem Cache zuerst und übernimmt ein Update erst nach „Neu laden“ (LESSONS 14.12.2026).
+3. **Freier Text von Kindern:** bleibt im Stand (Gerät, Sicherungsdatei, im mebis-Modus mebis). Die App fordert nur
+   „Titel oder Liedzeile“; sie kann nicht verhindern, dass jemand etwas anderes schreibt. Grenzen: 60 Zeichen, 3 je
+   Platz, nie als HTML, nie in einem Link. Frage 8 an Sandra.
+4. **Kinder kennen die Lieder nicht** (viele Volks- und Weihnachtslieder, einige englische Titel): Dafür gibt es bis zu
+   drei je Platz und die eigenen Beispiele. Welche Lieder Kinder heute kennen, ist nicht gemessen ([OFFEN], Test mit
+   einem Kind).
+5. **Lange Tafel:** 24 Plätze; die zweite Gruppe ist zugeklappt. Bei 320 px ansehen (AP 6).
+6. **Gemeinfreiheit** stammt aus der Recherche („laut Artikel“), nicht aus einer Rechtsprüfung – besonders „Happy
+   Birthday“ (Nr. 35) und „Also sprach Zarathustra“ (Nr. 29, gemeinfrei seit 2020 laut Liste). Frage 3 an Sandra;
+   ein Lied lässt sich mit einer Zeile in `LIEDER` und der Doku entfernen.
+7. Ein eigener Eintrag kann ein nicht gemeinfreies Lied nennen. Das ist eine Notiz des Kindes auf seinem Gerät, die
+   App veröffentlicht sie nicht; Punkt 17 betrifft, was die App selbst nennt.
+8. `hoeren-hilfen.test.js:58` prüft die Regel „kein Hörbeispiel beginnt auf dem tiefsten Ton der Aufgabe“ nur für
+   `hilfeHtml`; der Block hat seinen eigenen Test (Z4). Wer später den Block in `hilfeHtml` verlegt, zieht den Test mit.
+
+### 14. Entschieden ohne Sandra (F1–F20; Empfehlung a, je ein Grund – zum Kopieren nach `URLAUB/FRAGEN.md` und `URLAUB/NACHPRUEFUNG.md`)
+
+- **F1 Neue Stufe?** a) **keine Stufe, nur Merkhilfe und Lerntafel** · b) Stufe „Welches Lied beginnt so?“. → a: Sandra
+  nennt die Lieder „Merkhilfe“; eine Stufe würde Liedkenntnis abfragen und werten (wer ein Lied nicht kennt, läge
+  daneben) – das widerspricht den Leitlinien 5 bis 7; 90 Stufen, Kasten, Jahrgang und Link bleiben unberührt.
+- **F2 Wo erscheinen die Lieder?** a) **Lerntafel im Reiter „Hören“ und Block in den Hilfen von „Hören“ 5 und 7** ·
+  b) auch in „Hören 2“ 1 und 3 und im Paket „Intervalle“. → a: Welle 5 legte fest „Liedanfänge gehören zu den
+  Intervall-Hörstufen“; „Hören“ 5 und 7 spielen die Töne nacheinander wie ein Lied; b) lässt sich mit derselben
+  Funktion nachziehen (Frage 5).
+- **F3 Welche Intervalle?** a) **alle zwölf, auf- und abwärts (24 Plätze), in zwei Gruppen** · b) nur Sekunde bis
+  Quinte aufwärts. → a: Punkt 17 („Intervalle ohne passendes Lied bleiben leer, dort nur eigene Beispiele“) setzt
+  Plätze ohne Lied voraus – bis zur Quinte aufwärts hat jeder Platz ein Lied; die zweite Gruppe ist zugeklappt.
+- **F4 Wie viele Lieder je Platz?** a) **höchstens drei, in der Reihenfolge der Liste** · b) alle belegten. → a: Tafel
+  bleibt bei 320 px lesbar; die übrigen 11 stehen als Reserve in der Doku.
+- **F5 Zweifelhafte Einträge der Liste?** a) **weglassen und als [OFFEN] führen** (7 Lieder, Abschnitt 2) · b) mit
+  Vermerk aufnehmen. → a: Regel „nichts erfinden, nichts aus dem Gedächtnis berichtigen“; dadurch bleibt die kleine
+  Septime abwärts leer.
+- **F6 Stellen, die kein Anfang sind?** a) **aufnehmen mit Vermerk** (Nr. 4, 10: zweites Intervall; Nr. 26: mitten in
+  der ersten Zeile; Nr. 35: dritte Zeile) · b) weglassen. → a: Die Liste empfiehlt sie; ohne Nr. 26 und 35 wären
+  Tritonus und Oktave ganz leer. Der Vermerk sagt, was es ist.
+- **F7 Rhythmus?** a) **alle Töne gleich lang, mit dem Satz T3** · b) Rhythmus nachrecherchieren. → a: Die Liste belegt
+  nur Tonhöhen; ein Rhythmus aus dem Gedächtnis wäre erfunden.
+- **F8 Noten?** a) **keine Notenzeile, Tonpaar als Text** · b) Köpfe ohne Hals in einer Zeile. → a: ohne Rhythmus wäre
+  die Zeile kein Notenbild des Lieds; b) kostet ein eigenes Paket (Satz, Messung in drei Motoren).
+- **F9 Tonart?** a) **Tafel in der Tonart der Quelle, Hilfen versetzt auf den Anfangston der Hörbeispiele (c' bzw.
+  g')** · b) überall c'. → a: Die Tafel bleibt Zeile für Zeile mit der Quelle vergleichbar (Z2); in den Hilfen gilt
+  die Regel von „Hören“, dass kein Beispiel wie die Aufgabe klingt.
+- **F10 Form der eigenen Beispiele?** a) **freier Text, höchstens 3 je Platz, je höchstens 60 Zeichen, ohne Klang** ·
+  b) mit Tönen zum Eingeben. → a: klein, sicher zu prüfen, passt in Sicherung und mebis; b) wäre eine neue Eingabeart.
+- **F11 Feld bei der Voreinstellung?** a) **`lieder` fehlt, bis das erste Beispiel da ist** · b) `lieder: {}` in
+  `fresh()`. → a: vorhandene Tests bleiben unverändert (Regel CLAUDE.md), wie `stoff` und `geuebt`.
+- **F12 Zurücksetzen?** a) **eigene Beispiele bleiben** · b) werden gelöscht. → a: wie die Merksprüche – Notizen, kein
+  Fortschritt. (Frage 7)
+- **F13 Sicherung laden?** a) **Beispiele aus der Datei ersetzen die des Geräts** · b) vereinigen. → a: wie alles
+  andere beim Laden; der Dialog sagt „ersetzt“; b) bräuchte Regeln für mehr als drei je Platz.
+- **F14 Wo eintragen?** a) **nur auf der Lerntafel** · b) auch in der Runde. → a: In der Runde soll nichts vom Hören
+  ablenken; die Hilfen zeigen die Beispiele nur an.
+- **F15 Name für 6 Halbtöne?** a) **„Tritonus“** · b) „übermäßige Quarte / verminderte Quinte“. → a: Gehört
+  unterscheiden sich die beiden Schreibweisen nicht; die Liste nennt den Platz so. Das Wort ist in der App neu.
+- **F16 Was zeigt der Block in den Hilfen?** a) **das erste Lied je Intervall und die eigenen Beispiele** · b) alle
+  drei Lieder. → a: Stufe 7 hätte sonst 18 Knöpfe; die Tafel hat alle.
+- **F17 Quellen?** a) **`docs/LIEDANFAENGE.md` im Repo, ein Test bindet jede Zeile an den Code; in der App keine
+  Quellenangabe** · b) Quellen in der App zeigen. → a: Die App lädt und nennt keine fremden Adressen.
+- **F18 Jahrgang und Link?** a) **nichts Neues** · b) Lehrkraft kann Lieder ausblenden. → a: keine Stufe, kein „dran“;
+  b) wäre eine neue Link-Angabe ohne Auftrag.
+- **F19 Englische Titel?** a) **wie in der Liste** („Joy to the World“, „When the Saints Go Marching In“, „Go Down
+  Moses“, „My Bonnie Is Over the Ocean“, „Happy Birthday“, dazu „Kumbaya“, „Drunken Sailor“) · b) nur deutsche Lieder.
+  → a: Die Liste nennt sie als bekannt; deutsche Titel dazu belegt sie nicht.
+- **F20 Platz der Tafel im Reiter?** a) **vierte Tafel, nach „So hörst du ein Intervall“** · b) am Ende. → a: steht bei
+  den Intervallen.
+
+**Ja/Nein-Fragen an Sandra (für `URLAUB/NACHPRUEFUNG.md`; jede mit eigenem Startzustand):**
+1. Startzustand: „Lernen“ → Reiter „Hören“, Tafel „Liedanfänge als Merkhilfe“, Gruppe „Bis zur Quinte“. Frage: Sind
+   alle Lieder dieser Gruppe für dich als Merkhilfe in Ordnung?
+2. Startzustand: dieselbe Tafel, Ton an, bei „O Tannenbaum“ auf ▶ getippt. Frage: Erkennst du das Lied, obwohl alle
+   Töne gleich lang sind?
+3. Startzustand: dieselbe Tafel, „Über die Quinte hinaus“ aufgeklappt. Frage: Sollen „Im Märzen der Bauer“ (mitten in
+   der Zeile) und „Happy Birthday“ (dritte Zeile) so stehen bleiben?
+4. Startzustand: dieselbe Tafel, „Über die Quinte hinaus“ aufgeklappt, Platz „Tritonus aufwärts“ (ohne Lied). Frage:
+   Passt der Satz „Hier steht kein Lied. Kennst du eins, das so beginnt? Trag es ein.“?
+5. Startzustand: „Üben“ → „Hören“ Stufe 5 („Intervalle bis zur Quinte“), erste Aufgabe, Hilfen aufgeklappt. Frage:
+   Soll derselbe Block „Merkhilfe: Liedanfänge“ auch in „Hören 2“ Stufe 1 und 3 stehen?
+6. Startzustand: Tafel „Liedanfänge als Merkhilfe“, ein Lied mit Text und Tonpaar (z. B. „Alle Vögel sind schon da ·
+   d'–fis'“). Frage: Reicht das Tonpaar als Text (ohne Notenzeile)?
+7. Startzustand: Auf der Tafel steht bei „große Terz aufwärts“ ein eigenes Beispiel; dann „Statistik“ →
+   „Fortschritt zurücksetzen“ bestätigt; zurück zur Tafel. Frage: Ist es richtig, dass das eigene Beispiel noch dasteht?
+8. Startzustand: Tafel, bei „reine Quarte aufwärts“ „Eigenes Beispiel“ angetippt, Feld leer. Frage: Sind freier Text
+   mit höchstens 60 Zeichen und höchstens 3 Beispiele je Intervall so in Ordnung?
+9. Startzustand: Tafel, unterer Rand. Frage: Stimmt für dich der Satz „Deine Beispiele werden mit deinem Fortschritt
+   gespeichert und kommen mit in die Sicherung.“ (im mebis-Lernpaket heißt das: in mebis)?
+10. Startzustand: Tafel, „Über die Quinte hinaus“ aufgeklappt, Überschrift „Tritonus aufwärts“. Frage: Soll der Platz
+    „Tritonus“ heißen?
+11. Startzustand: `docs/LIEDANFAENGE.md`, Abschnitt „Nicht aufgenommen“. Frage: Sollen die 7 offenen Lieder (u. a.
+    „Ode an die Freude“, „Bunt sind schon die Wälder“) nach einer neuen Quellenprüfung nachgetragen werden?
+12. Startzustand: Tafel, Gruppe „Bis zur Quinte“, je Platz höchstens drei Lieder. Frage: Sollen auch die 11 Lieder der
+    Reserve (z. B. „Stille Nacht“) auf die Tafel?
+
+### 15. [OFFEN]
+
+- **[OFFEN Quelle]** 7 Lieder der Liste (Abschnitt 2): Gemeinfreiheit bzw. Noten nicht belegt oder Eintrag in sich
+  nicht stimmig („Ode an die Freude“: Töne der Liste ergeben 1 Halbton, eingeordnet unter große Sekunde; „Bunt sind
+  schon die Wälder“: 5 Silben, 6 Töne). Nachzulesen an den Permalinks der Liste; bis dahin nicht in der App.
+- **[OFFEN Quelle]** 8 Plätze ohne gemeinfreies, belegtes Lied (7 nennt die Liste, dazu kleine Septime abwärts).
+- **[OFFEN]** Rhythmus aller Liedanfänge (die Liste belegt ihn nicht).
+- **[OFFEN]** Woher die Zahl „37 geprüft“ in Punkt 17 stammt (die Liste hat 56 Lieder).
+- **[OFFEN Sandra]** Gemeinfreiheit ist nicht rechtlich geprüft (Risiko 6); Liedauswahl; alle Texte T1–T20; F1–F20.
+- **[OFFEN Hörprobe]** Tempo der Liedknöpfe (600 ms je Ton), Erkennbarkeit; Android.
+- **[OFFEN Messung]** Tafel und Block bei 320/420 px, Feld in WebKit (Zoom, Breite), Tab-Reihenfolge; Zahl der
+  Unterschiede in `vergleich.mjs` nach AP 4; Testzahl nach der Welle; ob der CSS-Abschnitt vor „Hören 2: Vorführung“
+  stehen kann (AP 3).
+- **[OFFEN]** Ob Kinder der Jahrgänge 5 bis 7 die Lieder kennen (nicht gemessen; Test mit einem Kind steht aus).
+- **[OFFEN Zeit]** Der Auftrag endet am 26.12.2026, 24:00 Uhr Kuala Lumpur; danach Push nur mit Sandras Ja.
+
+### 16. Planprüfung
+
+Steht noch aus (unabhängiger Agent, vor AP 1). Der Prüfer sucht zuerst nach fremden Testlisten, die der Plan nicht
+nennt (`grep -rn "hoeren.learn\|helpTable\|SICHERUNG_FORMAT\|STAND_FELDER\|v0\\.2\\.0-" test docs/screens/*.mjs`), liest
+die 35 Zeilen in Abschnitt 2 gegen die Recherche-Datei und prüft die Form von `lieder` gegen „vorhandene Tests bleiben
+unverändert“. Befunde werden hier eingearbeitet.
+
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
 - **Kollegentest in einem echten mebis-Kurs (Lehrkraft-Check)** – erst wenn die App fertig entwickelt ist, nicht nach 15 F. [OFFEN Sandra]
