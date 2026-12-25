@@ -13750,6 +13750,62 @@ Kamera [OFFEN Sandra]; `uhr40.mjs` nicht gelaufen (kein Eingriff ins Wiederholen
 
 **Läufe am Ende:** `npm test` **1512 / 1512, 0 rot** (Code 0, 124 s; nur PLAN und HANDOFF geändert).
 
+### Geprüft Welle „Hören 2“ gesamt (Fable, 25.12.2026): A0 B1 C11
+
+Prüfung der ganzen Welle (Zweig `welle-hoeren2` auf 329aa1e gegen `main` 94c6d11, 50 Dateien) aus drei Perspektiven
+(Code und Tests mit Zusagen Z1–Z14, Schülerinnen und Schüler, Lehrkräfte); Bericht
+`2026-12-25_Pruefung_Fable_WelleHoeren2_gesamt.md` (Urlaubs-Lauf). Urteil: nach B1 push-bereit, keine neue Prüfung nötig.
+Die Einträge „Geprüft AP 6b“, „Umgesetzt Korrektur-AP 6c“ und „Geprüft Korrektur-AP 6c“ stehen am Ende der Datei (nach
+„Einstieg in Claude Code auf dem Mac“), nicht hier (C3).
+
+- Fable selbst: `npm test` 1512 / 1512; `vergleich.mjs 94c6d11` 656 Runden verglichen, kein Unterschied (nur neu
+  `klang-1` … `klang-8`); Musiktheorie selbst nachgerechnet, 360 Einträge bei vz 2–7, 0 Abweichungen; Gegenproben 46,
+  davon 45 rot, 1 grün (G25 → C1).
+- Läufe vor dem Push (Opus, 25.12.2026, auf 329aa1e; Chromium 159, WebKit 26.6, Firefox 155): `npm test` 1512 / 1512,
+  0 rot (Code 0); 57 Testdateien einzeln, 0 rot; `vergleich.mjs 94c6d11` „656 Runden verglichen (94c6d11 gegen den
+  Arbeitsbaum): kein Unterschied“; `ueberlauf.mjs` 320 px und 420 px je 0 Treffer / 0 Überlappung / 0 Konsolenfehler,
+  Code 0 (1413 s bzw. 1415 s nebeneinander); `mebis.mjs` Chromium, WebKit, Firefox je 105 ok, 0 Fehler; `vorschlag.mjs`
+  3 Motoren × 2 Breiten, 0 Abweichungen; `motoren-glyphen.mjs` „kein Fehler“. `ueberlauf.mjs` nur in Chromium (das
+  Skript startet fest Chromium) [OFFEN WebKit/Gecko].
+- **B1** `CLAUDE.md` „Stand“ wird mit dem Push falsch (zuletzt Kadenz, Cache -28, acht Pakete, „82 Stufen, 41 im
+  Kasten“, „Als Nächstes: Hören 2“); dazu README (Z. 39, 54) „live seit …“, ARCHITEKTUR (Z. 18) „AP 1 bis 6a gebaut“,
+  HANDOFF „Stand“. Der Test „Doku bleibt nach dem Push wahr“ erkennt das nicht (sucht nur „noch nicht live“).
+- C1–C11 (alle offen, außer C2):
+  - **C1** Kein Test merkt einen neuen Netzweg (Gegenprobe `fetch("https://…")` in `klang.js` bleibt grün); Vorschlag:
+    Test über die Dateien aus `PRECACHE` (Bestand, die Welle fügt keinen Netzweg hinzu).
+  - **C2** veraltete Kopfkommentare „Noch nicht in PACKS“ in `klang.js`, `klang-kern.js`, `klang-demo.js`,
+    `klang-hilfen.js` (ebenso Bestand `kadenz-kern.js`).
+  - **C3** Einträge 6b/6c am Dateiende statt im Abschnitt der Welle (siehe Hinweis oben).
+  - **C4** alter Link mit `dran=hoeren:0` bekommt „Hören 2“ nach der Voreinstellung [OFFEN Sandra].
+  - **C5** „Die Septime geht einen Halbton abwärts“ gilt in Dur; Lerntafel 3 sagt „in Dur“ nicht (Entwurf).
+  - **C6** Hinweis 3 fragt „rein?“, das in Schritt 2 nie gefragt wird; Titelpaar 3/4 ungleich.
+  - **C7** Hilfe 7 erklärt Schritt 2 (dritter Akkord) nicht.
+  - **C8** F7 (Abschnitt 14) nennt die verminderte Quinte „in der Rückmeldung“ – dort steht sie nicht.
+  - **C9** Test: `CLAUDE.md` nennt die Cache-Nummer aus `sw.js` und jeden Kurznamen aus `PACKS`.
+  - **C10** tiefster Akkord Stufen 7/8 MIDI 54, 5/6 MIDI 56 – Klang am Handy [OFFEN Hörprobe am Gerät].
+  - **C11** offen aus früheren Prüfungen (S2, S4–S6, C5b, ▶-Knöpfe, Statistik-Spalte 320 px, Stufe 4 bei 420 × 640
+    unten 604, Wortlisten-Test, `aria-label` der Notenzeile, Messungen nur Chromium, Texte Entwürfe [OFFEN Sandra]).
+
+### Umgesetzt nach der Gesamtprüfung (Opus, 25.12.2026, Urlaubs-Lauf)
+
+Zweig `welle-hoeren2` ab 329aa1e. Commits: 4871ff5 (C2), dieser Eintrag mit B1.
+
+- **B1** `CLAUDE.md` „Stand“ (nur dieser Abschnitt): Zeile 1 „zuletzt Welle „Hören 2“ (Cache `notenheld-v0.2.0-29`,
+  25.12.2026)“, Paketliste mit „Hören 2“; Kadenz-Zeile ohne „Als Nächstes: Hören 2“ (Vergangenheit); neue Zeile „Live:
+  Welle „Hören 2““ mit Zweig, Basis 94c6d11, Push als Fast-Forward am 25.12.2026, Prüfung A0 B1 C11 → B1 behoben,
+  90 Stufen / 45 im Kasten (aus dem Code nachgezählt: `PACKS` 9 Pakete, 90 Stufen; `boxIds(PACKS)` 45, davon `klang-2`,
+  `-4`, `-6`, `-8`), `pruefung.mjs` nach `/tmp/notenheld-pruefung-whoeren2/`, „Als Nächstes: Liedanfänge, zuerst der
+  Plan“ (`URLAUB/AUFTRAG.md`, Punkt 6). README Z. 39, 54 und 164 „live seit 25.12.2026“; ARCHITEKTUR Z. 18 „AP 1 bis
+  Korrektur-AP 6c gebaut, live seit 25.12.2026“; HANDOFF „Stand (25.12.2026)“. Der Commit auf `main` stand beim Schreiben
+  noch nicht fest (nicht eingetragen).
+- **C2** Kopfkommentare der vier `klang`-Dateien: „steht seit AP 5a in PACKS“ (nur Kommentare). Nicht geändert: der
+  gleiche Bestandskommentar in `kadenz-kern.js` und die Kommentare „noch nicht in PACKS“ in `test/packs/klang.test.js:2`,
+  `klang-hilfen.test.js:7`, `klang-demo.test.js:6` (außerhalb des Auftrags) [OFFEN].
+- Keine Testerwartung geändert. C1, C3–C11 offen (C3 nur mit dem Hinweis oben).
+- Läufe nach den Änderungen (Arbeitsbaum mit 4871ff5 und diesem Eintrag): `npm test` 1512 / 1512, 0 rot (Code 0, 91 s);
+  57 Testdateien einzeln, 0 rot (92 s); `vergleich.mjs 94c6d11` „656 Runden verglichen (94c6d11 gegen den Arbeitsbaum):
+  kein Unterschied“ (Code 0). Browser-Läufe nicht wiederholt (nur Kommentare und Doku geändert).
+
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
 - **Kollegentest in einem echten mebis-Kurs (Lehrkraft-Check)** – erst wenn die App fertig entwickelt ist, nicht nach 15 F. [OFFEN Sandra]

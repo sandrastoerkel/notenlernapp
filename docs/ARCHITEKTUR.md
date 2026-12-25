@@ -15,7 +15,8 @@ Vorführungen und Lerntafeln `packs/kadenz-hilfen.js`, `packs/kadenz-demo.js`; P
 (AP 7a). Kein neues Spielstand-Feld, `SICHERUNG_FORMAT` bleibt 3, keine Umstellung alter Stände; 82 Stufen, 41 im
 Kasten. Einzelheiten in den Abschnitten unten.
 
-**Welle „Hören 2“ in Kürze** (Zweig `welle-hoeren2` ab `main` 94c6d11, AP 1 bis 6a gebaut; PLAN „Welle „Hören 2““):
+**Welle „Hören 2“ in Kürze** (Zweig `welle-hoeren2` ab `main` 94c6d11, AP 1 bis Korrektur-AP 6c gebaut, live seit
+25.12.2026; PLAN „Welle „Hören 2““):
 Klänge nacheinander **vor** der Antwort (`q.hearChords`, `q.steps[i].hearChords`, gelesen nur über `hearChordsOf`;
 Abspielknöpfe mit `data-chords`, Engine „Klänge nacheinander vor der Antwort“); Rechenkern `packs/klang-kern.js`
 (Vorräte, `KLANG_MIT_VZ` = Stufen 5–8, `klangKey`, Zeilen mit Ringen, `alleStatKeys`); Hilfen `packs/klang-hilfen.js`;
