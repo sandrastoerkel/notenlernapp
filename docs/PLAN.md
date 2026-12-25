@@ -13806,6 +13806,18 @@ Zweig `welle-hoeren2` ab 329aa1e. Commits: 4871ff5 (C2), dieser Eintrag mit B1.
   57 Testdateien einzeln, 0 rot (92 s); `vergleich.mjs 94c6d11` „656 Runden verglichen (94c6d11 gegen den Arbeitsbaum):
   kein Unterschied“ (Code 0). Browser-Läufe nicht wiederholt (nur Kommentare und Doku geändert).
 
+**Nachprüfung (Fable, 25.12.2026): A0 B0 C2 – push-bereit.** C1: Datum „live seit 25.12.2026“ stimmt (Push 25.12.2026,
+20:52 Uhr Kuala Lumpur). C2: veraltete Kommentare „noch nicht in PACKS“ in `test/packs/klang*.test.js` und
+`src/packs/kadenz-kern.js:4` bleiben offen.
+
+**Push, Pages, live `sw.js`:** Push durch den Koordinator im Urlaubs-Lauf am 25.12.2026, 20:52 Uhr Kuala Lumpur:
+`welle-hoeren2` und `main` 94c6d11..f11ef26 (Fast-Forward). Pages-Lauf für f11ef26 „completed success“; live
+`https://sandrastoerkel.github.io/notenlernapp/sw.js` = `notenheld-v0.2.0-29` (HTTP 200).
+
+**[OFFEN]** C1 (Test gegen neue Netzwege), C3–C11 aus „Geprüft Welle „Hören 2“ gesamt“; C2 der Nachprüfung (Kommentare
+in Tests und `kadenz-kern.js`); `ueberlauf.mjs` in WebKit/Gecko; Hörprobe am Gerät; Texte Entwürfe [OFFEN Sandra].
+**Als Nächstes:** Liedanfänge, zuerst der Plan (`URLAUB/AUFTRAG.md`, Punkt 6).
+
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
 - **Kollegentest in einem echten mebis-Kurs (Lehrkraft-Check)** – erst wenn die App fertig entwickelt ist, nicht nach 15 F. [OFFEN Sandra]
