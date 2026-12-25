@@ -1,6 +1,6 @@
 // Vorführungen und Lerntafeln des Pakets „Hören 2“ (Welle „Hören 2“, AP 3b; PLAN Welle „Hören 2“, Abschnitte 4 und 10).
-// Rein (in node testbar), src/demo.js zeigt die Bilder unverändert (Format dort). Noch nicht in PACKS (AP 4 setzt
-// level.demo aus VORFUEHRUNGEN und learn: boards(), AP 5a registriert).
+// Rein (in node testbar), src/demo.js zeigt die Bilder unverändert (Format dort). klang.js setzt level.demo
+// aus VORFUEHRUNGEN und learn: boards() (AP 4); das Paket steht seit AP 5a in PACKS.
 // Jede Vorführung liest nur den Eintrag des Vorrats (q.item aus klang-kern.vorrat), nie den Spielstand. Alles, was ein
 // Bild zeigt, sagt oder spielt, wird aus music.js und den Kernen gerechnet: Töne und Lagen aus dem Eintrag
 // (klang-kern), Symbole über symbol/akkordSymbol, Intervallnamen aus hoeren-kern (IV), Stufen und Halbtöne aus music.js.

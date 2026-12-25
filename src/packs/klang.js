@@ -9,7 +9,7 @@
 // sind anders. Klang vor der Antwort: 1–4 beide Töne zugleich (q.hear, hearMode "together"), 5–8 Klänge nacheinander
 // (q.hearChords; in Stufe 7 hört Schritt 1 nur Tonika und zweiten Akkord, q.steps[0].hearChords). Nach der Antwort
 // 1–4 nacheinander, dann zusammen (playMode), 5–8 dieselben Klänge (q.playChords).
-// Noch nicht in PACKS (Registrierung in AP 5a). Texte: Entwurf (PLAN Abschnitt 10), nach Sandras Rückkehr prüfen.
+// In PACKS als neuntes Paket nach „Hören“ (registriert in AP 5a, src/packs/index.js). Texte: Entwurf (PLAN Abschnitt 10), nach Sandras Rückkehr prüfen.
 import { pickAmong } from "../adapt.js";
 import { midi, pc, ROMAN } from "../music.js";
 import { vzOf } from "../klasse.js";

@@ -1,6 +1,6 @@
 // Hilfen des Pakets „Hören 2“ (Welle „Hören 2“, AP 3a; PLAN Welle „Hören 2“, Abschnitte 4 und 10): HTML der
-// Hörbeispiele je Stufe mit Hilfen (1, 3, 5, 7), dazu Überschrift und Text je Stufe. Rein, ohne DOM. Noch nicht in
-// PACKS (AP 4 setzt helpTable: (ctx) => hilfeHtml(no, ctx.q.item), AP 5a registriert).
+// Hörbeispiele je Stufe mit Hilfen (1, 3, 5, 7), dazu Überschrift und Text je Stufe. Rein, ohne DOM. klang.js setzt
+// helpTable über hilfeHtml(no, …) (AP 4); das Paket steht seit AP 5a in PACKS.
 // Kein Hörbeispiel klingt wie die Aufgabe (Zusage Z6): Stufen 1 und 3 beginnen auf c', liegt die Aufgabe selbst auf
 // c', auf g' (beispielStart aus „Hören“); Stufen 5 und 7 stehen in C-Dur, klingt die Aufgabe wie C-Dur, in G-Dur
 // (beispielTonart). Sonst zeigt eine Stufe für jede Aufgabe dasselbe.

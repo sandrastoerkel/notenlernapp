@@ -1,8 +1,8 @@
 // Rechenkern des Pakets „Hören 2“ (Welle „Hören 2“, AP 2; PLAN Welle „Hören 2“, Abschnitte 2, 3, 5 und 6): Vorräte je
 // Stufe und Tonarten-Auswahl vz, Dominantseptakkord mit Auflösung (Leitton und Septime), Folgen aus I, IV, V, Klang vor
 // und nach der Antwort, was man hört (klangKey), Notenzeilen vor und nach der Antwort (mit Ringen um die gehörte Stimme),
-// Marken der Vorführungen, statKeys. Rein, ohne DOM und ohne Spielstand (vz kommt als Zahl). Noch nicht in PACKS
-// (Registrierung in AP 5a). Alles wird aus music.js und den vorhandenen Kernen gerechnet, nichts von Hand hingeschrieben
+// Marken der Vorführungen, statKeys. Rein, ohne DOM und ohne Spielstand (vz kommt als Zahl). Das Paket steht seit
+// AP 5a in PACKS (klang.js). Alles wird aus music.js und den vorhandenen Kernen gerechnet, nichts von Hand hingeschrieben
 // (Tests in test/packs/klang-kern.test.js rechnen unabhängig mit music.js nach).
 import { N, dia, midi, staffPos, ROMAN, degreeTriad } from "../music.js";
 import { staffSvg, BOTTOM, S } from "../staff.js";
