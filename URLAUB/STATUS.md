@@ -1,13 +1,13 @@
 # Notenheld – Status Urlaubs-Lauf
 
 ## Sperre
-Lauf 2026-12-25 18:20 UTC (2026-12-26 02:20 KL) – Plan Welle „Liedanfänge“
+frei
 
 ## Jetzt dran (höchstens 5 Zeilen)
-- **Live: `main` 684f0bf = Welle „Hören 2“** (Cache -29, live seit 25.12.2026; Fable gesamt A0 B1 C11 → B1 behoben, Nachprüfung A0 B0 C2). `welle-hoeren2` ganz in `main`
-- Nächstes Arbeitspaket: **Welle „Liedanfänge“ – Plan** (Auftrag Punkt 6; Liste `URLAUB/unterlagen/2026-12-10_Liedanfaenge-Intervalle.md`, nur gemeinfreie Lieder mit belegten Noten) in `docs/PLAN.md` durch Fable, Planprüfung unabhängig; Zweig `welle-liedanfaenge` ab `origin/main` 684f0bf. Achtung: Auftrag endet 26.12.2026 24:00 KL
+- **Live: `main` 684f0bf = Welle „Hören 2“** (Cache -29). Arbeitszweig `welle-liedanfaenge` 3137ad6 (gepusht): **Plan Welle „Liedanfänge“ fertig und geprüft** (PLAN Z. 13821–14633; Fable, Opus A0 B5 C11 → Nachprüfung A0 B1 C3, eingearbeitet). Keine neue Stufe; Lerntafel + Merkhilfe in „Hören“ 5/7; Feld `lieder`, `SICHERUNG_FORMAT` 4, Cache -30
+- Nächstes Arbeitspaket: **Welle „Liedanfänge“ AP 1 „Daten und Quellen“** (`src/lieder.js`, `docs/LIEDANFAENGE.md`, `test/lieder.test.js`; PLAN Abschnitt 11), Prüfung Fable. Danach AP 2–6. **Auftrag endet 26.12.2026 24:00 KL** – danach bauen/pushen nur mit Sandras Ja
 - Browser: `NODE_PATH=/opt/node-tools/node_modules CHROME=/usr/bin/google-chrome`; WebKit/Firefox: `node /opt/node-tools/node_modules/playwright/cli.js install webkit firefox` (~11 s); `ueberlauf` 320/420 je ~24 min parallel; `ueberlauf` nur Chromium (`spiel.mjs:45`)
-- Offen: Fable C1 (Test Netz-Zusage Z14), C3–C11, Nachprüfung C2 (Kommentare `test/packs/klang*.test.js`, `kadenz-kern.js:4`); LESSONS-Regelvorschlag Test „CLAUDE.md Stand“; Hörprobe Gerät; Fable-Nachprüfung 15 H, Kadenz-APs; flaky `npm test` 1×1387/1 (beobachten); [OFFEN] alte Zweige löschen (API 403 bisher)
+- Offen: Plan Liedanfänge [OFFEN] (Gemeinfreiheit nicht rechtlich geprüft, Freitext im mebis-Kurs, „37 geprüft“; FRAGEN 26.12.); Fable C1 (Test Netz-Zusage Z14), C3–C11, Nachprüfung C2; LESSONS-Regelvorschlag Test „CLAUDE.md Stand“ (im Plan AP 5); Hörprobe Gerät; Fable-Nachprüfung 15 H, Kadenz-APs; flaky `npm test` 1×1387/1 (beobachten); [OFFEN] alte Zweige löschen (API 403 bisher)
 
 ## Einträge (ein Eintrag je Lauf, höchstens ca. 500 Zeichen)
 
@@ -90,3 +90,5 @@ Lauf 2026-12-25 18:20 UTC (2026-12-26 02:20 KL) – Plan Welle „Liedanfänge�
 **Lauf 2026-12-23 10:20 – 10:35 KL (Cloud, Opus koordiniert) – abgebrochen/Limit (Sandra: „Stoppe den Urlaubs-Lauf bis Samstag, Kontingent nahezu erschöpft“)** – Nichts gebaut, kein Commit auf `welle-hoeren2` (bleibt 329aa1e), keine Tests gelaufen, keine Prüfung (Fable nicht aufgerufen). Die Sperre vom Lauf 2026-12-22 10:20 KL war verfallen (Lauf ohne Eintrag, vermutlich Limit) und ist gelöst. „Jetzt dran“ unverändert: Gesamtprüfung Welle „Hören 2“. Wochenzählung bei Start: 43 Läufe seit Fr 18.12. 20:00 KL.
 
 **Lauf 2026-12-25 20:20 – 21:00 KL (Cloud, Opus koordiniert) – Welle „Hören 2“: Gesamtprüfung und live** – **Fable A0 B1 C11** (46 Gegenproben, 45 rot; Theorie 360/0) → 4871ff5 (C2), f11ef26 (B1 Doku-Stand); Nachprüfung Fable **A0 B0 C2**; `main` 94c6d11..684f0bf live (Pages success, `sw.js` -29). `npm test` 1512/0, 57 Dateien 0 rot, `vergleich 94c6d11` 656/0; `ueberlauf` 320/420 0/0/0 Code 0; `mebis` 3×105/0, `vorschlag` 0. Wochenzählung bei Start: 0. Bericht `berichte/2026-12-25_Lauf_WelleHoeren2_live.md`.
+
+**Lauf 2026-12-26 02:20 – 03:06 KL (Cloud, Opus koordiniert) – Welle „Liedanfänge“: Plan (AP 0)** – Zweig `welle-liedanfaenge` ab 684f0bf: Plan **Fable** 3bfe01d, Planprüfung Opus **A0 B5 C11** → dd2e777, Nachprüfung **A0 B1 C3** → 3137ad6 (nicht erneut geprüft); gepusht. 0 neue Stufen, 36 Einträge/35 Lieder auf 17 von 24 Plätzen, F1–F20, 13 Ja/Nein-Fragen, 22 Entwurfstexte. `npm test` 1512/0; `vergleich 684f0bf` 720/0 (Prüfer); keine Browser-Läufe (nur Doku). Wochenzählung bei Start: 3. Bericht `berichte/2026-12-26_Lauf_WelleLiedanfaenge_Plan.md`.
