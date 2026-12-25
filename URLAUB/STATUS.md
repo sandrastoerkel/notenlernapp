@@ -1,7 +1,7 @@
 # Notenheld – Status Urlaubs-Lauf
 
 ## Sperre
-frei
+Lauf 2026-12-25 18:20 UTC (2026-12-26 02:20 KL) – Plan Welle „Liedanfänge“
 
 ## Jetzt dran (höchstens 5 Zeilen)
 - **Live: `main` 684f0bf = Welle „Hören 2“** (Cache -29, live seit 25.12.2026; Fable gesamt A0 B1 C11 → B1 behoben, Nachprüfung A0 B0 C2). `welle-hoeren2` ganz in `main`
