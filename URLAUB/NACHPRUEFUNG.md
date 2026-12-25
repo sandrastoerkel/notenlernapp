@@ -241,3 +241,9 @@ Regeln für jeden Eintrag: Ja/Nein-Frage mit eigenem Startzustand; nennt Welle, 
 - **Startzustand: frischer Stand, „Alle Stufen öffnen (Demo)“, 320 px, „Hören 2“ Startkarte Stufe 5.** „Passt „Erst klingt der Dominantseptakkord, dann die Tonika. Dann eine Stimme allein: Geht sie aufwärts oder abwärts?“?“ (neuer Text, Entwurf; Urteil Opus: passt)
 - **Startzustand: frischer Stand, „Alle Stufen öffnen (Demo)“, 320 px, „Hören 2“ Startkarte Stufe 6.** „Passt „Der Leitton geht einen Halbton aufwärts, die Septime einen Halbton abwärts. Was hörst du?“?“ (neuer Text, Entwurf; Urteil Opus: passt)
 - **Startzustand: Statistik bei 320 px, zu „Hören 2“ Stufe 4 gerollt (Bild `6c-statistik-neu-320.png`).** „Ist die schmale Namensspalte mit 6 Zeilen für Stufe 4 in Ordnung?“ (Prüfer C2; Urteil Opus: lesbar, später CSS)
+
+## Welle „Hören 2“ – live (`main` 684f0bf, Cache -29, 25.12.2026; Fable gesamt A0 B1 C11 → B1 behoben, Nachprüfung A0 B0 C2; Bericht `berichte/2026-12-25_Pruefung_Fable_WelleHoeren2_gesamt.md`)
+- Die Fable-Gesamtprüfung deckt die Ersatzprüfung von Korrektur-AP 6c mit ab (Fable hat 329aa1e geprüft).
+- **Startzustand: live, Reiter „Lernen“ → „Hören 2“, Tafel zur Auflösung des Dominantseptakkords.** „Soll dort „in Dur“ ergänzt werden, weil die Septime in Moll einen Ganzton abwärts geht?“ (Fable C5; jetzt ohne „in Dur“, das Paket ist nur Dur)
+- **Startzustand: „Für Lehrkräfte“, Link mit `#klasse=7&dran=hoeren:0`.** „Ist es in Ordnung, dass „Hören 2“ dann nach der Voreinstellung (bis Stufe 8) dran ist, obwohl „Hören“ auf 0 steht?“ (Fable C4, schon AP 5a C1)
+- **Startzustand: live, Startkarte „Hören 2“ Stufe 3.** „Passt der Hinweis „… klein, groß oder rein?“, obwohl „rein“ nie abgefragt wird?“ (Fable C6)

@@ -1,13 +1,13 @@
 # Notenheld – Status Urlaubs-Lauf
 
 ## Sperre
-Lauf 2026-12-25 12:20 UTC (20:20 KL) – Gesamtprüfung Welle „Hören 2“
+frei
 
 ## Jetzt dran (höchstens 5 Zeilen)
-- **Live: `main` 94c6d11 = Welle „Kadenz + Akkordsymbole“** (Cache -28). Arbeitszweig `welle-hoeren2` 329aa1e (Plan, AP 1 … 6c fertig und geprüft, gepusht; Cache auf dem Zweig -29; `ueberlauf` 320 und 420 Code 0)
-- Nächstes Arbeitspaket: **Gesamtprüfung Welle „Hören 2“** (Fable – im Limit bis 25.12., 20:00 KL –, ersatzweise frischer Opus; 3 Perspektiven, Zusagen Z1–Z14 gegen Code), danach bei A0 B0 Push auf `main` nach Auftrag: `npm test`, Dateien einzeln, `vergleich 94c6d11` = 0, `ueberlauf` 320/420 in Chromium, WebKit, Gecko soweit installierbar; Pages-Deploy und live `sw.js` = -29 prüfen; `CLAUDE.md` „Stand“, Rückblick
-- Browser: `NODE_PATH=/opt/node-tools/node_modules CHROME=/usr/bin/google-chrome`; WebKit/Firefox nach Neustart: `node /opt/node-tools/node_modules/playwright/cli.js install webkit firefox` (~1 min, nach `/opt/pw-browsers`); `ueberlauf` 320/420 je ~25 min (parallel im Hintergrund)
-- Offen: AP 6c C1 (Titelpaar 3/4 → Sandra), C2 (Statistik-Spalte 320 px), C3 (Wortlisten-Test „Fehler“ nur mit „!“), C4 (Protokolle mit `tee`), C5; AP 6b C-Hinweise (S2/S4–S6, C5b, C6 → Sandra); AP 6a C1; Fable C8/C9 + Nachprüfung C1/C3 Kadenz; flaky `npm test` 1×1387/1 (beobachten); Fable-Nachprüfung 15 H, Kadenz-APs, 6c; [OFFEN] alte Zweige löschen (API 403 bisher)
+- **Live: `main` 684f0bf = Welle „Hören 2“** (Cache -29, live seit 25.12.2026; Fable gesamt A0 B1 C11 → B1 behoben, Nachprüfung A0 B0 C2). `welle-hoeren2` ganz in `main`
+- Nächstes Arbeitspaket: **Welle „Liedanfänge“ – Plan** (Auftrag Punkt 6; Liste `URLAUB/unterlagen/2026-12-10_Liedanfaenge-Intervalle.md`, nur gemeinfreie Lieder mit belegten Noten) in `docs/PLAN.md` durch Fable, Planprüfung unabhängig; Zweig `welle-liedanfaenge` ab `origin/main` 684f0bf. Achtung: Auftrag endet 26.12.2026 24:00 KL
+- Browser: `NODE_PATH=/opt/node-tools/node_modules CHROME=/usr/bin/google-chrome`; WebKit/Firefox: `node /opt/node-tools/node_modules/playwright/cli.js install webkit firefox` (~11 s); `ueberlauf` 320/420 je ~24 min parallel; `ueberlauf` nur Chromium (`spiel.mjs:45`)
+- Offen: Fable C1 (Test Netz-Zusage Z14), C3–C11, Nachprüfung C2 (Kommentare `test/packs/klang*.test.js`, `kadenz-kern.js:4`); LESSONS-Regelvorschlag Test „CLAUDE.md Stand“; Hörprobe Gerät; Fable-Nachprüfung 15 H, Kadenz-APs; flaky `npm test` 1×1387/1 (beobachten); [OFFEN] alte Zweige löschen (API 403 bisher)
 
 ## Einträge (ein Eintrag je Lauf, höchstens ca. 500 Zeichen)
 
@@ -88,3 +88,5 @@ Lauf 2026-12-25 12:20 UTC (20:20 KL) – Gesamtprüfung Welle „Hören 2“
 **Lauf 2026-12-22 04:20 – 05:15 KL (Cloud, Opus koordiniert) – Welle Hören 2: Korrektur-AP 6c Texte der Startkarten** – Opus-Bau 9764007 (Hinweise Stufe 3/5/6, Titel Stufe 4 kürzer, Entwurf; 5 Erwartungen `klang.test.js` mit Grund, Hören 7 unverändert), 66619c0, a711030, 329aa1e (PLAN/HANDOFF); gepusht. `npm test` 1512/0, 57 Dateien einzeln 0 rot, `vergleich 94c6d11` 656/0; `ueberlauf` 320 0/0/0 **Code 0** (vorher 1), 420 0/0/0 Code 0; Startkarten 563/563/571/552 < 580. **Fable im Limit → Opus ersatzweise A0 B0 C5**, Gegenproben 6/6 rot. Bericht `berichte/2026-12-22_Lauf_WelleHoeren2_AP6c.md`.
 
 **Lauf 2026-12-23 10:20 – 10:35 KL (Cloud, Opus koordiniert) – abgebrochen/Limit (Sandra: „Stoppe den Urlaubs-Lauf bis Samstag, Kontingent nahezu erschöpft“)** – Nichts gebaut, kein Commit auf `welle-hoeren2` (bleibt 329aa1e), keine Tests gelaufen, keine Prüfung (Fable nicht aufgerufen). Die Sperre vom Lauf 2026-12-22 10:20 KL war verfallen (Lauf ohne Eintrag, vermutlich Limit) und ist gelöst. „Jetzt dran“ unverändert: Gesamtprüfung Welle „Hören 2“. Wochenzählung bei Start: 43 Läufe seit Fr 18.12. 20:00 KL.
+
+**Lauf 2026-12-25 20:20 – 21:00 KL (Cloud, Opus koordiniert) – Welle „Hören 2“: Gesamtprüfung und live** – **Fable A0 B1 C11** (46 Gegenproben, 45 rot; Theorie 360/0) → 4871ff5 (C2), f11ef26 (B1 Doku-Stand); Nachprüfung Fable **A0 B0 C2**; `main` 94c6d11..684f0bf live (Pages success, `sw.js` -29). `npm test` 1512/0, 57 Dateien 0 rot, `vergleich 94c6d11` 656/0; `ueberlauf` 320/420 0/0/0 Code 0; `mebis` 3×105/0, `vorschlag` 0. Wochenzählung bei Start: 0. Bericht `berichte/2026-12-25_Lauf_WelleHoeren2_live.md`.
