@@ -13832,7 +13832,8 @@ Welle 14). Punkt 7 des Auftrags (Leitton-Hilfe, „B für H“) ist seit Welle K
 ab `origin/main` 684f0bf (Welle „Hören 2“, live). Alle Zeilenangaben: Stand 684f0bf. Cache dieser Welle:
 **`notenheld-v0.2.0-30`**. Offene Fragen sind von Fable mit der eigenen Empfehlung entschieden (Abschnitt 14; kommen
 auf `URLAUB/FRAGEN.md` unter „Entschieden ohne Sandra“ und auf `URLAUB/NACHPRUEFUNG.md`). Planprüfung durch einen
-unabhängigen Opus-Agenten am 26.12.2026: **A0 B5 C11**, eingearbeitet (Abschnitt 16). **Hinweis zur Zeit:** Der Auftrag gilt bis 26.12.2026, 24:00 Uhr Kuala Lumpur. Bau auf dem Zweig bleibt
+unabhängigen Opus-Agenten am 26.12.2026: **A0 B5 C11**, eingearbeitet; Nachprüfung **A0 B1 C3**, eingearbeitet
+(Abschnitt 16). **Hinweis zur Zeit:** Der Auftrag gilt bis 26.12.2026, 24:00 Uhr Kuala Lumpur. Bau auf dem Zweig bleibt
 danach möglich; **Push auf `main` braucht ab dann wieder Sandras Ja je Schritt.**
 
 **Kurz:** Keine neue Stufe, kein neues Paket (F1). Die Liedanfänge kommen an zwei Stellen: (1) eine neue Lerntafel
@@ -14091,8 +14092,12 @@ angefasst) hängt `hoeren.js` für die Stufen 5 und 7 einen Block an (F2, F16):
 - Maße, auf die sich niemand verlässt: keine Notenzeile, keine Markierung an Köpfen. Zu messen ist nur Überlauf
   (Abschnitt 11, AP 6): die Tafel mit 24 Plätzen, je 3 eigenen Beispielen aus 60 Zeichen ohne Leerzeichen bei 320 px
   und 420 px (`overflow-wrap: anywhere`), das aufgeklappte Feld, der Block in den Hilfen mit den längsten Titeln
-  („Kuckuck, Kuckuck, ruft's aus dem Wald“ steht nur auf der Tafel; im Block ist der längste „Morgen kommt der
-  Weihnachtsmann“) und mit drei eigenen Beispielen je Zeile; Knöpfe mindestens 44 × 44 px (wie
+  und mit drei eigenen Beispielen je Zeile. **Der längste Titel wird nicht hingeschrieben, sondern aus `LIEDER`
+  abgeleitet** (Regel CLAUDE.md; Nachprüfung C-N2): Die Skripte nehmen für die Tafel den längsten `titel` aller
+  Einträge und für den Block den längsten unter `erstesLied(platz)` der Plätze von `LIED_STUFEN` und geben beide aus.
+  Stand dieses Plans (nach der Titelregel aus Abschnitt 2, von Hand gezählt): auf der Tafel „Beethoven, 5. Sinfonie
+  (Schicksalsmotiv)“ und „Eine kleine Nachtmusik (Mozart, 1. Satz)“ mit je 40 Zeichen, im Block „Morgen kommt der
+  Weihnachtsmann“ mit 31; Knöpfe mindestens 44 × 44 px (wie
   `.hr-demo-tafel [data-play]`, `css/style.css:1071 ff.`).
 
 ### 6. Genaue Formen (neue Felder; geprüft gegen „vorhandene Tests bleiben unverändert“)
@@ -14161,8 +14166,11 @@ angefasst) hängt `hoeren.js` für die Stufen 5 und 7 einen Block an (F2, F16):
 `ariaOf`, `bisText`, `beispielStart`, `PLAY`, aus `hoeren-kern.js` `IV`, `paarText`; `esc` aus `sprueche.js`)**
 - `liedTafel()` → Lerntafel `{ title, render(c) }` (kein `mount`, kein `clef`); `tafelHtml(state, opts)`. **`render()`
   ohne `c` und `render({})` liefern die Tafel ohne eigene Beispiele** und werfen nicht (`test/views/learn.test.js:61`
-  ruft jede Tafel mit `c.render()` auf, `:99` `learnCardsHtml(PACKS, clef, undefined, t)`; Planprüfung C3). `opts.mebis`
-  (wahr im mebis-Modus) wählt T15-mebis statt T15; fehlt es, steht T15.
+  ruft jede Tafel mit `c.render()` auf, `:99` `learnCardsHtml(PACKS, clef, undefined, t)`; Planprüfung C3).
+  **`opts.speicher`** wählt den Satz zum Speicherort in **drei Fällen** (Nachprüfung B-N1): `"geraet"` oder fehlend →
+  T15; `"mebis"` → T15-mebis; `"keiner"` → **kein Satz** (das Element fehlt). Rein: `speicherVon(mebisModus, status)` in
+  `hoeren-lieder.js` liefert `"geraet"` ohne mebis-Modus, `"mebis"` im mebis-Modus mit `schreibbar(status)` (Status
+  „ok“, „leer“; `scorm.js:23-25`), sonst `"keiner"` (Status „ohne-api“, „unlesbar“, „neuer“, „fehler“).
 - `eigeneHtml(state, platz)` → HTML der Liste „Deine Beispiele“ eines Platzes (die Ansicht setzt es nach jeder
   Änderung neu ein; Container `[data-lied-eigen="<Platz>"]`).
 - `liedBlock(no, item, state)` → HTML des Blocks der Hilfen für `no` 5 oder 7, sonst `""`; `LIED_STUFEN` = `[5, 7]`.
@@ -14177,10 +14185,17 @@ angefasst) hängt `hoeren.js` für die Stufen 5 und 7 einen Block an (F2, F16):
   ctx && ctx.state)` – für 1, 3, 9 liefert `liedBlock` `""`, ihr HTML bleibt gleich.
 - `src/views/learn.js`: `wireLieder(root, c)` neben `wireSprueche` (`:74`, `:122`): Delegation am Bereich `#lLegend`
   für Klick und Enter, ruft `aktion`, setzt `eigeneHtml` und die Meldung, `c.save()`. Kein Neuaufbau der ganzen Tafel
-  (eine laufende Vorführung daneben bleibt stehen). Der Kontext der Lerntafeln (`{ state: ctx.state }`, `learn.js:100`,
-  `:155`, `:253`) bekommt für diese Tafel zusätzlich `mebis`: dieselbe Bedingung, mit der `views/sichern.js:153`
-  (`speichert`) `SICHERN_TEXT_MEBIS` wählt – AP 4 liest dort nach, woher sie kommt, und benutzt genau diese Quelle
-  (keine zweite Erkennung des mebis-Modus).
+  (eine laufende Vorführung daneben bleibt stehen). Der Kontext der Lerntafeln (`{ state: ctx.state }`, `learn.js:101`,
+  `:156`, `:253`; Zeilen berichtigt, Nachprüfung C-N1) bekommt für diese Tafel zusätzlich `speicher` aus
+  `speicherVon(…)`. Die zwei Angaben kommen aus derselben Quelle wie in `views/sichern.js` (`:24` `mebisSpeichert()` =
+  mebis-Modus, Sitzung da und `schreibbar(status)`; `:150-155`: im mebis-Modus ohne Speichern zeigt die Karte **keinen**
+  Satz) – AP 4 liest dort nach und benutzt genau diese Quelle, keine zweite Erkennung des mebis-Modus. **Warum drei
+  Fälle:** Im mebis-Modus liest und schreibt die App nie `localStorage` (`app.js:42-45`,
+  `store.useStorage(sitzung.storage)`), und bei einem nicht schreibbaren Status schreibt sie auch nicht nach mebis
+  („Geschrieben wird nur bei ok und leer“, `scorm.js:24`). T15 („auf diesem Gerät gespeichert“) wäre dort unwahr; die
+  mebis-Leiste sagt in diesem Fall schon, was los ist (`app.js:34-41`). Der Status kann während der Seite wechseln
+  (ein zu großer Stand → „fehler“, Kommentar `views/sichern.js:22-23`); die Tafel fragt ihn deshalb bei jedem `render`
+  neu, wie die Karte „Fortschritt sichern“.
 - **Quellen-Doku `docs/LIEDANFAENGE.md`** (neu, F17): Tabelle mit einer Zeile je Eintrag von `LIEDER` (`id`, Platz,
   Titel, Text, Töne, Paar, Vermerk, Permalink ausgeschrieben, Vermerk der Liste zur Gemeinfreiheit), darunter die
   Reserve (11 Lieder) und die nicht aufgenommenen (6 + 4) mit Grund; je Zeile der Titel der Liste und der Titel der
@@ -14205,7 +14220,7 @@ die Stufe offen ist. Eigene Beispiele zählen nirgends mit (keine Erfahrungspunk
 | Z2 | „Nichts aus dem Gedächtnis“: Jeder Eintrag von `LIEDER` hat genau eine Zeile in `docs/LIEDANFAENGE.md` mit Permalink (`oldid`), Titel, Text und Tönen gleich; die Halbtöne zwischen den zwei Tönen des Paars und die Richtung – aus `music.js` neu gerechnet – ergeben den Platz; `LIEDER` hat 36 Einträge, 35 Titel; der App-Titel ist der Titel der Liste bis auf die drei genannten Zusätze | `test/lieder.test.js`, jeder Eintrag | ein Ton von Nr. 21 einen Halbton höher; eine Zeile der Doku ohne `oldid` |
 | Z3 | Die App nennt nur Lieder der Liste: jeder Titel, den Tafel und Block zeigen, steht in `LIEDER`; kein Platzhalter, `aria-label` oder Satz nennt ein anderes Lied; je Platz höchstens 3. Kein Text nennt eine Zahl markierter Silben (T2; die Liste markiert bei Nr. 12, 13, 20, 23, 27 nur eine Silbe, Nr. 2, 24, 29 haben keine; Planprüfung B3): Der Test zählt je Eintrag mit Text die markierte Stelle (genau eine, nicht leer) und verlangt, dass T2 weder „zwei“ noch „beide“ enthält | `test/packs/hoeren-lieder.test.js` (alle Titel aus dem HTML gegen `LIEDER`) | ein Platzhalter mit einem Liedtitel |
 | Z4 | Die Hilfe verrät nichts: Der Block der Stufen 5 und 7 ist für jede Aufgabe der Stufe gleich bis auf den Anfangston (zwei Fassungen: c' und g'); er nennt jedes Intervall der Tabelle in fester Reihenfolge; kein Liedknopf beginnt auf dem tiefsten Ton der Aufgabe oder klingt wie die Aufgabe; mit eigenen Beispielen ebenso | `hoeren-lieder.test.js`, jeder Eintrag von `vorrat(5)` und `vorrat(7)`, je ohne und mit vollem `lieder` | `toeneAb` versetzt nicht (Quelle bleibt) – „Alle Vögel“ d'–fis' gliche der Aufgabe d'–fis' |
-| Z5 | **Wo eigene Beispiele stehen** (neu gefasst, Planprüfung B5 – die erste Fassung „verlassen das Gerät nicht von selbst“ war stärker als der Code): Die neuen Module öffnen **keinen eigenen Netzweg** (kein `fetch`, `XMLHttpRequest`, `sendBeacon`, `WebSocket`, `navigator.share`, kein `<img`, `src=`, `href="http` in `src/lieder.js`, `src/packs/hoeren-lieder.js` und im neuen Teil von `learn.js`); `lieder` kommt in `klasse.js`, `qr.js`, `mebis-paket.js`, `views/lehrkraft.js` nicht vor; der Lehrkraft-Link ist für jeden Stand mit und ohne `lieder` derselbe. Die Beispiele stehen **im Stand**: auf dem Gerät, in einer Sicherungsdatei, die das Kind selbst speichert, und **im mebis-Lernpaket automatisch in mebis** (`cmi.suspend_data`). Die Tafel zeigt außerhalb von mebis T15, im mebis-Modus T15-mebis – nie T15 („auf diesem Gerät“), wenn die App in mebis speichert | `test/lieder.test.js` (Quelltext), `test/packs/hoeren-lieder.test.js` (`tafelHtml` mit und ohne `opts.mebis`: genau eine der zwei Fassungen), `test/scorm.test.js` (ein Stand mit `lieder` steht nach dem Speichern in `cmi.suspend_data` – die Zusage T15-mebis am Code), `test/sicherung.test.js` | `fetch(` in `hoeren-lieder.js`; `tafelHtml` ohne Auswertung von `opts.mebis` |
+| Z5 | **Wo eigene Beispiele stehen** (neu gefasst, Planprüfung B5 – die erste Fassung „verlassen das Gerät nicht von selbst“ war stärker als der Code): Die neuen Module öffnen **keinen eigenen Netzweg** (kein `fetch`, `XMLHttpRequest`, `sendBeacon`, `WebSocket`, `navigator.share`, kein `<img`, `src=`, `href="http` in `src/lieder.js`, `src/packs/hoeren-lieder.js` und im neuen Teil von `learn.js`); `lieder` kommt in `klasse.js`, `qr.js`, `mebis-paket.js`, `views/lehrkraft.js` nicht vor; der Lehrkraft-Link ist für jeden Stand mit und ohne `lieder` derselbe. Die Beispiele stehen **im Stand**: auf dem Gerät, in einer Sicherungsdatei, die das Kind selbst speichert, und **im mebis-Lernpaket automatisch in mebis** (`cmi.suspend_data`). Die Tafel zeigt ohne mebis-Modus T15, im mebis-Modus mit Speichern T15-mebis und im mebis-Modus ohne Speichern **keinen** der zwei Sätze – nie T15 („auf diesem Gerät“) im mebis-Modus (Nachprüfung B-N1) | `test/lieder.test.js` (Quelltext), `test/packs/hoeren-lieder.test.js` (`speicherVon` und `tafelHtml` für „kein mebis-Modus“ und für **jeden der sechs Werte von `scorm.STATUS`** im mebis-Modus – aus `STATUS` abgeleitet, nicht aufgezählt: höchstens eine Fassung, T15-mebis genau bei `schreibbar`, T15 genau ohne mebis-Modus), `test/scorm.test.js` (ein Stand mit `lieder` steht nach dem Speichern in `cmi.suspend_data` – die Zusage T15-mebis am Code), `test/sicherung.test.js` | `fetch(` in `hoeren-lieder.js`; `tafelHtml` ohne Auswertung von `opts.speicher`; `speicherVon` liefert im mebis-Modus bei „fehler“ `"geraet"` |
 | Z6 | Text vom Kind bleibt Text: für jeden Platz und jeden feindlichen Wert (`<img onerror>`, `"`, `&`, `</b>`) über `fuegeHinzu` bis ins HTML von Tafel und Block: maskiert; über eine Sicherungsdatei: jede falsche Form je Feld → „keine Sicherung“ | `hoeren-lieder.test.js`, `sicherung.test.js` mit `sicherung-faelle.js` (`GENAU.lieder`) | `eigeneHtml` ohne `esc` |
 | Z7 | Nichts wird bewertet: Nach jeder Folge von „Hinzufügen“ und „Entfernen“ (2000 zufällige Schritte über alle Plätze, auch abgelehnte) ist der Stand bis auf `lieder` gleich (kein `xp`, `answered`, `levels`, `rep`, `dayStreak`, `notes`); keine Meldung enthält ein Urteil über das Lied | `test/lieder.test.js` | `fuegeHinzu` zählt `xp` hoch |
 | Z8 | Sicherung: `STAND_FELDER` enthält `lieder`, `FELD_OK.lieder` die Form, `SICHERUNG_FORMAT` 4; nach **jedem** der 2000 Schritte aus Z7 ist der Stand `standOk` und liest sich über `backupText` → `readBackup` gleich zurück (auch wenn das Feld wieder fehlt); Dateien mit Format 1–3 laden; Format 5 → „neuer“; `alleSchreibwege()` kennt den neuen Schreibweg | `test/sicherung.test.js`, `test/sicherung-faelle.js` – die Fälle `GENAU.lieder` laufen nur, weil `boeseStaende()` und die Abdeckungsprüfung über `STAND_FELDER` gehen (Planprüfung B2, AP 2) | `"lieder"` fehlt in `STAND_FELDER`; `LIED_MAX` in `FELD_OK` 59; **`FELD_OK.lieder` = `() => true`** (muss über `GENAU.lieder` rot werden) |
@@ -14248,7 +14263,7 @@ seine Texte mit `test/texte.test.js` und `test/glyphen.test.js` erneut (deshalb 
 | T13 | Bezeichnungen der Stücke ohne Text | „Wechselnote am Anfang“, „Hauptthema“, „Trompeten-Motiv“ (Wortlaut der Liste) |
 | T14 | Lerntafel: unter den Gruppen | „Die App prüft dein Beispiel nicht. Sing die ersten zwei Töne und vergleiche mit ▶ neben dem Intervall.“ |
 | T15 | Lerntafel: unter den Gruppen | „Deine Beispiele werden mit deinem Fortschritt auf diesem Gerät gespeichert. Sie kommen mit in die Sicherung.“ |
-| T15-mebis | dieselbe Stelle im mebis-Lernpaket | „Deine Beispiele werden mit deinem Fortschritt in mebis gespeichert, in diesem Kurs. Sie kommen mit in die Sicherung.“ (Wortlaut angelehnt an `SICHERN_TEXT_MEBIS`, `views/sichern.js:21`) |
+| T15-mebis | dieselbe Stelle im mebis-Lernpaket, wenn die App in mebis speichert (Status „ok“, „leer“); speichert sie dort nicht, steht an der Stelle nichts | „Deine Beispiele werden mit deinem Fortschritt in mebis gespeichert, in diesem Kurs. Sie kommen mit in die Sicherung.“ (Wortlaut angelehnt an `SICHERN_TEXT_MEBIS`, `views/sichern.js:21`) |
 | T16 | Hilfen 5 und 7: Überschrift des Blocks | „Merkhilfe: Liedanfänge“ |
 | T17 | Hilfen: Zeile | „⟨Intervall⟩: ⟨Titel⟩“ mit Knopf „▶“; dahinter „Dein Beispiel: ⟨Text⟩“ bzw. „Deine Beispiele: ⟨Text⟩ · ⟨Text⟩“ |
 | T18 | Hilfen: Fuß | „Mehr Lieder und eigene Beispiele: Lernen → Hören.“ |
@@ -14334,7 +14349,7 @@ zusammengehören)
 
 **AP 3 – Lerntafel und Block als HTML** (Modul fertig, noch nicht eingehängt)
 - Neu `src/packs/hoeren-lieder.js` (Abschnitt 6: `liedTafel`, `tafelHtml`, `eigeneHtml`, `liedBlock`, `LIED_STUFEN`,
-  `aktion`, `LIED_SCHLAG`).
+  `aktion`, `speicherVon`, `LIED_SCHLAG`).
 - `css/style.css`: neuer Abschnitt **„Liedanfänge“** (nur Klassen mit dem Vorsatz `lied-`; Farben nur über Tokens,
   hell und dunkel). Ort: **vor** „Hören 2: Vorführung“ – vorher die vier Tests lesen, die die Reihenfolge festhalten
   (`klang-demo.test.js:513`, `klang-hilfen.test.js:432`, `klang-kern.test.js:551`, `hoeren.test.js:844`,
@@ -14348,7 +14363,7 @@ zusammengehören)
 - Erwartung: `vergleich.mjs` 0 Unterschiede; kein vorhandener Test geändert.
 
 **AP 4 – Einhängen: Reiter „Hören“, Hilfen 5 und 7, Eingabe**
-- `src/packs/hoeren.js` (`learn`, `helpsOf`), `src/views/learn.js` (`wireLieder`, Aufruf in `init`; `mebis` im Kontext
+- `src/packs/hoeren.js` (`learn`, `helpsOf`), `src/views/learn.js` (`wireLieder`, Aufruf in `init`; `speicher` im Kontext
   der Lerntafeln, Abschnitt 6).
 - Vorhandene Erwartungen, die sich zwingend ändern (markiert „geändert (Welle Liedanfänge, AP 4)“ mit Grund):
   - `test/packs/hoeren-demo.test.js:49` (`hoeren.learn` hat acht Titel: `TAFELN` mit „Liedanfänge als Merkhilfe“ an
@@ -14380,7 +14395,7 @@ zusammengehören)
   ein Platz mit Feld und Meldung, Hilfen 5 und 7 je ohne und mit eigenen Beispielen; Ziel
   **`/tmp/notenheld-pruefung-wlied/`**). Probe-Stände aus `fresh()` und über `fuegeHinzu` (Regel CLAUDE.md), die
   Stufen über `PACKS` und `LIED_STUFEN`, nie von Hand; das Skript prüft vor dem Lauf, dass `LIED_STUFEN` Stufen mit
-  Hilfen sind, und bricht sonst ab.
+  Hilfen sind, und bricht sonst ab. Längste Titel für Tafel und Block aus `LIEDER` (Abschnitt 5, Nachprüfung C-N2).
 - `test/screens.test.js`: `:113-116` (Ziel von `pruefung.mjs`, geändert) und `:117` (Kopf „Bildschirmfotos für die
   Prüfung (Welle Hören 2)“ – ändert der Bau den Kopf des Skripts, wird auch diese Zeile geändert; Planprüfung C4),
   Regeln für die neuen Teile der Skripte (angehängt).
@@ -14394,9 +14409,18 @@ zusammengehören)
   `docs/ARCHITEKTUR.md` (Zusammenfassung: Module, Feld, Format 4), `THIRD_PARTY.md` (Satz T20), `HANDOFF.md`, PLAN
   „Umgesetzt AP 5“. Neuer Test in `test/texte.test.js`: README und KONZEPT nennen an diesen Stellen „Liedbeispiele“.
 - **Lehre vom 25.12.2026 als Test** (Zähler 2; Planprüfung C6): neuer Test in `test/texte.test.js` – `CLAUDE.md`,
-  Abschnitt „Stand“, nennt die Cache-Nummer aus `sw.js` (`CACHE`) und jeden Kurznamen aus `PACKS`. Weil nur der
-  Koordinator `CLAUDE.md` „Stand“ schreibt, trägt er die Zeile zur Welle (Zweig, Cache -30; ohne die Wendungen, die
-  `texte.test.js:45-56` verbietet) **im Lauf von AP 5** ein, bevor der Test committet wird; sonst ist AP 5 nicht grün.
+  Abschnitt „Stand“, nennt die Cache-Nummer aus `sw.js` (`CACHE`) und jeden Kurznamen aus `PACKS`. **Kurzname** =
+  `p.short ?? p.title` (`noten`, `intervalle`, `tonleitern` haben kein `short`; Nachprüfung C-N3) – heute: Noten lesen,
+  Notenwerte, Tonschritte, Intervalle, Tonleitern, Dreiklänge, Kadenz, Hören, Hören 2. Weil nur der Koordinator
+  `CLAUDE.md` „Stand“ schreibt, trägt er **im Lauf von AP 5**, bevor der Test committet wird, eine eigene Zeile ein
+  (sonst ist AP 5 nicht grün). Wortlaut der Zeile bis zum Push: „Welle „Liedanfänge“ auf Zweig `welle-liedanfaenge`
+  ab `main` 684f0bf (Cache `notenheld-v0.2.0-30`; PLAN „Welle „Liedanfänge““): Lerntafel „Liedanfänge als Merkhilfe“
+  im Reiter „Hören“, Block in den Hilfen von „Hören“ 5 und 7, eigene Beispiele im Spielstand-Feld `lieder`,
+  `SICHERUNG_FORMAT` 4. Push auf `main` nur mit Sandras Ja.“ Die Zeile sagt nicht „Live:“ und nicht „live seit“, und sie
+  benutzt keine der Wendungen, die `texte.test.js:45-56` (`NICHT_LIVE`) verbietet. Die erste Zeile von „Stand“
+  („zuletzt Welle „Hören 2“ (Cache `notenheld-v0.2.0-29`, 25.12.2026)“) bleibt bis zum Push stehen und wahr – die
+  Cache-Nummer -30 steht bis dahin nur in der neuen Zeile; der Test verlangt nur, dass `CACHE` im Abschnitt vorkommt.
+  Nach dem Push stellt der Koordinator beide Zeilen auf „live seit …“ um.
 - Erwartung `vergleich.mjs`: wie nach AP 4.
 
 **AP 6 – Läufe, Bilder, Hörprobe** (keine Datei außer Zahlen in PLAN „Umgesetzt AP 6“ und `HANDOFF.md`; Befunde gehen
@@ -14593,6 +14617,19 @@ bzw. an der Liste nachgelesen); **nicht übernommen: keiner**, zwei mit Abweichu
   Zweig, und eine Verbotsliste müsste die geschützten Titel im Repo nennen.
 - **C11** Satz unter dem Feld als Entwurf T11a. **Abweichung:** nicht „keine Namen“ (Liedtitel enthalten Namen, z. B.
   Nr. 6), sondern „nichts über dich oder andere“; Frage 13 an Sandra.
+
+**Nachprüfung (derselbe Prüfer, 26.12.2026) zum Commit dd2e777: A0 B1 C3 – eingearbeitet, danach nicht noch einmal
+geprüft.** B1–B5 und C1–C11 gelten als erledigt (C10, C11 mit begründeter Abweichung); Nr. 36 gegen die Liste und mit
+`music.js` bestätigt (−10 Halbtöne, 7 Stufen), Zahlen bestätigt (36 / 35 / 17 / 7; 35 + 6 + 4 + 11 = 56).
+- **B-N1** T15 hätte im mebis-Lernpaket ohne Speichern (Status „ohne-api“, „unlesbar“, „neuer“, „fehler“) „auf diesem
+  Gerät gespeichert“ gesagt, obwohl dort weder `localStorage` noch mebis beschrieben wird (`app.js:42-45`,
+  `scorm.js:24`, `views/sichern.js:150-155` – am Code nachgelesen) → drei Fälle über `speicherVon` und
+  `opts.speicher` (T15 · T15-mebis · kein Satz), Z5-Test über „kein mebis-Modus“ und alle sechs `STATUS`.
+- **C-N1** `learn.js:100`/`:155` → `:101`/`:156` (`:253` stimmte).
+- **C-N2** Längster Titel wird in den Skripten aus `LIEDER` abgeleitet; das Beispiel in Abschnitt 5 berichtigt (je 40
+  Zeichen: Nr. 20 und 24).
+- **C-N3** „Kurzname“ = `p.short ?? p.title`; Wortlaut der Stand-Zeile mit Cache -30 vorgegeben (ohne „live“), die
+  erste Zeile von „Stand“ bleibt bis zum Push.
 
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
