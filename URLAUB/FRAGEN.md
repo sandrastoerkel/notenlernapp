@@ -15,6 +15,8 @@
 
 - **26.12.2026, Plan Welle Liedanfänge (3137ad6, PLAN Abschnitt 13/15):** Ist es in Ordnung, dass freier Text der Kinder (eigene Liedbeispiele) im mebis-Lernpaket mit dem Fortschritt automatisch in mebis gespeichert wird (Risiko 3; Ausweichlösung: im mebis-Modus keine eigenen Beispiele)? Gemeinfreiheit der Lieder ist nur recherchiert, nicht rechtlich geprüft („Happy Birthday“, „Zarathustra“ heikel). Woher stammt die Zahl „37 geprüft“ in Punkt 17 (Liste: 56 Lieder)?
 
+- **26.12.2026, Prüfung Fable AP 3 Welle Liedanfänge (C2):** Der Satz T2 „Die fett gedruckte Stelle …“ der Lerntafel „Liedanfänge als Merkhilfe“ passt nicht zu den drei Stücken ohne Text (Nr. 2, 24, 29 in `docs/LIEDANFAENGE.md`). Soll er z. B. „Die fett gedruckte Stelle oder die Bezeichnung und das Tonpaar zeigen …“ heißen? Bis dahin bleibt der Wortlaut des Plans (leicht zu ändern, eine Zeile in `src/packs/hoeren-lieder.js`).
+
 ## Entschieden von Sandra (im Chat während des Urlaubs-Laufs)
 
 - **13.12.2026, Wortliste:** Die Liste „verbotene Wörter“ gilt nicht mehr (in den pädagogischen Leitlinien schon am 02.12.2026 entfernt). Läufe werten solche Wörter nicht mehr als Befund und legen deswegen keine Fragen mehr an. Die veralteten Zeilen in `CLAUDE.md` und die zugehörigen Wortprüfungen in Tests/Skripten dürfen in einem späteren Arbeitspaket entfernt werden (Sandras Ja).
