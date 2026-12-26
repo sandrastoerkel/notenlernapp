@@ -152,18 +152,27 @@ export const blockKeys = (no) => (no === 5 ? GROSS_REIN : no === 7 ? IV_KEYS : [
 // Platz „<n>-auf“ eines Intervalls aus IV
 export const platzOfKey = (key) => platzVon(IV[key].halbtoene, "auf");
 
-// HTML des Blocks für no 5 oder 7 zur Aufgabe item (optional), sonst "". Je Intervall das erste Lied seines Platzes,
-// versetzt auf beispielStart(item); dahinter die eigenen Beispiele des Platzes (nur Text).
+// Zeile des Blocks für das Intervall key, Anfangston start: das Lied lied (Voreinstellung: das erste Lied des Platzes
+// „<n>-auf“) versetzt auf start, dahinter die eigenen Beispiele des Platzes (nur Text). "" – die Zeile fällt aus –, wenn
+// der Platz kein Lied hat oder toeneAb null liefert (Doppelvorzeichen); mit den Daten der Liste kommt beides nicht vor
+// (Prüfung Fable AP 3, C7: nichts wirft).
+export function blockZeile(key, start, state, lied = erstesLied(platzOfKey(key).id)) {
+  const toene = lied ? toeneAb(lied, start) : null;
+  if (!toene) return "";
+  const eigene = eigeneOf(state, platzOfKey(key).id);
+  const dein = eigene.length
+    ? ` <span class="lied-block-eigen">${eigene.length === 1 ? TEXTE.einBeispiel : TEXTE.mehrBeispiele}: ${eigene.map(esc).join(" · ")}</span>`
+    : "";
+  return `<li class="lied-block-zeile"><span class="lied-block-text">${IV[key].name}: ${esc(lied.titel)}${dein}</span>${liedBtn(lied, toene)}</li>`;
+}
+
+// HTML des Blocks für no 5 oder 7 zur Aufgabe item (optional), sonst "". Je Intervall eine Zeile (blockZeile), versetzt
+// auf beispielStart(item); fällt jede Zeile aus, "" (kein leerer Block).
 export function liedBlock(no, item, state) {
   if (!LIED_STUFEN.includes(no)) return "";
   const s = beispielStart(item);
-  const zeilen = blockKeys(no).map((k) => {
-    const platz = platzOfKey(k), lied = erstesLied(platz.id), eigene = eigeneOf(state, platz.id);
-    const dein = eigene.length
-      ? ` <span class="lied-block-eigen">${eigene.length === 1 ? TEXTE.einBeispiel : TEXTE.mehrBeispiele}: ${eigene.map(esc).join(" · ")}</span>`
-      : "";
-    return `<li class="lied-block-zeile"><span class="lied-block-text">${IV[k].name}: ${esc(lied.titel)}${dein}</span>${liedBtn(lied, toeneAb(lied, s))}</li>`;
-  }).join("");
+  const zeilen = blockKeys(no).map((k) => blockZeile(k, s, state)).join("");
+  if (!zeilen) return "";
   return `<div class="lied-block" data-lied-block="${no}" data-start="${s.letter}"><p class="lied-block-titel">${TEXTE.blockTitel}</p>`
     + `<ul class="lied-block-liste">${zeilen}</ul><p class="lied-block-fuss">${TEXTE.blockFuss}</p></div>`;
 }
@@ -174,7 +183,9 @@ export function liedBlock(no, item, state) {
 // (index als Zahl oder Ziffernfolge aus data-lied-weg). meldung: Satz aus T12 (meldungEigen) oder "". melden: ob die
 // Ansicht die Meldezeile setzt – false genau bei meldung "" (Grund "platz", entferne false, unbekannte art: nur bei einer
 // veralteten Ansicht); dann bleibt eine stehende Meldung stehen und nichts Leeres wird angesagt (Prüfung Fable AP 2, C6).
-export function aktion(state, a = {}) {
+// a darf fehlen oder null sein (wie {}: unbekannte art; Prüfung Fable AP 3, C7).
+export function aktion(state, a) {
+  a = a || {};
   let r;
   if (a.art === "dazu") r = fuegeHinzu(state, a.platz, a.text);
   else if (a.art === "weg") r = entferne(state, a.platz, typeof a.index === "string" && /^\d+$/.test(a.index) ? Number(a.index) : a.index);

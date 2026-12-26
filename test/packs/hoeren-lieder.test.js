@@ -9,9 +9,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   liedTafel, tafelHtml, eigeneHtml, liedBlock, LIED_STUFEN, aktion, meldeZeile, speicherVon, speicherSatz, LIED_SCHLAG,
-  TEXTE, VERMERK,
+  TEXTE, VERMERK, blockZeile, blockKeys,
 } from "../../src/packs/hoeren-lieder.js";
-import { PLAETZE, LIEDER, LIED_MAX, LIED_JE_PLATZ, fuegeHinzu, MELDUNG_EIGEN, GRUENDE } from "../../src/lieder.js";
+import { PLAETZE, LIEDER, LIED_MAX, LIED_JE_PLATZ, fuegeHinzu, MELDUNG_EIGEN, GRUENDE, erstesLied, toeneAb } from "../../src/lieder.js";
+import { beispielStart } from "../../src/packs/hoeren-hilfen.js";
+import { IV_KEYS } from "../../src/packs/hoeren-kern.js";
 import { N, midi, helm, same, intervalNumber, intervalSemitones } from "../../src/music.js";
 import { vorrat } from "../../src/packs/hoeren-kern.js";
 import { parsePlayAttr, playAttrQuestion, hearEvents } from "../../src/engine.js";
@@ -491,10 +493,73 @@ test("aktion: „dazu“ und „weg“ für jeden Grund – Meldung aus T12, Sta
   assert.deepEqual(b, a);
 });
 
+test("Prüfung Fable AP 3, C7: aktion mit null, undefined oder einem Wert ohne art – keine Meldung, Stand unverändert, nichts wirft", () => {
+  const s = fresh();
+  fuegeHinzu(s, "4-auf", "Erstes");
+  const vorher = JSON.stringify(s);
+  for (const a of [null, undefined, 0, "", "dazu", 5, false]) {
+    assert.deepEqual(aktion(s, a), { ok: false, meldung: "", melden: false }, String(a));
+    assert.equal(meldeZeile("Gespeichert.", aktion(s, a)), "Gespeichert.");
+  }
+  assert.deepEqual(aktion(s), { ok: false, meldung: "", melden: false });
+  assert.equal(JSON.stringify(s), vorher);
+});
+
+test("Prüfung Fable AP 3, C7: blockZeile lässt einen Platz ohne Lied und ein Lied mit toeneAb null aus; liedBlock ist genau die Folge der Zeilen", () => {
+  const c1 = N("C", 4), ces1 = N("C", 4, -1);
+  for (const k of IV_KEYS) {
+    assert.equal(blockZeile(k, c1, VOLL, null), "", `${k}: kein Lied`);
+    assert.equal(blockZeile(k, c1, undefined, null), "", `${k}: kein Lied, ohne Stand`);
+  }
+  // Kommt ein Vogel (erstes Lied von 1-auf) auf ces' bräuchte ein Doppel-♭ (test/lieder.test.js) → Zeile fällt aus
+  const vogel = erstesLied("1-auf");
+  assert.equal(toeneAb(vogel, ces1), null);
+  for (const k of IV_KEYS) assert.equal(blockZeile(k, ces1, VOLL, vogel), "", `${k}: toeneAb null`);
+  // mit Lied und brauchbarem Anfangston: eine Zeile
+  for (const k of IV_KEYS) assert.match(blockZeile(k, c1, VOLL), /^<li class="lied-block-zeile">[\s\S]*<\/li>$/, k);
+  // liedBlock setzt sich genau aus blockZeile je Intervall der Stufe zusammen (ohne und mit Stand, jede Aufgabe)
+  for (const no of LIED_STUFEN) {
+    for (const it of [undefined, ...vorrat(no)]) {
+      for (const st of [undefined, VOLL]) {
+        const s0 = beispielStart(it);
+        const zeilen = blockKeys(no).map((k) => blockZeile(k, s0, st)).join("");
+        const b = liedBlock(no, it, st);
+        assert.ok(zeilen.length > 0);
+        const ul = '<ul class="lied-block-liste">';
+        assert.equal(b.slice(b.indexOf(ul) + ul.length, b.indexOf("</ul>")), zeilen);
+      }
+    }
+  }
+});
+
 test("meldeZeile: ohne Ergebnis oder ohne melden bleibt der alte Text", () => {
   assert.equal(meldeZeile("Gespeichert.", undefined), "Gespeichert.");
   assert.equal(meldeZeile("Gespeichert.", { melden: false, meldung: "" }), "Gespeichert.");
   assert.equal(meldeZeile("", { melden: true, meldung: "Entfernt." }), "Entfernt.");
+});
+
+test("Prüfung Fable AP 3, C4: jedes aria-labelledby, aria-describedby und aria-controls zeigt auf eine id im selben HTML (Tafel, eigeneHtml, Block; leeres, teilweise gefülltes, volles lieder)", () => {
+  const TEIL = fresh();
+  PLAETZE.forEach((p, i) => { for (let j = 0; j < i % (LIED_JE_PLATZ + 1); j++) assert.equal(fuegeHinzu(TEIL, p.id, `T${j} ${p.id}`).ok, true); });
+  assert.ok(TEIL.lieder && Object.keys(TEIL.lieder).length < PLAETZE.length);
+  const staende = [undefined, fresh(), TEIL, VOLL];
+  const htmls = [];
+  for (const st of staende) {
+    htmls.push(tafelHtml(st), tafelHtml(st, { speicher: "mebis" }));
+    for (const p of PLAETZE) htmls.push(eigeneHtml(st, p.id));
+    for (const no of LIED_STUFEN) htmls.push(liedBlock(no, undefined, st), ...vorrat(no).map((it) => liedBlock(no, it, st)));
+  }
+  let refs = 0;
+  for (const html of htmls) {
+    const ids = new Set([...html.matchAll(/\sid="([^"]*)"/g)].map((m) => m[1]));
+    for (const m of html.matchAll(/\saria-(labelledby|describedby|controls)="([^"]*)"/g)) {
+      const ziele = m[2].trim().split(/\s+/);
+      assert.ok(ziele.length >= 1 && ziele[0] !== "", `aria-${m[1]} leer`);
+      for (const z of ziele) { refs++; assert.ok(ids.has(z), `aria-${m[1]} → #${z} fehlt`); }
+    }
+  }
+  // je Tafel 24 Plätze × (labelledby 1 + describedby 2 + controls 1)
+  assert.equal(refs, staende.length * 2 * PLAETZE.length * 4);
 });
 
 /* ---------- Texte: Wortliste, kombinierende Zeichen ---------- */
@@ -531,6 +596,30 @@ test("CSS „Liedanfänge“: genau ein Abschnitt nach „Kadenz“, vor „Hör
   const klassen = [...new Set([...body.matchAll(/\.([a-zA-Z_][\w-]*)/g)].map((m) => m[1]))];
   for (const c of klassen) assert.ok(c.startsWith("lied-"), c);
   assert.doesNotMatch(body, /#[0-9a-f]{3,8}\b|\b(rgba?|hsla?)\(/i);
+  // Prüfung Fable AP 3, C3: jeder Wert einer Farb-Eigenschaft (color, background…, border…, outline…) nur über
+  // var(--…); erlaubt sind daneben nur Breiten (0, ⟨n⟩px) und Linienarten (solid, dashed, dotted) sowie „none“/„0“ für
+  // die ganze Linie bzw. den Hintergrund. transparent, inherit, currentColor und benannte Farben (gray, …) sind nicht
+  // erlaubt: der Abschnitt braucht sie nicht, jede Farbe kommt aus den Tokens (hell und dunkel).
+  const FARBE = /^(color|background(-color)?|border(-(top|right|bottom|left|block|inline)(-(start|end))?)?(-color)?|outline(-color)?|text-decoration(-color)?|caret-color|accent-color|fill|stroke|box-shadow|column-rule(-color)?)$/;
+  let farbWerte = 0;
+  for (const r of body.matchAll(/\{([^}]*)\}/g)) {
+    for (const d of r[1].split(";")) {
+      const i = d.indexOf(":");
+      if (i < 0) continue;
+      const prop = d.slice(0, i).trim().toLowerCase(), wert = d.slice(i + 1).trim().replace(/\s*!important$/, "");
+      if (!FARBE.test(prop)) continue;
+      farbWerte++;
+      if (/^(none|0)$/.test(wert) && /^(background|border|outline|box-shadow)/.test(prop)) continue;
+      assert.match(wert, /var\(--[\w-]+\)/, `${prop}: ${wert} ohne Token`);
+      const rest = wert.replace(/var\(--[\w-]+\)/g, " ").split(/\s+/).filter(Boolean);
+      for (const w of rest) assert.match(w, /^(0|\d+(\.\d+)?px|solid|dashed|dotted)$/, `${prop}: ${wert} – „${w}“`);
+    }
+  }
+  assert.ok(farbWerte >= 8, `Farbwerte im Abschnitt: ${farbWerte}`);
+  // Prüfung Fable AP 3, C5: .lied-form hat keine eigene [hidden]-Regel; das verborgene Formular schließt die globale
+  // Regel [hidden] { display: none !important; } (überstimmt display: flex von .lied-form)
+  assert.doesNotMatch(body, /\[hidden\]/);
+  assert.match(CSS, /(^|\n)\[hidden\] \{ display: none !important; \}/);
   for (const v of body.matchAll(/var\(--([\w-]+)\)/g)) assert.ok(new RegExp(`--${v[1]}\\s*:`).test(CSS), `Token --${v[1]}`);
   // Klassen im HTML des Moduls (aus class="…" von Tafel, Block und eigeneHtml mit Beispielen)
   const html = [tafelHtml(VOLL), liedBlock(5, undefined, VOLL), liedBlock(7, undefined, VOLL)].join("");

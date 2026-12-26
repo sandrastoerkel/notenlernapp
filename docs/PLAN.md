@@ -14921,6 +14921,47 @@ Zweig `welle-liedanfaenge` ab 7da42e3. Modul fertig, **noch nicht eingehängt** 
   Vermerk in Klammern hinter dem Tonpaar (T8).
 - [OFFEN] nichts Neues; [OFFEN Messung] Tafel und Block bei 320/420 px, Feld in WebKit, Tab-Reihenfolge (AP 6).
 
+**Prüfung Fable AP 3: A0 B0 C7 – eingearbeitet** (Opus-Bauer, 26.12.2026; C3, C4, C5, C7 hier, C1, C2, C6 weitergegeben):
+- **C1** (fehlendes `speicher` → T15) → **an AP 4**: AP 4 testet alle drei Aufrufstellen in `views/learn.js` (:101, :156,
+  :253) im mebis-Modus mit Status „ok“ und „fehler“ (T15-mebis bzw. kein Satz, nie T15). Code hier unverändert.
+- **C2** (T2 „Die fett gedruckte Stelle …“ passt nicht zu den drei Stücken ohne Text, Nr. 2, 24, 29) → **Frage an
+  Sandra**; bis dahin bleibt der Wortlaut des Plans.
+- **C3** Farbprüfung im CSS-Test geschärft (`test/packs/hoeren-lieder.test.js`, Test „CSS „Liedanfänge““, nur Zeilen
+  dazu): jeder Wert einer Farb-Eigenschaft (`color`, `background…`, `border…`, `outline…`, dazu `fill`, `stroke`,
+  `box-shadow`, `caret-color`, `accent-color`, `text-decoration…`, `column-rule…`) muss `var(--…)` enthalten; daneben
+  nur Breiten (`0`, `⟨n⟩px`) und Linienarten (`solid`, `dashed`, `dotted`); `none`/`0` nur für Hintergrund, Linie,
+  Umriss und Schatten als Ganzes. **Nicht erlaubt**: `transparent`, `inherit`, `currentColor` und benannte Farben – der
+  Abschnitt braucht sie nicht, jede Farbe kommt aus den Tokens (hell und dunkel). Mindestens 8 Farbwerte im Abschnitt.
+- **C4** neuer Test „Prüfung Fable AP 3, C4“: jedes `aria-labelledby`, `aria-describedby` und `aria-controls` in
+  `tafelHtml` (ohne Stand, leer, teilweise gefüllt, voll; mit und ohne `speicher: "mebis"`), in `eigeneHtml` je Platz und
+  in jedem Block (Stufen 5 und 7, jede Aufgabe von `vorrat`) zeigt auf eine id im selben HTML; Anzahl der Verweise
+  genau 4 je Platz und Tafel. Die Frage „24 benannte `<section>` = 24 Landmarken“ → **AP 6** (mit VoiceOver ansehen,
+  sonst `<div role="group">`).
+- **C5** `.lied-form[hidden]` gestrichen (`css/style.css`); der CSS-Test verlangt jetzt: kein `[hidden]` im Abschnitt
+  und die globale Regel `[hidden] { display: none !important; }` (überstimmt `display: flex` von `.lied-form`).
+- **C6** (`display: grid` auf `<details>`, `overflow-wrap` im Block) → **an AP 6**, Messliste: drei Motoren bei 320 und
+  420 px.
+- **C7** `aktion(state, a)`: `a = a || {}` – `null`, `undefined` und Werte ohne `art` ergeben `{ ok: false, meldung: "",
+  melden: false }`, Stand unverändert. `liedBlock` baut jede Zeile über die neue Funktion `blockZeile(key, start, state,
+  lied)` (Voreinstellung `lied`: erstes Lied des Platzes „⟨n⟩-auf“); sie liefert `""`, wenn der Platz kein Lied hat
+  oder `toeneAb` `null` ergibt; fällt jede Zeile aus, liefert `liedBlock` `""` (kein leerer Block). Neue Tests: `aktion`
+  mit `null`, `undefined`, `0`, `""`, `"dazu"`, `5`, `false`; `blockZeile` ohne Lied und mit Kommt ein Vogel auf ces'
+  (`toeneAb` `null`) für jedes Intervall; `liedBlock` ist genau die Folge der `blockZeile` jeder Aufgabe, ohne und mit
+  Stand. Das HTML des Blocks ist unverändert (`vergleich.mjs` und die Z4-Tests unten).
+
+**Nachprüfung Fable edbc125: A0 B0 C3 – eingearbeitet** (Opus-Bauer, 26.12.2026):
+- **N1** `.slice(0, LIED_JE_PLATZ)` in `entferne` bleibt (ohne Kappung bliebe ein überfüllter Platz eines fremden
+  Stands gegen `listeOk` stehen; die ersten Texte bleiben). Neuer Test in `test/lieder.test.js`: `["A","B","C","D","E"]`,
+  entferne Index 0 → `["B","C","D"]`, Index 2 → `["A","B","D"]`, danach `listeOk` und `standOk`. Kommentar an
+  `entferne` nennt die Kappung.
+- **N2** `docs/ARCHITEKTUR.md` (Abschnitt `lieder.js` und Spielstand-Feld `lieder`) und Kopfkommentar `src/lieder.js`:
+  `sicherung.mergeImport` und `backupText` kopieren das Feld als Ganzes, `store.reset` behält nur die brauchbaren
+  Plätze (`brauchbareLieder`); der Satz „ohne es zu deuten“ für `reset` ist weg.
+- **N3** dieselben Stellen: fremde Plätze fallen bei `reset` und jedem **erfolgreichen** `fuegeHinzu`/`entferne` weg; ein
+  abgelehntes ändert nichts, auch keinen fremden Platz. Neuer Test in `test/lieder.test.js` („voll“, „doppelt“,
+  ungültiger Index auf `{ "6-auf": [4 Texte], "9-zz": [...] }` → Stand gleich, `standOk` bleibt falsch).
+- **Kein vorhandener Test geändert**, nur Tests und Zeilen dazu.
+
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
 - **Kollegentest in einem echten mebis-Kurs (Lehrkraft-Check)** – erst wenn die App fertig entwickelt ist, nicht nach 15 F. [OFFEN Sandra]

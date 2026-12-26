@@ -152,11 +152,12 @@ export function toeneAb(lied, start) {
 // bei der Voreinstellung (nicht in fresh()); es entsteht mit dem ersten Beispiel, ein leerer Platz verliert seinen
 // Schlüssel, ohne Beispiel verschwindet das Feld wieder. Gelesen nur über eigeneOf, mit neuem Inhalt geschrieben nur
 // über fuegeHinzu und entferne (test/lieder.test.js prüft das am Quelltext); beide verändern nur state.lieder.
-// store.reset, sicherung.mergeImport und backupText kopieren das Feld nur. Die Form prüft beim
-// Laden einer Sicherung sicherung.FELD_OK.lieder (liest PLATZ_ID und listeOk von hier – eine Quelle für die Form).
-// Fremde oder unbrauchbare Plätze im Feld (Schlüssel nicht nach PLATZ_ID, Liste nicht nach listeOk) übernehmen weder
-// fuegeHinzu und entferne noch store.reset (brauchbareLieder; Prüfung Fable AP 2, C4): danach trägt der Stand nur die
-// Form, die FELD_OK.lieder verlangt.
+// sicherung.mergeImport und backupText kopieren das Feld als Ganzes; store.reset behält nur die brauchbaren Plätze
+// (brauchbareLieder). Die Form prüft beim Laden einer Sicherung sicherung.FELD_OK.lieder (liest PLATZ_ID und listeOk
+// von hier – eine Quelle für die Form). Fremde oder unbrauchbare Plätze im Feld (Schlüssel nicht nach PLATZ_ID, Liste
+// nicht nach listeOk) übernehmen store.reset und jedes erfolgreiche fuegeHinzu und entferne nicht (brauchbareLieder;
+// Prüfung Fable AP 2, C4): danach trägt der Stand nur die Form, die FELD_OK.lieder verlangt. Ein abgelehntes
+// fuegeHinzu oder entferne (ok: false bzw. false) ändert nichts, auch keinen fremden Platz (Nachprüfung edbc125, N3).
 // Die Funktionen nennen ihren Parameter state: so findet der Test C-N2 (test/sicherung.test.js) die Schreibstellen.
 
 // Ergebnis von eigeneOf ohne Beispiele (eingefroren, immer dasselbe Array)
@@ -232,7 +233,9 @@ export function fuegeHinzu(state, platz, text) {
 
 // Das Beispiel mit dem Index (in der Liste von eigeneOf) entfernen → true, wenn eines entfernt wurde, sonst false
 // (Stand unverändert). Ein leerer Platz verliert seinen Schlüssel, ohne Beispiel verschwindet das Feld. Fremde oder
-// unbrauchbare Plätze fallen dabei weg (C4); vom Platz selbst bleiben nur Texte nach liedTextOk, jeder einmal.
+// unbrauchbare Plätze fallen dabei weg (C4); vom Platz selbst bleiben nur Texte nach liedTextOk, jeder einmal, und
+// höchstens LIED_JE_PLATZ (die ersten; sonst bliebe ein überfüllter Platz eines fremden Stands gegen listeOk stehen –
+// Nachprüfung edbc125, N1).
 export function entferne(state, platz, index) {
   const alt = eigeneOf(state, platz);
   if (!Number.isInteger(index) || index < 0 || index >= alt.length) return false;

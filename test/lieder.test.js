@@ -734,6 +734,33 @@ test("Prüfung Fable AP 2, C4: fremde oder unbrauchbare Plätze fallen in fuegeH
   assert.equal(standOk(r), true);
 });
 
+test("Nachprüfung edbc125, N1: entferne kappt einen überfüllten Platz (fremder Stand) auf LIED_JE_PLATZ – die ersten bleiben, danach standOk", () => {
+  // ein Stand der App hat höchstens LIED_JE_PLATZ Texte je Platz (FELD_OK lädt keinen anderen); ohne die Kappung
+  // bliebe nach entferne eine Liste gegen listeOk stehen
+  assert.equal(LIED_JE_PLATZ, 3);
+  const s = { ...fresh(), lieder: { "6-auf": ["A", "B", "C", "D", "E"], "2-ab": ["F"] } };
+  assert.equal(standOk(s), false);
+  assert.equal(entferne(s, "6-auf", 0), true);
+  assert.deepEqual(s.lieder, { "6-auf": ["B", "C", "D"], "2-ab": ["F"] });
+  assert.equal(listeOk(s.lieder["6-auf"]), true);
+  assert.equal(standOk(s), true);
+  // auch mitten aus der Liste: die ersten drei der übrigen
+  const t = { ...fresh(), lieder: { "6-auf": ["A", "B", "C", "D", "E"] } };
+  assert.equal(entferne(t, "6-auf", 2), true);
+  assert.deepEqual(t.lieder, { "6-auf": ["A", "B", "D"] });
+  assert.equal(standOk(t), true);
+});
+
+test("Nachprüfung edbc125, N3: ein abgelehntes fuegeHinzu oder entferne ändert nichts, auch keinen fremden Platz", () => {
+  const s = { ...fresh(), lieder: { "6-auf": ["A", "B", "C", "D"], "9-zz": ["q"] } };
+  const vorher = kopie(s);
+  assert.deepEqual(fuegeHinzu(s, "6-auf", "X"), { ok: false, grund: "voll", text: "X" });
+  assert.deepEqual(fuegeHinzu(s, "6-auf", "a"), { ok: false, grund: "doppelt", text: "a" });
+  assert.equal(entferne(s, "6-auf", 9), false);
+  assert.deepEqual(s, vorher);
+  assert.equal(standOk(s), false, "der fremde Stand bleibt, wie er war");
+});
+
 test("AP 2: entferne – Index in der Liste von eigeneOf, leerer Platz verliert den Schlüssel, ohne Beispiel kein Feld", () => {
   const s = fresh();
   for (const t of ["A", "B", "C"]) fuegeHinzu(s, "7-auf", t);

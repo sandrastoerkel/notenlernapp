@@ -1093,8 +1093,8 @@ steht in `packs/hoeren-lieder.js` (unten), verdrahtet wird es in AP 4.
   Doppelvorzeichen).
 - Konstanten `LIED_MAX` 60, `LIED_JE_PLATZ` 3 (Grenzen der eigenen Beispiele, ab AP 2), `PLATZ_ID` (Form der Kennung).
 - Seit AP 2 am Spielstand (nur `state.lieder`, Parameter heißt `state`): `eigeneOf(state, platz)` (einzige Lesefunktion
-  für die Ansicht – `store.reset`, `sicherung.mergeImport` und `backupText` kopieren das Feld nur als Ganzes, ohne es zu
-  deuten;
+  für die Ansicht – `sicherung.mergeImport` und `backupText` kopieren das Feld als Ganzes, `store.reset` behält nur
+  die brauchbaren Plätze über `brauchbareLieder`; Nachprüfung edbc125, N2);
   Array des Platzes, eingefroren, unbrauchbare Einträge übersprungen; ohne Feld/Platz `KEINE_EIGENEN`, ein eingefrorenes
   leeres Array), `fuegeHinzu(state, platz, text)` → `{ ok, grund, text }` (`grund` `null` | `"platz"` | `"leer"` |
   `"lang"` | `"zeichen"` | `"doppelt"` | `"voll"`, in dieser Reihenfolge geprüft; gespeichert wird der Text mit Leerraum
@@ -1103,8 +1103,10 @@ steht in `packs/hoeren-lieder.js` (unten), verdrahtet wird es in AP 4.
   die neuen Inhalt schreiben (übernommen, nicht neu geschrieben wird das Feld außerdem von `store.reset`, das nur die
   brauchbaren Plätze behält, und von `sicherung.mergeImport`, das es aus der Datei nimmt; Quelltext-Test C6 in
   `test/lieder.test.js` über alle `src/**/*.js`). Fremde oder unbrauchbare Plätze (Schlüssel nicht nach `PLATZ_ID`,
-  Liste nicht nach `listeOk`) übernehmen `fuegeHinzu`, `entferne` und `reset` nicht (`brauchbareLieder(m)`, Prüfung
-  Fable AP 2, C4); `liedTextOk`/`listeOk` sind die Form je Text bzw. Platz, eine Quelle auch für
+  Liste nicht nach `listeOk`) übernehmen `reset` und jedes erfolgreiche `fuegeHinzu` und `entferne` nicht
+  (`brauchbareLieder(m)`, Prüfung Fable AP 2, C4); ein abgelehntes `fuegeHinzu` oder `entferne` ändert nichts, auch
+  keinen fremden Platz (Nachprüfung edbc125, N3); `entferne` behält vom Platz höchstens `LIED_JE_PLATZ` Texte (die
+  ersten; N1); `liedTextOk`/`listeOk` sind die Form je Text bzw. Platz, eine Quelle auch für
   `sicherung.FELD_OK.lieder`. `zeichenOk(text)` (keine Steuerzeichen `\p{Cc}`,
   keine Richtungs-Steuerzeichen U+202A–U+202E, U+2066–U+2069, keine einzelnen Surrogate; auch von `sicherung.js`
   benutzt); `MELDUNG_EIGEN`, `meldungEigen(r)` (Texte T12, Entwurf; `""` bei `"platz"` und `entferne` = false),
@@ -1137,12 +1139,14 @@ Vorführung“). Getestet in `test/packs/hoeren-lieder.test.js`. Stand AP 3: fer
   „Entfernen“ (`data-lied-weg="<Index>"`, `aria-label` „Beispiel ⟨Text⟩ entfernen“); ohne Beispiele `""`.
 - `liedBlock(no, item, state)`: für `no` aus `LIED_STUFEN` (`[5, 7]`) der Block „Merkhilfe: Liedanfänge“ (Stufe 5:
   `GROSS_REIN`, 7: `IV_KEYS`; je Intervall das erste Lied des Platzes „⟨n⟩-auf“, versetzt mit `toeneAb(lied,
-  beispielStart(item))`, dahinter „Dein Beispiel: …“ bzw. „Deine Beispiele: … · …“ und Fuß T18); sonst `""`.
+  beispielStart(item))`, dahinter „Dein Beispiel: …“ bzw. „Deine Beispiele: … · …“ und Fuß T18); sonst `""`. Jede
+  Zeile baut `blockZeile(key, start, state, lied)` (Voreinstellung `lied`: `erstesLied` des Platzes); sie liefert `""`
+  ohne Lied oder bei `toeneAb` `null`, ohne jede Zeile ist der Block `""` (Prüfung Fable AP 3, C7).
 - Alle Liedknöpfe über `playBtn` mit `data-beats` aus lauter `LIED_SCHLAG` (1 Schlag = 600 ms), kein Vorzähler, kein
   Grundschlag; `aria-label` „Hörbeispiel Liedanfang ⟨Titel⟩ abspielen“.
 - `aktion(state, { art: "dazu" | "weg", platz, text, index })` → `{ ok, meldung, melden }` (ruft `fuegeHinzu` bzw.
   `entferne`; `index` als Zahl oder Ziffernfolge). `melden` ist genau dann falsch, wenn `meldung` `""` ist (Grund
-  „platz“, `entferne` false, unbekannte `art`); dann lässt die Ansicht eine stehende Meldung stehen und sagt nichts
+  „platz“, `entferne` false, unbekannte `art`, `a` fehlt oder `null`); dann lässt die Ansicht eine stehende Meldung stehen und sagt nichts
   Leeres an – `meldeZeile(alt, ergebnis)` liefert den Text der Meldezeile.
 - `speicherVon(mebisModus, status)` → `"geraet"` ohne mebis-Modus, `"mebis"` bei `schreibbar(status)`, sonst
   `"keiner"`. `TEXTE` (T1–T18, Entwurf), `VERMERK` (T8), `ariaVergleich`, `ariaLied`, `ariaFeld`, `ariaEntfernen`,
@@ -2247,7 +2251,8 @@ Welle 11 (Schritte 4, 6, 7, 11) bringt nur zusätzliche Felder, keinen neuen Sch
   `lieder.PLAETZE`, je Platz 1 bis 3 Texte zu höchstens 60 Zeichen). Fehlt bei der Voreinstellung (nicht in `fresh()`),
   entsteht mit dem ersten Beispiel, verschwindet mit dem letzten. Gelesen (für die Ansicht) nur über `lieder.eigeneOf`,
   mit neuem Inhalt geschrieben nur über `lieder.fuegeHinzu`/`lieder.entferne` (die Ansicht ruft danach `ctx.save()`);
-  als Ganzes kopiert, ohne es zu deuten, von `reset`, `sicherung.mergeImport` und `backupText`; `load`/`fromSaved`
+  als Ganzes kopiert von `sicherung.mergeImport` und `backupText`, von `reset` nur mit den brauchbaren Plätzen
+  (Nachprüfung edbc125, N2); `load`/`fromSaved`
   lassen es unverändert und schreiben nichts. Notizen, kein Fortschritt: `reset` behält es (nur die brauchbaren Plätze
   über `lieder.brauchbareLieder`, Prüfung Fable AP 2, C4 – ohne einen solchen Platz entsteht kein Schlüssel). In `STAND_FELDER` und `FELD_OK`, `SICHERUNG_FORMAT` 4.
 - `klasseOffen` (Korrektur W-A1): Hochwassermarke zum Jahrgang, je Paket das höchste je übernommene „dran“;

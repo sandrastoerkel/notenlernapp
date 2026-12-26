@@ -979,7 +979,6 @@ svg.ok .beam { fill: var(--ok); } svg.bad .beam { fill: var(--bad); }
 .lied-eigen-bereich > .lied-eigen, .lied-eigen-liste { width: 100%; }
 .lied-eigen-titel { margin: 0; font-size: .85rem; font-weight: 700; }
 .lied-form { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; min-width: 0; }
-.lied-form[hidden] { display: none; }
 /* mindestens 16 px: sonst vergrößert Safari am Handy beim Antippen */
 .lied-feld { flex: 1 1 12em; min-width: 0; box-sizing: border-box; font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--fg); }
 .lied-regel { flex: 1 1 100%; }
