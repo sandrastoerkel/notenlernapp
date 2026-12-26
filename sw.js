@@ -18,6 +18,7 @@ const PRECACHE = [
   "./src/engine.js",
   "./src/grid.js",
   "./src/klasse.js",
+  "./src/lieder.js",
   "./src/mebis-paket.js",
   "./src/music.js",
   "./src/qr.js",

@@ -59,6 +59,8 @@ src/
                         (rein, seit Welle 11)
   qr.js                 QR-Code im Gerät erzeugen (eigener Encoder, ohne Abhängigkeit, ohne Netz; rein, seit Welle 11)
   sprueche.js           Merksprüche: Vorschläge, eigener Spruch, Prüfung der Anfangsbuchstaben (rein, seit Welle 10)
+  lieder.js             Liedanfänge als Merkhilfe: 24 Plätze (Intervall und Richtung), 36 Einträge aus der Recherche-Liste,
+                        Versetzen auf einen Anfangston (rein, seit Welle „Liedanfänge“ AP 1; Quellen: docs/LIEDANFAENGE.md)
   demo.js               Baukasten: Vorführung (Bilder mit Zurück/Abspielen/Weiter ›, Schritt-Marken, Ergebniskarte)
   grid.js               Baukasten: Kästchentabelle („gehirngerechte“ Übersicht, eine Zeile je Eintrag)
   chord.js              Notensatz eines Akkords als Säule ganzer Noten (auch Vierklänge), Akkordsymbol über der Zeile
@@ -1067,6 +1069,27 @@ Reihe selbst.
   `{ t, mark }`, Wort zur Stelle aus `teileZu` in `sprueche.js`): Die Engine (`feedbackParts`, `setFeedback`)
   setzt die Teile per `textContent`, das Wort des Spruchs zur Stelle der Note in `<b class="fb-mark">`
   (unterstrichen); nie HTML aus dem Text des Kindes. `statKey`, Prüfung und adaptive Auswahl unverändert.
+
+## Liedanfänge (`src/lieder.js`, seit Welle „Liedanfänge“, AP 1)
+
+Rein, ohne DOM, liest nur `music.js`, getestet in `test/lieder.test.js` (PLAN Welle „Liedanfänge“, Abschnitte 2 und 6).
+Stand AP 1: nur Daten, nichts ist verdrahtet; das Spielstand-Feld `lieder` (eigene Beispiele) kommt in AP 2.
+
+- `PLAETZE`: 24 eingefrorene Plätze `{ id, halbtoene, richtung: "auf" | "ab", stufen, qualitaet, name, gruppe:
+  "quinte" | "weiter" }` in fester Reihenfolge (`"1-auf"`, `"1-ab"` … `"12-ab"`). Stufen und Qualität als feste
+  Tabelle (1 → kleine Sekunde … 12 → reine Oktave; `semitonesFor(stufen, qualitaet)` = `halbtoene`); 6 Halbtöne heißen
+  „Tritonus“ (aufwärts übermäßige Quarte, abwärts verminderte Quinte). `name` = `intervalLabel` bzw. „Tritonus“ +
+  „aufwärts“/„abwärts“. Gruppe „quinte“ = 1, 2, 3, 4, 5, 7 Halbtöne.
+- `LIEDER`: 36 eingefrorene Einträge `{ id, platz, titel, text: [davor, markiert, danach] | null, stelle | null,
+  toene: [Noten], paar, vermerk: null | "gleich" | "zweites" | "zeile1" | "zeile3", quelle: "dw:<oldid>" }`
+  (genau eines von `text` und `stelle`; `paar` = Index des ersten Tons des Intervalls; `id` steht nie im Spielstand).
+  35 Lieder auf 17 Plätzen, 7 Plätze leer. Jede Zeile steht mit Permalink in `docs/LIEDANFAENGE.md`; ein Test bindet
+  Doku und Code Zeile für Zeile und rechnet Halbtöne und Richtung jedes Paars aus `music.js` nach.
+- `liederVon(platz)`, `erstesLied(platz)`, `platzVon(halbtoene, richtung)` (Platz oder `null`), `paarVon(lied)`,
+  `toeneAb(lied, start)` (versetzt so, dass der erste Ton des Paars `start` ist, über `spell`; `null` bei
+  Doppelvorzeichen).
+- Konstanten `LIED_MAX` 60, `LIED_JE_PLATZ` 3 (Grenzen der eigenen Beispiele, ab AP 2), `PLATZ_ID` (Form der Kennung).
+- In `sw.js` (`PRECACHE`) und `mebis-paket.js` (`PAKET_DATEIEN`) direkt nach `./src/klasse.js`.
 
 ## Engine (`src/engine.js`)
 

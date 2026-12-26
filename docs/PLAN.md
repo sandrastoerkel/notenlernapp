@@ -14631,6 +14631,56 @@ geprüft.** B1–B5 und C1–C11 gelten als erledigt (C10, C11 mit begründeter 
 - **C-N3** „Kurzname“ = `p.short ?? p.title`; Wortlaut der Stand-Zeile mit Cache -30 vorgegeben (ohne „live“), die
   erste Zeile von „Stand“ bleibt bis zum Push.
 
+### Umgesetzt AP 1 – Daten und Quellen-Doku (Opus-Bauer, 26.12.2026)
+
+Zweig `welle-liedanfaenge` ab 3137ad6. Rein, nichts verdrahtet; keine neuen App-Texte (die Platznamen in `PLAETZE`
+entstehen aus `intervalLabel` bzw. „Tritonus“ und werden erst ab AP 3 gezeigt).
+- **Neu `src/lieder.js`** (liest nur `music.js`): `PLATZ_ID`, `PLAETZE` (24, eingefroren; Felder wie Abschnitt 6 und
+  dazu `stufen`, `qualitaet` – die feste Tabelle aus Abschnitt 3/C9; 6 Halbtöne aufwärts übermäßige Quarte, abwärts
+  verminderte Quinte), `LIEDER` (36, eingefroren, Form Abschnitt 6; Töne in der Schreibweise der Liste notiert und
+  beim Laden in Noten umgesetzt), `liederVon`, `erstesLied`, `platzVon` (liefert den Platz oder `null`), `paarVon`,
+  `toeneAb`, `LIED_MAX` 60, `LIED_JE_PLATZ` 3. `KEINE_EIGENEN` und alle Funktionen zum Spielstand: AP 2.
+- **Neu `docs/LIEDANFAENGE.md`**: Haupttabelle (eine Zeile je Eintrag in der Reihenfolge von `LIEDER`, Nummern des
+  Plans, also Nr. 36 vor Nr. 35; id, Platz, Titel der App und der Liste, Text bzw. Stelle, Töne, Paar, Vermerk,
+  Permalink, Vermerk der Liste zur Gemeinfreiheit), Reserve (11), nicht aufgenommen (6 + 4) mit Grund, leere Plätze,
+  [OFFEN]. Kein Titel aus dem Abschnitt der geschützten Lieder; bei „Ode an die Freude“ bleibt der Zusatz der Liste
+  weg, weil er dort unter den geschützten Titeln steht; bei den 10 nicht aufgenommenen Liedern stehen weder Text noch
+  Töne noch der Vermerk der Liste zur Gemeinfreiheit (dort nennt die Liste bei zweien geschützte Titel).
+- **Abgleich mit der Liste:** jede der 36 Zeilen einzeln gegen die Datei auf `origin/urlaub` gelesen (byte-gleich mit
+  der Abschrift des Koordinators) und mit einem Skript im Scratch-Ordner verglichen (Titel, Text, Töne, `oldid`): 36 von
+  36 gleich; zwei erwartete Schreibunterschiede – Nr. 10 („wie oben“ → `oldid` der Zeile darüber, 269928115) und
+  Nr. 31 (`a' (6×) – a' – d'` ausgeschrieben als sieben a' und d'). Halbtöne, Richtung **und** Stufen/Qualität jedes Paars
+  mit `music.js` nachgerechnet: 36 von 36 passen zum Platz. Keine Abweichung zwischen Plan und Liste.
+- **Bei Nr. 29** lässt die App hinter „Trompeten-Motiv“ den Klammerzusatz der Liste weg (wie T13); die Doku sagt es.
+- **Neu `test/lieder.test.js`** (23 Tests): PLAETZE (Reihenfolge, `PLATZ_ID` mit Gegenbeispielen, Tabelle gegen
+  `semitonesFor`, Namen, Gruppen), `platzVon`; Form von `LIEDER` (genau eines von `text`/`stelle`, eingefroren, ids);
+  Zählung 24/17/7/36/35/höchstens 3, je Platz wie Abschnitt 2; Z2 (Paar → Platz aus `music.js`; jede Doku-Zeile gleich dem
+  Code, Titelregel mit den drei Zusätzen); Vermerk passt zu den Tönen; `toeneAb` für alle 36 auf c' und g' (nie `null`;
+  Stufen und Halbtöne zum ersten Ton des Paars gleich), die sechs ersten Lieder gegen die Handrechnung aus Abschnitt 4
+  ohne `RARE`, `null` bei Doppelvorzeichen; **Abschrift der Liste** im Test (Töne, Text, `oldid` wörtlich – siehe
+  Gegenproben); C10 Erlaubt-Liste (35 + 3 Titel der Liste mit Zusatz + 11 + 10 = 56 Lieder) und kein Anführungszeichen
+  außerhalb der Tabellen; Wortliste über Titel, Textstellen, Stellen, Platznamen und die Doku; Modul liest nur
+  `music.js`, kein DOM, kein Speicher, kein Netzweg; `sw.js`/`mebis-paket.js`.
+- **`sw.js`** (`PRECACHE`) und **`src/mebis-paket.js`** (`PAKET_DATEIEN`): `./src/lieder.js` direkt nach
+  `./src/klasse.js`; `CACHE` unverändert (AP 5). `docs/ARCHITEKTUR.md`: Zeile in „Verzeichnisse“ und Abschnitt
+  „Liedanfänge“ vor „Engine“.
+- **Kein vorhandener Test geändert.**
+- **Läufe:** `npm test` **1535 Tests, 1535 grün** (`# fail 0`; vorher 1512 + 23 neue), 58 Testdateien; jede Testdatei
+  einzeln mit `timeout 120 node --test`: 58 von 58 grün, keine Zeitüberschreitung. `node docs/screens/vergleich.mjs
+  684f0bf`: „720 Runden verglichen (684f0bf gegen den Arbeitsbaum): kein Unterschied“.
+- **Gegenproben** (Kopie des Repos im Scratch-Ordner, je eine Stelle): 33 Veränderungen, alle rot – u. a. ein Ton von
+  Nr. 21 einen Halbton höher (nur Code; Code und Doku), ein Titel außerhalb der Liste (Code und Doku), ein Eintrag weg
+  (Code; Code und Doku), `text` → `stelle`, Doku-Zeile ohne `oldid`, falsche `oldid` im Code, 8 Halbtöne als große Sexte,
+  Tritonus abwärts als übermäßige Quarte, Ton nur in der Doku, Reserve-Titel nicht erlaubt, Titel in Anführungszeichen
+  im Fließtext, `toeneAb` versetzt nicht, `platzVon` ohne Richtung, Paar verschoben, Vermerk geändert (zwei),
+  `sw.js`/`mebis-paket.js` ohne Zeile, `LIED_MAX` 59, `LIED_JE_PLATZ` 4, Wort der Wortliste in einer Textstelle,
+  `PLATZ_ID` ohne Anker, Gruppe, Richtung im Namen, `LIEDER` nicht eingefroren, `erstesLied` liefert das letzte,
+  zweiter Import, Titel der Liste ohne Zusatz, Nr. 35/36 vertauscht. **Grün blieb zunächst:** Code und Doku gemeinsam
+  geändert bei einem Ton, der das Paar nicht berührt (Kumbaya d' fis' a' → d' fis' g'), ebenso eine Textstelle → daraus
+  wurde der Test „Abschrift der Liste“; danach beide rot.
+- **Kein Browser-Lauf** in AP 1: keine Änderung an Oberfläche, CSS oder Texten der App (`ueberlauf.mjs` nicht nötig).
+- [OFFEN] bleibt wie in Abschnitt 15; neu nichts.
+
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
 - **Kollegentest in einem echten mebis-Kurs (Lehrkraft-Check)** – erst wenn die App fertig entwickelt ist, nicht nach 15 F. [OFFEN Sandra]
