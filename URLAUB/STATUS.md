@@ -1,13 +1,13 @@
 # Notenheld – Status Urlaubs-Lauf
 
 ## Sperre
-Lauf 2026-12-26 06:20 UTC (2026-12-26 14:20 KL), Cloud, Opus koordiniert – Welle „Liedanfänge“ AP 2
+frei
 
 ## Jetzt dran (höchstens 5 Zeilen)
-- **Live: `main` 684f0bf = Welle „Hören 2“** (Cache -29). Arbeitszweig `welle-liedanfaenge` e76638e (gepusht): Plan geprüft; **AP 1 „Daten und Quellen“ fertig** (Fable A0 B1 C6 → B1, C1, C3–C5 behoben in 905df7b; Nachprüfung der Korrektur durch Fable [OFFEN])
-- Nächstes Arbeitspaket: **Welle „Liedanfänge“ AP 2 „Spielstand-Feld `lieder` und Sicherung“** (PLAN Abschnitt 11; `SICHERUNG_FORMAT` 4, Stellen in `test/sicherung.test.js` laut Plan; Hinweis C6: Quelltext-Test „geschrieben nur über fuegeHinzu/entferne“), vorher Fable kurz 905df7b nachprüfen lassen. **Auftrag endet 26.12.2026 24:00 KL** – danach bauen/pushen nur mit Sandras Ja
+- **Live: `main` 684f0bf = Welle „Hören 2“** (Cache -29). Arbeitszweig `welle-liedanfaenge` 7da42e3 (gepusht): Plan geprüft; AP 1 fertig (Nachprüfung Fable A0 B0 C2); **AP 2 „Spielstand-Feld `lieder` und Sicherung“ fertig** (Fable A0 B0 C6 → C1–C4, C6 in edbc125; Nachprüfung der Korrektur [OFFEN])
+- Nächstes Arbeitspaket: **Welle „Liedanfänge“ AP 3** (PLAN Abschnitt 11; Hinweis C6: leere `meldungEigen` löscht keine stehende Meldung; C5 Rückfrage „Wirklich alles löschen?“ vor live klären), vorher Fable kurz edbc125 nachprüfen lassen. **Auftrag endet 26.12.2026 24:00 KL** – danach bauen/pushen nur mit Sandras Ja
 - Browser: `NODE_PATH=/opt/node-tools/node_modules CHROME=/usr/bin/google-chrome`; WebKit/Firefox: `node /opt/node-tools/node_modules/playwright/cli.js install webkit firefox` (~11 s); `ueberlauf` 320/420 je ~24 min parallel; `ueberlauf` nur Chromium (`spiel.mjs:45`)
-- Offen: Plan Liedanfänge [OFFEN] (Gemeinfreiheit nicht rechtlich geprüft, Freitext im mebis-Kurs, „37 geprüft“; FRAGEN 26.12.); Fable C1 (Test Netz-Zusage Z14), C3–C11, Nachprüfung C2; AP-1-Hinweis C2 (Sätze in LIEDANFAENGE.md brauchen in AP 3–5 Tests); LESSONS-Regelvorschlag Test „CLAUDE.md Stand“ (AP 5); Hörprobe Gerät; Fable-Nachprüfung 15 H, Kadenz-APs; flaky `npm test` 1×1387/1 (beobachten); [OFFEN] alte Zweige löschen (API 403 bisher)
+- Offen: Plan Liedanfänge [OFFEN] (Gemeinfreiheit nicht rechtlich geprüft, Freitext im mebis-Kurs, „37 geprüft“; FRAGEN 26.12.); AP 1 C7/C8 (Zahlen/Gründe in LIEDANFAENGE.md binden); Fable C1 (Test Netz-Zusage Z14), C3–C11; AP-1-Hinweis C2 (Sätze in LIEDANFAENGE.md brauchen in AP 3–5 Tests); LESSONS-Regelvorschlag Test „CLAUDE.md Stand“ (AP 5); Hörprobe Gerät; Fable-Nachprüfung 15 H, Kadenz-APs; flaky `npm test` 1×1387/1 (beobachten); [OFFEN] alte Zweige löschen (API 403 bisher)
 
 ## Einträge (ein Eintrag je Lauf, höchstens ca. 500 Zeichen)
 
@@ -94,3 +94,5 @@ Lauf 2026-12-26 06:20 UTC (2026-12-26 14:20 KL), Cloud, Opus koordiniert – Wel
 **Lauf 2026-12-26 02:20 – 03:06 KL (Cloud, Opus koordiniert) – Welle „Liedanfänge“: Plan (AP 0)** – Zweig `welle-liedanfaenge` ab 684f0bf: Plan **Fable** 3bfe01d, Planprüfung Opus **A0 B5 C11** → dd2e777, Nachprüfung **A0 B1 C3** → 3137ad6 (nicht erneut geprüft); gepusht. 0 neue Stufen, 36 Einträge/35 Lieder auf 17 von 24 Plätzen, F1–F20, 13 Ja/Nein-Fragen, 22 Entwurfstexte. `npm test` 1512/0; `vergleich 684f0bf` 720/0 (Prüfer); keine Browser-Läufe (nur Doku). Wochenzählung bei Start: 3. Bericht `berichte/2026-12-26_Lauf_WelleLiedanfaenge_Plan.md`.
 
 **Lauf 2026-12-26 08:20 – 2026-12-26 08:47 KL (Cloud, Opus koordiniert) – Welle „Liedanfänge“ AP 1 „Daten und Quellen“** – Opus-Bau 9660b62 (`src/lieder.js`, `docs/LIEDANFAENGE.md`, `test/lieder.test.js`; 36/36 Zeilen gegen die Liste, Intervalle nachgerechnet). **Fable A0 B1 C6** (Daten unabhängig nachgerechnet; Tests banden Permalink, Reserve u. a. nicht) → 905df7b behoben, e76638e. `npm test` 1535/0 → 1537/0, 58 Dateien einzeln grün, `vergleich.mjs 684f0bf` 0 Unterschiede; vorhandene Tests unverändert. Arbeitszweig gepusht, kein Push auf `main`. Bericht: `berichte/2026-12-26_Lauf_WelleLiedanfaenge_AP1.md`.
+
+**Lauf 2026-12-26 14:20 – 2026-12-26 15:10 KL (Cloud, Opus koordiniert) – Welle „Liedanfänge“ AP 2 „Spielstand-Feld `lieder` und Sicherung“** – Nachprüfung Fable 905df7b **A0 B0 C2** (11 Gegenproben, 7 rot, 4 grün → C7/C8 Doku). Opus-Bau 97ab336, df34049 (`SICHERUNG_FORMAT` 4, `STAND_FELDER`+`lieder`, 13 Erwartungen markiert geändert; 34 Gegenproben rot). **Fable A0 B0 C6** (18 Gegenproben, 2 grün → C1/C2) → edbc125, 7da42e3 (C5 offen). `npm test` 1537 → 1558/0, 58 Dateien einzeln 0 rot, `vergleich 684f0bf` 720/0; keine Browser-Läufe (keine Oberfläche). Wochenzählung bei Start: 8. Bericht `berichte/2026-12-26_Lauf_WelleLiedanfaenge_AP2.md`.
