@@ -14711,8 +14711,12 @@ entstehen aus `intervalLabel` bzw. „Tritonus“ und werden erst ab AP 3 gezeig
   rot; die 31 Gegenproben aus AP 1 weiter alle rot.
 
 **Hinweise für spätere APs (Prüfung Fable AP 1):**
-- **C2** – für AP 3 bis AP 5; **C6** – für AP 2. Den Wortlaut beider Hinweise hat der Bauer nicht erhalten; er steht
-  im Prüfbericht von Fable zu 9660b62 [OFFEN: vom Koordinator hier nachzutragen, bevor AP 2 beginnt].
+- **C2** (für AP 3 bis AP 5): `docs/LIEDANFAENGE.md:15-17, 21, 125` sagt schon, was die App tut („zeigt das Tonpaar als Text
+  und spielt die Töne selbst“, „spielt jeden Ton gleich lang“, „nennt keine Quelle und keine fremde Adresse“, „dort nur
+  die eigenen Beispiele“). In AP 1 ist noch nichts verdrahtet; der Prüfer von AP 3 bis 5 gleicht ab, dass jeder dieser
+  Sätze dann einen Test hat – sonst ist es vor dem Livegang ein B.
+- **C6** (für AP 2): Kein Test verlangt in AP 1, dass `lieder.js` keine Schreibfunktion hat (Gegenprobe M6 blieb grün).
+  Die Zusage „geschrieben nur über `fuegeHinzu`/`entferne`“ braucht in AP 2 einen Quelltext-Test.
 
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
