@@ -14151,7 +14151,9 @@ angefasst) hängt `hoeren.js` für die Stufen 5 und 7 einen Block an (F2, F16):
   nicht aus dem Stand; `lieder` kommt dort nicht vor (Z5).
 
 **Daten und Funktionen (`src/lieder.js`, rein, ohne DOM, ohne Spielstand außer den drei Funktionen oben)**
-- `PLAETZE`: 24 eingefrorene Einträge `{ id, halbtoene, richtung: "auf" | "ab", name, gruppe: "quinte" | "weiter" }`.
+- `PLAETZE`: 24 eingefrorene Einträge `{ id, halbtoene, richtung: "auf" | "ab", name, gruppe: "quinte" | "weiter" }`. Dazu tragen
+  sie `stufen` und `qualitaet` (die feste Tabelle aus Abschnitt 3, C9); `platzVon` liefert den ganzen Platz oder `null`
+  (nachgetragen nach der Prüfung AP 1, C4 – so stimmen Plan, ARCHITEKTUR und Code überein).
 - `LIEDER`: 36 eingefrorene Einträge `{ id, platz, titel, text: [davor, markiert, danach] | null, stelle:
   "<Bezeichnung>" | null, toene: [Noten { letter, octave, acc }], paar: <Index des ersten Tons des Paars, ab 0>,
   vermerk: null | "gleich" | "zweites" | "zeile1" | "zeile3", quelle: "dw:272527769" }`. `id` nur `[a-z0-9-]`, je
@@ -14680,6 +14682,37 @@ entstehen aus `intervalLabel` bzw. „Tritonus“ und werden erst ab AP 3 gezeig
   wurde der Test „Abschrift der Liste“; danach beide rot.
 - **Kein Browser-Lauf** in AP 1: keine Änderung an Oberfläche, CSS oder Texten der App (`ueberlauf.mjs` nicht nötig).
 - [OFFEN] bleibt wie in Abschnitt 15; neu nichts.
+
+**Geprüft AP 1 (Fable, 26.12.2026): A0 B1 C6 → B1, C1, C3–C5 behoben** (Korrektur im selben AP, Opus-Bauer):
+- **B1** Die Abschrift `LISTE` in `test/lieder.test.js` trägt jetzt je Eintrag auch den ganzen Permalink (Wiki und
+  `oldid`; bei Nr. 10 „wie oben“ → `WIE_OBEN`), die Spalte „Richtung / Stelle“ (Pfeil gegen die Richtung des Platzes,
+  Vermerk daraus abgeleitet) und die Spalte „Gemeinfrei“; dazu zwei neue wörtliche Abschriften `LISTE_RESERVE` (Platz,
+  Titel, Töne, Permalink) und `LISTE_NICHT` (Platz, Titel, Permalink), beide per Skript aus der Liste gezogen und gegen
+  die Tabellen der Doku geprüft. Bei „Ode an die Freude“ steht auch dort nur der erste Teil des Titels der Liste.
+- **C1** Spalte „Gemeinfrei“ der Doku jetzt wörtlich wie die Liste und an `LISTE` gebunden. Dafür zwei Zellen der
+  Doku auf den Wortlaut der Liste zurückgesetzt: Nr. 8 „ja (siehe oben)“ (vorher „ja (wie Nr. 4)“), Nr. 10 „ja“
+  (vorher mit den Angaben der Zeile unter große Sekunde aufwärts); ein Hinweis unter der Tabelle erklärt beides.
+- **C3** Neuer Test: Überschrift „Die 36 Einträge (17 Plätze, 35 Lieder)“, „Das sind 11 Lieder.“, der Satz
+  „Rechnung: … = 56 …“ (jede Zahl gegen Tabellen bzw. `LIEDER`, Summe nachgerechnet) und die Plätze im Abschnitt
+  „Plätze ohne Lied“ (genau die 7 leeren, in Reihenfolge).
+- **C4** Abschnitt 6: Satz zu `stufen`, `qualitaet` und `platzVon` (ganzer Platz oder `null`) ergänzt.
+- **C5** Kopf der Tabelle „Nicht aufgenommen“: „Titel (Liste; Ode an die Freude gekürzt, siehe Grund)“.
+- **Geänderte Erwartungen (nur in `test/lieder.test.js` aus diesem AP):** der Test „Abschrift der Liste“ verlangt
+  mehr (siehe B1, C1); die Suche der Tabelle „Nicht aufgenommen“ im Test C10 nennt den neuen Kopf (C5, Konstante
+  `NICHT_KOPF`); die Regex-Prüfung der Spalte „Gemeinfrei“ im Test Z2 bleibt, die wörtliche Prüfung kommt dazu. Kein
+  Test außerhalb dieser Datei geändert.
+- **Läufe danach:** `npm test` **1537 Tests, 1537 grün** (`lieder.test.js` 25 Tests: 23 + „Reserve und nicht
+  aufgenommene“ + „Zahlen in den Sätzen“), `timeout 120 node --test test/lieder.test.js` 25/25, `vergleich.mjs
+  684f0bf`: „720 Runden verglichen (684f0bf gegen den Arbeitsbaum): kein Unterschied“.
+- **Gegenproben** in einer Kopie: M1 (Kumbaya `db:` → `dw:` in Code und Doku), M2 (Nr. 36 Vermerk `zeile3` →
+  `zeile1` in Code und Doku), M3 (Reserve Stille Nacht letzter Ton fis' → g'), M4 (Swing Low 4-ab → 3-ab), M5 (Nr. 29
+  1949 → 1959), M7 (56 → 57), M8 (eine `oldid` der Reserve) – **alle rot**; dazu fünf eigene (11 → 12 Lieder, 17 → 18
+  Plätze, ein leerer Platz fehlt im Satz, Kumbaya als 4-ab in Code und Doku, Grund eines offenen Lieds getauscht): alle
+  rot; die 31 Gegenproben aus AP 1 weiter alle rot.
+
+**Hinweise für spätere APs (Prüfung Fable AP 1):**
+- **C2** – für AP 3 bis AP 5; **C6** – für AP 2. Den Wortlaut beider Hinweise hat der Bauer nicht erhalten; er steht
+  im Prüfbericht von Fable zu 9660b62 [OFFEN: vom Koordinator hier nachzutragen, bevor AP 2 beginnt].
 
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 

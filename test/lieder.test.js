@@ -289,68 +289,154 @@ test("Z2: je Zeile Platz, Titel, Text bzw. Stelle, Töne, Paar, Vermerk und Perm
     assert.equal(vermerk, l.vermerk ? VERMERK[l.vermerk] : "–", l.id);
     const [k, oldid] = l.quelle.split(":");
     assert.equal(link, `${HOST[k]}/w/index.php?oldid=${oldid}`, l.id);
-    assert.match(frei, /→ ja|^ja/, l.id);
+    assert.match(frei, /→ ja|^ja/, l.id); // wörtlich gegen die Liste: Test „Abschrift der Liste“
   }
 });
 
 /* ---------- Dritte Abschrift: Zellen der Recherche-Liste, wörtlich ---------- */
 
-// Zellen der Recherche-Liste vom 10.12.2026 je Eintrag, wörtlich abgeschrieben (Töne ohne die Tonart-Angabe in Klammern,
-// Spalte „Anfang/Text“, oldid). Die Liste liegt nicht auf diesem Zweig; diese Abschrift bindet Code und Doku an sie:
-// Wer Code und Doku gemeinsam ändert (ein Ton, der das Intervall des Paars nicht berührt), wird hier rot (Gegenprobe
-// in AP 1 blieb ohne diese Abschrift grün). Fett (**) in den Tönen markiert in der Liste Töne des Intervalls.
-// alle-jahre-wieder: die Liste schreibt „wie oben“ (Permalink der Zeile unter große Sekunde aufwärts, 269928115);
+// Zellen der Recherche-Liste vom 10.12.2026, wörtlich abgeschrieben. Die Liste liegt nicht auf diesem Zweig; diese
+// Abschrift bindet Code und Doku an sie: Wer Code und Doku gemeinsam ändert, wird hier rot (Gegenproben AP 1 und
+// Prüfung Fable AP 1, B1/C1). Je Eintrag: [Töne ohne die Tonart-Angabe in Klammern, Spalte „Anfang/Text“, Permalink,
+// Spalte „Richtung / Stelle“, Spalte „Gemeinfrei“]. Fett (**) in den Tönen markiert in der Liste Töne des Intervalls.
+// alle-jahre-wieder: die Liste schreibt als Quelle „wie oben“ (= WIE_OBEN, Zeile unter große Sekunde aufwärts);
 // drunken-sailor: „a' (6×) – a' – d'“ = sieben a', dann d'.
 const LISTE = {
-  "kommt-ein-vogel": ["a' – b' – c''", "„**Kommt ein** Vo-gel“", "270785137"],
-  "fuer-elise": ["e'' – dis'' – e'' – dis''", "Wechselnote am Anfang", "1381296828"],
-  "joy-to-the-world": ["d'' – cis'' – h' – a'", "„**Joy to** the world“", "1390482003"],
-  "summ-1-ab": ["d'' – c'' – h'", "„Summ **summ summ**!“", "270163297"],
-  "alle-meine-entchen": ["c' – d' – e' – f' – g'", "„**Al-le** mei-ne“", "271445921"],
-  "bruder-jakob": ["d' – e' – fis' – d'", "„**Bru-der** Ja-kob“", "267454112"],
-  "fuchs-du-hast": ["d' – e' – fis' – g'", "„**Fuchs, du** hast“", "246341239"],
-  "summ-2-ab": ["d'' – c'' – h'", "„**Summ summ** summ“", "270163297"],
-  "schlaf-kindlein": ["a' – g' – g' – f'", "„**Schlaf, Kind**-lein“", "253778190"],
-  "alle-jahre-wieder": ["a' – h' – **a'** – g'", "„Al-**le Jah**-re“", "269928115"],
-  "vogelhochzeit": ["h' – d'' – h' – d''", "„**Ein Vo**-gel woll-te“", "260731563"],
-  "guten-abend": ["g' – g' – b'", "„Gu-ten **A**-bend“", "271362636"],
-  "heidenroeslein": ["fis' – fis' – a'", "„Sah ein **Knab**“", "268254302"],
-  "kuckuck-kuckuck": ["d'' – h' – d'' – h'", "„**Ku-ckuck**“", "270233513"],
-  "haenschen-klein": ["c'' – a' – a' – b' – g'", "„**Häns-chen** klein“", "271769524"],
-  "kuckuck-und-esel": ["c'' – a' – c'' – a'", "„**Der Ku**-ckuck“", "262888666"],
-  "alle-voegel": ["d' – fis' – a' – d''", "„**Al-le** Vö-gel“", "268278777"],
-  "when-the-saints": ["c' – e' – f' – g'", "„Oh **when** the saints“", "268342019"],
-  "kumbaya": ["d' – fis' – a'", "„**Kum-ba**-ya“", "1080747"],
-  "beethoven-5": ["g' – g' – g' – es'", "„ta-ta-ta-**taa**“", "1383986536"],
-  "o-tannenbaum": ["d' – g' – g' – g'", "„**O Tan**-nen-baum“", "272527769"],
-  "laterne": ["d' – g' – g'", "„**Ich geh'** mit“", "272324152"],
-  "gedanken-frei": ["g' – g' – c''", "„Die Ge-**dan**-ken“", "272175430"],
-  "kleine-nachtmusik": ["g'' – d'' – g'' – d''", "Hauptthema", "1389220771"],
-  "morgen-kinder": ["g' – d' – e' – d'", "„**Mor-gen**, Kin-der“", "272246378"],
-  "maerzen-bauer": ["f' – b' – b' – d'' – c'' – c'' – **es'' – a'**", "„der Bau-er **die Röß**-lein“", "263686163"],
-  "weihnachtsmann": ["d' – d' – a' – a'", "„Mor-gen **kommt**“", "269623464"],
-  "schaefchen": ["f' – c'' – c'' – b'", "„**Wer hat** die“", "269264378"],
-  "zarathustra": ["c' – g' – c''", "Trompeten-Motiv („2001“)", "1387506698"],
-  "veermaster": ["g' – c' – e' – e'", "„**Ick heff** mol“", "260006032"],
-  "drunken-sailor": ["a' (6×) – a' – d'", "„… with the **drun-ken**“", "260438552"],
-  "go-down-moses": ["h – g' – g' – fis'", "„**When Is**-rael“", "264429107"],
-  "koenigskinder": ["c' – a' – a' – a'", "„**Es wa**-ren“", "269783694"],
-  "my-bonnie": ["d' – h' – a' – g'", "„**My Bon**-nie“", "1390394540"],
-  "bunt-waelder": ["a' – a' – g' – **h' – cis'** – d'", "„und der **Herbst be**-ginnt“", "265580824"],
-  "happy-birthday": ["d' – d' – **d''** – h' – g'", "3. Zeile: „Hap-**py birth**-day dear …“", "1390385198"],
+  "kommt-ein-vogel": ["a' – b' – c''", "„**Kommt ein** Vo-gel“", "https://de.wikipedia.org/w/index.php?oldid=270785137", "↑ Auftakt (Kommt → ein)", "Volkslied, Melodie vor 1824 bekannt / Volkslied → ja"],
+  "fuer-elise": ["e'' – dis'' – e'' – dis''", "Wechselnote am Anfang", "https://en.wikipedia.org/w/index.php?oldid=1381296828", "↓ Anfang (Auftakt)", "Beethoven († 1827) → ja / kein Text"],
+  "joy-to-the-world": ["d'' – cis'' – h' – a'", "„**Joy to** the world“", "https://en.wikipedia.org/w/index.php?oldid=1390482003", "↓ Anfang", "Melodie nach Händel, bearb. Lowell Mason (1792–1872) / Text Isaac Watts (1674–1748) → ja"],
+  "summ-1-ab": ["d'' – c'' – h'", "„Summ **summ summ**!“", "https://de.wikipedia.org/w/index.php?oldid=270163297", "↓ 2. Intervall (c'' → h')", "Volksweise aus Böhmen (um 1825) / Hoffmann v. Fallersleben (1798–1874) → ja"],
+  "alle-meine-entchen": ["c' – d' – e' – f' – g'", "„**Al-le** mei-ne“", "https://de.wikipedia.org/w/index.php?oldid=271445921", "↑ Anfang", "Volkslied, Urheber unbekannt → ja"],
+  "bruder-jakob": ["d' – e' – fis' – d'", "„**Bru-der** Ja-kob“", "https://de.wikipedia.org/w/index.php?oldid=267454112", "↑ Anfang", "trad. → ja"],
+  "fuchs-du-hast": ["d' – e' – fis' – g'", "„**Fuchs, du** hast“", "https://de.wikipedia.org/w/index.php?oldid=246341239", "↑ Anfang", "Volksweise / Ernst Anschütz (1780–1861) → ja"],
+  "summ-2-ab": ["d'' – c'' – h'", "„**Summ summ** summ“", "https://de.wikipedia.org/w/index.php?oldid=270163297", "↓ Anfang", "ja (siehe oben)"],
+  "schlaf-kindlein": ["a' – g' – g' – f'", "„**Schlaf, Kind**-lein“", "https://de.wikipedia.org/w/index.php?oldid=253778190", "↓ Anfang", "Melodie J. F. Reichardt (1752–1814) / Volkslied → ja"],
+  "alle-jahre-wieder": ["a' – h' – **a'** – g'", "„Al-**le Jah**-re“", "wie oben", "↓ 2. Intervall", "ja"],
+  "vogelhochzeit": ["h' – d'' – h' – d''", "„**Ein Vo**-gel woll-te“", "https://de.wikipedia.org/w/index.php?oldid=260731563", "↑ Auftakt", "Volkslied (Melodie Schlesien, 1. Hälfte 19. Jh.) → ja"],
+  "guten-abend": ["g' – g' – b'", "„Gu-ten **A**-bend“", "https://de.wikipedia.org/w/index.php?oldid=271362636", "↑ nach Tonwiederholung (Auftakt)", "Brahms (1833–1897) / Str. 1 aus *Des Knaben Wunderhorn* (1808), Str. 2 Georg Scherer (1824–1909) → ja"],
+  "heidenroeslein": ["fis' – fis' – a'", "„Sah ein **Knab**“", "https://de.wikipedia.org/w/index.php?oldid=268254302", "↑ nach Tonwiederholung", "Heinrich Werner (1800–1833) / Goethe († 1832) → ja"],
+  "kuckuck-kuckuck": ["d'' – h' – d'' – h'", "„**Ku-ckuck**“", "https://de.wikipedia.org/w/index.php?oldid=270233513", "↓ Anfang", "Melodie Volkslied (seit 1817) / Hoffmann v. F. († 1874) → ja"],
+  "haenschen-klein": ["c'' – a' – a' – b' – g'", "„**Häns-chen** klein“", "https://de.wikipedia.org/w/index.php?oldid=271769524", "↓ Anfang", "Melodie: Volksweise (Beleg 1784) / Franz Wiedemann (1821–1882) → ja"],
+  "kuckuck-und-esel": ["c'' – a' – c'' – a'", "„**Der Ku**-ckuck“", "https://de.wikipedia.org/w/index.php?oldid=262888666", "↓ Anfang", "C. F. Zelter (1758–1832) / Hoffmann v. F. → ja"],
+  "alle-voegel": ["d' – fis' – a' – d''", "„**Al-le** Vö-gel“", "https://de.wikipedia.org/w/index.php?oldid=268278777", "↑ Anfang", "Melodie: Volksweise 18. Jh. / Hoffmann v. F. → ja"],
+  "when-the-saints": ["c' – e' – f' – g'", "„Oh **when** the saints“", "https://de.wikipedia.org/w/index.php?oldid=268342019", "↑ Anfang", "trad. Spiritual → ja"],
+  "kumbaya": ["d' – fis' – a'", "„**Kum-ba**-ya“", "https://de.wikibooks.org/w/index.php?oldid=1080747", "↑ Auftakt", "trad. → ja"],
+  "beethoven-5": ["g' – g' – g' – es'", "„ta-ta-ta-**taa**“", "https://en.wikipedia.org/w/index.php?oldid=1383986536", "↓ nach Tonwiederholung", "Beethoven († 1827) → ja"],
+  "o-tannenbaum": ["d' – g' – g' – g'", "„**O Tan**-nen-baum“", "https://de.wikipedia.org/w/index.php?oldid=272527769", "↑ Auftakt", "Volksweise / Zarnack, Anschütz († 1861) → ja"],
+  "laterne": ["d' – g' – g'", "„**Ich geh'** mit“", "https://de.wikipedia.org/w/index.php?oldid=272324152", "↑ Auftakt", "trad., belegt 1818, Druck 1913 (Jöde) → ja"],
+  "gedanken-frei": ["g' – g' – c''", "„Die Ge-**dan**-ken“", "https://de.wikipedia.org/w/index.php?oldid=272175430", "↑ nach Tonwiederholung (Auftakt)", "Melodie 1810–1820 / Volkslied, Fassung Hoffmann v. F. → ja"],
+  "kleine-nachtmusik": ["g'' – d'' – g'' – d''", "Hauptthema", "https://en.wikipedia.org/w/index.php?oldid=1389220771", "↓ Anfang", "Mozart († 1791) → ja"],
+  "morgen-kinder": ["g' – d' – e' – d'", "„**Mor-gen**, Kin-der“", "https://de.wikipedia.org/w/index.php?oldid=272246378", "↓ Anfang", "Melodie C. G. Hering (1766–1853, Vertonung 1809) bzw. 2. Melodie / Text in Splittegarbs Fassung, Druck ab 1809 → ja (Lebensdaten Splittegarb nicht gesondert geprüft)"],
+  "maerzen-bauer": ["f' – b' – b' – d'' – c'' – c'' – **es'' – a'**", "„der Bau-er **die Röß**-lein“", "https://de.wikipedia.org/w/index.php?oldid=263686163", "↓ verminderte Quinte, **mitten in Zeile 1** (nicht der Anfang)", "Volkslied aus Mähren (Druck 1905, Pommer † 1918; Melodie belegt 1908) → ja"],
+  "weihnachtsmann": ["d' – d' – a' – a'", "„Mor-gen **kommt**“", "https://de.wikipedia.org/w/index.php?oldid=269623464", "↑ nach Tonwiederholung", "frz. Volkslied 18. Jh. / Hoffmann v. F. → ja"],
+  "schaefchen": ["f' – c'' – c'' – b'", "„**Wer hat** die“", "https://de.wikipedia.org/w/index.php?oldid=269264378", "↑ Auftakt", "J. F. Reichardt († 1814) / Hoffmann v. F. → ja"],
+  "zarathustra": ["c' – g' – c''", "Trompeten-Motiv („2001“)", "https://en.wikipedia.org/w/index.php?oldid=1387506698", "↑ Anfang", "Richard Strauss (1864–1949) → ja, seit 1.1.2020"],
+  "veermaster": ["g' – c' – e' – e'", "„**Ick heff** mol“", "https://de.wikipedia.org/w/index.php?oldid=260006032", "↓ Auftakt", "trad. Shanty (Druck 1932, anonym) → ja"],
+  "drunken-sailor": ["a' (6×) – a' – d'", "„… with the **drun-ken**“", "https://de.wikipedia.org/w/index.php?oldid=260438552", "↓ nach Tonwiederholung", "trad. Shanty → ja"],
+  "go-down-moses": ["h – g' – g' – fis'", "„**When Is**-rael“", "https://de.wikipedia.org/w/index.php?oldid=264429107", "↑ Auftakt", "trad. Spiritual → ja"],
+  "koenigskinder": ["c' – a' – a' – a'", "„**Es wa**-ren“", "https://de.wikipedia.org/w/index.php?oldid=269783694", "↑ Auftakt", "Volksballade → ja"],
+  "my-bonnie": ["d' – h' – a' – g'", "„**My Bon**-nie“", "https://en.wikipedia.org/w/index.php?oldid=1390394540", "↑ Auftakt", "schottisches Volkslied → ja"],
+  "bunt-waelder": ["a' – a' – g' – **h' – cis'** – d'", "„und der **Herbst be**-ginnt“", "https://de.wikipedia.org/w/index.php?oldid=265580824", "↓ **Zeile 3** (nicht der Anfang)", "J. F. Reichardt (1752–1814) / Salis-Seewis (1762–1834) → ja"],
+  "happy-birthday": ["d' – d' – **d''** – h' – g'", "3. Zeile: „Hap-**py birth**-day dear …“", "https://en.wikipedia.org/w/index.php?oldid=1390385198", "↑ **3. Zeile** (nicht der Anfang)", "Mildred Hill (1859–1916), Patty Hill (1868–1946). Laut Artikel „public domain in the US and the EU“ → ja"],
 };
+const WIE_OBEN = "https://de.wikipedia.org/w/index.php?oldid=269928115";
 
-test("Abschrift der Liste: Töne, Text bzw. Stelle und oldid jedes Eintrags wie in der Recherche-Liste", () => {
+// Reserve (Abschnitte 2 bis 5 der Liste, Lieder nach den ersten drei ihres Platzes): [Platz aus Abschnitt und Richtung
+// der Liste, Titel, Töne, Permalink]
+const LISTE_RESERVE = [
+  ["2-auf", "Stille Nacht", "a' – h' – a' – fis'", "https://de.wikipedia.org/w/index.php?oldid=272864761"],
+  ["2-auf", "Lied der Deutschen (Nationalhymne)", "es' – f' – g' – f'", "https://de.wikipedia.org/w/index.php?oldid=270086679"],
+  ["3-auf", "Macht hoch die Tür", "h' – d'' – c'' – h'", "https://de.wikipedia.org/w/index.php?oldid=270515756"],
+  ["3-auf", "Greensleeves", "a' – c'' – d'' – e''", "https://de.wikibooks.org/w/index.php?oldid=1060629"],
+  ["3-ab", "Auf einem Baum ein Kuckuck", "d'' – h' – g'", "https://de.wikipedia.org/w/index.php?oldid=268921352"],
+  ["3-ab", "Tochter Zion", "d'' – h' – c'' – d''", "https://de.wikipedia.org/w/index.php?oldid=272441195"],
+  ["3-ab", "Ihr Kinderlein, kommet", "a' – a' – fis'", "https://de.wikipedia.org/w/index.php?oldid=272334847"],
+  ["4-auf", "Wenn ich ein Vöglein wär", "g' – g' – g' – h'", "https://de.wikipedia.org/w/index.php?oldid=247987153"],
+  ["4-auf", "For He's a Jolly Good Fellow", "f' – a' – a'", "https://en.wikipedia.org/w/index.php?oldid=1388673432"],
+  ["5-auf", "Ein Männlein steht im Walde", "a – d' – e' – fis'", "https://de.wikibooks.org/w/index.php?oldid=1014806"],
+  ["5-auf", "Brüderchen, komm tanz mit mir", "d' – g' – g' – g'", "https://de.wikipedia.org/w/index.php?oldid=257223217"],
+];
+// Nicht aufgenommen: [Platz, Titel wie in der Doku, Permalink (bei Swing Low der erste der Liste)]. Bei „Ode an die
+// Freude“ steht hier wie in der Doku nur der erste Teil des Titels der Liste (der Zusatz steht in der Liste auch unter
+// den geschützten Titeln und kommt nicht ins Repo).
+const LISTE_NICHT = [
+  ["1-auf", "Schneeflöckchen, Weißröckchen", "https://de.wikipedia.org/w/index.php?oldid=272771410"],
+  ["2-auf", "Ode an die Freude", "https://de.wikipedia.org/w/index.php?oldid=272841956"],
+  ["2-ab", "Leise rieselt der Schnee", "https://de.wikipedia.org/w/index.php?oldid=271323815"],
+  ["3-ab", "Kling, Glöckchen", "https://de.wikipedia.org/w/index.php?oldid=245904513"],
+  ["4-ab", "Swing Low, Sweet Chariot", "https://de.wikibooks.org/w/index.php?oldid=1082556"],
+  ["5-ab", "Herbei, o ihr Gläub'gen (Adeste fideles)", "https://en.wikipedia.org/w/index.php?oldid=1382094139"],
+  ["5-auf", "Das Wandern ist des Müllers Lust", "https://de.wikipedia.org/w/index.php?oldid=260890779"],
+  ["5-auf", "Ein Jäger aus Kurpfalz", "https://de.wikipedia.org/w/index.php?oldid=272734397"],
+  ["5-auf", "Es tönen die Lieder", "https://de.wikipedia.org/w/index.php?oldid=264877700"],
+  ["5-auf", "Auld Lang Syne", "https://en.wikipedia.org/w/index.php?oldid=1390581101"],
+];
+const OFFEN_ANZAHL = 6; // die ersten sechs von LISTE_NICHT; die übrigen vier aus der Zeile „Weitere geprüfte Beispiele“
+
+const HOST_URL = { dw: "https://de.wikipedia.org", ew: "https://en.wikipedia.org", db: "https://de.wikibooks.org" };
+const permalinkVon = (l) => { const [k, oldid] = l.quelle.split(":"); return `${HOST_URL[k]}/w/index.php?oldid=${oldid}`; };
+
+// Vermerk aus der Spalte „Richtung / Stelle“ der Liste
+function vermerkAusListe(stelle) {
+  if (/Zeile 3|3\. Zeile/.test(stelle)) return "zeile3";
+  if (/Zeile 1/.test(stelle)) return "zeile1";
+  if (/2\. Intervall/.test(stelle)) return "zweites";
+  if (/nach Tonwiederholung/.test(stelle)) return "gleich";
+  assert.match(stelle, /Anfang|Auftakt/);
+  return null;
+}
+
+test("Abschrift der Liste: Töne, Text bzw. Stelle, Permalink, Richtung, Vermerk und Gemeinfreiheit jedes Eintrags", () => {
   assert.deepEqual(Object.keys(LISTE), LIEDER.map((l) => l.id));
   for (const l of LIEDER) {
-    const [toene, text, oldid] = LISTE[l.id];
+    const [toene, text, link, stelle, frei] = LISTE[l.id];
     const ausgeschrieben = toene.replace(/\*\*/g, "").split(" – ")
       .flatMap((t) => { const m = /^(\S+) \((\d+)×\)$/.exec(t); return m ? Array(+m[2]).fill(m[1]) : [t]; });
     assert.equal(l.toene.map(helm).join(" – "), ausgeschrieben.join(" – "), `${l.id}: Töne`);
     if (l.text) assert.equal(`„${l.text[0]}**${l.text[1]}**${l.text[2]}“`, text.replace(/^3\. Zeile: /, ""), `${l.id}: Text`);
     else assert.ok(text.startsWith(l.stelle), `${l.id}: Stelle`);
-    assert.equal(l.quelle.split(":")[1], oldid, `${l.id}: oldid`);
+    // Permalink samt Wiki (Host) und oldid
+    assert.equal(permalinkVon(l), link === "wie oben" ? WIE_OBEN : link, `${l.id}: Permalink`);
+    // Richtung (Pfeil der Liste) und Vermerk (Stelle der Liste)
+    assert.equal(l.platz.endsWith("-auf") ? "↑" : "↓", stelle[0], `${l.id}: Richtung`);
+    assert.equal(l.vermerk, vermerkAusListe(stelle), `${l.id}: Vermerk`);
+    // Spalte „Gemeinfrei“ der Doku wörtlich wie in der Liste
+    const r = HAUPT.rows.find((x) => x[1] === l.id);
+    assert.equal(r[spalte(HAUPT, "Gemeinfrei laut Liste (Melodie / Text)")], frei, `${l.id}: Gemeinfrei`);
+    assert.equal(r[spalte(HAUPT, "Permalink")], permalinkVon(l), `${l.id}: Permalink der Doku`);
   }
+});
+
+const RESERVE_KOPF = "Platz|Titel (Liste)|Töne (Liste)|Permalink";
+const NICHT_KOPF = "Platz|Titel (Liste; Ode an die Freude gekürzt, siehe Grund)|Permalink|Grund";
+
+test("Abschrift der Liste: Reserve und nicht aufgenommene Lieder der Doku (Platz, Titel, Töne, Permalink)", () => {
+  const reserve = TABELLEN.find((t) => t.kopf.join("|") === RESERVE_KOPF);
+  const nicht = TABELLEN.find((t) => t.kopf.join("|") === NICHT_KOPF);
+  assert.ok(reserve && nicht);
+  assert.deepEqual(reserve.rows, LISTE_RESERVE);
+  assert.deepEqual(nicht.rows.map((r) => r.slice(0, 3)), LISTE_NICHT);
+  // Grund: die sechs offenen mit [OFFEN] bzw. Gemeinfreiheit, die vier aus „Weitere geprüfte Beispiele“
+  nicht.rows.forEach((r, i) => {
+    if (i < OFFEN_ANZAHL) assert.ok(!r[3].startsWith("Zeile Weitere"), r[1]);
+    else assert.ok(r[3].startsWith("Zeile Weitere geprüfte Beispiele"), r[1]);
+  });
+  assert.ok(nicht.rows[1][3].includes("Zusatz, der hier wegbleibt"));
+});
+
+test("Zahlen in den Sätzen der Doku = Zeilen der Tabellen (C3)", () => {
+  const titel = new Set(LIEDER.map((l) => l.titel)).size;
+  const mit = PLAETZE.filter((p) => liederVon(p.id).length > 0).length;
+  assert.ok(doku.includes(`## Die ${LIEDER.length} Einträge (${mit} Plätze, ${titel} Lieder)`));
+  assert.ok(doku.includes(`Das sind ${LISTE_RESERVE.length} Lieder.`));
+  const m = /^Rechnung: (\d+) aufgenommen \+ (\d+) Reserve \+ (\d+) offen \+ (\d+) aus der Zeile Weitere geprüfte Beispiele = (\d+) Lieder der Liste\.$/m.exec(doku);
+  assert.ok(m, "Satz Rechnung fehlt");
+  const [a, r, o, w, summe] = m.slice(1).map(Number);
+  assert.deepEqual([a, r, o, w], [titel, LISTE_RESERVE.length, OFFEN_ANZAHL, LISTE_NICHT.length - OFFEN_ANZAHL]);
+  assert.equal(summe, a + r + o + w);
+  // die leeren Plätze im Satz der Doku
+  const leer = doku.slice(doku.indexOf("## Plätze ohne Lied"), doku.indexOf("## [OFFEN]"));
+  assert.deepEqual([...leer.matchAll(/\b\d+-(?:auf|ab)\b/g)].map((x) => x[0]), LEER);
 });
 
 /* ---------- C10: nur Titel aus den Liedzeilen der Liste ---------- */
@@ -401,8 +487,8 @@ test("C10: jeder Titel in den Tabellen der Doku steht in der Erlaubt-Liste; Rese
     });
   }
   assert.equal(titelSpalten, 4); // Haupttabelle (App, Liste), Reserve, nicht aufgenommen
-  const reserve = TABELLEN.find((t) => t.kopf.join("|") === "Platz|Titel (Liste)|Töne (Liste)|Permalink");
-  const nicht = TABELLEN.find((t) => t.kopf.join("|") === "Platz|Titel (Liste)|Permalink|Grund");
+  const reserve = TABELLEN.find((t) => t.kopf.join("|") === RESERVE_KOPF);
+  const nicht = TABELLEN.find((t) => t.kopf.join("|") === NICHT_KOPF);
   assert.deepEqual(reserve.rows.map((r) => r[1]), ERLAUBT_RESERVE);
   assert.deepEqual(nicht.rows.map((r) => r[1]), ERLAUBT_NICHT);
   // Reserve und nicht aufgenommene Lieder stehen nicht in LIEDER
