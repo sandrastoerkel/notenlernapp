@@ -14961,6 +14961,16 @@ Zweig `welle-liedanfaenge` ab 7da42e3. Modul fertig, **noch nicht eingehängt** 
   abgelehntes ändert nichts, auch keinen fremden Platz. Neuer Test in `test/lieder.test.js` („voll“, „doppelt“,
   ungültiger Index auf `{ "6-auf": [4 Texte], "9-zz": [...] }` → Stand gleich, `standOk` bleibt falsch).
 - **Kein vorhandener Test geändert**, nur Tests und Zeilen dazu.
+- **Läufe** (955b2ff): `npm test` **1582 Tests, 1582 grün** (`# fail 0`, `# cancelled 0`, `# skipped 0`; +5 gegenüber
+  1577: 3 in `test/packs/hoeren-lieder.test.js`, 2 in `test/lieder.test.js`). Jede der **59 Testdateien** einzeln mit
+  `timeout 120 node --test` (je vier nebeneinander): **0 rot**, keine Zeitüberschreitung, zusammen 1582 `# pass`.
+  `node docs/screens/vergleich.mjs 684f0bf`: „720 Runden verglichen (684f0bf gegen den Arbeitsbaum): kein Unterschied“
+  (720 Runden, 30698 Zustände je Seite).
+- **Gegenproben** (Kopie `/tmp/claude-0/gp-ap3b` von 955b2ff, je eine Veränderung, danach zurückgesetzt): G3
+  `.lied-leer { color: gray; }` **rot** (1); G5 `aria-labelledby` auf eine fehlende id **rot** (1); N1 `entferne` ohne
+  `.slice(0, LIED_JE_PLATZ)` **rot** in `test/lieder.test.js` (1; store, sicherung, scorm, hoeren-lieder grün); dazu
+  `aktion` ohne `a = a || {}` **rot** (2); `blockZeile` prüft nur `lied`, nicht `toeneAb` `null` **rot** (1);
+  `.lied-form[hidden]` wieder eingefügt **rot** (1). **Keine grüne.**
 
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
