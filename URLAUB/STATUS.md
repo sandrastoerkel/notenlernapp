@@ -1,7 +1,7 @@
 # Notenheld – Status Urlaubs-Lauf
 
 ## Sperre
-frei
+Lauf 2026-12-26 00:20 UTC (08:20 KL) – Cloud, Opus koordiniert – Welle „Liedanfänge“ AP 1
 
 ## Jetzt dran (höchstens 5 Zeilen)
 - **Live: `main` 684f0bf = Welle „Hören 2“** (Cache -29). Arbeitszweig `welle-liedanfaenge` 3137ad6 (gepusht): **Plan Welle „Liedanfänge“ fertig und geprüft** (PLAN Z. 13821–14633; Fable, Opus A0 B5 C11 → Nachprüfung A0 B1 C3, eingearbeitet). Keine neue Stufe; Lerntafel + Merkhilfe in „Hören“ 5/7; Feld `lieder`, `SICHERUNG_FORMAT` 4, Cache -30
