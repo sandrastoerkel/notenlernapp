@@ -1182,3 +1182,28 @@ test("Welle 15 E: setKlasse mit dem Ergebnis von parseLink – der Link mit Vors
   assert.deepEqual(s.klasse, k);
   assert.deepEqual(s.klasse.stoff, ["noten-3", "intervall-2", "intervall-4", "hoeren-10"]);
 });
+
+/* ---------- Welle Liedanfänge, AP 2, Z12: reset behält die eigenen Liedbeispiele ---------- */
+import { fuegeHinzu as liedDazu } from "../src/lieder.js";
+
+test("Welle Liedanfänge, Z12: reset behält lieder (Notizen, kein Fortschritt); ohne Feld entsteht kein Schlüssel; unbrauchbare Form fällt weg", () => {
+  const s = fresh();
+  liedDazu(s, "3-auf", "Kuckuck");
+  liedDazu(s, "3-auf", "Bunt sind schon die Wälder");
+  liedDazu(s, "12-ab", "♪");
+  s.xp = 50; s.answered = 3;
+  const r = reset(s);
+  assert.deepEqual(r.lieder, { "3-auf": ["Kuckuck", "Bunt sind schon die Wälder"], "12-ab": ["♪"] });
+  assert.equal(r.xp, 0);
+  assert.notEqual(r.lieder, s.lieder);
+  // ohne Feld: kein Schlüssel lieder (nicht einmal undefined)
+  assert.equal("lieder" in reset(fresh()), false);
+  assert.deepEqual(Object.keys(reset(fresh())), Object.keys(fresh()));
+  // nur ein einfaches Objekt wird übernommen
+  for (const kaputt of [null, undefined, [], ["x"], "x", 5, true]) {
+    assert.equal("lieder" in reset({ ...fresh(), lieder: kaputt }), false, JSON.stringify(kaputt));
+  }
+  // reset nach load: dasselbe
+  const mem = memStorage({ [KEY_V2]: JSON.stringify(s) });
+  assert.deepEqual(reset(load(mem)).lieder, s.lieder);
+});

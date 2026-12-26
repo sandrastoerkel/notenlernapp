@@ -1,5 +1,6 @@
-// Liedanfänge als Merkhilfe für Intervalle (Welle „Liedanfänge“, AP 1; PLAN Abschnitte 2 und 6): reine Daten und
-// Rechenfunktionen, ohne DOM, ohne Spielstand. Liest nur music.js.
+// Liedanfänge als Merkhilfe für Intervalle (Welle „Liedanfänge“, AP 1 und AP 2; PLAN Abschnitte 2 und 6): reine Daten und
+// Rechenfunktionen, ohne DOM; am Spielstand nur eigeneOf (lesen), fuegeHinzu und entferne (schreiben, nur state.lieder,
+// AP 2). Liest nur music.js.
 // Quelle (bindend): Recherche-Liste vom 10.12.2026 (Töne aus dem LilyPond- bzw. ABC-Quelltext der Notenbeispiele in
 // Wikipedia/Wikibooks, Permalinks mit oldid). Jeder Eintrag steht mit Titel der Liste, Text, Tönen und Permalink in
 // docs/LIEDANFAENGE.md; test/lieder.test.js bindet jede Zeile der Doku an LIEDER. Nichts ist aus dem Gedächtnis
@@ -141,4 +142,100 @@ export function toeneAb(lied, start) {
   const ref = lied.toene[lied.paar];
   const out = lied.toene.map((t) => spell(start, dia(t) - dia(ref), midi(t) - midi(ref)));
   return out.some((t) => t === null) ? null : out;
+}
+
+/* ---------- Eigene Beispiele im Spielstand (AP 2; PLAN Abschnitt 6 „Spielstand: state.lieder“) ---------- */
+
+// Form: state.lieder = { "<Platz>": ["<Text>", …] } – nur Plätze aus PLAETZE (PLATZ_ID), je Platz 1 bis LIED_JE_PLATZ
+// Texte, jeder 1 bis LIED_MAX Zeichen (length), in NFC, ohne Leerraum am Rand, innen nur einzelne Leerzeichen, ohne
+// nicht erlaubte Zeichen (zeichenOk), in einem Platz kein Text zweimal (ohne Groß-/Kleinschreibung). Das Feld fehlt
+// bei der Voreinstellung (nicht in fresh()); es entsteht mit dem ersten Beispiel, ein leerer Platz verliert seinen
+// Schlüssel, ohne Beispiel verschwindet das Feld wieder. Gelesen nur über eigeneOf, geschrieben nur über fuegeHinzu
+// und entferne (test/lieder.test.js prüft das am Quelltext); beide verändern nur state.lieder. Die Form prüft beim
+// Laden einer Sicherung sicherung.FELD_OK.lieder (liest PLATZ_ID, LIED_MAX, LIED_JE_PLATZ und zeichenOk von hier).
+// Die Funktionen nennen ihren Parameter state: so findet der Test C-N2 (test/sicherung.test.js) die Schreibstellen.
+
+// Ergebnis von eigeneOf ohne Beispiele (eingefroren, immer dasselbe Array)
+export const KEINE_EIGENEN = Object.freeze([]);
+
+// Nicht erlaubte Zeichen (Planprüfung C1): alle Steuerzeichen (\p{Cc}: U+0000–U+001F, U+007F–U+009F), die
+// Richtungs-Steuerzeichen U+202A–U+202E und U+2066–U+2069 und einzelne Surrogate (mit dem Schalter u trifft
+// [\uD800-\uDFFF] nur Surrogate ohne Partner; ein Paar wie bei Emoji ist ein Zeichen). Regulärer Ausdruck statt
+// isWellFormed (ältere Browser). Emoji und ♪ sind erlaubt.
+const NICHT_ERLAUBT = /[\p{Cc}\u202A-\u202E\u2066-\u2069\uD800-\uDFFF]/u;
+export const zeichenOk = (text) => typeof text === "string" && !NICHT_ERLAUBT.test(text);
+
+const einfach = (o) => o !== null && typeof o === "object" && !Array.isArray(o);
+const eigen = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+// Vergleich „steht hier schon“: ohne Groß-/Kleinschreibung (dieselbe Regel in sicherung.FELD_OK.lieder)
+const gleich = (a, b) => a.toLowerCase() === b.toLowerCase();
+
+// Beispiele eines Platzes (für Tafel und Block). Ohne Feld, ohne Platz oder bei unbrauchbarer Form KEINE_EIGENEN;
+// unbrauchbare Einträge (kein String, leer, länger als LIED_MAX) werden übersprungen, nichts wirft. Eingefroren: über
+// das Ergebnis lässt sich der Stand nicht ändern.
+export function eigeneOf(state, platz) {
+  const m = state && state.lieder;
+  if (!einfach(m) || typeof platz !== "string" || !PLATZ_ID.test(platz) || !eigen(m, platz) || !Array.isArray(m[platz])) {
+    return KEINE_EIGENEN;
+  }
+  const out = m[platz].filter((t) => typeof t === "string" && t.length >= 1 && t.length <= LIED_MAX);
+  return out.length ? Object.freeze(out) : KEINE_EIGENEN;
+}
+
+// Text so, wie er gespeichert wird: Leerraum innen zu einem Leerzeichen, am Rand weg, in NFC
+const bereinigt = (text) => text.replace(/\s+/g, " ").trim().normalize("NFC");
+
+// Ein Beispiel hinzufügen → { ok, grund, text }. grund: null (gespeichert), "platz" (kein Platz aus PLAETZE), "leer",
+// "lang" (mehr als LIED_MAX Zeichen), "zeichen" (nicht erlaubtes Zeichen), "doppelt" (steht in diesem Platz schon),
+// "voll" (LIED_JE_PLATZ erreicht); text: der bereinigte Text (null bei "platz" und ohne String). Bei ok: false bleibt
+// der Stand unverändert. Die App prüft das Beispiel nicht gegen die Lieder oder Töne (Zusage Z13, T14).
+export function fuegeHinzu(state, platz, text) {
+  if (typeof platz !== "string" || !PLATZ_ID.test(platz)) return { ok: false, grund: "platz", text: null };
+  if (typeof text !== "string") return { ok: false, grund: "leer", text: null };
+  const t = bereinigt(text);
+  if (t === "") return { ok: false, grund: "leer", text: t };
+  if (t.length > LIED_MAX) return { ok: false, grund: "lang", text: t };
+  if (!zeichenOk(t)) return { ok: false, grund: "zeichen", text: t };
+  const alt = eigeneOf(state, platz);
+  if (alt.some((a) => gleich(a, t))) return { ok: false, grund: "doppelt", text: t };
+  if (alt.length >= LIED_JE_PLATZ) return { ok: false, grund: "voll", text: t };
+  state.lieder = { ...(einfach(state.lieder) ? state.lieder : {}), [platz]: [...alt, t] };
+  return { ok: true, grund: null, text: t };
+}
+
+// Das Beispiel mit dem Index (in der Liste von eigeneOf) entfernen → true, wenn eines entfernt wurde, sonst false
+// (Stand unverändert). Ein leerer Platz verliert seinen Schlüssel, ohne Beispiel verschwindet das Feld.
+export function entferne(state, platz, index) {
+  const alt = eigeneOf(state, platz);
+  if (!Number.isInteger(index) || index < 0 || index >= alt.length) return false;
+  const rest = alt.filter((_, i) => i !== index);
+  const neu = { ...state.lieder };
+  if (rest.length) neu[platz] = rest;
+  else delete neu[platz];
+  if (Object.keys(neu).length) state.lieder = neu;
+  else delete state.lieder;
+  return true;
+}
+
+// Meldungen zu „Hinzufügen“ und „Entfernen“ (T12, Entwurf – nach Rückkehr von Sandra prüfen); kein Urteil über das Lied
+export const MELDUNG_EIGEN = Object.freeze({
+  gespeichert: "Gespeichert.",
+  entfernt: "Entfernt.",
+  leer: "Schreib einen Titel oder eine Liedzeile.",
+  lang: `Höchstens ${LIED_MAX} Zeichen.`,
+  doppelt: "Das steht hier schon.",
+  voll: `Hier ist Platz für ${LIED_JE_PLATZ} Beispiele. Entferne eins, dann passt ein neues.`,
+  zeichen: "Dieses Zeichen geht hier nicht.",
+});
+
+// Gründe mit Meldung (in der Reihenfolge der Prüfung in fuegeHinzu)
+export const GRUENDE = Object.freeze(["leer", "lang", "zeichen", "doppelt", "voll"]);
+
+// Meldung zum Ergebnis: r von fuegeHinzu ({ ok, grund }) oder von entferne (true/false). "" ohne Meldung (grund
+// "platz", entferne false – beides nur bei einer veralteten Ansicht).
+export function meldungEigen(r) {
+  if (r === true) return MELDUNG_EIGEN.entfernt;
+  if (!einfach(r)) return "";
+  if (r.ok === true) return MELDUNG_EIGEN.gespeichert;
+  return GRUENDE.includes(r.grund) ? MELDUNG_EIGEN[r.grund] : "";
 }

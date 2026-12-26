@@ -545,3 +545,277 @@ test("sw.js (PRECACHE) und mebis-paket.js (PAKET_DATEIEN): ./src/lieder.js direk
   const { PAKET_DATEIEN } = await import("../src/mebis-paket.js");
   assert.equal(PAKET_DATEIEN.indexOf("./src/lieder.js"), PAKET_DATEIEN.indexOf("./src/klasse.js") + 1);
 });
+
+/* ---------- AP 2: Spielstand-Feld lieder (PLAN Abschnitt 6 „Spielstand: state.lieder“, Zusagen Z7, Z11, Z13, C6) ---------- */
+
+import {
+  KEINE_EIGENEN, eigeneOf, zeichenOk, fuegeHinzu, entferne, meldungEigen, MELDUNG_EIGEN, GRUENDE,
+} from "../src/lieder.js";
+import { FELD_OK, standOk } from "../src/sicherung.js";
+import { fresh } from "../src/store.js";
+import { liederLauf, gespielt } from "./sicherung-faelle.js";
+import { readdirSync } from "node:fs";
+
+const PLAN_TEXT = readFileSync(new URL("../docs/PLAN.md", import.meta.url), "utf8");
+const kopie = (o) => JSON.parse(JSON.stringify(o));
+const ohneLieder = (s) => { const { lieder, ...rest } = kopie(s); return rest; };
+// Rumpf einer Funktion des Quelltexts (von der ersten { nach dem Namen bis zur passenden })
+function rumpf(text, name) {
+  const start = text.indexOf(`export function ${name}(`);
+  assert.ok(start >= 0, name);
+  const auf = text.indexOf("{", text.indexOf(")", start));
+  let tiefe = 0;
+  for (let i = auf; i < text.length; i++) {
+    if (text[i] === "{") tiefe++;
+    if (text[i] === "}" && --tiefe === 0) return { von: auf, bis: i + 1, text: text.slice(auf, i + 1) };
+  }
+  throw new Error(name);
+}
+
+test("AP 2: eigeneOf – ohne Feld, ohne Platz, unbrauchbare Form → KEINE_EIGENEN; unbrauchbare Einträge übersprungen; eingefroren", () => {
+  assert.ok(Object.isFrozen(KEINE_EIGENEN));
+  assert.deepEqual([...KEINE_EIGENEN], []);
+  // ohne Feld (Voreinstellung: lieder steht nicht in fresh())
+  assert.equal("lieder" in fresh(), false);
+  for (const p of PLAETZE) assert.equal(eigeneOf(fresh(), p.id), KEINE_EIGENEN, p.id);
+  for (const st of [null, undefined, {}, { lieder: null }, { lieder: [] }, { lieder: "x" }, { lieder: 5 }]) {
+    assert.equal(eigeneOf(st, "4-auf"), KEINE_EIGENEN, JSON.stringify(st));
+  }
+  const s = { lieder: { "4-auf": ["Kumbaya", 5, "", "x".repeat(LIED_MAX + 1), null, "x".repeat(LIED_MAX)], "5-auf": "Text",
+    "7-auf": [], "1-ab": [3], "13-auf": ["fremd"] } };
+  assert.deepEqual([...eigeneOf(s, "4-auf")], ["Kumbaya", "x".repeat(LIED_MAX)]);
+  assert.ok(Object.isFrozen(eigeneOf(s, "4-auf")));
+  for (const p of ["5-auf", "7-auf", "1-ab", "13-auf", "__proto__", "constructor", "", null, 4, "2-auf"]) {
+    assert.equal(eigeneOf(s, p), KEINE_EIGENEN, String(p));
+  }
+  // Prototyp-Schlüssel zählen nicht als Platz
+  assert.equal(eigeneOf({ lieder: Object.create({ "4-auf": ["geerbt"] }) }, "4-auf"), KEINE_EIGENEN);
+  // über das Ergebnis lässt sich der Stand nicht ändern
+  assert.throws(() => { "use strict"; eigeneOf(s, "4-auf").push("x"); });
+  assert.equal(s.lieder["4-auf"].length, 6);
+});
+
+test("AP 2: zeichenOk – Steuerzeichen, Richtungs-Steuerzeichen, einzelne Surrogate abgelehnt; Emoji und ♪ erlaubt", () => {
+  const verboten = [];
+  for (let c = 0; c <= 0x1f; c++) verboten.push(c);
+  for (let c = 0x7f; c <= 0x9f; c++) verboten.push(c);
+  for (let c = 0x202a; c <= 0x202e; c++) verboten.push(c);
+  for (let c = 0x2066; c <= 0x2069; c++) verboten.push(c);
+  for (const c of verboten) assert.equal(zeichenOk(`a${String.fromCharCode(c)}b`), false, c.toString(16));
+  // die Nachbarn der Bereiche sind erlaubt
+  for (const c of [0x20, 0x7e, 0xa0, 0x2029, 0x202f, 0x2065, 0x206a]) assert.equal(zeichenOk(`a${String.fromCharCode(c)}b`), true, c.toString(16));
+  for (const t of ["\uD800", "a\uDBFF", "\uDC00b", "a\uDFFFb", "\uDC00\uD800"]) assert.equal(zeichenOk(t), false, JSON.stringify(t));
+  for (const t of ["😀", "♪ Summ", "Hänschen", "Ça", "ß", "<b>x</b>", "\"&", "a b", ""]) assert.equal(zeichenOk(t), true, t);
+  for (const x of [null, undefined, 5, ["a"], {}]) assert.equal(zeichenOk(x), false, String(x));
+});
+
+test("AP 2: fuegeHinzu – jeder Grund, bereinigter Text, abgelehnt ändert nichts (Z11)", () => {
+  const s = fresh();
+  // Bereinigung: Leerraum innen zu einem Leerzeichen, am Rand weg, NFC
+  assert.deepEqual(fuegeHinzu(s, "4-auf", "  Alle   Vögel\tsind\u00a0schon da \n"), { ok: true, grund: null, text: "Alle Vögel sind schon da" });
+  assert.deepEqual(s.lieder, { "4-auf": ["Alle Vögel sind schon da"] });
+  assert.deepEqual(fuegeHinzu(s, "4-auf", "Ha\u0308nschen"), { ok: true, grund: null, text: "Hänschen" });
+  assert.equal(s.lieder["4-auf"][1], "H\u00e4nschen");
+  const fall = (platz, text, grund, txt) => {
+    const vorher = kopie(s);
+    assert.deepEqual(fuegeHinzu(s, platz, text), { ok: false, grund, text: txt }, `${platz} ${JSON.stringify(text)}`);
+    assert.deepEqual(s, vorher, `${platz} ${JSON.stringify(text)}: Stand unverändert`);
+  };
+  for (const p of ["13-auf", "0-ab", "4-hoch", "__proto__", "constructor", "", null, 4, undefined]) fall(p, "Kumbaya", "platz", null);
+  for (const t of ["", " ", "\t\n", "\u00a0"]) fall("4-auf", t, "leer", "");
+  for (const t of [null, undefined, 5, ["Kumbaya"]]) fall("4-auf", t, "leer", null);
+  fall("4-auf", "y".repeat(LIED_MAX + 1), "lang", "y".repeat(LIED_MAX + 1));
+  fall("4-auf", ` ${"y".repeat(LIED_MAX + 1)} `, "lang", "y".repeat(LIED_MAX + 1));
+  for (const t of ["a\u0007b", "a\u0085b", "a\u202Eb", "a\u2066b", "a\uD800b", "\uDC00"]) fall("4-auf", t, "zeichen", t);
+  // doppelt: ohne Groß-/Kleinschreibung, nach der Bereinigung
+  for (const t of ["hänschen", "HÄNSCHEN", " Hänschen ", "Ha\u0308nschen"]) fall("4-auf", t, "doppelt", t.trim().normalize("NFC"));
+  // 60 Zeichen gehen; der dritte Text füllt den Platz, der vierte ist zu viel – auch wenn er sonst passte
+  assert.equal(fuegeHinzu(s, "4-auf", "x".repeat(LIED_MAX)).ok, true);
+  assert.equal(s.lieder["4-auf"].length, LIED_JE_PLATZ);
+  fall("4-auf", "Neu", "voll", "Neu");
+  // doppelt geht vor voll; leer, lang, zeichen gehen vor doppelt
+  fall("4-auf", "hänschen", "doppelt", "hänschen");
+  // ein anderer Platz ist frei; derselbe Text ist dort erlaubt
+  assert.equal(fuegeHinzu(s, "4-ab", "Hänschen").ok, true);
+  assert.deepEqual(Object.keys(s.lieder), ["4-auf", "4-ab"]);
+  // nur state.lieder ändert sich
+  assert.deepEqual(ohneLieder(s), ohneLieder(fresh()));
+  // ein unbrauchbares Feld wird durch eine gültige Form ersetzt (der Stand trägt danach nur gültige Einträge)
+  for (const kaputt of [null, [], "x", { "4-auf": "x", "13-ab": ["y"] }]) {
+    const t = { ...fresh(), lieder: kaputt };
+    assert.equal(fuegeHinzu(t, "1-auf", "Kumbaya").ok, true);
+    assert.deepEqual(t.lieder["1-auf"], ["Kumbaya"]);
+  }
+});
+
+test("AP 2: entferne – Index in der Liste von eigeneOf, leerer Platz verliert den Schlüssel, ohne Beispiel kein Feld", () => {
+  const s = fresh();
+  for (const t of ["A", "B", "C"]) fuegeHinzu(s, "7-auf", t);
+  fuegeHinzu(s, "1-ab", "D");
+  for (const [p, i] of [["7-auf", 3], ["7-auf", -1], ["7-auf", 1.5], ["7-auf", "0"], ["7-auf", null], ["2-auf", 0], ["13-auf", 0], ["__proto__", 0]]) {
+    const vorher = kopie(s);
+    assert.equal(entferne(s, p, i), false, `${p} ${i}`);
+    assert.deepEqual(s, vorher);
+  }
+  assert.equal(entferne(s, "7-auf", 1), true);
+  assert.deepEqual(s.lieder, { "7-auf": ["A", "C"], "1-ab": ["D"] });
+  assert.equal(entferne(s, "1-ab", 0), true);
+  assert.deepEqual(s.lieder, { "7-auf": ["A", "C"] });
+  assert.equal(entferne(s, "7-auf", 0), true);
+  assert.equal(entferne(s, "7-auf", 0), true);
+  assert.equal("lieder" in s, false);
+  assert.deepEqual(s, fresh());
+  assert.equal(entferne(s, "7-auf", 0), false);
+  assert.equal("lieder" in s, false);
+});
+
+test("AP 2, T12: meldungEigen je Grund – Wortlaut wie PLAN T12 (Entwurf), kein Satz für platz und false, Wortliste", () => {
+  const welle = PLAN_TEXT.slice(PLAN_TEXT.indexOf("## Welle „Liedanfänge“ (Plan AP 0)"));
+  const zeile = welle.split("\n").find((z) => z.startsWith("| T12 | Meldungen |"));
+  const plan = [...zeile.matchAll(/„([^“]*)“/g)].map((m) => m[1]);
+  assert.equal(plan.length, 7);
+  assert.deepEqual(Object.values(MELDUNG_EIGEN), plan);
+  assert.deepEqual(Object.keys(MELDUNG_EIGEN), ["gespeichert", "entfernt", "leer", "lang", "doppelt", "voll", "zeichen"]);
+  assert.equal(MELDUNG_EIGEN.lang, `Höchstens ${LIED_MAX} Zeichen.`);
+  assert.ok(MELDUNG_EIGEN.voll.startsWith(`Hier ist Platz für ${LIED_JE_PLATZ} Beispiele.`));
+  assert.ok(Object.isFrozen(MELDUNG_EIGEN));
+  // je Grund über den echten Weg (fuegeHinzu/entferne)
+  const s = fresh();
+  assert.equal(meldungEigen(fuegeHinzu(s, "3-ab", "A")), "Gespeichert.");
+  assert.equal(meldungEigen(fuegeHinzu(s, "3-ab", " ")), MELDUNG_EIGEN.leer);
+  assert.equal(meldungEigen(fuegeHinzu(s, "3-ab", "z".repeat(LIED_MAX + 1))), MELDUNG_EIGEN.lang);
+  assert.equal(meldungEigen(fuegeHinzu(s, "3-ab", "a\u0000")), MELDUNG_EIGEN.zeichen);
+  assert.equal(meldungEigen(fuegeHinzu(s, "3-ab", "a")), MELDUNG_EIGEN.doppelt);
+  fuegeHinzu(s, "3-ab", "B"); fuegeHinzu(s, "3-ab", "C");
+  assert.equal(meldungEigen(fuegeHinzu(s, "3-ab", "D")), MELDUNG_EIGEN.voll);
+  assert.equal(meldungEigen(fuegeHinzu(s, "99-ab", "D")), "");
+  assert.equal(meldungEigen(entferne(s, "3-ab", 0)), "Entfernt.");
+  assert.equal(meldungEigen(entferne(s, "3-ab", 9)), "");
+  for (const x of [null, undefined, {}, { ok: false }, { ok: false, grund: "gespeichert" }, { ok: false, grund: "entfernt" }, "Gespeichert."]) {
+    assert.equal(meldungEigen(x), "", JSON.stringify(x));
+  }
+  assert.deepEqual([...GRUENDE], ["leer", "lang", "zeichen", "doppelt", "voll"]);
+  for (const t of Object.values(MELDUNG_EIGEN)) for (const w of WORTLISTE) assert.ok(!t.toLowerCase().includes(w), `${w} in ${t}`);
+});
+
+test("AP 2, Z7: 2000 Schritte Hinzufügen/Entfernen über alle Plätze – Stand bis auf lieder gleich, abgelehnt ändert nichts, jede Meldung aus T12", () => {
+  const start = gespielt();
+  const rest = ohneLieder(start);
+  const erlaubt = new Set(Object.values(MELDUNG_EIGEN));
+  const zaehler = { ok: 0, weg: 0, wegNein: 0, feldWeg: 0, voll: 0, platzVoll: 0 };
+  const gruende = {};
+  let schritte = 0;
+  const s = start;
+  liederLauf(s, ({ schritt, ergebnis, vorher }) => {
+    schritte++;
+    // kein xp, answered, levels, rep, dayStreak, notes … – alles außer lieder bleibt
+    assert.deepEqual(ohneLieder(s), rest, `Schritt ${schritte}`);
+    const ok = schritt.art === "dazu" ? ergebnis.ok : ergebnis;
+    if (!ok) assert.deepEqual(kopie(s), vorher, `Schritt ${schritte}: abgelehnt ändert nichts`);
+    const m = meldungEigen(ergebnis);
+    if (ok || (schritt.art === "dazu" && ergebnis.grund !== "platz")) assert.ok(erlaubt.has(m), `${schritte}: ${m}`);
+    else assert.equal(m, "");
+    if (schritt.art === "dazu") {
+      gruende[ergebnis.grund ?? "ok"] = (gruende[ergebnis.grund ?? "ok"] || 0) + 1;
+      if (ergebnis.ok) zaehler.ok++;
+    } else if (ergebnis) zaehler.weg++; else zaehler.wegNein++;
+    if (vorher.lieder && !("lieder" in s)) zaehler.feldWeg++;
+    // Form nach jedem Schritt: nur Plätze, 1 bis 3 Texte, jeder gültig (dieselbe Form, die FELD_OK verlangt)
+    if ("lieder" in s) {
+      assert.equal(FELD_OK.lieder(s.lieder), true, `Schritt ${schritte}`);
+      assert.ok(Object.keys(s.lieder).length > 0);
+      for (const a of Object.values(s.lieder)) if (a.length === LIED_JE_PLATZ) zaehler.platzVoll++;
+    }
+    assert.equal(standOk(s), true, `Schritt ${schritte}`);
+  });
+  assert.equal(schritte, 2000);
+  // die Lagen kommen wirklich vor (Untergrenzen aus dem Lauf, gerundet)
+  for (const g of ["ok", "platz", ...GRUENDE]) assert.ok((gruende[g] || 0) >= 10, `${g}: ${gruende[g]}`);
+  assert.ok(zaehler.weg >= 100 && zaehler.wegNein >= 100, JSON.stringify(zaehler));
+  assert.ok(zaehler.feldWeg >= 3, `Feld verschwindet: ${zaehler.feldWeg}`);
+  assert.ok(zaehler.platzVoll >= 100, `volle Plätze: ${zaehler.platzVoll}`);
+});
+
+test("AP 2, Z11: Grenzen überall gleich – LIED_MAX und LIED_JE_PLATZ in fuegeHinzu und FELD_OK.lieder", () => {
+  assert.equal(LIED_MAX, 60);
+  assert.equal(LIED_JE_PLATZ, 3);
+  const s = fresh();
+  assert.equal(fuegeHinzu(s, "5-auf", "x".repeat(LIED_MAX)).ok, true);
+  assert.equal(fuegeHinzu(s, "5-auf", "y".repeat(LIED_MAX + 1)).grund, "lang");
+  assert.equal(FELD_OK.lieder({ "5-auf": ["x".repeat(LIED_MAX)] }), true);
+  assert.equal(FELD_OK.lieder({ "5-auf": ["x".repeat(LIED_MAX + 1)] }), false);
+  const texte = Array.from({ length: LIED_JE_PLATZ + 1 }, (_, i) => `Lied ${i}`);
+  for (const t of texte.slice(0, LIED_JE_PLATZ)) assert.equal(fuegeHinzu(s, "5-ab", t).ok, true);
+  assert.equal(fuegeHinzu(s, "5-ab", texte[LIED_JE_PLATZ]).grund, "voll");
+  assert.equal(FELD_OK.lieder({ "5-ab": texte.slice(0, LIED_JE_PLATZ) }), true);
+  assert.equal(FELD_OK.lieder({ "5-ab": texte }), false);
+  // alle 24 Plätze voll ist eine gültige Form; jeder Platz aus PLAETZE, kein anderer
+  const voll = fresh();
+  for (const p of PLAETZE) for (const t of texte.slice(0, LIED_JE_PLATZ)) assert.equal(fuegeHinzu(voll, p.id, t).ok, true);
+  assert.equal(Object.keys(voll.lieder).length, 24);
+  assert.equal(FELD_OK.lieder(voll.lieder), true);
+  assert.equal(FELD_OK.lieder({}), true);
+});
+
+test("AP 2, Z13: „Die App prüft dein Beispiel nicht.“ – fuegeHinzu liest weder LIEDER noch Töne; derselbe Text auf jedem Platz", () => {
+  const teile = [rumpf(quelltext, "fuegeHinzu").text, rumpf(quelltext, "eigeneOf").text,
+    quelltext.split("\n").filter((z) => /^(?:const|export const) (?:bereinigt|gleich|zeichenOk|einfach|eigen|NICHT_ERLAUBT) =/.test(z)).join("\n")];
+  for (const t of teile) {
+    for (const w of ["LIEDER", "liederVon", "erstesLied", "toene", "toeneAb", "paarVon", "PLAETZE", "platzVon", "midi", "dia", "spell"]) {
+      assert.ok(!new RegExp(`\\b${w}\\b`).test(t), w);
+    }
+  }
+  const s = fresh();
+  for (const p of PLAETZE) assert.equal(fuegeHinzu(s, p.id, "Alle meine Entchen").ok, true, p.id);
+  // auch der Titel eines Lieds aus der Liste auf einem anderen Platz
+  assert.equal(fuegeHinzu(s, "6-auf", LIEDER[0].titel).ok, true);
+});
+
+test("AP 2, C6: lieder im Stand wird in src/ nur über fuegeHinzu und entferne geschrieben (Quelltext)", () => {
+  const wurzel = new URL("../", import.meta.url);
+  const dateien = (dir) => readdirSync(new URL(dir, wurzel), { withFileTypes: true })
+    .flatMap((d) => (d.isDirectory() ? dateien(`${dir}${d.name}/`) : d.name.endsWith(".js") ? [`${dir}${d.name}`] : []));
+  const ohneKommentare = (t) => t.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, " ")).replace(/(^|\s)(\/\/.*)$/gm, (m, a, b) => a + " ".repeat(b.length));
+  const FELD = String.raw`(?:\.\s*lieder|\[\s*["'\x60]lieder["'\x60]\s*\])(?![\w$])`;
+  const KETTE = String.raw`(?:\s*(?:\.\s*[\w$]+|\[[^\]\n]*\]))*`;
+  const MUSTER = {
+    zuweisung: new RegExp(FELD + KETTE + String.raw`\s*(?:(?:\*\*|<<|>>>?|[-+*/%&|^]|\?\?|\|\||&&)?=(?![=>])|\+\+|--)`, "g"),
+    loeschen: new RegExp(String.raw`\bdelete\s+[\w$.]*` + String.raw`(?:\[[^\]\n]*\]|\.\s*[\w$]+)*?` + FELD, "g"),
+    methode: new RegExp(FELD + KETTE + String.raw`\s*\.\s*(?:push|pop|shift|unshift|splice|sort|reverse|fill|copyWithin)\s*\(`, "g"),
+    schluessel: /(?<![\w$.])(?:lieder|["'\x60]lieder["'\x60])\s*:(?!:)|[{,]\s*lieder\s*(?=[,}])/g,
+    text: /["'\x60]lieder["'\x60]/g,
+  };
+  const treffer = (text) => {
+    const roh = ohneKommentare(text), out = [];
+    for (const [art, re] of Object.entries(MUSTER)) for (const m of roh.matchAll(re)) out.push({ art, at: m.index, zeile: roh.slice(0, m.index).split("\n").length });
+    return out;
+  };
+  // die Muster selbst: jede Schreibweise wird gefunden, Lesen nicht
+  const probe = ["s.lieder = 1;", "state.lieder[p] = [];", "x.y.lieder ??= {};", "s[\"lieder\"] = 1;", "delete state.lieder;",
+    "delete s.lieder[p];", "s.lieder[p].push(1);", "s.lieder.x.splice(0, 1);", "Object.assign(s, { lieder: {} });", "f({ a, lieder });",
+    "const k = \"lieder\";"];
+  for (const z of probe) assert.ok(treffer(z).length > 0, z);
+  for (const z of ["const a = s.lieder;", "if (s.lieder === x) {}", "f(state.lieder[p]);", "s.lieder && s.lieder.x;", "// s.lieder = 1",
+    "import { x } from \"./lieder.js\";", "liederVon(p);", "s.liederAlt = 1;"]) assert.deepEqual(treffer(z), [], z);
+  // lieder.js: Schreibstellen nur in den Rümpfen von fuegeHinzu und entferne – und dort mindestens die erwarteten
+  const lj = rumpf(quelltext, "fuegeHinzu"), le = rumpf(quelltext, "entferne");
+  const inLj = treffer(quelltext);
+  for (const t of inLj) assert.ok((t.at > lj.von && t.at < lj.bis) || (t.at > le.von && t.at < le.bis), `src/lieder.js:${t.zeile} (${t.art})`);
+  assert.ok(inLj.filter((t) => t.at > lj.von && t.at < lj.bis && t.art === "zuweisung").length >= 1);
+  assert.ok(inLj.filter((t) => t.at > le.von && t.at < le.bis && t.art === "zuweisung").length >= 1);
+  assert.ok(inLj.filter((t) => t.at > le.von && t.at < le.bis && t.art === "loeschen").length >= 1);
+  // übrige Dateien: nur die bekannten Stellen, keine schreibt den Stand über einen anderen Weg
+  const sonst = [];
+  for (const datei of dateien("src/")) {
+    if (datei === "src/lieder.js") continue;
+    const text = readFileSync(new URL(datei, wurzel), "utf8");
+    for (const t of treffer(text)) sonst.push(`${datei} ${t.art}: ${text.split("\n")[t.zeile - 1].trim()}`);
+  }
+  assert.deepEqual(sonst.sort(), [
+    // reset behält die Beispiele (F12, Z12) – kein neuer Inhalt, nur übernommen
+    'src/store.js schluessel: ...(s.lieder && typeof s.lieder === "object" && !Array.isArray(s.lieder) ? { lieder: { ...s.lieder } } : {}),',
+    // keine Schreibstellen: die Form beim Laden einer Sicherung und die Liste der erlaubten Felder
+    "src/sicherung.js schluessel: lieder: liederOk,",
+    'src/sicherung.js text: export const STAND_FELDER = Object.freeze([...Object.keys(fresh()), "stoff", "geuebt", "lieder"]);',
+  ].sort());
+});

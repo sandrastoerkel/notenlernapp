@@ -1,10 +1,13 @@
 // Fälle für die strenge Prüfung des Stands einer Sicherung (Welle 15 D, Korrektur nach der Prüfung A1/B1/C1). Keine
 // Testdatei (npm test liest nur *.test.js); benutzt von test/sicherung.test.js und test/views/stats.test.js.
 // - gespielt(): ein Stand, der nur über die echten Schreibwege der App entsteht (store, repeat, sprueche) – muss laden.
-// - boeseStaende(): je Feld des Stands (Object.keys(fresh()) plus stoff und geuebt) HTML, falsche Typen und Werte
-//   außerhalb der Grenzen, dazu verbotene und fremde Schlüssel – jeder Fall muss als „keine Sicherung“ abgelehnt werden.
+// - boeseStaende(): je Feld des Stands (STAND_FELDER; bis Welle Liedanfänge Object.keys(fresh()) plus stoff und
+//   geuebt) HTML, falsche Typen und Werte außerhalb der Grenzen, dazu verbotene und fremde Schlüssel – jeder Fall muss
+//   als „keine Sicherung“ abgelehnt werden. Seit Welle Liedanfänge (AP 2) auch böse Werte für lieder.
 //   Seit Welle 15 E auch böse Werte für klasse.stoff (Vorschlag der Lehrkraft).
 //   Seit der Folgekorrektur C-N1 auch Werte über ZAEHLER_MAX, SEK_MAX und ZEIT_DECKEL, correct > answered, timed > ok.
+// - liederLauf() (Welle Liedanfänge, AP 2, Z7/Z8): 2000 zufällige Schritte „Hinzufügen“/„Entfernen“ über alle Plätze
+//   (auch abgelehnte), gemeinsam für test/lieder.test.js (Z7) und test/sicherung.test.js (Z8).
 // - alleSchreibwege() (Folgekorrektur C-N2): gespielt() und dazu jeder weitere Schreibweg aus store, repeat, sprueche und
 //   engine.countAnswer – Grundlage für den Test, der STAND_FELDER aus den Schreibwegen ableitet.
 import {
@@ -16,6 +19,8 @@ import {
   afterMixedAnswer, afterStoffLevels,
 } from "../src/repeat.js";
 import { waehle, setzeEigen } from "../src/sprueche.js";
+import { fuegeHinzu, entferne, eigeneOf, PLAETZE, LIED_MAX, LIED_JE_PLATZ } from "../src/lieder.js";
+import { STAND_FELDER } from "../src/sicherung.js";
 import { countAnswer } from "../src/engine.js";
 import { ZEIT_DECKEL } from "../src/adapt.js";
 import { PACKS } from "../src/packs/index.js";
@@ -48,6 +53,8 @@ export function gespielt() {
   setStoff(s, PACKS, ["noten-5", "intervall-2", "gibt-es-nicht"]);
   markPracticed(s, [{ id: "noten-4", n: 2, ok: 1 }], "2026-12-05");
   s.unlockAll = true; s.muted = true; s.input = "keys"; s.current = "noten-2";
+  // Welle Liedanfänge, AP 2: ein eigenes Liedbeispiel (damit der gespielte Stand jedes Feld trägt)
+  fuegeHinzu(s, "4-auf", "Mein Lied  mit Leerraum ");
   return s;
 }
 
@@ -64,6 +71,10 @@ export function alleSchreibwege() {
   afterMixedAnswer(s, PACKS, "grundlagen", { id: "noten-7", ok: true }, "2026-12-06");
   afterStoffLevels(s, PACKS, [{ id: "noten-5", n: 3, ok: 3 }], "2026-12-07");
   clearKlasse(s);
+  // Welle Liedanfänge, AP 2: Beispiele hinzufügen und entfernen (lieder steht am Ende da)
+  fuegeHinzu(s, "12-ab", "Ein Beispiel");
+  fuegeHinzu(s, "12-ab", "Noch eins ♪");
+  entferne(s, "12-ab", 0);
   return s;
 }
 
@@ -76,7 +87,7 @@ const GUELTIG = {
   xp: [4, 11], dayStreak: [4, 11], answered: [4, 11], correct: [4, 11], bestCombo: [4, 11], blitzRecord: [4, 11],
   lastDay: [null], levels: [{}], notes: [{}], unlockAll: [true, false], muted: [true, false], input: [], current: [],
   migrated: [[]], sprueche: [{}], rep: [{}], klasse: [null], klasseOffen: [{}], basics: [{}], basicsOk: [{}],
-  stoff: [[]], geuebt: [{}],
+  stoff: [[]], geuebt: [{}], lieder: [{}],
 };
 
 // Feldgenaue Fälle (Einträge in Listen und Objekten)
@@ -146,13 +157,26 @@ const GENAU = {
   current: [HTML, "Noten-1", "noten", 1, "noten-1 "],
   input: [HTML, "piano", "Keys"],
   lastDay: [HTML, "9.12.2026", 20261209],
+  // Welle Liedanfänge, AP 2 (PLAN Abschnitt 11, AP 2): Form von lieder wie lieder.fuegeHinzu sie schreibt
+  lieder: [
+    { "4-auf": [] }, { "4-auf": ["a", "b", "c", "d"].slice(0, LIED_JE_PLATZ + 1) }, { "4-auf": ["x".repeat(LIED_MAX + 1)] },
+    { "4-auf": [""] }, { "4-auf": [5] }, { "4-auf": [null] }, { "4-auf": [["x"]] }, { "4-auf": "Kumbaya" }, { "4-auf": null },
+    { "4-auf": { 0: "Kumbaya" } },
+    ...["a\u0007b", "a\u0085b", "a\u202Eb", "a\u2066b", "a\uD800b", "a\uDC00", "a\tb", "a\nb"].map((t) => ({ "4-auf": [t] })),
+    ...[" Kumbaya", "Kumbaya ", "a  b", "a\u00a0b", "Cafe\u0301"].map((t) => ({ "4-auf": [t] })),
+    { "4-auf": ["Kumbaya", "kumbaya"] }, { "4-auf": ["Kumbaya", "Kumbaya"] },
+    ...["13-auf", "0-ab", "4-hoch", "4-AUF", "04-auf", "4-auf ", "auf", "", HTML, "constructor"].map((k) => ({ [k]: ["Kumbaya"] })),
+    mitProto({}, ["Kumbaya"]), mitProto({ "4-auf": ["Kumbaya"] }, ["x"]), { "4-auf": ["Kumbaya"], "5-ab": [] },
+  ],
 };
 
 // Alle Fälle: [Beschreibung, stand (Objekt, zum Einsetzen in den Rahmen; levels ist immer da)]
 export function boeseStaende(basis = fresh()) {
   const out = [];
   const mit = (k, v) => ({ ...JSON.parse(JSON.stringify(basis)), [k]: v });
-  for (const k of [...Object.keys(fresh()), "stoff", "geuebt"]) {
+  // geändert (Welle Liedanfänge, AP 2): Schleife über STAND_FELDER (vorher [...Object.keys(fresh()), "stoff", "geuebt"]) –
+  // lieder steht nicht in fresh(); über die feste Liste liefen die Fälle GENAU.lieder ins Leere (Planprüfung B2)
+  for (const k of STAND_FELDER) {
     for (const v of ALLE) {
       if ((GUELTIG[k] || []).some((g) => JSON.stringify(g) === JSON.stringify(v))) continue;
       out.push([`${k} = ${JSON.stringify(v).slice(0, 40)}`, mit(k, v)]);
@@ -201,4 +225,40 @@ export function gespieltHoeren2() {
   setStoff(s, PACKS, [id(2), id(6), id(8)]);
   markPracticed(s, [{ id: id(6), n: 4, ok: 3 }], "2026-12-17");
   return s;
+}
+
+// Welle Liedanfänge, AP 2 (Z7, Z8): eine feste Folge zufälliger Schritte auf state (fester Zufall). Abschnitte zu je 250
+// Schritten wechseln zwischen „füllen“ (meist Hinzufügen, oft auf wenigen Plätzen: volle Plätze) und „leeren“ (meist
+// Entfernen auf belegten Plätzen: leere Plätze, das Feld verschwindet wieder). Texte und Plätze auch ungültig (jeder
+// Grund kommt vor). Nach jedem Schritt jeSchritt({ i, schritt, ergebnis, vorher }) mit vorher = Kopie des Stands davor.
+const LIED_TEXTE = [
+  "Kumbaya", "kumbaya", "KUMBAYA", "Alle meine Entchen", "  Hänschen   klein ", "Ha\u0308nschen klein", "♪ Summ summ",
+  "😀 Lied", "x".repeat(LIED_MAX), "y".repeat(LIED_MAX + 1), "", "   ", "a\u0007b", "a\u0085b", "a\u202Eb", "a\u2066b",
+  "a\uD800", "\uDC00b", "<b>fett</b>", '"&</b>', "a\tb", "a\u00a0b", "Cafe\u0301", 5, null,
+];
+export function liederLauf(state, jeSchritt = () => {}, n = 2000, seed = 4711) {
+  let x = seed;
+  const r = () => { x = (x * 1103515245 + 12345) % 2147483648; return x / 2147483648; };
+  const wahl = (a) => a[Math.floor(r() * a.length)];
+  const ids = PLAETZE.map((p) => p.id), wenige = ids.slice(6, 9);
+  const fremd = ["13-auf", "0-ab", "4-hoch", "__proto__", "constructor", "", null, 4];
+  for (let i = 0; i < n; i++) {
+    const leeren = Math.floor(i / 250) % 2 === 1;
+    const vorher = JSON.parse(JSON.stringify(state));
+    let schritt, ergebnis;
+    if (r() < (leeren ? 0.9 : 0.25)) {
+      const belegt = ids.filter((p) => eigeneOf(state, p).length > 0);
+      const platz = r() < 0.9 && belegt.length ? wahl(belegt) : r() < 0.5 ? wahl(ids) : wahl(fremd);
+      const index = r() < 0.85 ? Math.floor(r() * eigeneOf(state, platz).length) : wahl([-1, LIED_JE_PLATZ, 1.5, "0", null, 99]);
+      schritt = { art: "weg", platz, index };
+      ergebnis = entferne(state, platz, index);
+    } else {
+      const platz = r() < 0.93 ? (r() < 0.4 ? wahl(wenige) : wahl(ids)) : wahl(fremd);
+      const text = r() < 0.15 ? `Lied ${Math.floor(r() * 30)}` : wahl(LIED_TEXTE);
+      schritt = { art: "dazu", platz, text };
+      ergebnis = fuegeHinzu(state, platz, text);
+    }
+    jeSchritt({ i, schritt, ergebnis, vorher });
+  }
+  return state;
 }

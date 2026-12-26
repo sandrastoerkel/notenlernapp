@@ -61,6 +61,9 @@ export const fresh = () => ({
   // Ebenso nicht hier: geuebt (Welle 15 C, Korrektur B1: { Stufen-ID: "JJJJ-MM-TT" }, Tag der letzten beantworteten
   // Aufgabe in einer gemischten Runde). Fehlt, bis eine gemischte Runde endet; gelesen nur über repeat.practiced,
   // geschrieben nur über repeat.markPracticed. Fortschritt: reset löscht es.
+  // Ebenso nicht hier: lieder (Welle Liedanfänge, AP 2: eigene Liedbeispiele { "<Platz>": ["<Text>", …] }). Fehlt, bis
+  // das erste Beispiel eingetragen wird; gelesen nur über lieder.eigeneOf, geschrieben nur über lieder.fuegeHinzu und
+  // lieder.entferne. Notizen, kein Fortschritt: reset behält es.
 });
 
 // Alte Daten (Stufen 1 bis 8 als Zahl) in das Format mit Stufen-IDs übernehmen
@@ -772,11 +775,14 @@ export function recordBlitz(s, score, bestCombo, now = new Date()) {
 // Zurücksetzen: Ton, Eingabeart, Merksprüche, der Jahrgang der Lehrkraft (klasse) und seine Hochwassermarke
 // (klasseOffen) bleiben erhalten (Einstellungen, kein Fortschritt); der Karteikasten (rep) wird gelöscht, ebenso die
 // Auswahl „Wiederholen nach Stoff“ (stoff, Welle 15 C: nicht in fresh() und nicht in dieser Liste, also weg) und der
-// Merker „geübt“ je Stufe (geuebt, Welle 15 C Korrektur B1: ebenso).
+// Merker „geübt“ je Stufe (geuebt, Welle 15 C Korrektur B1: ebenso). Die eigenen Liedbeispiele (lieder, Welle
+// Liedanfänge, F12) bleiben wie die Merksprüche – nur, wenn das Feld da ist und ein einfaches Objekt ist (bedingt
+// gespreizt: ohne Feld entsteht kein Schlüssel lieder).
 export const reset = (s) => Object.assign(fresh(), {
   muted: s.muted, input: s.input, sprueche: s.sprueche && typeof s.sprueche === "object" ? s.sprueche : {},
   klasse: s.klasse && typeof s.klasse === "object" ? s.klasse : null,
   klasseOffen: s.klasseOffen && typeof s.klasseOffen === "object" && !Array.isArray(s.klasseOffen) ? { ...s.klasseOffen } : {},
+  ...(s.lieder && typeof s.lieder === "object" && !Array.isArray(s.lieder) ? { lieder: { ...s.lieder } } : {}),
 });
 
 // Trefferquote in Prozent oder null, wenn noch nichts beantwortet wurde

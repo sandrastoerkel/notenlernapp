@@ -126,7 +126,8 @@ test("Konstanten: Status, Grenze, Zeitlimit, Entprellung", () => {
   // geändert (Welle 16, C5): vorher „ein Format: SICHERUNG_FORMAT bleibt 1“. cmi.suspend_data nutzt das Format der
   // Sicherung (seit Welle 16: 2); alte mebis-Stände (Format 1) und neuere (Format 3) prüfen die Tests „Welle 16“ unten
   // geändert (Welle 15 E): 2 → 3 (Unterfeld klasse.stoff; PLAN Welle 15 E, Abschnitt 3.2)
-  assert.equal(SICHERUNG_FORMAT, 3, "suspend_data nutzt SICHERUNG_FORMAT (seit Welle 15 E: 3)");
+  // geändert (Welle Liedanfänge, AP 2): 3 → 4 (neues Feld lieder oben im Spielstand), Text der Meldung nachgezogen
+  assert.equal(SICHERUNG_FORMAT, 4, "suspend_data nutzt SICHERUNG_FORMAT (seit Welle Liedanfänge: 4)");
   assert.equal(JSON.parse(backupText(fresh(), JETZT)).format, SICHERUNG_FORMAT);
 });
 
@@ -807,4 +808,65 @@ test("Welle 16, C5: ein Stand im Format nach dem eigenen (so sieht das Paket vor
   sitzung.beenden();
   assert.equal(m.schreibe().length, 0);
   assert.equal(m.persistiert["cmi.suspend_data"], wert);
+});
+
+/* ---------- Welle Liedanfänge, AP 2: eigene Liedbeispiele im mebis-Stand (PLAN Welle Liedanfänge, Abschnitt 6, Z5) ---------- */
+import { fuegeHinzu as liedDazu, PLAETZE as LIED_PLAETZE, LIED_MAX as LIED_MAX_S, LIED_JE_PLATZ as LIED_JE_S } from "../src/lieder.js";
+import { gespieltHoeren2, alleSchreibwege } from "./sicherung-faelle.js";
+
+// vollster erlaubter Stand für lieder: 24 Plätze × 3 Texte × 60 Zeichen, jedes Zeichen in JSON doppelt (" oder \)
+function vollLieder(st) {
+  delete st.lieder; // gespielt() trägt schon ein Beispiel; hier zählt nur der volle Stand
+  for (const p of LIED_PLAETZE) {
+    for (let k = 0; k < LIED_JE_S; k++) {
+      const t = '"'.repeat(LIED_MAX_S - k) + "\\".repeat(k);
+      assert.equal(liedDazu(st, p.id, t).ok, true, `${p.id} ${k}`);
+    }
+  }
+  return st;
+}
+
+test("Welle Liedanfänge: der vollste erlaubte Stand für lieder macht die Sicherung höchstens 10 000 Zeichen länger", () => {
+  for (const basis of [fresh, gespielt]) {
+    const ohne = basis(); delete ohne.lieder;
+    const mit = vollLieder(basis());
+    assert.equal(Object.values(mit.lieder).flat().length, 72);
+    const mehr = backupText(mit, JETZT).length - backupText(ohne, JETZT).length;
+    // Rechnung im Plan: 24 · 3 · (120 + 3) + 24 · 12 = 9144 (obere Schätzung)
+    assert.ok(mehr <= 10000, String(mehr));
+    assert.ok(mehr > 24 * 3 * 120, String(mehr));
+  }
+});
+
+test("Welle Liedanfänge: auch mit vollem lieder passt der vollste Probestand in cmi.suspend_data (direkt bzw. gepackt)", async () => {
+  // die größten Stände aus den Schreibwegen der Tests: direkt (ohne Packen)
+  for (const basis of [gespielt, gespieltHoeren2, alleSchreibwege]) {
+    const st = vollLieder(basis());
+    const wert = await kodiere(st, JETZT);
+    assert.equal(wert, backupText(st, JETZT));
+    assert.ok(wert.length <= SUSPEND_MAX, String(wert.length));
+  }
+  // der große Stand der Tests oben (1200 Einträge in notes) mit vollem lieder: gepackt unter der Grenze, Rundweg
+  const st = vollLieder(grosserStand(1200));
+  const wert = await kodiere(st, JETZT);
+  assert.ok(wert.startsWith(Z1) && wert.length <= SUSPEND_MAX, String(wert.length));
+  const sitzung = await starte(moodle({ suspend: wert }));
+  assert.equal(sitzung.status, "ok");
+  assert.deepEqual(sitzung.stand.lieder, st.lieder);
+});
+
+test("Welle Liedanfänge, Z5: im mebis-Modus steht ein eigenes Beispiel nach dem Speichern in cmi.suspend_data (T15-mebis am Code)", async () => {
+  const m = moodle();
+  const uhr = handUhr();
+  const sitzung = await start({ win: fenster(m.api), boxIds: BOX, jetzt, uhr });
+  const st = load(sitzung.storage, JETZT, BOX);
+  assert.equal("lieder" in st, false);
+  assert.equal(liedDazu(st, "5-auf", "Mein Lied").ok, true);
+  save(st, sitzung.storage);
+  uhr.laufe();
+  assert.deepEqual(JSON.parse(m.persistiert["cmi.suspend_data"]).stand.lieder, { "5-auf": ["Mein Lied"] });
+  // und kommt beim nächsten Start wieder
+  const zurueck = await starte(moodle({ suspend: m.persistiert["cmi.suspend_data"] }));
+  assert.equal(zurueck.status, "ok");
+  assert.deepEqual(zurueck.stand.lieder, { "5-auf": ["Mein Lied"] });
 });

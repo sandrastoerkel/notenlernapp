@@ -1,8 +1,9 @@
 // Sicherungsdatei (Welle 15 D, F10 a): Fortschritt als Datei speichern und wieder laden, Hinweis „Zum Home-Bildschirm“
 // auf iPhone/iPad, einmal je Sitzung dauerhaften Speicher anfragen. Rein bis auf saveFile und askPersist, die navigator
 // und document übergeben bekommen; nur store.load/store.save greifen auf localStorage zu (bleibt so). Die Datei verlässt
-// das Gerät nur, wenn die Schülerin sie selbst speichert oder teilt. Kein neues Spielstand-Feld oben im Stand (Welle 16:
-// neuer Marker „schritte-neu“, Format 2; Welle 15 E: Unterfeld klasse.stoff, Format 3).
+// das Gerät nur, wenn die Schülerin sie selbst speichert oder teilt. Neue Felder seit der ersten Fassung: Welle 16 neuer
+// Marker „schritte-neu“ (Format 2); Welle 15 E Unterfeld klasse.stoff (Format 3); Welle Liedanfänge neues Feld lieder
+// oben im Stand (eigene Liedbeispiele, Format 4).
 import {
   today, fromSaved, fresh, MIGRATION_INTERVALLE, MIGRATION_TONLEITERN, MIGRATION_NOTENWERTE, MIGRATION_NOTEN,
   MIGRATION_DREIKLANG, MIGRATION_SCHRITTE, MIGRATION_WIEDERHOLEN, ZAEHLER_MAX, SEK_MAX,
@@ -10,6 +11,7 @@ import {
 import { FENSTER, ZEIT_DECKEL } from "./adapt.js";
 import { VZ_MIN, VZ_MAX } from "./klasse.js";
 import { SPRUCH_MAX } from "./sprueche.js";
+import { PLATZ_ID, LIED_MAX, LIED_JE_PLATZ, zeichenOk } from "./lieder.js";
 
 // Dateiform { app, art, format, gespeichert, tag, stand } (PLAN, Welle 15 D, „Genaue Formen“)
 // Format 2 seit Welle 16 (neuer Marker "schritte-neu", neue Bedeutung der Tonleitern-IDs): Eine App vor Welle 16 meldet
@@ -19,9 +21,13 @@ import { SPRUCH_MAX } from "./sprueche.js";
 // App mit Format 2 lehnt klasse.stoff als „keine Sicherung“ ab; mit Format 3 meldet sie „neuere Version“. Kein neuer
 // Marker (MARKER_AB_FORMAT bleibt). Dateien mit Format 1 und 2 lädt diese App weiter; die Form von klasse.stoff gilt für
 // alle Formate (eine Datei mit Format 2 und klasse.stoff lädt).
+// Format 4 seit Welle Liedanfänge (neues Feld lieder oben im Stand, eigene Liedbeispiele; PLAN Welle Liedanfänge,
+// Abschnitt 6): Eine App mit Format 3 lehnt das Feld als „keine Sicherung“ ab; mit Format 4 meldet sie „neuere
+// Version“. Kein neuer Marker (MARKER_AB_FORMAT bleibt). Dateien mit Format 1 bis 3 lädt diese App weiter; die Form von
+// lieder gilt für alle Formate (wie bei klasse.stoff).
 export const SICHERUNG_APP = "notenheld";
 export const SICHERUNG_ART = "sicherung";
-export const SICHERUNG_FORMAT = 3;
+export const SICHERUNG_FORMAT = 4;
 // Ab welchem Format ein Marker im Stand stehen muss (Welle 16, C4): Eine App mit Format 2 schreibt nur umgestellte
 // Stände (fresh() trägt den Marker). Fehlt er in einer Datei mit Format ≥ 2, ist sie keine Sicherung dieser App
 // (sonst würde fromSaved schon neu nummerierte IDs ein zweites Mal verschieben).
@@ -90,7 +96,8 @@ export const backupName = (now = new Date()) => `notenheld-sicherung-${today(now
 /* ---------- Prüfung des Stands (Korrektur nach der Prüfung, A1/B1/C1, 09.12.2026) ---------- */
 
 // Eine Sicherung kommt aus einer fremden Datei (AirDrop, Messenger). Deshalb wird der ganze Stand streng gegen die
-// Felder und Formen geprüft, die die App selbst schreibt (fresh() in store.js, dazu stoff und geuebt aus repeat.js);
+// Felder und Formen geprüft, die die App selbst schreibt (fresh() in store.js, dazu stoff und geuebt aus repeat.js und
+// seit Welle Liedanfänge lieder aus lieder.js);
 // was nicht passt, macht die ganze Datei zu „keine Sicherung“ (nichts wird bereinigt, nichts geladen). Damit kommen
 // weder HTML noch Zahlen außerhalb der Grenzen (starsHtml: 0–3) noch fremde Schlüssel in den Stand.
 // Unbekannte Felder oben im Stand: abgelehnt. Seit Welle 1 ist nie ein Feld aus dem Stand verschwunden (git-Verlauf,
@@ -101,7 +108,7 @@ export const backupName = (now = new Date()) => `notenheld-sicherung-${today(now
 // c.state (und out in mergeImport) – eine Alias-Konstante, ein anderer Parametername oder Object.assign mit einer
 // Variablen entgehen ihm. Ein zweiter Test läuft alle Schreibwege durch, die alleSchreibwege() kennt, und verlangt,
 // dass STAND_FELDER genau die Felder von fresh() und dieser Schreibwege sind.
-export const STAND_FELDER = Object.freeze([...Object.keys(fresh()), "stoff", "geuebt"]);
+export const STAND_FELDER = Object.freeze([...Object.keys(fresh()), "stoff", "geuebt", "lieder"]);
 // Höchstwert für best und last je Stufe: Richtige einer normalen Runde (engine.ROUND_LENGTH; hier als Zahl, damit
 // dieser Kern nicht vom Rundenablauf abhängt – ein Test prüft die Gleichheit)
 export const RUNDE_MAX = 10;
@@ -163,6 +170,15 @@ const klasseOk = (k) => k === null || form(k, {
   stoff: (a) => Array.isArray(a) && a.length > 0 && a.every((id) => typeof id === "string" && STUFE.test(id)),
 }, ["jahrgang", "dran"]);
 
+// Eigene Liedbeispiele (Welle Liedanfänge; lieder.fuegeHinzu und entferne): { "<Platz>": ["<Text>", …] } – Schlüssel nur
+// Plätze (PLATZ_ID), je Platz 1 bis LIED_JE_PLATZ Texte, jeder 1 bis LIED_MAX Zeichen, ohne nicht erlaubte Zeichen
+// (zeichenOk), so, wie fuegeHinzu ihn speichert (NFC, ohne Leerraum am Rand, innen nur einzelne Leerzeichen), in einem
+// Platz kein Text zweimal (ohne Groß-/Kleinschreibung). Ein leeres Objekt ist erlaubt (die App schreibt es nicht).
+const liedTextOk = (t) => typeof t === "string" && t.length >= 1 && t.length <= LIED_MAX && zeichenOk(t)
+  && t === t.normalize("NFC") && t === t.trim() && !/\s\s|[^\S ]/.test(t);
+const liederOk = (m) => map(m, (platz) => PLATZ_ID.test(platz), (a) => Array.isArray(a) && a.length >= 1
+  && a.length <= LIED_JE_PLATZ && a.every(liedTextOk) && new Set(a.map((t) => t.toLowerCase())).size === a.length);
+
 // Form je Feld des Stands (exportiert nur für den Test C-N2: jedes Feld mit Schreibstelle hat hier einen Eintrag)
 export const FELD_OK = Object.freeze({
   xp: zaehler, dayStreak: zaehler, answered: zaehler, correct: zaehler, bestCombo: zaehler, blitzRecord: zaehler,
@@ -181,6 +197,7 @@ export const FELD_OK = Object.freeze({
   basicsOk: (m) => map(m, (id) => STUFE.test(id), tag),
   stoff: (a) => Array.isArray(a) && a.every((id) => typeof id === "string" && STUFE.test(id)),
   geuebt: (m) => map(m, (id) => STUFE.test(id), tag),
+  lieder: liederOk,
 });
 
 // Passt der Stand? Nur eigene Schlüssel aus STAND_FELDER, jeder mit seiner Form; levels muss da sein. Fehlende Felder

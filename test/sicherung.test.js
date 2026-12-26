@@ -71,7 +71,8 @@ test("backupOf: Form der Datei, Tag örtlich, stand ist eine Kopie", () => {
   // geändert (Welle 16): Format 2 (neuer Marker "schritte-neu", neue Bedeutung der Tonleitern-IDs; PLAN Welle 16, Abschnitt 3)
   // geändert (Welle 15 E): Format 3 (Unterfeld klasse.stoff; PLAN Welle 15 E, Abschnitt 3.2); die Datei trägt SICHERUNG_FORMAT
   assert.equal(b.format, SICHERUNG_FORMAT);
-  assert.equal(SICHERUNG_FORMAT, 3);
+  // geändert (Welle Liedanfänge, AP 2): Format 4 (neues Feld lieder oben im Stand; PLAN Welle Liedanfänge, Abschnitt 6)
+  assert.equal(SICHERUNG_FORMAT, 4);
   assert.equal(MAX_BYTES, 2_000_000);
   assert.equal(b.gespeichert, "2026-12-08T20:00:00.000Z");
   assert.equal(b.tag, "2026-12-09");
@@ -215,7 +216,8 @@ test("A1/B1: HTML, falsche Typen und Werte außerhalb der Grenzen in jedem Feld 
   const now = new KLDate("2026-12-09T08:00:00Z");
   const faelle = [...boeseStaende(fresh()), ...boeseStaende(gespielt())];
   // jedes Feld des Stands kommt vor (aus fresh() abgeleitet, dazu stoff und geuebt)
-  for (const k of [...Object.keys(fresh()), "stoff", "geuebt"]) assert.ok(faelle.some(([was]) => was.startsWith(`${k} = `)), k);
+  // geändert (Welle Liedanfänge, AP 2): über STAND_FELDER (vorher [...Object.keys(fresh()), "stoff", "geuebt"]) – sonst fehlte lieder still (Planprüfung B2)
+  for (const k of STAND_FELDER) assert.ok(faelle.some(([was]) => was.startsWith(`${k} = `)), k);
   assert.ok(faelle.length > 400, String(faelle.length));
   const geraet = probe(), vorher = snap(geraet);
   for (const [was, stand] of faelle) {
@@ -259,7 +261,8 @@ test("Echte Stände laden weiter: fresh(), gespielt über die Schreibwege der Ap
   // der gespielte Stand trägt jedes Feld (die Prüfung sieht also jedes einmal mit Inhalt)
   const g = gespielt();
   for (const k of STAND_FELDER) assert.ok(k in g, k);
-  for (const k of ["levels", "notes", "sprueche", "rep", "klasseOffen", "basics", "basicsOk", "geuebt"]) assert.ok(Object.keys(g[k]).length > 0, k);
+  // geändert (Welle Liedanfänge, AP 2): "lieder" angehängt (gespielt() trägt seit AP 2 ein Beispiel über fuegeHinzu)
+  for (const k of ["levels", "notes", "sprueche", "rep", "klasseOffen", "basics", "basicsOk", "geuebt", "lieder"]) assert.ok(Object.keys(g[k]).length > 0, k);
   assert.ok(g.klasse && g.klasse.zweig === null && g.stoff.length === 2 && g.lastDay && g.notes["G (g', Violin)"].hsec.length > 0);
 });
 
@@ -835,7 +838,8 @@ test("C-N2: jedes Feld, das irgendwo in src/ am Stand geschrieben wird, steht in
   }
   // die Suche findet die bekannten Schreibstellen (sonst prüfte sie nichts): Zähler, Kasten, Merker, Sprüche, Ansichten
   for (const k of ["xp", "answered", "correct", "dayStreak", "blitzRecord", "bestCombo", "levels", "notes", "rep", "basics",
-    "basicsOk", "stoff", "geuebt", "sprueche", "klasse", "klasseOffen", "migrated", "current", "lastDay", "muted", "input",
+    // geändert (Welle Liedanfänge, AP 2): "lieder" angehängt (lieder.fuegeHinzu/entferne schreiben state.lieder)
+    "basicsOk", "stoff", "geuebt", "sprueche", "klasse", "klasseOffen", "migrated", "current", "lastDay", "muted", "input", "lieder",
     "unlockAll"]) assert.ok(felder.has(k), k);
   // jede Ausnahme trifft wirklich eine Schreibstelle (veraltete Ausnahmen fallen auf)
   for (const a of Object.keys(KEIN_STANDFELD)) {
@@ -898,7 +902,8 @@ test("Welle 16, Zusage 6: sieben Marker, Format 2, ab Format 2 muss \"schritte-n
   assert.equal(MIGRATION_SCHRITTE, "schritte-neu");
   assert.deepEqual(fresh().migrated, SIEBEN);
   // geändert (Welle 15 E): Format 3 (Unterfeld klasse.stoff, kein neuer Marker); MARKER_AB_FORMAT bleibt
-  assert.equal(SICHERUNG_FORMAT, 3);
+  // geändert (Welle Liedanfänge, AP 2): Format 4 (neues Feld lieder, kein neuer Marker; vorher 3); MARKER_AB_FORMAT bleibt
+  assert.equal(SICHERUNG_FORMAT, 4);
   assert.deepEqual({ ...MARKER_AB_FORMAT }, { 2: MIGRATION_SCHRITTE });
   // jeder der sieben Marker ist erlaubt, ein unbekannter nicht (FELD_OK.migrated)
   for (const m of SIEBEN) assert.equal(FELD_OK.migrated([m]), true, m);
@@ -909,7 +914,8 @@ test("Welle 16, Zusage 6: sieben Marker, Format 2, ab Format 2 muss \"schritte-n
     fremd: [...SIEBEN, "fremd"], nurSchritte: [MIGRATION_SCHRITTE] };
   // geändert (Welle 15 E): Schleife über [1, 2, 3, SICHERUNG_FORMAT + 1] (vorher [1, 2, 3]); „neuer“ gilt für
   // format > SICHERUNG_FORMAT (vorher format === 3); Format 3 verhält sich wie Format 2 (Bedingung format >= 2)
-  for (const format of [1, 2, 3, SICHERUNG_FORMAT + 1]) for (const [name, migrated] of Object.entries(listen)) {
+  // geändert (Welle Liedanfänge, AP 2): Schleife über [1, 2, 3, 4, SICHERUNG_FORMAT + 1] (vorher [1, 2, 3, SICHERUNG_FORMAT + 1]); Format 4 verhält sich wie 2 und 3
+  for (const format of [1, 2, 3, 4, SICHERUNG_FORMAT + 1]) for (const [name, migrated] of Object.entries(listen)) {
     const stand = { levels: { "tonleitern-4": { stars: 2, best: 8, played: 1 } } };
     if (migrated) stand.migrated = migrated;
     const r = readBackup(als(rahmen({ format, stand })), BOX, now);
@@ -984,7 +990,8 @@ test("Welle 15 E, Z9: Stand mit Vorschlag – Rundlauf über backupText/readBack
   assert.deepEqual(stoffOf(s, PACKS), stoffLkOf(s, PACKS));
   const datei = JSON.parse(backupText(s, now));
   assert.equal(datei.format, SICHERUNG_FORMAT);
-  assert.equal(SICHERUNG_FORMAT, 3);
+  // geändert (Welle Liedanfänge, AP 2): Format 4 (neues Feld lieder; vorher 3)
+  assert.equal(SICHERUNG_FORMAT, 4);
   const r = readBackup(JSON.stringify(datei), BOX, now);
   assert.equal(r.ok, true);
   assert.deepEqual(r.stand, snap(s));
@@ -1049,8 +1056,10 @@ import { enter as repEnter, applyReview as repReview, markPracticed as repPracti
 test("Welle Kadenz, Z8: Stand mit kadenz-n (levels, notes, rep, stoff, geuebt, klasse.dran.kadenz) – Rundlauf über backupText/readBackup, Format 1–3 laden gleich, keine neuen Felder", () => {
   const now = new KLDate("2026-12-16T08:00:00Z");
   // keine neuen Felder: dieselben Listen und dasselbe Format wie seit Welle 15 E
-  assert.equal(SICHERUNG_FORMAT, 3);
-  assert.deepEqual(STAND_FELDER, [...Object.keys(fresh()), "stoff", "geuebt"]);
+  // geändert (Welle Liedanfänge, AP 2): Format 4 (neues Feld lieder; vorher 3) – „Kadenz“ selbst bringt weiter kein Feld
+  assert.equal(SICHERUNG_FORMAT, 4);
+  // geändert (Welle Liedanfänge, AP 2): "lieder" am Ende (neues Feld; vorher ohne)
+  assert.deepEqual(STAND_FELDER, [...Object.keys(fresh()), "stoff", "geuebt", "lieder"]);
   assert.deepEqual(Object.keys(FELD_OK).sort(), [...STAND_FELDER].sort());
   const s = gespielt();
   const t = (d) => new Date(`2026-12-${String(d).padStart(2, "0")}T10:00:00Z`);
@@ -1071,7 +1080,8 @@ test("Welle Kadenz, Z8: Stand mit kadenz-n (levels, notes, rep, stoff, geuebt, k
   assert.deepEqual(s.stoff, ["kadenz-2", "kadenz-6", "kadenz-8"]);
   assert.equal(standOk(s), true);
   const datei = JSON.parse(backupText(s, now));
-  assert.equal(datei.format, 3);
+  // geändert (Welle Liedanfänge, AP 2): datei.format = SICHERUNG_FORMAT (vorher 3; Format 4 seit dem Feld lieder)
+  assert.equal(datei.format, SICHERUNG_FORMAT);
   assert.deepEqual(Object.keys(datei.stand).filter((k) => !STAND_FELDER.includes(k)), []);
   const r = readBackup(JSON.stringify(datei), BOX, now);
   assert.equal(r.ok, true);
@@ -1097,8 +1107,10 @@ test("Welle Hören 2, Z8: Stand mit Stufen von „Hören 2“ (levels, notes, re
   assert.ok(HOEREN2, "Paket „Hören 2“ in PACKS");
   const K = HOEREN2, ids = K.levels.map((l) => l.id);
   // keine neuen Felder: dieselben Listen und dasselbe Format wie seit Welle 15 E
-  assert.equal(SICHERUNG_FORMAT, 3);
-  assert.deepEqual(STAND_FELDER, [...Object.keys(fresh()), "stoff", "geuebt"]);
+  // geändert (Welle Liedanfänge, AP 2): Format 4 (neues Feld lieder; vorher 3) – „Hören 2“ selbst bringt weiter kein Feld
+  assert.equal(SICHERUNG_FORMAT, 4);
+  // geändert (Welle Liedanfänge, AP 2): "lieder" am Ende (neues Feld; vorher ohne)
+  assert.deepEqual(STAND_FELDER, [...Object.keys(fresh()), "stoff", "geuebt", "lieder"]);
   assert.deepEqual(Object.keys(FELD_OK).sort(), [...STAND_FELDER].sort());
   // die Schreibwege legen für „Hören 2“ kein Feld an, das ein Stand ohne „Hören 2“ nicht auch hat
   assert.deepEqual(Object.keys(gespieltHoeren2()).sort(), Object.keys(gespielt()).sort());
@@ -1116,7 +1128,8 @@ test("Welle Hören 2, Z8: Stand mit Stufen von „Hören 2“ (levels, notes, re
   assert.deepEqual(s.klasse.stoff, [ids[1], ids[3]]);
   assert.equal(standOk(s), true);
   const datei = JSON.parse(backupText(s, now));
-  assert.equal(datei.format, 3);
+  // geändert (Welle Liedanfänge, AP 2): datei.format = SICHERUNG_FORMAT (vorher 3; Format 4 seit dem Feld lieder)
+  assert.equal(datei.format, SICHERUNG_FORMAT);
   assert.deepEqual(Object.keys(datei.stand).filter((k) => !STAND_FELDER.includes(k)), []);
   const r = readBackup(JSON.stringify(datei), BOX, now);
   assert.equal(r.ok, true);
@@ -1133,4 +1146,108 @@ test("Welle Hören 2, Z8: Stand mit Stufen von „Hören 2“ (levels, notes, re
   assert.deepEqual(ids.filter((id) => BOX.includes(id)), [2, 4, 6, 8].map((no) => ids[no - 1]));
   // ein Gegenstück: ein Stand ohne „Hören 2“ mit denselben übrigen Einträgen lädt ebenso (die Fälle treffen nur das Paket)
   assert.equal(readBackup(backupText(gespielt(), now), BOX, now).ok, true);
+});
+
+/* ---------- Welle Liedanfänge, AP 2: Feld lieder (Z8, Z12; PLAN Welle Liedanfänge, Abschnitte 6 und 8) ---------- */
+import { liederLauf } from "./sicherung-faelle.js";
+import { fuegeHinzu as liedDazu, entferne as liedWeg, PLAETZE as LIED_PLAETZE, LIED_MAX as LIED_MAX_Z8, LIED_JE_PLATZ as LIED_JE_Z8 } from "../src/lieder.js";
+
+// Stand mit eigenen Beispielen nur über die Schreibwege (fuegeHinzu)
+const mitLiedern = (basis = gespielt()) => {
+  for (const [p, t] of [["1-auf", "Alle meine Entchen"], ["1-auf", "Kumbaya ♪"], ["12-ab", '<b>"&</b>'], ["7-ab", "😀 Lied"]]) {
+    assert.equal(liedDazu(basis, p, t).ok, true, `${p} ${t}`);
+  }
+  return basis;
+};
+
+test("Welle Liedanfänge, Z8: STAND_FELDER mit lieder, FELD_OK.lieder die Form, Format 4; die Fälle GENAU.lieder laufen (über STAND_FELDER)", () => {
+  assert.equal(SICHERUNG_FORMAT, 4);
+  assert.ok(STAND_FELDER.includes("lieder"));
+  assert.equal(STAND_FELDER.at(-1), "lieder");
+  assert.equal(typeof FELD_OK.lieder, "function");
+  assert.equal("lieder" in fresh(), false, "lieder fehlt bei der Voreinstellung");
+  // die bösen Fälle für lieder sind da (sonst liefe GENAU.lieder ins Leere) und werden alle abgelehnt
+  const faelle = boeseStaende(fresh()).filter(([was]) => was.startsWith("lieder = "));
+  assert.ok(faelle.length >= 45, String(faelle.length));
+  for (const [was, stand] of faelle) assert.equal(standOk(stand), false, was);
+  // je ein Fall aus der Liste des Plans: leeres Array, 4 Texte, 61 Zeichen, leerer Text, Zahl, U+0007, U+0085, U+202E,
+  // einzelnes Surrogat, Leerraum am Rand, nicht NFC, doppelt, 13-auf, 0-ab, 4-hoch, __proto__, HTML als Schlüssel
+  const boese = [{ "4-auf": [] }, { "4-auf": ["a", "b", "c", "d"] }, { "4-auf": ["x".repeat(61)] }, { "4-auf": [""] }, { "4-auf": [5] },
+    { "4-auf": ["a\u0007"] }, { "4-auf": ["a\u0085"] }, { "4-auf": ["a\u202E"] }, { "4-auf": ["a\uD800"] }, { "4-auf": [" a"] },
+    { "4-auf": ["a "] }, { "4-auf": ["Cafe\u0301"] }, { "4-auf": ["Ab", "aB"] }, { "13-auf": ["a"] }, { "0-ab": ["a"] }, { "4-hoch": ["a"] },
+    JSON.parse('{"__proto__": ["a"]}'), { [HTML_Z8]: ["a"] }];
+  for (const l of boese) {
+    assert.equal(FELD_OK.lieder(l), false, JSON.stringify(l));
+    assert.equal(standOk({ levels: {}, lieder: l }), false, JSON.stringify(l));
+    assert.deepEqual(readBackup(als(rahmen({ format: 4, stand: { ...fresh(), lieder: l } })), BOX, new KLDate("2026-12-26T08:00:00Z")), { ok: false, grund: "keine" }, JSON.stringify(l));
+  }
+  // gültig: {} (die App schreibt es nicht, lehnt es aber nicht ab), 24 volle Plätze, 60 Zeichen, Emoji, HTML als Text
+  assert.equal(FELD_OK.lieder({}), true);
+  assert.equal(FELD_OK.lieder({ "4-auf": ["x".repeat(LIED_MAX_Z8), "😀", "<b>"] }), true);
+  assert.equal(FELD_OK.lieder(Object.fromEntries(LIED_PLAETZE.map((p) => [p.id, ["a", "b", "c"].slice(0, LIED_JE_Z8)]))), true);
+});
+const HTML_Z8 = '<img src=x onerror="globalThis.__sicherungXss = 1">';
+
+test("Welle Liedanfänge, Z8: nach jedem von 2000 Schritten Hinzufügen/Entfernen ist der Stand standOk und liest sich über die Datei gleich zurück", () => {
+  const now = new KLDate("2026-12-26T08:00:00Z");
+  let schritte = 0, ohneFeld = 0, mitFeld = 0;
+  const s = gespielt();
+  liederLauf(s, () => {
+    schritte++;
+    assert.equal(standOk(s), true, `Schritt ${schritte}`);
+    const r = readBackup(backupText(s, now), BOX, now);
+    assert.equal(r.ok, true, `Schritt ${schritte}`);
+    assert.deepEqual(r.stand, snap(s), `Schritt ${schritte}`);
+    if ("lieder" in s) mitFeld++; else { ohneFeld++; assert.equal("lieder" in r.stand, false, `Schritt ${schritte}: Feld fehlt auch nach dem Laden`); }
+  });
+  assert.equal(schritte, 2000);
+  // beide Lagen kommen vor (auch: das Feld fehlt wieder)
+  assert.ok(ohneFeld >= 20 && mitFeld >= 1000, `${ohneFeld} / ${mitFeld}`);
+});
+
+test("Welle Liedanfänge, Z8: Stand mit lieder – eigenes Format 4, Format 1 bis 3 laden gleich, Format 5 → neuer; alleSchreibwege kennt den Schreibweg", () => {
+  const now = new KLDate("2026-12-26T08:00:00Z");
+  const s = mitLiedern();
+  const datei = JSON.parse(backupText(s, now));
+  assert.equal(datei.format, 4);
+  assert.deepEqual(datei.stand.lieder, s.lieder);
+  for (const format of [1, 2, 3, 4]) assert.deepEqual(readBackup(JSON.stringify({ ...datei, format }), BOX, now).stand, snap(s), `Format ${format}`);
+  assert.deepEqual(readBackup(JSON.stringify({ ...datei, format: 5 }), BOX, now), { ok: false, grund: "neuer" });
+  // Dateien ohne das Feld (Format 1 bis 3, wie ältere Apps sie schreiben) laden weiter, ohne Feld
+  const ohne = JSON.parse(backupText(gespielt(), now));
+  delete ohne.stand.lieder;
+  for (const format of [1, 2, 3]) {
+    const r = readBackup(JSON.stringify({ ...ohne, format }), BOX, now);
+    assert.equal(r.ok, true, `Format ${format}`);
+    assert.equal("lieder" in r.stand, false, `Format ${format}`);
+  }
+  // der neue Schreibweg steht in alleSchreibwege() (lieder steht am Ende da) und im gespielten Stand
+  assert.ok(alleSchreibwege().lieder && Object.keys(alleSchreibwege().lieder).length > 0);
+  assert.ok(gespielt().lieder["4-auf"].length === 1);
+});
+
+test("Welle Liedanfänge, Z12: Laden – load lässt lieder unverändert und schreibt nichts; ohne Feld bleibt ohne Feld; „Sicherung laden“ nimmt lieder aus der Datei", () => {
+  const now = new KLDate("2026-12-26T08:00:00Z");
+  const s = mitLiedern();
+  for (const stand of [s, gespielt(), (() => { const t = gespielt(); delete t.lieder; return t; })()]) {
+    const roh = als(stand);
+    const mem = memStorage({ [KEY_V2]: roh });
+    const geladen = load(mem, now, BOX);
+    assert.deepEqual(geladen.lieder, stand.lieder);
+    assert.equal("lieder" in geladen, "lieder" in stand);
+    assert.equal(mem.data[KEY_V2], roh, "load schreibt nichts");
+  }
+  // mergeImport: die Beispiele der Datei ersetzen die des Geräts (wie der ganze Fortschritt, F13)
+  const geraet = mitLiedern(fresh());
+  const datei = gespielt();
+  assert.deepEqual(mergeImport(geraet, datei).lieder, datei.lieder);
+  const ohne = gespielt(); delete ohne.lieder;
+  assert.equal("lieder" in mergeImport(geraet, ohne), false);
+  assert.deepEqual(mergeImport(fresh(), s).lieder, s.lieder);
+  // über den Weg der Ansicht: readBackup → mergeImport
+  const r = readBackup(backupText(s, now), BOX, now);
+  assert.deepEqual(mergeImport(geraet, r.stand).lieder, s.lieder);
+  // die Gegenstücke über entferne: ohne Beispiel verschwindet das Feld, die Datei trägt es nicht
+  const t = fresh(); liedDazu(t, "2-auf", "x"); liedWeg(t, "2-auf", 0);
+  assert.equal("lieder" in JSON.parse(backupText(t, now)).stand, false);
 });
