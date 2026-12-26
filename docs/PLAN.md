@@ -14847,6 +14847,79 @@ stehen als Konstanten in `lieder.js`, gezeigt erst ab AP 3/4); kein Browser-Lauf
   `brauchbareLieder` nur mit `Array.isArray` statt `listeOk`. Dazu am Test C3: ein fast konstanter Text statt
   Zufall → rot (die Prüfung „packt schlecht“ greift). **Keine grüne.**
 
+### Umgesetzt AP 3 – Lerntafel und Block als HTML (Opus-Bauer, 26.12.2026)
+
+Zweig `welle-liedanfaenge` ab 7da42e3. Modul fertig, **noch nicht eingehängt** (`src/packs/hoeren.js` und
+`src/views/learn.js` unverändert, AP 4); deshalb kein Browser-Lauf und keine Änderung an dem, was die App zeigt.
+- **Neu `src/packs/hoeren-lieder.js`** (rein, ohne DOM): `liedTafel`, `tafelHtml`, `eigeneHtml`, `liedBlock`,
+  `LIED_STUFEN` (`[5, 7]`, eingefroren), `aktion`, `speicherVon`, `LIED_SCHLAG` (1) wie Abschnitt 6; dazu
+  `speicherSatz` (die drei Fälle von `opts.speicher`), `meldeZeile`, `vergleichOf` (`VERGLEICH_AUF` c', `VERGLEICH_AB`
+  c''), `blockKeys`, `platzOfKey`, `TEXTE` (T1–T18), `VERMERK` (T8) und die Muster `ariaVergleich`, `ariaLied`,
+  `ariaFeld`, `ariaEntfernen`. Aufbau der Tafel wie Abschnitt 3 (Attribute `data-lied-platz`, `data-lied-auf`,
+  `data-lied-feld`, `data-lied-dazu`, `data-lied-weg`, `data-lied-eigen`, `data-lied-msg`, dazu `data-lied-tafel` und
+  am Block `data-lied-block`, `data-start`). Alle Knöpfe über `playBtn` (Klasse `hr-hilfe-play` aus den Hilfen).
+- **Abweichungen (mit Grund):**
+  - Importe: neben den Modulen aus Abschnitt 6 auch `GROSS_REIN` (`hoeren-hilfen.js`), `IV_KEYS`, `halbtoeneText`
+    (`hoeren-kern.js`) – Abschnitt 4 nennt `GROSS_REIN`/`IV_KEYS` als Reihenfolge des Blocks, T6 „1 Halbton“ steht
+    schon als `halbtoeneText` – und **`schreibbar` aus `scorm.js`** (Abschnitt 6: `speicherVon` „mit
+    `schreibbar(status)`“; eine Quelle statt einer zweiten Regel). Kein Ring der Importe: `scorm.js` → `sicherung.js`,
+    `store.js` → `lieder.js`, `adapt.js`, `klasse.js` (alle ohne Rückweg in `packs/`).
+  - `aktion` liefert `{ ok, meldung, melden }` statt `{ ok, meldung }`: `melden` ist genau dann falsch, wenn
+    `meldungEigen` `""` liefert (Grund „platz“, `entferne` false, unbekannte `art`); dazu `meldeZeile(alt, ergebnis)`
+    → der Text der Meldezeile (der alte, wenn nichts zu melden ist). So hält das Modul die Regel aus Prüfung Fable AP 2,
+    C6 fest (keine stehende Meldung löschen, nichts Leeres ansagen); AP 4 setzt die Zeile nur bei `melden`.
+  - Die Meldezeile (`data-lied-msg`, `aria-live="polite"`) steht **immer** im Bereich „Deine Beispiele“ (leer, ohne
+    Höhe: `.lied-msg:empty`), nicht erst nach „Eigenes Beispiel“ im versteckten Teil wie in Abschnitt 3: Eine
+    Live-Region wird nur angesagt, wenn sie vor der Änderung im DOM steht, und „Entfernt.“ muss auch bei zugeklapptem
+    Feld zu sehen sein. Feld, „Hinzufügen“ und T11a erscheinen erst nach dem Antippen (`hidden`).
+  - `opts.speicher` mit einem unbekannten Wert (nicht `"geraet"`, `"mebis"`, fehlend) → kein Satz (wie `"keiner"`): nie
+    T15 ohne Grund.
+  - Platzname als `<h4>` (unter dem `<h3>` der Lerntafel), die Gruppen als Absatz bzw. `<summary>`, nicht als
+    Überschrift. Überschrift des Blocks als Absatz (in den Hilfen steht keine Überschriftenebene).
+- **`css/style.css`**: neuer Abschnitt „Liedanfänge“ (nur `lied-`, Farben über Tokens, hell und dunkel) **nach „Kadenz“,
+  direkt vor „Hören 2: Vorführung“** – kein Test verlangt „direkt nach Kadenz“ (gelesen: `klang-demo.test.js:513`
+  „nach Kadenz, vor Hören 2: Hilfen“, `klang-hilfen.test.js:432`, `klang-kern.test.js:551`, `hoeren.test.js:844`,
+  `css.test.js:250-255`, `kadenz-demo.test.js:606` „vor Hören: Baukasten“). Der Kommentar von „Hören 2: Vorführung“
+  („Steht direkt nach „Kadenz““) ist angepasst (nur Kommentar). Abspielknöpfe und Knöpfe der Tafel und des Blocks
+  mindestens 44 × 44 px, Feld 16 px (Safari), `overflow-wrap: anywhere` in Tafel und Block.
+- **`sw.js`** (`PRECACHE`) und **`src/mebis-paket.js`** (`PAKET_DATEIEN`): `./src/packs/hoeren-lieder.js` direkt nach
+  `./src/packs/hoeren.js`; `CACHE` unverändert (AP 5).
+- **Neu `test/packs/hoeren-lieder.test.js`** (19 Tests): Modul rein (Importe, kein DOM/Netzweg); `liedTafel`/`render`
+  ohne und mit Kontext; **Z9** (24 Plätze je Gruppe, `<details>` zu, 7 leere mit T9, 17 mit ihren Liedern, 36 Zeilen,
+  „Deine Beispiele“ je Platz); Kopf je Platz; **Vergleichsknöpfe** (24: Töne aus dem sichtbaren Text in Helmholtz
+  gelesen, MIDI gegen `data-play`, Halbtöne, Richtung und Stufen mit `music.js` gegen eine eigene Tabelle im Test,
+  Tritonus c'–fis' / c''–fis', `aria-label`); **Z10** und Liedzeilen (ganzer Text der Zeile neu gebaut, ▶ mit den
+  Tönen der Liste, `data-beats` gleich, kein Vorzähler/Grundschlag, `hearEvents` je 600 ms); **Z3** (nur Titel aus
+  `LIEDER`, jedes `aria-label` nach einem der vier Muster, Platzhalter, T2 ohne „zwei“/„beide“, genau eine markierte
+  Stelle je Eintrag mit Text – auch mit Beispielen aus `<b>`); Feld je Platz (maxlength, ids eindeutig, describedby,
+  Formular versteckt, Meldezeile außerhalb); Tafel mit leerem, teilweise gefülltem, vollem und unbrauchbarem `lieder`;
+  **Z6** (drei feindliche Werte auf allen 24 Plätzen über `fuegeHinzu` in Tafel, `eigeneHtml` und jedem Block);
+  **Z5** (`speicherVon` und `tafelHtml` über „kein mebis-Modus“ und jeden Wert von `scorm.STATUS`, Untergrenzen der
+  Fälle); **Z4** (jede Aufgabe von `vorrat(5)` und `vorrat(7)` ohne, mit leerem und vollem `lieder`: eine Fassung bis
+  auf den Anfangston, beide Anfangstöne kommen vor, Töne gegen die Handrechnung aus Abschnitt 4, kein Knopf auf dem
+  tiefsten Ton oder gleich der Aufgabe); Block für alle anderen Stufen `""`; eigene Beispiele im Block nur des
+  Platzes; **`aktion`** für jeden Grund (dazu: gespeichert, leer, lang, zeichen, doppelt, voll, platz; weg: Zahl,
+  Ziffernfolge, ungültige Indizes, leerer Platz; unbekannte `art`), Stand unverändert bei Ablehnung, `meldeZeile`
+  behält eine stehende Meldung; Wortliste und kombinierende Zeichen über alle Texte und das ganze HTML; CSS (Ort, nur
+  `lied-`, Tokens, jede benutzte `lied-`-Klasse hat eine Regel und umgekehrt, 44 px, 16 px); `sw.js`/`mebis-paket.js`.
+- **Kein vorhandener Test geändert.**
+- **Läufe** (ba31e9a): `npm test` **1577 Tests, 1577 grün** (`# fail 0`; +19 gegenüber 1558); `node
+  docs/screens/vergleich.mjs 684f0bf`: „720 Runden verglichen (684f0bf gegen den Arbeitsbaum): kein Unterschied“
+  (720 Runden, 30698 Zustände je Seite). Einzelläufe: siehe nächster Commit.
+- **Gegenproben** (Kopie `/tmp/claude-0/gp-ap3` von ba31e9a, je eine ganze Code-Stelle, danach zurückgesetzt; gelaufen
+  `test/packs/hoeren-lieder.test.js`): 21 Veränderungen, **alle rot** – Block auch für Stufe 9 (Z1); `eigeneHtml` ohne
+  `esc`; Block ohne `toeneAb`; Liedknopf ohne `data-beats`; `speicherVon` bei „fehler“ → `"geraet"`; `tafelHtml` ohne
+  `opts.speicher`; `melden` immer wahr; nur 2 Lieder je Platz; Vergleich abwärts nach oben; `<details open>`;
+  `maxlength` 59; `aria-label` „Entfernen“ ohne `esc`; Platzhalter mit Liedtitel; CSS ohne Regel für `.lied-vermerk`;
+  Block mit den Beispielen des Platzes „-ab“; Vermerk fehlt; Block mit dem letzten statt dem ersten Lied; fehlendes
+  `speicher` → kein Satz; `aktion` ohne Umwandlung der Ziffernfolge; `sw.js` ohne Zeile; Meldezeile im versteckten
+  Teil. **Keine grüne.**
+- **Neue App-Texte** (alle aus Abschnitt 10 wörtlich, Entwurf – **nach Rückkehr von Sandra prüfen**): T1–T11, T11a,
+  T13 (über `LIEDER`), T14, T15, T15-mebis, T16–T18; T12 stand schon in `lieder.js` (AP 2). Gezeigt werden sie erst ab
+  AP 4. Kein Text außerhalb von Abschnitt 10; Muster: „Dein Beispiel: ⟨Text⟩“ / „Deine Beispiele: ⟨Text⟩ · ⟨Text⟩“ (T17),
+  Vermerk in Klammern hinter dem Tonpaar (T8).
+- [OFFEN] nichts Neues; [OFFEN Messung] Tafel und Block bei 320/420 px, Feld in WebKit, Tab-Reihenfolge (AP 6).
+
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
 - **Kollegentest in einem echten mebis-Kurs (Lehrkraft-Check)** – erst wenn die App fertig entwickelt ist, nicht nach 15 F. [OFFEN Sandra]

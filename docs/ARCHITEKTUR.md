@@ -105,6 +105,8 @@ src/
                         Notenbilder, statKeys (rein, seit Welle 14)
   packs/hoeren-hilfen.js    Hilfen „Hören“: Hörbeispiele (Knöpfe mit data-play), Tabellen (rein, seit Welle 14)
   packs/hoeren-demo.js  Vorführungen und Lerntafeln „Hören“ (Bilder rein; seit Welle 14)
+  packs/hoeren-lieder.js    Lerntafel „Liedanfänge als Merkhilfe“ und Block „Merkhilfe: Liedanfänge“ der Hilfen
+                        von „Hören“ 5 und 7, Ablauf Hinzufügen/Entfernen (rein, seit Welle „Liedanfänge“ AP 3)
   packs/klang-kern.js   Rechenkern „Hören 2“: Vorräte (1–4 = Hören 5–8, Auflösung des Dominantseptakkords, Folgen aus
                         I, IV, V), Klang (hearOf/playOf), klangKey, Zeilen mit Ringen, statKeys (rein, seit Welle
                         „Hören 2“ AP 2)
@@ -1073,8 +1075,8 @@ Reihe selbst.
 ## Liedanfänge (`src/lieder.js`, seit Welle „Liedanfänge“, AP 1)
 
 Rein, ohne DOM, liest nur `music.js`, getestet in `test/lieder.test.js` (PLAN Welle „Liedanfänge“, Abschnitte 2 und 6).
-Stand AP 2: Daten und das Spielstand-Feld `lieder` (eigene Beispiele, siehe Fortschritt und Sicherungsdatei); noch
-nichts ist in Ansichten verdrahtet (AP 3/4).
+Stand AP 3: Daten und das Spielstand-Feld `lieder` (eigene Beispiele, siehe Fortschritt und Sicherungsdatei); das HTML
+steht in `packs/hoeren-lieder.js` (unten), verdrahtet wird es in AP 4.
 
 - `PLAETZE`: 24 eingefrorene Plätze `{ id, halbtoene, richtung: "auf" | "ab", stufen, qualitaet, name, gruppe:
   "quinte" | "weiter" }` in fester Reihenfolge (`"1-auf"`, `"1-ab"` … `"12-ab"`). Stufen und Qualität als feste
@@ -1108,6 +1110,44 @@ nichts ist in Ansichten verdrahtet (AP 3/4).
   benutzt); `MELDUNG_EIGEN`, `meldungEigen(r)` (Texte T12, Entwurf; `""` bei `"platz"` und `entferne` = false),
   `GRUENDE`. `fuegeHinzu` liest weder `LIEDER` noch Töne (T14, Z13).
 - In `sw.js` (`PRECACHE`) und `mebis-paket.js` (`PAKET_DATEIEN`) direkt nach `./src/klasse.js`.
+
+### HTML der Liedanfänge (`src/packs/hoeren-lieder.js`, seit Welle „Liedanfänge“, AP 3)
+
+Rein, ohne DOM; liest `music.js`, `lieder.js`, aus `hoeren-hilfen.js` `playBtn`, `ariaOf`, `bisText`, `beispielStart`,
+`PLAY`, `GROSS_REIN`, aus `hoeren-kern.js` `IV`, `IV_KEYS`, `paarText`, `halbtoeneText`, `esc` aus `sprueche.js` und
+`schreibbar` aus `scorm.js`. Klassen nur `lied-…` (CSS-Abschnitt „Liedanfänge“ nach „Kadenz“, vor „Hören 2:
+Vorführung“). Getestet in `test/packs/hoeren-lieder.test.js`. Stand AP 3: fertig, noch nicht eingehängt (AP 4:
+`hoeren.js` `learn` und `helpsOf`, `views/learn.js` `wireLieder`).
+
+- `liedTafel()` → Lerntafel `{ title: "Liedanfänge als Merkhilfe", render(c) }` (kein `mount`, kein `clef`);
+  `render()`, `render({})` liefern die Tafel ohne eigene Beispiele; `c` = `{ state, speicher }`.
+- `tafelHtml(state, opts)`: Einleitung (T2), Satz zum Klang (T3), Gruppe „Bis zur Quinte“ (12 Plätze, 1–5 und 7
+  Halbtöne) offen, „Über die Quinte hinaus“ (12 Plätze) im zugeklappten `<details>`, darunter T14 und der Satz zum
+  Speicherort `speicherSatz(opts.speicher)`: `"geraet"` oder fehlend → T15, `"mebis"` → T15-mebis, sonst (auch
+  `"keiner"`) kein Satz. Je Platz `<section class="lied-platz" data-lied-platz="<Platz>">`: Name (`PLAETZE.name`),
+  „⟨n⟩ Halbtöne“, Vergleichsknopf „▶ a–b“ (`vergleichOf`: aufwärts über c', abwärts von c'' nach unten, Stufen und
+  Halbtöne aus `PLAETZE`); die Lieder (`liederVon`) als Zeile „Titel · Textstelle (markierte Silben in `<b>`) · Tonpaar“,
+  Vermerk (`VERMERK`, T8), Knopf „▶“ mit allen Tönen der Liste in der Tonart der Quelle; ohne Lied T9. Bereich „Deine
+  Beispiele“: Container `[data-lied-eigen]` mit `eigeneHtml`, Knopf „Eigenes Beispiel“ (`data-lied-auf`,
+  `aria-expanded`, `aria-controls`), verstecktes Formular (Feld `data-lied-feld`, `maxlength` = `LIED_MAX`, Platzhalter
+  „Titel oder Liedzeile“, `aria-describedby` auf T11a und die Meldezeile; „Hinzufügen“ `data-lied-dazu`), Meldezeile
+  `data-lied-msg` (`aria-live="polite"`, leer, außerhalb des versteckten Teils). ids `lied-name-…`, `lied-form-…`,
+  `lied-feld-…`, `lied-regel-…`, `lied-msg-…` je Platz eindeutig.
+- `eigeneHtml(state, platz)`: Liste der eigenen Beispiele (über `eigeneOf`), je Eintrag Text (maskiert) und Knopf
+  „Entfernen“ (`data-lied-weg="<Index>"`, `aria-label` „Beispiel ⟨Text⟩ entfernen“); ohne Beispiele `""`.
+- `liedBlock(no, item, state)`: für `no` aus `LIED_STUFEN` (`[5, 7]`) der Block „Merkhilfe: Liedanfänge“ (Stufe 5:
+  `GROSS_REIN`, 7: `IV_KEYS`; je Intervall das erste Lied des Platzes „⟨n⟩-auf“, versetzt mit `toeneAb(lied,
+  beispielStart(item))`, dahinter „Dein Beispiel: …“ bzw. „Deine Beispiele: … · …“ und Fuß T18); sonst `""`.
+- Alle Liedknöpfe über `playBtn` mit `data-beats` aus lauter `LIED_SCHLAG` (1 Schlag = 600 ms), kein Vorzähler, kein
+  Grundschlag; `aria-label` „Hörbeispiel Liedanfang ⟨Titel⟩ abspielen“.
+- `aktion(state, { art: "dazu" | "weg", platz, text, index })` → `{ ok, meldung, melden }` (ruft `fuegeHinzu` bzw.
+  `entferne`; `index` als Zahl oder Ziffernfolge). `melden` ist genau dann falsch, wenn `meldung` `""` ist (Grund
+  „platz“, `entferne` false, unbekannte `art`); dann lässt die Ansicht eine stehende Meldung stehen und sagt nichts
+  Leeres an – `meldeZeile(alt, ergebnis)` liefert den Text der Meldezeile.
+- `speicherVon(mebisModus, status)` → `"geraet"` ohne mebis-Modus, `"mebis"` bei `schreibbar(status)`, sonst
+  `"keiner"`. `TEXTE` (T1–T18, Entwurf), `VERMERK` (T8), `ariaVergleich`, `ariaLied`, `ariaFeld`, `ariaEntfernen`,
+  `blockKeys`, `platzOfKey`, `VERGLEICH_AUF`/`VERGLEICH_AB`.
+- In `sw.js` (`PRECACHE`) und `mebis-paket.js` (`PAKET_DATEIEN`) direkt nach `./src/packs/hoeren.js`.
 
 ## Engine (`src/engine.js`)
 
