@@ -14718,6 +14718,88 @@ entstehen aus `intervalLabel` bzw. „Tritonus“ und werden erst ab AP 3 gezeig
 - **C6** (für AP 2): Kein Test verlangt in AP 1, dass `lieder.js` keine Schreibfunktion hat (Gegenprobe M6 blieb grün).
   Die Zusage „geschrieben nur über `fuegeHinzu`/`entferne`“ braucht in AP 2 einen Quelltext-Test.
 
+### Umgesetzt AP 2 – Spielstand-Feld `lieder` und Sicherung (Opus-Bauer, 26.12.2026)
+
+Zweig `welle-liedanfaenge` ab e76638e. Keine Änderung an Oberfläche, CSS oder sichtbaren Texten (die Meldungen T12
+stehen als Konstanten in `lieder.js`, gezeigt erst ab AP 3/4); kein Browser-Lauf.
+- **`src/lieder.js`** (angehängt): `KEINE_EIGENEN`, `eigeneOf`, `zeichenOk`, `fuegeHinzu`, `entferne`, `MELDUNG_EIGEN`,
+  `meldungEigen`, `GRUENDE`. Form, Gründe und Bereinigung wie Abschnitt 6; die Gründe werden in der Reihenfolge der
+  Liste geprüft (`platz`, `leer`, `lang`, `zeichen`, `doppelt`, `voll`) – „doppelt“ geht also vor „voll“. Kein Text
+  (keine Zeichenkette) → „leer“. `meldungEigen(true)` = „Entfernt.“, `{ ok: true }` = „Gespeichert.“, sonst der Satz zum
+  Grund; für `"platz"` und `entferne` = false `""` (T12 hat dafür keinen Satz; beides nur bei einer veralteten Ansicht).
+  `fuegeHinzu` ersetzt ein unbrauchbares Feld (kein einfaches Objekt) durch die gültige Form.
+- **`src/sicherung.js`**: Import von `PLATZ_ID`, `LIED_MAX`, `LIED_JE_PLATZ`, `zeichenOk`; `STAND_FELDER` `…, "stoff",
+  "geuebt", "lieder"`; `FELD_OK.lieder` (`liederOk`); `SICHERUNG_FORMAT` 4; Kopfkommentare (`:1-6`, Format-Absatz).
+  **Abweichung (strenger als Abschnitt 6, nach Lehre 09.12.2026 „streng gegen die Form, die die App schreibt“):**
+  `FELD_OK.lieder` verlangt auch „innen nur einzelne Leerzeichen“ (kein doppelter Leerraum, kein Tab/NBSP) – genau
+  die Form, die `fuegeHinzu` speichert; Fälle `"a  b"` und `"a\u00a0b"` in `GENAU.lieder`.
+- **`src/store.js`**: `reset` übernimmt `lieder` bedingt gespreizt (nur ein einfaches Objekt, flache Kopie); Kommentar
+  in `fresh()` („Ebenso nicht hier: lieder …“). **`src/scorm.js`**: nur Kopfkommentar (Format 4, Beispiele stehen im
+  mebis-Modus in `cmi.suspend_data`).
+- **Suche vor dem Bau** (`grep -rn 'SICHERUNG_FORMAT\|STAND_FELDER\|format, 3\|format: [0-9]\|"format":\|"stoff",
+  "geuebt"' test docs/screens/*.mjs`): außer den Stellen aus Abschnitt 11 nur Stellen, die relativ zu
+  `SICHERUNG_FORMAT` rechnen oder Format 0/1 setzen (`test/scorm.test.js:330, 349, 406, 773, 788–801`,
+  `test/views/stats.test.js:591, 669, 774`, `docs/screens/mebis.mjs:391`, `pruefung.mjs:1043`, `spiel.mjs:597`) – keine
+  Änderung nötig, alle grün. Keine weitere Stelle.
+- **Geänderte Erwartungen** (je markiert „geändert (Welle Liedanfänge, AP 2)“ mit Grund; Zeilen vor der Änderung, wie
+  Abschnitt 11): `test/sicherung.test.js` `:74`, `:901`, `:987`, `:1052`, `:1100` (`SICHERUNG_FORMAT` 3 → 4); `:1074`,
+  `:1119` (`datei.format` 3 → `SICHERUNG_FORMAT`); `:912` (Schleife `[1, 2, 3, 4, SICHERUNG_FORMAT + 1]`); `:1053`,
+  `:1101` (`STAND_FELDER` mit `"lieder"` am Ende); `:262` (Liste der nicht leeren Felder + `"lieder"`); `:218` (Abdeckung
+  je Feld über `STAND_FELDER`); `:838` (Liste bekannter Schreibstellen im Test C-N2 + `"lieder"`, Abschnitt 11 nennt
+  sie im Absatz C-N2); `test/scorm.test.js:129` (3 → 4, Text der Meldung); `test/sicherung-faelle.js:155`
+  (`boeseStaende()` über `STAND_FELDER`). `:261` bleibt (`gespielt()` trägt jetzt jedes Feld). Die Titel der Tests
+  „Welle Kadenz, Z8“ und „Welle Hören 2, Z8“ sagen weiter „Format 1–3 laden gleich, keine neuen Felder“ (gemeint: das
+  Paket bringt kein Feld); nur die Erwartungen sind geändert, die Titel nicht.
+- **Geänderte Testeingaben** (keine Erwartung): `gespielt()` (`test/sicherung-faelle.js`) trägt ein Beispiel auf
+  „4-auf“ über `fuegeHinzu` (mit Leerraum, gespeichert bereinigt); `alleSchreibwege()` fügt auf „12-ab“ zwei hinzu und
+  entfernt eins; neu `GUELTIG.lieder` = `[{}]`, `GENAU.lieder` (38 Fälle; mit den allgemeinen Werten 52 Fälle für `lieder` in `boeseStaende()`: die Liste aus Abschnitt 11 und dazu `null`,
+  Text statt Array, Objekt statt Array, U+2066, Tab, Zeilenumbruch, doppelter Leerraum, NBSP, gleicher Text in gleicher
+  Schreibweise, Schlüssel „4-AUF“, „04-auf“, „4-auf “, „auf“, „“, `constructor`, ein gültiger und ein leerer Platz) und
+  `liederLauf()` (2000 Schritte, fester Zufall, Abschnitte „füllen“/„leeren“ zu je 250). Damit ändern sich auch die
+  Stände, die auf `gespielt()` aufbauen (`grosserStand` in `test/scorm.test.js`, `gespieltHoeren2`); alle Tests darüber
+  bleiben unverändert grün (`:1104` `Object.keys(gespieltHoeren2())` = `Object.keys(gespielt())` ebenso).
+- **Neue Tests:** `test/lieder.test.js` (+9): `eigeneOf`; `zeichenOk` (jedes Zeichen der verbotenen Bereiche und ihre
+  Nachbarn); `fuegeHinzu` je Grund, Bereinigung, abgelehnt ändert nichts (Z11); `entferne`; T12 (Wortlaut gegen die
+  Zeile T12 dieses Plans, Reihenfolge, Wortliste); **Z7** (2000 Schritte aus `liederLauf` ab `gespielt()`: Stand bis auf
+  `lieder` gleich, abgelehnt ändert nichts, jede Meldung aus T12, nach jedem Schritt `FELD_OK.lieder` und `standOk`;
+  Untergrenzen: jeder Grund ≥ 10, Entfernen ja/nein je ≥ 100, Feld verschwindet ≥ 3, volle Plätze ≥ 100); **Z11**
+  (Grenzen in `fuegeHinzu` und `FELD_OK`, 24 volle Plätze); **Z13** (Rumpf von `fuegeHinzu`, `eigeneOf` und der Helfer ohne
+  `LIEDER`, Töne, `PLAETZE`; derselbe Text auf allen 24 Plätzen); **C6** (Quelltext über alle `src/**/*.js`: Zuweisung,
+  `delete`, verändernde Methoden, Schlüssel `lieder:`/Kurzform und die Zeichenkette `"lieder"`; in `lieder.js` nur in
+  den Rümpfen von `fuegeHinzu` und `entferne`, dort mindestens die erwarteten; sonst genau drei Stellen –
+  `store.reset`, `FELD_OK.lieder`, `STAND_FELDER`; Selbstprobe der Muster). `test/sicherung.test.js` (+4): Z8 Form und
+  Fälle (`GENAU.lieder` ≥ 45 über `boeseStaende()`, je Fall des Plans auch über `readBackup`), **Z8 2000 Schritte**
+  (nach jedem `standOk` und Rundlauf `backupText` → `readBackup` gleich, auch ohne Feld), Format 1–4 laden gleich, 5 →
+  „neuer“, Dateien ohne Feld laden ohne Feld; **Z12** Laden (`load` lässt `lieder` unverändert und schreibt nichts, ohne
+  Feld bleibt ohne Feld; `mergeImport` nimmt `lieder` aus der Datei). `test/store.test.js` (+1): **Z12** `reset` mit und
+  ohne Feld, unbrauchbare Form fällt weg. `test/scorm.test.js` (+3): vollster erlaubter `lieder` (72 Texte aus `"` und
+  `\`, über `fuegeHinzu`) macht die Datei **9101 Zeichen** länger (Test: ≤ 10 000; Rechnung Abschnitt 6: 9144); mit vollem
+  `lieder` passen `gespielt()`, `gespieltHoeren2()`, `alleSchreibwege()` roh und `grosserStand(1200)` gepackt in
+  `cmi.suspend_data` (Rundweg über `start`); **Z5** am Code: ein Beispiel steht nach `save` über den Adapter in
+  `cmi.suspend_data` und kommt beim nächsten Start wieder.
+- `docs/ARCHITEKTUR.md`: Abschnitte „Liedanfänge“ (Funktionen am Stand), „Sicherungsdatei“ (Format 4, `FELD_OK.lieder`,
+  `mergeImport`), „mebis-Lernpaket“ (Format 4, 9101 Zeichen), „Fortschritt“ (Feld, Lese- und Schreibwege, `reset`).
+- **Läufe:** vor dem AP (e76638e, Kopie): `npm test` 1537 Tests, 1537 grün. Nach dem AP: `npm test` **1554 Tests, 1554
+  grün** (`# fail 0`; +17), 58 Testdateien einzeln mit `timeout 120 node --test`: 58 von 58 grün. `node
+  docs/screens/vergleich.mjs 684f0bf`: „720 Runden verglichen (684f0bf gegen den Arbeitsbaum): kein Unterschied“ (720
+  Runden, 30698 Zustände je Seite).
+- **Gegenproben** (Kopie `/tmp/ap2-gp` von 97ab336, je eine ganze Code-Stelle, danach zurückgesetzt; gelaufen:
+  `lieder`, `sicherung`, `store`, `scorm`, `views/stats`): 34 Veränderungen, **alle rot** – Z8: `"lieder"` fehlt in
+  `STAND_FELDER`; `LIED_MAX` in `FELD_OK` 59; `FELD_OK.lieder = () => true`; C6: weitere Schreibfunktion in `lieder.js`,
+  `delete s.lieder` in `repeat.js`, `c.state.lieder[p].push` in `views/learn.js`, `Object.assign(state, { lieder })` in
+  `views/stats.js`, `state["lieder"] =` in `engine.js`, Kurzform `{ lieder }` in `app.js`; Z7 `fuegeHinzu` zählt `xp`;
+  Z11 `FELD_OK` erlaubt 4 je Platz; Z12 `reset` mit `lieder: undefined`, `reset` ohne `lieder`; Format bleibt 3;
+  `zeichenOk` ohne Richtungszeichen, ohne Surrogate; `FELD_OK` ohne NFC, ohne „doppelt“, ohne „Leerraum innen“, mit
+  beliebigem Schlüssel; `entferne` lässt leeres Feld bzw. leeren Platz stehen; `eigeneOf` ohne Längenfilter, ohne
+  Einfrieren, mit geerbtem Platz; `bereinigt` ohne NFC; Meldung „doppelt“ anders; „voll“ erst ab 4; `fuegeHinzu` ohne
+  Platzprüfung, ohne `zeichenOk`, „lang“ schon ab 60; `mergeImport` behält `lieder` des Geräts. Eine erste Fassung
+  (Einfügen in `learn.js` vor „export function“) traf das Muster siebenmal und lief nicht („keine Änderung“); ans
+  Dateiende gesetzt: rot. **Keine grüne.**
+- **Grenzen des Tests C6** (wie beim Test C-N2): Er sucht Schreibweisen am Namen `lieder`; ein Schreiben über einen
+  Alias (`const l = state.lieder; l[p] = …`) oder einen berechneten Schlüssel findet er nicht. Die Verhaltens-Tests Z7/Z8
+  fangen das nur, wenn es den Stand sichtbar ändert.
+- [OFFEN] nichts Neues; T12 bleibt Entwurf (Abschnitt 10).
+
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
 - **Kollegentest in einem echten mebis-Kurs (Lehrkraft-Check)** – erst wenn die App fertig entwickelt ist, nicht nach 15 F. [OFFEN Sandra]

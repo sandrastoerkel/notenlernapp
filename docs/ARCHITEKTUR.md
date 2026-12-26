@@ -1073,7 +1073,8 @@ Reihe selbst.
 ## Liedanfänge (`src/lieder.js`, seit Welle „Liedanfänge“, AP 1)
 
 Rein, ohne DOM, liest nur `music.js`, getestet in `test/lieder.test.js` (PLAN Welle „Liedanfänge“, Abschnitte 2 und 6).
-Stand AP 1: nur Daten, nichts ist verdrahtet; das Spielstand-Feld `lieder` (eigene Beispiele) kommt in AP 2.
+Stand AP 2: Daten und das Spielstand-Feld `lieder` (eigene Beispiele, siehe Fortschritt und Sicherungsdatei); noch
+nichts ist in Ansichten verdrahtet (AP 3/4).
 
 - `PLAETZE`: 24 eingefrorene Plätze `{ id, halbtoene, richtung: "auf" | "ab", stufen, qualitaet, name, gruppe:
   "quinte" | "weiter" }` in fester Reihenfolge (`"1-auf"`, `"1-ab"` … `"12-ab"`). Stufen und Qualität als feste
@@ -1089,6 +1090,16 @@ Stand AP 1: nur Daten, nichts ist verdrahtet; das Spielstand-Feld `lieder` (eige
   `toeneAb(lied, start)` (versetzt so, dass der erste Ton des Paars `start` ist, über `spell`; `null` bei
   Doppelvorzeichen).
 - Konstanten `LIED_MAX` 60, `LIED_JE_PLATZ` 3 (Grenzen der eigenen Beispiele, ab AP 2), `PLATZ_ID` (Form der Kennung).
+- Seit AP 2 am Spielstand (nur `state.lieder`, Parameter heißt `state`): `eigeneOf(state, platz)` (einzige Lesefunktion;
+  Array des Platzes, eingefroren, unbrauchbare Einträge übersprungen; ohne Feld/Platz `KEINE_EIGENEN`, ein eingefrorenes
+  leeres Array), `fuegeHinzu(state, platz, text)` → `{ ok, grund, text }` (`grund` `null` | `"platz"` | `"leer"` |
+  `"lang"` | `"zeichen"` | `"doppelt"` | `"voll"`, in dieser Reihenfolge geprüft; gespeichert wird der Text mit Leerraum
+  innen zu einem Leerzeichen, ohne Rand, in NFC; abgelehnt ändert nichts) und `entferne(state, platz, index)` →
+  `true`/`false` (leerer Platz verliert den Schlüssel, ohne Beispiel verschwindet das Feld) – die einzigen Schreibwege
+  (Quelltext-Test C6 in `test/lieder.test.js` über alle `src/**/*.js`); `zeichenOk(text)` (keine Steuerzeichen `\p{Cc}`,
+  keine Richtungs-Steuerzeichen U+202A–U+202E, U+2066–U+2069, keine einzelnen Surrogate; auch von `sicherung.js`
+  benutzt); `MELDUNG_EIGEN`, `meldungEigen(r)` (Texte T12, Entwurf; `""` bei `"platz"` und `entferne` = false),
+  `GRUENDE`. `fuegeHinzu` liest weder `LIEDER` noch Töne (T14, Z13).
 - In `sw.js` (`PRECACHE`) und `mebis-paket.js` (`PAKET_DATEIEN`) direkt nach `./src/klasse.js`.
 
 ## Engine (`src/engine.js`)
@@ -1717,11 +1728,11 @@ ruft; die Statistik zeigt den Stand beim nächsten Öffnen) und meldet „Sicher
 
 ## Sicherungsdatei (`src/sicherung.js`, seit Welle 15 D)
 
-Datei `{ app: "notenheld", art: "sicherung", format: 3, gespeichert: ISO-Zeit, tag: "JJJJ-MM-TT", stand }`
+Datei `{ app: "notenheld", art: "sicherung", format: 4, gespeichert: ISO-Zeit, tag: "JJJJ-MM-TT", stand }`
 (`backupOf`, `backupText`; Name `backupName(now)` = `notenheld-sicherung-JJJJ-MM-TT.json`). `readBackup(text, boxIds,
 now)` → `{ ok: true, stand, tag }` oder `{ ok: false, grund: "keine" | "neuer" }`; der Stand wird vorher und nach
 `store.fromSaved` (derselbe Weg wie `load`) streng geprüft (`standOk`, Korrektur A1/B1/C1): nur Felder aus
-`STAND_FELDER` (`fresh()` plus `stoff`, `geuebt`), jedes in der Form, die die App schreibt (Zahlen ganz und ≥ 0, Sterne
+`STAND_FELDER` (`fresh()` plus `stoff`, `geuebt`, `lieder`), jedes in der Form, die die App schreibt (Zahlen ganz und ≥ 0, Sterne
 0–3, `best`/`last` 0–`RUNDE_MAX`, Tage „JJJJ-MM-TT“, Stufen-IDs `/^[a-z]+-\d+$/`, Jahrgang wie `setKlasse`, keine
 Schlüssel `__proto__`/`constructor`/`prototype`); sonst „keine“. Ein neues Feld im Stand verlangt einen Eintrag dort
 und `SICHERUNG_FORMAT` + 1. Format 2 seit Welle 16 (neuer Marker `"schritte-neu"`, neue Bedeutung der
@@ -1730,7 +1741,13 @@ Format 1 laden weiter und werden über `fromSaved` umgestellt; eine Datei mit Fo
 (`MARKER_AB_FORMAT`) gilt als „keine“. Format 3 seit Welle 15 E (Unterfeld `klasse.stoff`, kein neuer Marker,
 `MARKER_AB_FORMAT` bleibt `{ 2: "schritte-neu" }`): Eine App mit Format 2 meldet bei einer Datei mit Format 3 „neuer“
 (statt „keine“ wegen `klasse.stoff`); Dateien mit Format 1 und 2 laden weiter, die Form von `klasse.stoff` gilt für
-alle Formate (`klasseOk`: nicht leere Liste von Stufen-IDs). Obergrenzen (Folgekorrektur C-N1): Zähler (`xp`, `dayStreak`, `answered`, `correct`,
+alle Formate (`klasseOk`: nicht leere Liste von Stufen-IDs). Format 4 seit Welle „Liedanfänge“, AP 2 (neues Feld
+`lieder` oben im Stand, eigene Liedbeispiele; kein neuer Marker, `MARKER_AB_FORMAT` bleibt): Eine App mit Format 3
+meldet bei einer Datei mit Format 4 „neuer“ (statt „keine“ wegen des unbekannten Felds); Dateien mit Format 1 bis 3
+laden weiter, die Form von `lieder` gilt für alle Formate. `FELD_OK.lieder` (`liederOk`): einfaches Objekt, Schlüssel
+nur `PLATZ_ID`, je Platz 1 bis `LIED_JE_PLATZ` Texte, jeder 1 bis `LIED_MAX` Zeichen, `zeichenOk`, genau so, wie
+`fuegeHinzu` speichert (NFC, ohne Rand, innen nur einzelne Leerzeichen), kein Text doppelt (ohne Groß-/Kleinschreibung);
+`{}` erlaubt. `mergeImport` nimmt `lieder` aus der Datei (fehlt es dort, fehlt es danach). Obergrenzen (Folgekorrektur C-N1): Zähler (`xp`, `dayStreak`, `answered`, `correct`,
 `bestCombo`, `blitzRecord`, `levels[].played`, `notes[].ok`/`bad`) ≤ `store.ZAEHLER_MAX` = 10^9, `notes[].sec` ≤
 `store.SEK_MAX` = `ZEIT_DECKEL · ZAEHLER_MAX`, jede Zeit in `hsec` ≤ `ZEIT_DECKEL`, `correct ≤ answered` (fehlend = 0),
 je Aufgabe `timed ≤ ok`; nicht `sec ≤ ZEIT_DECKEL · timed` (2a1edc9 schrieb `sec` ungedeckelt). Die Schreibwege in
@@ -1750,7 +1767,7 @@ aufgaben }` für die Dialogzeilen `dlgDatei`/`dlgGeraet` (zwischen Zahl und Wort
 kein Umbruch „5 / Sterne“ bei 320 px). Gerät: `homeTip(nav, win)` (nur Safari auf iPhone/iPad, `isIosSafari`, nicht in der
 Home-Bildschirm-App), `saveFile(text, name, { nav, doc })` → `"teilen" | "abgebrochen" | "download" | "keiner"`
 (Teilen-Blatt nur bei `isMobile(nav)`, sonst Download), `askPersist(nav)` (einmal
-je Sitzung, nur wenn `persisted()` false liefert). Kein neues Spielstand-Feld; nur `store.load`/`store.save` greifen
+je Sitzung, nur wenn `persisted()` false liefert). Bis Welle „Liedanfänge“ kein neues Spielstand-Feld (seitdem `lieder`, siehe oben); nur `store.load`/`store.save` greifen
 auf `localStorage` zu. `src/app.js`: `ctx.roundDone` ruft `sichern.persistAfterRound(ctx.state, navigator)` nach der Ergebniskarte
 (Üben, gemischte Runden, Blitz), `ctx.save` speichert nur;
 die Tastatur ruht, solange `#sicherungDialog` offen ist.
@@ -1791,7 +1808,9 @@ dann den Stand im Kurs. Keine ZIP im Repo: das Paket entsteht im Gerät aus der 
   `cmi.completion_status` (keine Bewertung, keine Zeit).
 - **Format**: `cmi.suspend_data` ist das Sicherungsformat aus Welle 15 D (`backupText`, gelesen über `readBackup` mit
   `boxIds`): ein Format, eine Prüfung, kein neues Spielstand-Feld, `SICHERUNG_FORMAT` wie die Sicherungsdatei (bis
-  Welle 15: 1, seit Welle 16: 2, seit Welle 15 E: 3; ein mebis-Stand mit älterem Format lädt (Format 1 wird
+  Welle 15: 1, seit Welle 16: 2, seit Welle 15 E: 3, seit Welle „Liedanfänge“: 4 mit dem Feld `lieder` – eigene
+  Liedbeispiele stehen damit im mebis-Modus in `cmi.suspend_data`; der vollste erlaubte Stand `lieder` macht den Text
+  9101 Zeichen länger, Test „höchstens 10 000“; ein mebis-Stand mit älterem Format lädt (Format 1 wird
   umgestellt), ein Stand mit neuerem Format im alten Paket gilt dort als „neuer“, nichts wird geschrieben). Bis `SUSPEND_MAX` =
   64.000 Zeichen (Moodle `CMIString64000`) roh, darüber `"z1:" + Base64(deflate-raw)` über `CompressionStream`
   (`packe`/`entpacke`, beim Entpacken bei `MAX_BYTES` gedeckelt); auch gepackt zu groß oder ohne Strom → Status
@@ -2147,6 +2166,7 @@ Zustand (persistiert unter `localStorage["notenheld.v2"]`; im mebis-Modus seit W
   basicsOk: { "noten-12": "2026-11-26" },   // Tag, an dem alle Aufgaben dieser Voraussetzung in einer Grundlagen-Runde stimmten (Korrektur W-B4)
   stoff: ["noten-5", "dreiklang-10"],   // gewählter Stoff für „Wiederholen nach Stoff“ (seit Welle 15 C; fehlt = nichts gewählt, nicht in fresh())
   geuebt: { "noten-5": "2026-12-08" },   // Tag der letzten beantworteten Aufgabe je Stufe in einer gemischten Runde (Welle 15 C, Korrektur B1; nicht in fresh())
+  lieder: { "4-auf": ["Alle Vögel sind schon da"] },   // eigene Liedbeispiele je Platz (Welle „Liedanfänge“, AP 2; fehlt ohne Beispiel, nicht in fresh())
 }
 ```
 
@@ -2174,6 +2194,12 @@ Welle 11 (Schritte 4, 6, 7, 11) bringt nur zusätzliche Felder, keinen neuen Sch
   umbenennt (`migrate*`), benennt auch `klasse.stoff` um** (wie `state.stoff` in `migrateSchritte`); alte Links nennen
   dann alte Nummern (wie `dran`).
 - `basics`: Merker zu „Grundlagen wiederholen“ (`repeat.afterBasics`). Fortschritt: `reset` löscht ihn.
+- `lieder` (Welle „Liedanfänge“, AP 2): eigene Liedbeispiele `{ "<Platz>": ["<Text>", …] }` (Plätze aus
+  `lieder.PLAETZE`, je Platz 1 bis 3 Texte zu höchstens 60 Zeichen). Fehlt bei der Voreinstellung (nicht in `fresh()`),
+  entsteht mit dem ersten Beispiel, verschwindet mit dem letzten. Gelesen nur über `lieder.eigeneOf`, geschrieben nur
+  über `lieder.fuegeHinzu`/`lieder.entferne` (die Ansicht ruft danach `ctx.save()`); `load`/`fromSaved` lassen es
+  unverändert und schreiben nichts. Notizen, kein Fortschritt: `reset` behält es (nur ein einfaches Objekt, bedingt
+  gespreizt – ohne Feld entsteht kein Schlüssel). In `STAND_FELDER` und `FELD_OK`, `SICHERUNG_FORMAT` 4.
 - `klasseOffen` (Korrektur W-A1): Hochwassermarke zum Jahrgang, je Paket das höchste je übernommene „dran“;
   geschrieben nur in `setKlasse` (Maximum aus Marke, bisheriger und neuer Einstellung) und `clearKlasse` (Marke
   bleibt, mindestens das bisherige „dran“); `migrateKlasseOffen` hebt sie beim Laden auf das aktuelle „dran“ (ohne
@@ -2377,7 +2403,7 @@ richtige Antwort, bei `"wiederholen"` dazu `20 · starsFor(correct)`, bei `"grun
 Eintrag in `s.levels`, keine Sterne),
 `recordAnswer(s, key, ok, sec, now)` (`sec` optional, zählt nur bei richtigen Antworten), `zaehleAntwort(s, ok)`
 (`answered`, bei richtiger Antwort `correct`; auch für `engine.countAnswer`), `recordBlitz(s, score, bestCombo)` →
-`{ record, gained }` (alle Zähler gesättigt an `ZAEHLER_MAX`, `sec` an `SEK_MAX`, Folgekorrektur C-N1), `reset(s)` (behält nur `muted`, `input`, `sprueche`, `klasse` und `klasseOffen`; `rep`,
+`{ record, gained }` (alle Zähler gesättigt an `ZAEHLER_MAX`, `sec` an `SEK_MAX`, Folgekorrektur C-N1), `reset(s)` (behält nur `muted`, `input`, `sprueche`, `klasse`, `klasseOffen` und – seit Welle „Liedanfänge“, wenn da – `lieder`; `rep`,
 `basics`, `basicsOk`, `stoff` und `geuebt` werden gelöscht), `accuracy(s)`.
 
 ## Tests
