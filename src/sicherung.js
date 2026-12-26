@@ -11,7 +11,7 @@ import {
 import { FENSTER, ZEIT_DECKEL } from "./adapt.js";
 import { VZ_MIN, VZ_MAX } from "./klasse.js";
 import { SPRUCH_MAX } from "./sprueche.js";
-import { PLATZ_ID, LIED_MAX, LIED_JE_PLATZ, zeichenOk } from "./lieder.js";
+import { PLATZ_ID, listeOk } from "./lieder.js";
 
 // Dateiform { app, art, format, gespeichert, tag, stand } (PLAN, Welle 15 D, „Genaue Formen“)
 // Format 2 seit Welle 16 (neuer Marker "schritte-neu", neue Bedeutung der Tonleitern-IDs): Eine App vor Welle 16 meldet
@@ -173,11 +173,9 @@ const klasseOk = (k) => k === null || form(k, {
 // Eigene Liedbeispiele (Welle Liedanfänge; lieder.fuegeHinzu und entferne): { "<Platz>": ["<Text>", …] } – Schlüssel nur
 // Plätze (PLATZ_ID), je Platz 1 bis LIED_JE_PLATZ Texte, jeder 1 bis LIED_MAX Zeichen, ohne nicht erlaubte Zeichen
 // (zeichenOk), so, wie fuegeHinzu ihn speichert (NFC, ohne Leerraum am Rand, innen nur einzelne Leerzeichen), in einem
-// Platz kein Text zweimal (ohne Groß-/Kleinschreibung). Ein leeres Objekt ist erlaubt (die App schreibt es nicht).
-const liedTextOk = (t) => typeof t === "string" && t.length >= 1 && t.length <= LIED_MAX && zeichenOk(t)
-  && t === t.normalize("NFC") && t === t.trim() && !/\s\s|[^\S ]/.test(t);
-const liederOk = (m) => map(m, (platz) => PLATZ_ID.test(platz), (a) => Array.isArray(a) && a.length >= 1
-  && a.length <= LIED_JE_PLATZ && a.every(liedTextOk) && new Set(a.map((t) => t.toLowerCase())).size === a.length);
+// Platz kein Text zweimal (ohne Groß-/Kleinschreibung). Ein leeres Objekt ist erlaubt (die App schreibt es nicht). Die
+// Form je Platz ist lieder.listeOk (eine Quelle; dieselbe Regel nutzen fuegeHinzu, entferne und store.reset, C4).
+const liederOk = (m) => map(m, (platz) => PLATZ_ID.test(platz), listeOk);
 
 // Form je Feld des Stands (exportiert nur für den Test C-N2: jedes Feld mit Schreibstelle hat hier einen Eintrag)
 export const FELD_OK = Object.freeze({

@@ -3,6 +3,7 @@
 // Zustands; nur load und save greifen auf localStorage zu (oder auf den Speicher aus useStorage, Welle 15 F).
 import { FENSTER, ZEIT_DECKEL } from "./adapt.js";
 import { VZ_MIN, VZ_MAX, VZ_STANDARD, DRAN_AKKORDE, dranBis, NEU_SEIT_W14 } from "./klasse.js";
+import { brauchbareLieder } from "./lieder.js";
 
 export const KEY_V1 = "notenheld.v1";
 export const KEY_V2 = "notenheld.v2";
@@ -776,14 +777,17 @@ export function recordBlitz(s, score, bestCombo, now = new Date()) {
 // (klasseOffen) bleiben erhalten (Einstellungen, kein Fortschritt); der Karteikasten (rep) wird gelöscht, ebenso die
 // Auswahl „Wiederholen nach Stoff“ (stoff, Welle 15 C: nicht in fresh() und nicht in dieser Liste, also weg) und der
 // Merker „geübt“ je Stufe (geuebt, Welle 15 C Korrektur B1: ebenso). Die eigenen Liedbeispiele (lieder, Welle
-// Liedanfänge, F12) bleiben wie die Merksprüche – nur, wenn das Feld da ist und ein einfaches Objekt ist (bedingt
-// gespreizt: ohne Feld entsteht kein Schlüssel lieder).
-export const reset = (s) => Object.assign(fresh(), {
-  muted: s.muted, input: s.input, sprueche: s.sprueche && typeof s.sprueche === "object" ? s.sprueche : {},
-  klasse: s.klasse && typeof s.klasse === "object" ? s.klasse : null,
-  klasseOffen: s.klasseOffen && typeof s.klasseOffen === "object" && !Array.isArray(s.klasseOffen) ? { ...s.klasseOffen } : {},
-  ...(s.lieder && typeof s.lieder === "object" && !Array.isArray(s.lieder) ? { lieder: { ...s.lieder } } : {}),
-});
+// Liedanfänge, F12) bleiben wie die Merksprüche – nur die brauchbaren Plätze (lieder.brauchbareLieder: Schlüssel nach
+// PLATZ_ID, Liste nach listeOk; Prüfung Fable AP 2, C4); ohne einen solchen Platz entsteht kein Schlüssel lieder.
+export const reset = (s) => {
+  const lieder = brauchbareLieder(s.lieder);
+  return Object.assign(fresh(), {
+    muted: s.muted, input: s.input, sprueche: s.sprueche && typeof s.sprueche === "object" ? s.sprueche : {},
+    klasse: s.klasse && typeof s.klasse === "object" ? s.klasse : null,
+    klasseOffen: s.klasseOffen && typeof s.klasseOffen === "object" && !Array.isArray(s.klasseOffen) ? { ...s.klasseOffen } : {},
+    ...(lieder ? { lieder } : {}),
+  });
+};
 
 // Trefferquote in Prozent oder null, wenn noch nichts beantwortet wurde
 export const accuracy = (s) => (s.answered ? Math.round((100 * s.correct) / s.answered) : null);

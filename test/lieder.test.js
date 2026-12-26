@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   PLAETZE, LIEDER, liederVon, erstesLied, platzVon, toeneAb, paarVon, LIED_MAX, LIED_JE_PLATZ, PLATZ_ID,
+  brauchbareLieder, listeOk, liedTextOk,
 } from "../src/lieder.js";
 import { N, dia, midi, helm, same, semitonesFor, intervalLabel, intervalNumber, intervalQuality } from "../src/music.js";
 import { RARE } from "../src/packs/hoeren-kern.js";
@@ -552,7 +553,7 @@ import {
   KEINE_EIGENEN, eigeneOf, zeichenOk, fuegeHinzu, entferne, meldungEigen, MELDUNG_EIGEN, GRUENDE,
 } from "../src/lieder.js";
 import { FELD_OK, standOk } from "../src/sicherung.js";
-import { fresh } from "../src/store.js";
+import { fresh, reset } from "../src/store.js";
 import { liederLauf, gespielt } from "./sicherung-faelle.js";
 import { readdirSync } from "node:fs";
 
@@ -646,6 +647,91 @@ test("AP 2: fuegeHinzu – jeder Grund, bereinigter Text, abgelehnt ändert nich
     assert.equal(fuegeHinzu(t, "1-auf", "Kumbaya").ok, true);
     assert.deepEqual(t.lieder["1-auf"], ["Kumbaya"]);
   }
+});
+
+test("Prüfung Fable AP 2, C1: die Länge zählt nach NFC – länger durch NFC → lang, kürzer durch NFC → gespeichert", () => {
+  // U+0958 (Devanagari QA) ist von der Zusammensetzung ausgenommen: NFC zerlegt es in U+0915 U+093C (1 → 2 Zeichen)
+  const lang = "\u0958".repeat(31);
+  assert.equal(lang.length, 31);
+  assert.equal(lang.normalize("NFC").length, 62);
+  const s = fresh();
+  fuegeHinzu(s, "4-auf", "Kumbaya");
+  const vorher = kopie(s);
+  assert.deepEqual(fuegeHinzu(s, "4-auf", lang), { ok: false, grund: "lang", text: lang.normalize("NFC") });
+  assert.deepEqual(s, vorher, "Stand unverändert");
+  // e + U+0301 wird in NFC zu é (2 → 1 Zeichen): 120 Zeichen vorher, 60 nachher – passt genau
+  const kurz = "e\u0301".repeat(60);
+  assert.equal(kurz.length, 120);
+  const r = fuegeHinzu(s, "4-auf", kurz);
+  assert.deepEqual(r, { ok: true, grund: null, text: "\u00e9".repeat(60) });
+  assert.equal(s.lieder["4-auf"][1].length, LIED_MAX);
+  assert.equal(FELD_OK.lieder(s.lieder), true);
+});
+
+test("Prüfung Fable AP 2, C2: fuegeHinzu ersetzt ein unbrauchbares Feld – danach genau { Platz: [Text] }, FELD_OK.lieder", () => {
+  for (const kaputt of ["xy", [], ["a"], 5]) {
+    const t = { ...fresh(), lieder: kaputt };
+    assert.deepEqual(fuegeHinzu(t, "2-ab", "Kumbaya"), { ok: true, grund: null, text: "Kumbaya" }, JSON.stringify(kaputt));
+    assert.deepEqual(t.lieder, { "2-ab": ["Kumbaya"] }, JSON.stringify(kaputt));
+    assert.equal(FELD_OK.lieder(t.lieder), true, JSON.stringify(kaputt));
+    assert.equal(standOk(t), true, JSON.stringify(kaputt));
+  }
+});
+
+test("Prüfung Fable AP 2, C4: fremde oder unbrauchbare Plätze fallen in fuegeHinzu, entferne und reset weg; danach standOk", () => {
+  // die Teile: liedTextOk und listeOk sind die Form von FELD_OK.lieder je Platz
+  for (const a of [["A"], ["A", "B", "C"], ["Hänschen", "♪"]]) assert.equal(listeOk(a), true, JSON.stringify(a));
+  for (const a of [[], ["A", "B", "C", "D"], ["A", "a"], [""], [" A"], ["A  B"], ["A\tB"], ["Ha\u0308nschen"], ["a\u0000"],
+    ["x".repeat(LIED_MAX + 1)], [5], "A", null]) {
+    assert.equal(listeOk(a), false, JSON.stringify(a));
+    assert.equal(FELD_OK.lieder({ "4-auf": a }), false, JSON.stringify(a));
+  }
+  assert.equal(liedTextOk("x".repeat(LIED_MAX)), true);
+  // brauchbareLieder: nur eigene Schlüssel nach PLATZ_ID mit einer Liste nach listeOk, Listen kopiert; sonst null
+  const m = { "9-zz": ["q"], "4-auf": ["A"], a: 1, "13-auf": ["B"], "5-ab": ["C", "c"], "7-auf": "D", "1-ab": ["E", "F"] };
+  const b = brauchbareLieder(m);
+  assert.deepEqual(b, { "4-auf": ["A"], "1-ab": ["E", "F"] });
+  assert.notEqual(b["4-auf"], m["4-auf"]);
+  for (const x of [null, undefined, "x", 5, [], ["a"], {}, { a: 1 }, { "9-zz": ["q"] }, Object.create({ "4-auf": ["A"] })]) {
+    assert.equal(brauchbareLieder(x), null, JSON.stringify(x));
+  }
+  // fuegeHinzu: aus { "9-zz": ["q"] } wird ein Stand nach standOk
+  const s = { ...fresh(), lieder: { "9-zz": ["q"] } };
+  assert.equal(standOk(s), false);
+  assert.equal(fuegeHinzu(s, "3-auf", "Kuckuck").ok, true);
+  assert.deepEqual(s.lieder, { "3-auf": ["Kuckuck"] });
+  assert.equal(standOk(s), true);
+  // fuegeHinzu: brauchbare Plätze bleiben in ihrer Reihenfolge, fremde fallen weg
+  const t = { ...fresh(), lieder: { ...m } };
+  assert.equal(fuegeHinzu(t, "4-auf", "B").ok, true);
+  assert.deepEqual(t.lieder, { "4-auf": ["A", "B"], "1-ab": ["E", "F"] });
+  assert.equal(standOk(t), true);
+  // die Liste des Platzes selbst unbrauchbar (zweimal derselbe Text, Steuerzeichen): nur brauchbare Texte, jeder einmal
+  const u = { ...fresh(), lieder: { "5-ab": ["C", "c", "a\u0007"], x: 1 } };
+  assert.deepEqual([...eigeneOf(u, "5-ab")], ["C", "c", "a\u0007"]);
+  assert.deepEqual(fuegeHinzu(u, "5-ab", "c"), { ok: false, grund: "doppelt", text: "c" });
+  assert.equal(fuegeHinzu(u, "5-ab", "D").ok, true);
+  assert.deepEqual(u.lieder, { "5-ab": ["C", "D"] });
+  assert.equal(standOk(u), true);
+  // entferne: fremde Plätze fallen weg; der Platz selbst behält nur brauchbare Texte
+  const v = { ...fresh(), lieder: { "9-zz": ["q"], "4-auf": ["A", "B"], a: 1 } };
+  assert.equal(entferne(v, "4-auf", 0), true);
+  assert.deepEqual(v.lieder, { "4-auf": ["B"] });
+  assert.equal(standOk(v), true);
+  const w = { ...fresh(), lieder: { "9-zz": ["q"], "4-auf": ["A"] } };
+  assert.equal(entferne(w, "4-auf", 0), true);
+  assert.equal("lieder" in w, false);
+  assert.equal(standOk(w), true);
+  const x = { ...fresh(), lieder: { "6-auf": ["A", "a", "B", "C", "D"] } };
+  assert.equal(entferne(x, "6-auf", 4), true);
+  assert.deepEqual(x.lieder, { "6-auf": ["A", "B", "C"] });
+  assert.equal(standOk(x), true);
+  // reset: { a: 1 } fällt weg, fremde Plätze ebenso; brauchbare bleiben
+  assert.equal("lieder" in reset({ ...fresh(), lieder: { a: 1 } }), false);
+  assert.equal("lieder" in reset({ ...fresh(), lieder: {} }), false);
+  const r = reset({ ...fresh(), lieder: { ...m } });
+  assert.deepEqual(r.lieder, { "4-auf": ["A"], "1-ab": ["E", "F"] });
+  assert.equal(standOk(r), true);
 });
 
 test("AP 2: entferne – Index in der Liste von eigeneOf, leerer Platz verliert den Schlüssel, ohne Beispiel kein Feld", () => {
@@ -813,7 +899,9 @@ test("AP 2, C6: lieder im Stand wird in src/ nur über fuegeHinzu und entferne g
   }
   assert.deepEqual(sonst.sort(), [
     // reset behält die Beispiele (F12, Z12) – kein neuer Inhalt, nur übernommen
-    'src/store.js schluessel: ...(s.lieder && typeof s.lieder === "object" && !Array.isArray(s.lieder) ? { lieder: { ...s.lieder } } : {}),',
+    // geändert (Prüfung Fable AP 2, C4): reset übernimmt nur die brauchbaren Plätze (lieder.brauchbareLieder); vorher
+    // '...(s.lieder && typeof s.lieder === "object" && !Array.isArray(s.lieder) ? { lieder: { ...s.lieder } } : {}),'
+    "src/store.js schluessel: ...(lieder ? { lieder } : {}),",
     // keine Schreibstellen: die Form beim Laden einer Sicherung und die Liste der erlaubten Felder
     "src/sicherung.js schluessel: lieder: liederOk,",
     'src/sicherung.js text: export const STAND_FELDER = Object.freeze([...Object.keys(fresh()), "stoff", "geuebt", "lieder"]);',

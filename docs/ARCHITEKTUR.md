@@ -1090,13 +1090,20 @@ nichts ist in Ansichten verdrahtet (AP 3/4).
   `toeneAb(lied, start)` (versetzt so, dass der erste Ton des Paars `start` ist, über `spell`; `null` bei
   Doppelvorzeichen).
 - Konstanten `LIED_MAX` 60, `LIED_JE_PLATZ` 3 (Grenzen der eigenen Beispiele, ab AP 2), `PLATZ_ID` (Form der Kennung).
-- Seit AP 2 am Spielstand (nur `state.lieder`, Parameter heißt `state`): `eigeneOf(state, platz)` (einzige Lesefunktion;
+- Seit AP 2 am Spielstand (nur `state.lieder`, Parameter heißt `state`): `eigeneOf(state, platz)` (einzige Lesefunktion
+  für die Ansicht – `store.reset`, `sicherung.mergeImport` und `backupText` kopieren das Feld nur als Ganzes, ohne es zu
+  deuten;
   Array des Platzes, eingefroren, unbrauchbare Einträge übersprungen; ohne Feld/Platz `KEINE_EIGENEN`, ein eingefrorenes
   leeres Array), `fuegeHinzu(state, platz, text)` → `{ ok, grund, text }` (`grund` `null` | `"platz"` | `"leer"` |
   `"lang"` | `"zeichen"` | `"doppelt"` | `"voll"`, in dieser Reihenfolge geprüft; gespeichert wird der Text mit Leerraum
   innen zu einem Leerzeichen, ohne Rand, in NFC; abgelehnt ändert nichts) und `entferne(state, platz, index)` →
-  `true`/`false` (leerer Platz verliert den Schlüssel, ohne Beispiel verschwindet das Feld) – die einzigen Schreibwege
-  (Quelltext-Test C6 in `test/lieder.test.js` über alle `src/**/*.js`); `zeichenOk(text)` (keine Steuerzeichen `\p{Cc}`,
+  `true`/`false` (leerer Platz verliert den Schlüssel, ohne Beispiel verschwindet das Feld) – die einzigen Schreibwege,
+  die neuen Inhalt schreiben (übernommen, nicht neu geschrieben wird das Feld außerdem von `store.reset`, das nur die
+  brauchbaren Plätze behält, und von `sicherung.mergeImport`, das es aus der Datei nimmt; Quelltext-Test C6 in
+  `test/lieder.test.js` über alle `src/**/*.js`). Fremde oder unbrauchbare Plätze (Schlüssel nicht nach `PLATZ_ID`,
+  Liste nicht nach `listeOk`) übernehmen `fuegeHinzu`, `entferne` und `reset` nicht (`brauchbareLieder(m)`, Prüfung
+  Fable AP 2, C4); `liedTextOk`/`listeOk` sind die Form je Text bzw. Platz, eine Quelle auch für
+  `sicherung.FELD_OK.lieder`. `zeichenOk(text)` (keine Steuerzeichen `\p{Cc}`,
   keine Richtungs-Steuerzeichen U+202A–U+202E, U+2066–U+2069, keine einzelnen Surrogate; auch von `sicherung.js`
   benutzt); `MELDUNG_EIGEN`, `meldungEigen(r)` (Texte T12, Entwurf; `""` bei `"platz"` und `entferne` = false),
   `GRUENDE`. `fuegeHinzu` liest weder `LIEDER` noch Töne (T14, Z13).
@@ -1747,7 +1754,7 @@ meldet bei einer Datei mit Format 4 „neuer“ (statt „keine“ wegen des unb
 laden weiter, die Form von `lieder` gilt für alle Formate. `FELD_OK.lieder` (`liederOk`): einfaches Objekt, Schlüssel
 nur `PLATZ_ID`, je Platz 1 bis `LIED_JE_PLATZ` Texte, jeder 1 bis `LIED_MAX` Zeichen, `zeichenOk`, genau so, wie
 `fuegeHinzu` speichert (NFC, ohne Rand, innen nur einzelne Leerzeichen), kein Text doppelt (ohne Groß-/Kleinschreibung);
-`{}` erlaubt. `mergeImport` nimmt `lieder` aus der Datei (fehlt es dort, fehlt es danach). Obergrenzen (Folgekorrektur C-N1): Zähler (`xp`, `dayStreak`, `answered`, `correct`,
+`{}` erlaubt; die Form je Platz ist `lieder.listeOk` (eine Quelle). `mergeImport` nimmt `lieder` aus der Datei (fehlt es dort, fehlt es danach). Obergrenzen (Folgekorrektur C-N1): Zähler (`xp`, `dayStreak`, `answered`, `correct`,
 `bestCombo`, `blitzRecord`, `levels[].played`, `notes[].ok`/`bad`) ≤ `store.ZAEHLER_MAX` = 10^9, `notes[].sec` ≤
 `store.SEK_MAX` = `ZEIT_DECKEL · ZAEHLER_MAX`, jede Zeit in `hsec` ≤ `ZEIT_DECKEL`, `correct ≤ answered` (fehlend = 0),
 je Aufgabe `timed ≤ ok`; nicht `sec ≤ ZEIT_DECKEL · timed` (2a1edc9 schrieb `sec` ungedeckelt). Die Schreibwege in
@@ -1810,7 +1817,9 @@ dann den Stand im Kurs. Keine ZIP im Repo: das Paket entsteht im Gerät aus der 
   `boxIds`): ein Format, eine Prüfung, kein neues Spielstand-Feld, `SICHERUNG_FORMAT` wie die Sicherungsdatei (bis
   Welle 15: 1, seit Welle 16: 2, seit Welle 15 E: 3, seit Welle „Liedanfänge“: 4 mit dem Feld `lieder` – eigene
   Liedbeispiele stehen damit im mebis-Modus in `cmi.suspend_data`; der vollste erlaubte Stand `lieder` macht den Text
-  9101 Zeichen länger, Test „höchstens 10 000“; ein mebis-Stand mit älterem Format lädt (Format 1 wird
+  9101 Zeichen länger, Test „höchstens 10 000“ – beides gilt für den ungepackten Text; gepackt prüft ein zweiter Test
+  mit schlecht packbaren Texten (72 × 60 pseudozufällige CJK-Zeichen), dass auch der große Probestand unter
+  `SUSPEND_MAX` bleibt; ein mebis-Stand mit älterem Format lädt (Format 1 wird
   umgestellt), ein Stand mit neuerem Format im alten Paket gilt dort als „neuer“, nichts wird geschrieben). Bis `SUSPEND_MAX` =
   64.000 Zeichen (Moodle `CMIString64000`) roh, darüber `"z1:" + Base64(deflate-raw)` über `CompressionStream`
   (`packe`/`entpacke`, beim Entpacken bei `MAX_BYTES` gedeckelt); auch gepackt zu groß oder ohne Strom → Status
@@ -2196,10 +2205,11 @@ Welle 11 (Schritte 4, 6, 7, 11) bringt nur zusätzliche Felder, keinen neuen Sch
 - `basics`: Merker zu „Grundlagen wiederholen“ (`repeat.afterBasics`). Fortschritt: `reset` löscht ihn.
 - `lieder` (Welle „Liedanfänge“, AP 2): eigene Liedbeispiele `{ "<Platz>": ["<Text>", …] }` (Plätze aus
   `lieder.PLAETZE`, je Platz 1 bis 3 Texte zu höchstens 60 Zeichen). Fehlt bei der Voreinstellung (nicht in `fresh()`),
-  entsteht mit dem ersten Beispiel, verschwindet mit dem letzten. Gelesen nur über `lieder.eigeneOf`, geschrieben nur
-  über `lieder.fuegeHinzu`/`lieder.entferne` (die Ansicht ruft danach `ctx.save()`); `load`/`fromSaved` lassen es
-  unverändert und schreiben nichts. Notizen, kein Fortschritt: `reset` behält es (nur ein einfaches Objekt, bedingt
-  gespreizt – ohne Feld entsteht kein Schlüssel). In `STAND_FELDER` und `FELD_OK`, `SICHERUNG_FORMAT` 4.
+  entsteht mit dem ersten Beispiel, verschwindet mit dem letzten. Gelesen (für die Ansicht) nur über `lieder.eigeneOf`,
+  mit neuem Inhalt geschrieben nur über `lieder.fuegeHinzu`/`lieder.entferne` (die Ansicht ruft danach `ctx.save()`);
+  als Ganzes kopiert, ohne es zu deuten, von `reset`, `sicherung.mergeImport` und `backupText`; `load`/`fromSaved`
+  lassen es unverändert und schreiben nichts. Notizen, kein Fortschritt: `reset` behält es (nur die brauchbaren Plätze
+  über `lieder.brauchbareLieder`, Prüfung Fable AP 2, C4 – ohne einen solchen Platz entsteht kein Schlüssel). In `STAND_FELDER` und `FELD_OK`, `SICHERUNG_FORMAT` 4.
 - `klasseOffen` (Korrektur W-A1): Hochwassermarke zum Jahrgang, je Paket das höchste je übernommene „dran“;
   geschrieben nur in `setKlasse` (Maximum aus Marke, bisheriger und neuer Einstellung) und `clearKlasse` (Marke
   bleibt, mindestens das bisherige „dran“); `migrateKlasseOffen` hebt sie beim Laden auf das aktuelle „dran“ (ohne
@@ -2403,7 +2413,7 @@ richtige Antwort, bei `"wiederholen"` dazu `20 · starsFor(correct)`, bei `"grun
 Eintrag in `s.levels`, keine Sterne),
 `recordAnswer(s, key, ok, sec, now)` (`sec` optional, zählt nur bei richtigen Antworten), `zaehleAntwort(s, ok)`
 (`answered`, bei richtiger Antwort `correct`; auch für `engine.countAnswer`), `recordBlitz(s, score, bestCombo)` →
-`{ record, gained }` (alle Zähler gesättigt an `ZAEHLER_MAX`, `sec` an `SEK_MAX`, Folgekorrektur C-N1), `reset(s)` (behält nur `muted`, `input`, `sprueche`, `klasse`, `klasseOffen` und – seit Welle „Liedanfänge“, wenn da – `lieder`; `rep`,
+`{ record, gained }` (alle Zähler gesättigt an `ZAEHLER_MAX`, `sec` an `SEK_MAX`, Folgekorrektur C-N1), `reset(s)` (behält nur `muted`, `input`, `sprueche`, `klasse`, `klasseOffen` und – seit Welle „Liedanfänge“, wenn da – die brauchbaren Plätze von `lieder`; `rep`,
 `basics`, `basicsOk`, `stoff` und `geuebt` werden gelöscht), `accuracy(s)`.
 
 ## Tests

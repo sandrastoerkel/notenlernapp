@@ -150,9 +150,13 @@ export function toeneAb(lied, start) {
 // Texte, jeder 1 bis LIED_MAX Zeichen (length), in NFC, ohne Leerraum am Rand, innen nur einzelne Leerzeichen, ohne
 // nicht erlaubte Zeichen (zeichenOk), in einem Platz kein Text zweimal (ohne Groß-/Kleinschreibung). Das Feld fehlt
 // bei der Voreinstellung (nicht in fresh()); es entsteht mit dem ersten Beispiel, ein leerer Platz verliert seinen
-// Schlüssel, ohne Beispiel verschwindet das Feld wieder. Gelesen nur über eigeneOf, geschrieben nur über fuegeHinzu
-// und entferne (test/lieder.test.js prüft das am Quelltext); beide verändern nur state.lieder. Die Form prüft beim
-// Laden einer Sicherung sicherung.FELD_OK.lieder (liest PLATZ_ID, LIED_MAX, LIED_JE_PLATZ und zeichenOk von hier).
+// Schlüssel, ohne Beispiel verschwindet das Feld wieder. Gelesen nur über eigeneOf, mit neuem Inhalt geschrieben nur
+// über fuegeHinzu und entferne (test/lieder.test.js prüft das am Quelltext); beide verändern nur state.lieder.
+// store.reset, sicherung.mergeImport und backupText kopieren das Feld nur. Die Form prüft beim
+// Laden einer Sicherung sicherung.FELD_OK.lieder (liest PLATZ_ID und listeOk von hier – eine Quelle für die Form).
+// Fremde oder unbrauchbare Plätze im Feld (Schlüssel nicht nach PLATZ_ID, Liste nicht nach listeOk) übernehmen weder
+// fuegeHinzu und entferne noch store.reset (brauchbareLieder; Prüfung Fable AP 2, C4): danach trägt der Stand nur die
+// Form, die FELD_OK.lieder verlangt.
 // Die Funktionen nennen ihren Parameter state: so findet der Test C-N2 (test/sicherung.test.js) die Schreibstellen.
 
 // Ergebnis von eigeneOf ohne Beispiele (eingefroren, immer dasselbe Array)
@@ -185,6 +189,28 @@ export function eigeneOf(state, platz) {
 // Text so, wie er gespeichert wird: Leerraum innen zu einem Leerzeichen, am Rand weg, in NFC
 const bereinigt = (text) => text.replace(/\s+/g, " ").trim().normalize("NFC");
 
+// Form eines gespeicherten Texts (wie fuegeHinzu ihn schreibt): 1 bis LIED_MAX Zeichen, zeichenOk, in NFC, ohne
+// Leerraum am Rand, innen nur einzelne Leerzeichen
+export const liedTextOk = (t) => typeof t === "string" && t.length >= 1 && t.length <= LIED_MAX && zeichenOk(t)
+  && t === t.normalize("NFC") && t === t.trim() && !/\s\s|[^\S ]/.test(t);
+// Form der Liste eines Platzes (sicherung.FELD_OK.lieder je Platz): 1 bis LIED_JE_PLATZ Texte nach liedTextOk, kein Text
+// zweimal (ohne Groß-/Kleinschreibung)
+export const listeOk = (a) => Array.isArray(a) && a.length >= 1 && a.length <= LIED_JE_PLATZ && a.every(liedTextOk)
+  && new Set(a.map((t) => t.toLowerCase())).size === a.length;
+
+// Die brauchbaren Plätze des Felds m (eigene Schlüssel nach PLATZ_ID mit einer Liste nach listeOk) als neues Objekt
+// mit kopierten Listen, in der Reihenfolge von m; null, wenn keiner brauchbar ist (oder m kein einfaches Objekt).
+export function brauchbareLieder(m) {
+  if (!einfach(m)) return null;
+  const out = {};
+  for (const k of Object.keys(m)) if (PLATZ_ID.test(k) && listeOk(m[k])) out[k] = [...m[k]];
+  return Object.keys(out).length ? out : null;
+}
+
+// Liste eines Platzes so, dass sie listeOk erfüllen kann: nur Texte nach liedTextOk, ohne zweiten gleichen Text (der
+// erste bleibt). Bei einem Stand der App (FELD_OK) ist das dieselbe Liste wie eigeneOf.
+const sauber = (liste) => liste.filter((t, i) => liedTextOk(t) && liste.findIndex((a) => gleich(a, t)) === i);
+
 // Ein Beispiel hinzufügen → { ok, grund, text }. grund: null (gespeichert), "platz" (kein Platz aus PLAETZE), "leer",
 // "lang" (mehr als LIED_MAX Zeichen), "zeichen" (nicht erlaubtes Zeichen), "doppelt" (steht in diesem Platz schon),
 // "voll" (LIED_JE_PLATZ erreicht); text: der bereinigte Text (null bei "platz" und ohne String). Bei ok: false bleibt
@@ -196,20 +222,22 @@ export function fuegeHinzu(state, platz, text) {
   if (t === "") return { ok: false, grund: "leer", text: t };
   if (t.length > LIED_MAX) return { ok: false, grund: "lang", text: t };
   if (!zeichenOk(t)) return { ok: false, grund: "zeichen", text: t };
-  const alt = eigeneOf(state, platz);
+  const alt = sauber(eigeneOf(state, platz));
   if (alt.some((a) => gleich(a, t))) return { ok: false, grund: "doppelt", text: t };
   if (alt.length >= LIED_JE_PLATZ) return { ok: false, grund: "voll", text: t };
-  state.lieder = { ...(einfach(state.lieder) ? state.lieder : {}), [platz]: [...alt, t] };
+  // fremde oder unbrauchbare Plätze fallen weg (C4); ein unbrauchbares Feld wird durch die gültige Form ersetzt
+  state.lieder = { ...brauchbareLieder(state.lieder), [platz]: [...alt, t] };
   return { ok: true, grund: null, text: t };
 }
 
 // Das Beispiel mit dem Index (in der Liste von eigeneOf) entfernen → true, wenn eines entfernt wurde, sonst false
-// (Stand unverändert). Ein leerer Platz verliert seinen Schlüssel, ohne Beispiel verschwindet das Feld.
+// (Stand unverändert). Ein leerer Platz verliert seinen Schlüssel, ohne Beispiel verschwindet das Feld. Fremde oder
+// unbrauchbare Plätze fallen dabei weg (C4); vom Platz selbst bleiben nur Texte nach liedTextOk, jeder einmal.
 export function entferne(state, platz, index) {
   const alt = eigeneOf(state, platz);
   if (!Number.isInteger(index) || index < 0 || index >= alt.length) return false;
-  const rest = alt.filter((_, i) => i !== index);
-  const neu = { ...state.lieder };
+  const rest = sauber(alt.filter((_, i) => i !== index)).slice(0, LIED_JE_PLATZ);
+  const neu = { ...brauchbareLieder(state.lieder) };
   if (rest.length) neu[platz] = rest;
   else delete neu[platz];
   if (Object.keys(neu).length) state.lieder = neu;

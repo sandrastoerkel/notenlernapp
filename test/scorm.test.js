@@ -855,6 +855,51 @@ test("Welle Liedanfänge: auch mit vollem lieder passt der vollste Probestand in
   assert.deepEqual(sitzung.stand.lieder, st.lieder);
 });
 
+// Prüfung Fable AP 2, C3: der vollste Stand oben ist der am besten packbare Fall (lauter gleiche Zeichen). Hier das
+// Gegenstück: 72 Texte mit je 60 schlecht packbaren CJK-Zeichen (U+4E00–U+9FFF), deterministisch aus einem linearen
+// Kongruenzgenerator (kein Math.random), jeder Text anders.
+function vollLiederZufall(st) {
+  delete st.lieder;
+  let x = 20261226;
+  const naechstes = () => { x = (Math.imul(x, 1664525) + 1013904223) >>> 0; return x; };
+  for (const p of LIED_PLAETZE) {
+    for (let k = 0; k < LIED_JE_S; k++) {
+      let t = "";
+      for (let i = 0; i < LIED_MAX_S; i++) t += String.fromCharCode(0x4e00 + (naechstes() % 0x5200));
+      assert.equal(liedDazu(st, p.id, t).ok, true, `${p.id} ${k}`);
+    }
+  }
+  return st;
+}
+
+test("Prüfung Fable AP 2, C3: auch mit schlecht packbaren Texten (CJK, pseudozufällig) passt der Stand in cmi.suspend_data", async () => {
+  const probe = vollLiederZufall(fresh());
+  const texte = Object.values(probe.lieder).flat();
+  assert.equal(texte.length, 72);
+  assert.equal(new Set(texte).size, 72);
+  assert.ok(texte.every((t) => t.length === LIED_MAX_S && /^[\u4e00-\u9fff]+$/.test(t)));
+  for (const basis of [gespielt, gespieltHoeren2, alleSchreibwege]) {
+    const st = vollLiederZufall(basis());
+    const wert = await kodiere(st, JETZT);
+    assert.equal(wert, backupText(st, JETZT));
+    assert.ok(wert.length <= SUSPEND_MAX, String(wert.length));
+  }
+  // der große Stand (1200 Einträge in notes) mit diesen Texten: gepackt unter der Grenze, Rundweg
+  const st = vollLiederZufall(grosserStand(1200));
+  const text = backupText(st, JETZT);
+  assert.ok(text.length > SUSPEND_MAX, String(text.length));
+  const wert = await kodiere(st, JETZT);
+  assert.ok(wert !== null && wert.startsWith(Z1) && wert.length <= SUSPEND_MAX, String(wert && wert.length));
+  // die Texte packen wirklich schlecht: gepackt mehr als die Hälfte ihrer Bytes in UTF-8 (72 · 60 · 3) über dem
+  // gepackten großen Stand ohne lieder
+  const ohne = grosserStand(1200); delete ohne.lieder;
+  const wertOhne = await kodiere(ohne, JETZT);
+  assert.ok(wert.length - wertOhne.length > (72 * 60 * 3) / 2, `${wert.length} − ${wertOhne.length}`);
+  const sitzung = await starte(moodle({ suspend: wert }));
+  assert.equal(sitzung.status, "ok");
+  assert.deepEqual(sitzung.stand.lieder, st.lieder);
+});
+
 test("Welle Liedanfänge, Z5: im mebis-Modus steht ein eigenes Beispiel nach dem Speichern in cmi.suspend_data (T15-mebis am Code)", async () => {
   const m = moodle();
   const uhr = handUhr();
