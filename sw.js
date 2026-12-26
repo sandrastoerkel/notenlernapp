@@ -47,6 +47,7 @@ const PRECACHE = [
   "./src/packs/kadenz-hilfen.js",
   "./src/packs/kadenz-demo.js",
   "./src/packs/hoeren.js",
+  "./src/packs/hoeren-lieder.js",
   "./src/packs/hoeren-kern.js",
   "./src/packs/hoeren-hilfen.js",
   "./src/packs/hoeren-demo.js",

@@ -952,8 +952,48 @@ svg.ok .beam { fill: var(--ok); } svg.bad .beam { fill: var(--bad); }
 .kd-tafel-sym { font-weight: 800; white-space: nowrap; }
 @media (max-width: 380px) { .kd-tafel-tab th, .kd-tafel-tab td { padding: 3px 4px; } }
 
+/* ===== Liedanfänge (Welle „Liedanfänge“, AP 3; nur Klassen mit dem Vorsatz lied-) ===== */
+/* Steht nach „Kadenz“ und vor „Hören 2: Vorführung“ (PLAN Welle „Liedanfänge“, Abschnitt 11, AP 3): die Tests der
+   Abschnitte „Kadenz“, „Hören 2: …“, „Hören: …“ und der Welle 13 bleiben unverändert. Lerntafel „Liedanfänge als
+   Merkhilfe“ und Block „Merkhilfe: Liedanfänge“ in den Hilfen von „Hören“ 5 und 7 (src/packs/hoeren-lieder.js).
+   Farben nur über Tokens (hell und dunkel). Lange Titel und Beispiele ohne Leerzeichen brechen um (overflow-wrap). */
+.lied-tafel { grid-column: 1 / -1; display: grid; gap: 10px; min-width: 0; overflow-wrap: anywhere; }
+.lied-intro, .lied-klang, .lied-hinweis, .lied-speicher, .lied-leer, .lied-regel { margin: 0; }
+.lied-klang, .lied-hinweis, .lied-speicher, .lied-regel { color: var(--muted); font-size: .85rem; }
+.lied-gruppe, .lied-weiter-kopf { margin: 4px 0 0; font-family: var(--display); font-weight: 800; }
+.lied-weiter { display: grid; gap: 10px; min-width: 0; }
+.lied-weiter[open] > .lied-weiter-kopf { margin-bottom: 10px; }
+.lied-weiter-kopf { cursor: pointer; }
+.lied-platz { display: grid; gap: 6px; min-width: 0; padding: 8px 0; border-top: 1px solid var(--line); }
+.lied-kopf { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; }
+.lied-name { margin: 0; font-size: 1rem; }
+.lied-halbtoene { color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums; }
+.lied-liste, .lied-eigen-liste, .lied-block-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; min-width: 0; }
+.lied-zeile, .lied-eigen-zeile, .lied-block-zeile { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.lied-text, .lied-eigen-text, .lied-block-text { min-width: 0; flex: 1 1 auto; }
+.lied-titel { font-weight: 700; }
+.lied-paar { white-space: nowrap; }
+.lied-vermerk, .lied-block-eigen { color: var(--muted); font-size: .85rem; }
+.lied-leer { color: var(--muted); }
+.lied-eigen-bereich { display: grid; gap: 6px; justify-items: start; min-width: 0; }
+.lied-eigen-bereich > .lied-eigen, .lied-eigen-liste { width: 100%; }
+.lied-eigen-titel { margin: 0; font-size: .85rem; font-weight: 700; }
+.lied-form { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; min-width: 0; }
+.lied-form[hidden] { display: none; }
+/* mindestens 16 px: sonst vergrößert Safari am Handy beim Antippen */
+.lied-feld { flex: 1 1 12em; min-width: 0; box-sizing: border-box; font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--fg); }
+.lied-regel { flex: 1 1 100%; }
+.lied-msg { margin: 0; min-height: 1.2em; }
+.lied-msg:empty { min-height: 0; }
+/* Abspielknöpfe und Knöpfe der Tafel und des Blocks mindestens 44 × 44 px zum Tippen (wie .hr-demo-tafel [data-play]) */
+.lied-tafel [data-play], .lied-block [data-play], .lied-tafel .lied-auf, .lied-tafel .lied-dazu, .lied-tafel .lied-weg { min-height: 44px; min-width: 44px; flex: none; }
+.lied-block { display: grid; gap: 6px; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); min-width: 0; overflow-wrap: anywhere; }
+.lied-block-titel { margin: 0; font-weight: 700; }
+.lied-block-fuss { margin: 0; color: var(--muted); font-size: .85rem; }
+
 /* ===== Hören 2: Vorführung (Welle „Hören 2“, AP 3b; nur Klassen mit dem Vorsatz kl-demo-) ===== */
-/* Steht direkt nach „Kadenz“ und vor „Hören 2: Hilfen“ (PLAN „Umgesetzt AP 3a“, Abweichung CSS-Ort): die Tests der
+/* Steht nach „Kadenz“ (seit Welle „Liedanfänge“ direkt nach „Liedanfänge“) und vor „Hören 2: Hilfen“ (PLAN „Umgesetzt
+   AP 3a“, Abweichung CSS-Ort): die Tests der
    Abschnitte „Hören 2: Hilfen“ und „Hören 2: Schritte“ bleiben unverändert. Vorführungen (src/packs/klang-demo.js):
    Färbung über Tokens wie bei „Kadenz“ – kl-demo-s1/-s2 färbt einen ganzen Akkord samt Symbol (über --ink), Ringe
    tragen die Klasse ihres Schritts (kl-demo-t1 violett, kl-demo-t2 grün, kl-demo-t0 vor den Schritten in der Farbe
