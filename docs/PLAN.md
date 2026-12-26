@@ -14905,7 +14905,8 @@ Zweig `welle-liedanfaenge` ab 7da42e3. Modul fertig, **noch nicht eingehängt** 
 - **Kein vorhandener Test geändert.**
 - **Läufe** (ba31e9a): `npm test` **1577 Tests, 1577 grün** (`# fail 0`; +19 gegenüber 1558); `node
   docs/screens/vergleich.mjs 684f0bf`: „720 Runden verglichen (684f0bf gegen den Arbeitsbaum): kein Unterschied“
-  (720 Runden, 30698 Zustände je Seite). Einzelläufe: siehe nächster Commit.
+  (720 Runden, 30698 Zustände je Seite). Jede der **59 Testdateien** einzeln mit `timeout 120 node --test` (je vier
+  nebeneinander, fc658d3): **0 rot**, keine Zeitüberschreitung, zusammen 1577 `# pass`.
 - **Gegenproben** (Kopie `/tmp/claude-0/gp-ap3` von ba31e9a, je eine ganze Code-Stelle, danach zurückgesetzt; gelaufen
   `test/packs/hoeren-lieder.test.js`): 21 Veränderungen, **alle rot** – Block auch für Stufe 9 (Z1); `eigeneHtml` ohne
   `esc`; Block ohne `toeneAb`; Liedknopf ohne `data-beats`; `speicherVon` bei „fehler“ → `"geraet"`; `tafelHtml` ohne
