@@ -14143,7 +14143,9 @@ angefasst) hängt `hoeren.js` für die Stufen 5 und 7 einen Block an (F2, F16):
   Zeichen (Rechnung: 24 · 3 · (120 + 3) + 24 · 12 = 9144). Das gilt nur, weil Steuerzeichen und einzelne Surrogate
   abgelehnt werden (`JSON.stringify` schriebe sie mit 6 Zeichen; Planprüfung C1: sonst etwa 26 400). Ein Test hält die
   Grenze „höchstens 10 000 Zeichen mehr“ für den vollsten erlaubten Stand fest (72 Texte aus 60 `"`) und dass der
-  vollste Probestand der Tests damit weiter in `cmi.suspend_data` passt (direkt oder gepackt). **Im mebis-Lernpaket
+  vollste Probestand der Tests damit weiter in `cmi.suspend_data` passt (direkt oder gepackt). Die Zahlen 9144 bzw. 9101
+  und „höchstens 10 000“ gelten für den **ungepackten** Text; für den gepackten Wert prüft ein zweiter Test mit schlecht
+  packbaren Texten (72 × 60 pseudozufällige CJK-Zeichen, Prüfung Fable AP 2, C3), dass er unter `SUSPEND_MAX` bleibt. **Im mebis-Lernpaket
   schreibt die App den Stand von selbst nach mebis** (`scorm.js:296`, Entprellung `ENTPRELLUNG_MS` 10 s, und beim
   Verbergen der Seite) – der Text des Kindes liegt dann ohne weiteres Zutun im Kurs. Die Texte sagen das (T15 in zwei
   Fassungen, Z5; Planprüfung B5).
@@ -14357,6 +14359,9 @@ zusammengehören)
   (`klang-demo.test.js:513`, `klang-hilfen.test.js:432`, `klang-kern.test.js:551`, `hoeren.test.js:844`,
   `css.test.js:250-255`); verlangt einer „direkt nach Kadenz“, steht der Abschnitt vor den Kadenz-Abschnitten und das
   kommt in „Umgesetzt AP 3“. Kein vorhandener CSS-Test wird geändert.
+- Meldungen (Prüfung Fable AP 2, C6): Gibt `meldungEigen` `""` zurück (Grund `"platz"`, `entferne` = false – nur bei
+  einer veralteten Ansicht), löscht die Ansicht eine stehende Meldung **nicht** und sagt keine leere Meldung an
+  (`aria-live`); ein Test in AP 3/4 hält das fest.
 - Neu `test/packs/hoeren-lieder.test.js`: Z3, Z4, Z6 (Teil HTML), Z9, Z10; jeder Knopf über `parsePlayAttr` gültig,
   sichtbar „▶ …“ bzw. „▶“, `aria-label` nach Muster; Vergleichsknöpfe der 24 Plätze (Halbtöne und Richtung
   nachgerechnet); `aktion` für jeden Grund; Tafel mit leerem, teilweise gefülltem und vollem `lieder`; Wortliste und
@@ -14799,6 +14804,48 @@ stehen als Konstanten in `lieder.js`, gezeigt erst ab AP 3/4); kein Browser-Lauf
   Alias (`const l = state.lieder; l[p] = …`) oder einen berechneten Schlüssel findet er nicht. Die Verhaltens-Tests Z7/Z8
   fangen das nur, wenn es den Stand sichtbar ändert.
 - [OFFEN] nichts Neues; T12 bleibt Entwurf (Abschnitt 10).
+
+**Prüfung Fable AP 2: A0 B0 C6 – eingearbeitet** (Opus-Bauer, 26.12.2026; C1–C4 und C6 in edbc125, C5 offen):
+- **C1** (Länge nach NFC nicht durch einen Test gebunden): neuer Test in `test/lieder.test.js` – `"\u0958".repeat(31)`
+  (31 Zeichen, in NFC 62) → „lang“, Stand unverändert; `"e\u0301".repeat(60)` (120 Zeichen, in NFC 60 × „é“) →
+  gespeichert mit Länge 60.
+- **C2** („ersetzt ein unbrauchbares Feld“ ungetestet): neuer Test – `state.lieder` = `"xy"`, `[]`, `["a"]`, `5` →
+  danach genau `{ "2-ab": ["Kumbaya"] }`, `FELD_OK.lieder` und `standOk` wahr.
+- **C4** (fremde Schlüssel überleben): `fuegeHinzu`, `entferne` und `store.reset` übernehmen nur brauchbare Plätze –
+  neu `lieder.brauchbareLieder(m)` (eigene Schlüssel nach `PLATZ_ID` mit einer Liste nach `listeOk`, Listen kopiert,
+  `null` ohne solchen Platz). Die Form je Text/Platz (`liedTextOk`, `listeOk`) ist aus `sicherung.js` nach `lieder.js`
+  gewandert; `FELD_OK.lieder` = `map(m, PLATZ_ID, listeOk)` (eine Quelle, Regel unverändert). Dazu: Ist die Liste des
+  Platzes selbst unbrauchbar, nehmen `fuegeHinzu`/`entferne` von ihr nur Texte nach `liedTextOk`, jeden einmal (bei
+  einem Stand der App ist das dieselbe Liste wie `eigeneOf`). `reset` mit `{ a: 1 }` oder `{}` → kein Schlüssel
+  `lieder`. Neuer Test (aus `{ "9-zz": ["q"] }` wird mit `fuegeHinzu` ein Stand nach `standOk`; `entferne`, `reset`,
+  `brauchbareLieder`, `listeOk`).
+- **C3** (Packtest nur mit dem am besten packbaren Fall): zweiter Test in `test/scorm.test.js` – 72 Texte aus je 60
+  pseudozufälligen CJK-Zeichen (linearer Kongruenzgenerator, kein `Math.random`): `gespielt()`, `gespieltHoeren2()`,
+  `alleSchreibwege()` roh, `grosserStand(1200)` gepackt unter `SUSPEND_MAX`, Rundweg; zusätzlich gepackt mehr als die
+  Hälfte der UTF-8-Bytes (72 · 60 · 3 / 2) über dem gepackten Stand ohne `lieder` (die Texte packen wirklich schlecht).
+  Abschnitt 6 und `docs/ARCHITEKTUR.md` (mebis-Lernpaket): „9101 / höchstens 10 000“ gilt nur für den ungepackten Text.
+- **C6** (Doku): `docs/ARCHITEKTUR.md` – `eigeneOf` ist die einzige Lesefunktion *für die Ansicht*, `fuegeHinzu` und
+  `entferne` die einzigen Schreibwege *mit neuem Inhalt*; `reset`, `mergeImport` und `backupText` kopieren das Feld nur
+  (auch Kopfkommentar `src/lieder.js`, Abschnitt „Fortschritt“). In AP 3 (Abschnitt 11) notiert: Liefert `meldungEigen`
+  `""` (Grund `"platz"`, `entferne` = false), löscht die Ansicht keine stehende Meldung und sagt keine leere an.
+- **C5 [OFFEN, vor dem Push auf `main` zu entscheiden → `URLAUB/FRAGEN.md`/`URLAUB/NACHPRUEFUNG.md`]:** „Wirklich alles
+  löschen?“ (`src/views/stats.js:239`) sagt mehr, als der Code hält – `reset` behält die eigenen Liedbeispiele (und die
+  Merksprüche). Empfehlung: Satz „Merksprüche und eigene Liedbeispiele bleiben.“ ergänzen, oder F12 → b (Beispiele
+  beim Zurücksetzen löschen). Text der Oberfläche, nicht in AP 2.
+- **Geänderte Erwartung:** `test/lieder.test.js`, Test „AP 2, C6“ – erwartete Zeile von `store.reset` jetzt
+  `...(lieder ? { lieder } : {}),` (vorher `...(s.lieder && typeof s.lieder === "object" && … { lieder: { ...s.lieder } } : {}),`),
+  weil `reset` die brauchbaren Plätze über `brauchbareLieder` nimmt; markiert „geändert (Prüfung Fable AP 2, C4)“.
+  Sonst keine Erwartung geändert; die vorhandenen Tests zu `reset` (`test/store.test.js` Z12) und `fuegeHinzu`
+  bleiben unverändert grün.
+- **Läufe** (edbc125): `npm test` **1558 Tests, 1558 grün** (`# fail 0`; +4 gegenüber 1554); 58 Testdateien einzeln mit
+  `timeout 120 node --test`: 0 rot. `node docs/screens/vergleich.mjs 684f0bf`: „720 Runden verglichen (684f0bf gegen
+  den Arbeitsbaum): kein Unterschied“.
+- **Gegenproben** (Kopie `/tmp/ap2-fix-gp` von edbc125, je eine Veränderung, danach zurückgesetzt; gelaufen `lieder`,
+  `store`, `sicherung`): 8 Veränderungen am Code, **alle rot** (je in `test/lieder.test.js`) – Länge vor NFC (C1),
+  `fuegeHinzu` spreizt `state.lieder` ungeprüft (C2 und C4), `fuegeHinzu` mit dem alten Code (C4), `entferne` mit
+  `{ ...state.lieder }` (C4), `reset` mit der alten flachen Kopie (C4), `fuegeHinzu` bzw. `entferne` ohne `sauber`,
+  `brauchbareLieder` nur mit `Array.isArray` statt `listeOk`. Dazu am Test C3: ein fast konstanter Text statt
+  Zufall → rot (die Prüfung „packt schlecht“ greift). **Keine grüne.**
 
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
