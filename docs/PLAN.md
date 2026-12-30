@@ -15405,8 +15405,19 @@ Blöcke: 142 Aufgaben aus `vorrat(5)` und `vorrat(7)`, 710 Liedknöpfe – jeder
 `beispielStart(item)`; 0 Abweichungen. Reihenfolge der Tafel: Gruppe „Bis zur Quinte“ bis „7-ab“, dann Tritonus
 (Im Märzen der Bauer), Sexten, Septimen (keine), Oktave (keine).
 
-**Lange Läufe** (nebeneinander gestartet): `BREITEN=320` und `BREITEN=420 node docs/screens/ueberlauf.mjs` und
-`pruefung.mjs` (Ziel `/tmp/notenheld-pruefung-wlied/`) – Zahlen folgen als eigener Commit.
+**Lange Läufe** (nebeneinander gestartet, Chromium, je `nohup … timeout 3600`, Logs in `/tmp/claude-0/ap6/`):
+- `BREITEN=320 node docs/screens/ueberlauf.mjs` (dunkel): **„320 px (dunkel): 0 Treffer (davon 0 Überlappung), 0
+  Konsolenfehler“, Code 0, 1464 s**. Hörprobe: 107 Klänge vor der Antwort (40 Klangfolgen), 122 nach der Antwort (22
+  mit Grundschlag, 48 mit Akkorden nacheinander), 1413 Töne, 176 Klicks, ohne Abweichung. Liedanfänge: längster Titel
+  der Tafel „Beethoven, 5. Sinfonie (Schicksalsmotiv)“ und „Eine kleine Nachtmusik (Mozart, 1. Satz)“ (40 Zeichen),
+  des Blocks „Morgen kommt der Weihnachtsmann“ (31); Stufen `hoeren-5`, `hoeren-7`. Reiter 320 px: Start 46.3 · Üben
+  46.3 · Lernen 46.3 · Blitz 46.3 · Statistik 54.2 · Sichern 48.8 px.
+- `BREITEN=420 node docs/screens/ueberlauf.mjs` (hell): **„420 px (hell): 0 Treffer (davon 0 Überlappung), 0
+  Konsolenfehler“, Code 0, 1464 s**. Hörprobe: 107 vor (40 Klangfolgen), 123 nach (23 mit Grundschlag, 48 mit Akkorden
+  nacheinander), 1403 Töne, 180 Klicks, ohne Abweichung. (Die Zahlen „nach der Antwort“ hängen vom Zufall der Runden ab;
+  bei „Hören 2“, Korrektur-AP 6c, standen 122/1421/176 bzw. 122/1413/176.)
+- Akzeptanzkriterium 3 damit erfüllt (beide Breiten 0/0/0).
+- `pruefung.mjs` (Ziel `/tmp/notenheld-pruefung-wlied/`): Zahlen folgen als eigener Commit.
 
 **Befunde → kleines Korrektur-AP (nicht hier behoben; Vorschläge, Sandra bzw. Prüfer entscheiden)**
 - K1 (C) Meldezeile steht 102 px (drei Elemente) unter dem Feld: `src/packs/hoeren-lieder.js:110–116` – Reihenfolge
