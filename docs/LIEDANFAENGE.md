@@ -1,7 +1,8 @@
 # Liedanfänge als Merkhilfe – Quellen
 
 Quellen-Doku zu `src/lieder.js` (Welle Liedanfänge, AP 1; PLAN, Abschnitte 2 und 6). Eine Zeile je Eintrag von
-`LIEDER`. `test/lieder.test.js` liest diese Datei und vergleicht jede Zeile mit dem Code (id, Platz, Titel, Text bzw.
+`ALLE_LIEDER` (bis AP 4 hieß die Liste `LIEDER`; seit AP 4 zeigt die App `LIEDER` = `ALLE_LIEDER` ohne die zwei
+zurückgestellten Einträge, Abschnitt Zurückgestellt). `test/lieder.test.js` liest diese Datei und vergleicht jede Zeile mit dem Code (id, Platz, Titel, Text bzw.
 Stelle, Töne, Paar, Vermerk, Permalink); jeder Titel in den Tabellen steht in einer festen Erlaubt-Liste des Tests.
 
 ## Quelle und Regeln
@@ -114,6 +115,18 @@ aufwärts (a' – h'); auf der Tafel steht das Lied unter 2-ab.
 | 5-auf | Auld Lang Syne | https://en.wikipedia.org/w/index.php?oldid=1390581101 | Zeile Weitere geprüfte Beispiele: nur zwei Töne, keine markierte Textstelle |
 
 Rechnung: 35 aufgenommen + 11 Reserve + 6 offen + 4 aus der Zeile Weitere geprüfte Beispiele = 56 Lieder der Liste.
+
+## Zurückgestellt, bis Sandra entscheidet
+
+Vorsichtige Variante (AP 4, 30.12.2026): Für zwei Einträge ist die Gemeinfreiheit nur recherchiert; Sandra entscheidet
+nach ihrer Rückkehr (Frage auf `URLAUB/FRAGEN.md`, Zweig `urlaub`). Ihre Zeilen bleiben oben in der Tabelle und in
+`ALLE_LIEDER`; die App zeigt und spielt sie nicht (`ZURUECKGESTELLT` in `src/lieder.js`):
+
+- Nr. 29, `zarathustra`, Platz 7-auf (dort bleiben 2 Lieder)
+- Nr. 35, `happy-birthday`, Platz 12-auf (der Platz ist in der App leer, dort nur eigene Beispiele)
+
+Die App zeigt damit 34 Einträge (33 Lieder) auf 16 Plätzen; 8 Plätze sind leer (die 7 unten und 12-auf). Zurück zum
+Plan: `ZURUECKGESTELLT` leeren.
 
 ## Plätze ohne Lied
 

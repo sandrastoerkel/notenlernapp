@@ -3,7 +3,7 @@
 // AP 2). Liest nur music.js.
 // Quelle (bindend): Recherche-Liste vom 10.12.2026 (Töne aus dem LilyPond- bzw. ABC-Quelltext der Notenbeispiele in
 // Wikipedia/Wikibooks, Permalinks mit oldid). Jeder Eintrag steht mit Titel der Liste, Text, Tönen und Permalink in
-// docs/LIEDANFAENGE.md; test/lieder.test.js bindet jede Zeile der Doku an LIEDER. Nichts ist aus dem Gedächtnis
+// docs/LIEDANFAENGE.md; test/lieder.test.js bindet jede Zeile der Doku an ALLE_LIEDER. Nichts ist aus dem Gedächtnis
 // ergänzt oder berichtigt – wer ein Lied, einen Ton oder eine Silbe ändern will, ändert zuerst die Liste.
 // Die Liste belegt nur Tonhöhen, keinen Rhythmus.
 import { N, dia, midi, spell, intervalLabel } from "./music.js";
@@ -74,11 +74,12 @@ function lied(id, platz, titel, textOderStelle, toene, paar, vermerk, quelle) {
   });
 }
 
-/* ---------- Die 36 Einträge (PLAN Abschnitt 2; Reihenfolge: Platz, dann Liste) ---------- */
+/* ---------- Die 36 Datenzeilen (PLAN Abschnitt 2; Reihenfolge: Platz, dann Liste) ---------- */
 
-// 35 Lieder auf 17 Plätzen; „Summ, summ, summ“ steht zweimal (1-ab: zweites Intervall, 2-ab: Anfang).
-// Leer bleiben 6-auf, 8-ab, 9-ab, 10-auf, 11-auf, 11-ab, 12-ab (die Liste nennt dort kein belegtes Lied).
-export const LIEDER = Object.freeze([
+// ALLE_LIEDER: alle 36 Zeilen der Liste – 35 Lieder auf 17 Plätzen; „Summ, summ, summ“ steht zweimal (1-ab: zweites
+// Intervall, 2-ab: Anfang). Leer bleiben 6-auf, 8-ab, 9-ab, 10-auf, 11-auf, 11-ab, 12-ab (die Liste nennt dort kein
+// belegtes Lied). Die App zeigt und spielt nur LIEDER (ohne ZURUECKGESTELLT, unten).
+export const ALLE_LIEDER = Object.freeze([
   lied("kommt-ein-vogel", "1-auf", "Kommt ein Vogel geflogen", ["", "Kommt ein", " Vo-gel"], "a' b' c''", 0, null, "dw:270785137"),
   lied("fuer-elise", "1-ab", "Für Elise (Beethoven)", "Wechselnote am Anfang", "e'' dis'' e'' dis''", 0, null, "ew:1381296828"),
   lied("joy-to-the-world", "1-ab", "Joy to the World", ["", "Joy to", " the world"], "d'' cis'' h' a'", 0, null, "ew:1390482003"),
@@ -116,6 +117,15 @@ export const LIEDER = Object.freeze([
   lied("bunt-waelder", "10-ab", "Bunt sind schon die Wälder", ["und der ", "Herbst be", "-ginnt"], "a' a' g' h' cis' d'", 3, "zeile3", "dw:265580824"),
   lied("happy-birthday", "12-auf", "Happy Birthday", ["Hap-", "py birth", "-day dear …"], "d' d' d'' h' g'", 1, "zeile3", "ew:1390385198"),
 ]);
+
+// Vorsichtige Variante (Welle Liedanfänge, AP 4, 30.12.2026): Lieder, deren Gemeinfreiheit nur recherchiert ist und über
+// die Sandra noch entscheidet (Frage auf URLAUB/FRAGEN.md, Zweig urlaub). Ihre Datenzeilen bleiben in ALLE_LIEDER und in
+// docs/LIEDANFAENGE.md (dort „zurückgestellt, bis Sandra entscheidet“); die App zeigt und spielt sie nicht. Zurück zum
+// Plan: die Liste leeren.
+export const ZURUECKGESTELLT = Object.freeze(["happy-birthday", "zarathustra"]);
+// Was die App zeigt und spielt (Lerntafel, Block der Hilfen): 34 Einträge, 33 Titel, 16 Plätze mit Lied, 8 leer
+// (zu den sieben der Liste 12-auf, wo nur „Happy Birthday“ stand)
+export const LIEDER = Object.freeze(ALLE_LIEDER.filter((l) => !ZURUECKGESTELLT.includes(l.id)));
 
 /* ---------- Grenzen der eigenen Beispiele (Form des Spielstand-Felds lieder: AP 2) ---------- */
 

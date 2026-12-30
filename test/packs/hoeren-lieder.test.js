@@ -51,7 +51,9 @@ function vonHelm(t) {
 
 const WORTLISTE = ["nachhilfe", "therapie", "held", "champion", "mühelos", "revolutionieren", "begabung", "fehler",
   "falsch", "tutoring", "wrong", "mistake", "fail", "hero", "effortless", "streak"];
-const LEERE = ["6-auf", "8-ab", "9-ab", "10-auf", "11-auf", "11-ab", "12-ab"];
+// geändert (Welle Liedanfänge, AP 4, vorsichtige Variante): 12-auf ist leer (dort stand nur das zurückgestellte „Happy Birthday“);
+// vorher die sieben Plätze der Liste ohne 12-auf
+const LEERE = ["6-auf", "8-ab", "9-ab", "10-auf", "11-auf", "11-ab", "12-auf", "12-ab"];
 // Stufen je Platz (PLAN Abschnitt 3, C9), hier unabhängig vom Modul hingeschrieben: [Halbtöne] → [auf, ab]
 const STUFEN = { 1: [2, 2], 2: [2, 2], 3: [3, 3], 4: [3, 3], 5: [4, 4], 6: [4, 5], 7: [5, 5], 8: [6, 6], 9: [6, 6], 10: [7, 7], 11: [7, 7], 12: [8, 8] };
 
@@ -128,8 +130,11 @@ test("Z9: 24 Plätze je Gruppe in der Reihenfolge von PLAETZE; 12 „Bis zur Qui
       assert.equal(inner.split(`data-lied-eigen="${id}"`).length - 1, 1, id);
       for (const a of ["data-lied-auf", "data-lied-feld", "data-lied-dazu", "data-lied-msg"]) assert.equal(inner.split(a).length - 1, 1, `${id}: ${a}`);
     }
-    assert.equal(mitLied, 17);
-    assert.equal(zeilen, 36);
+    // geändert (Welle Liedanfänge, AP 4, vorsichtige Variante): 16 Plätze mit Lied, 34 Zeilen (vorher 17 und 36; LIEDER ohne
+    // ZURUECKGESTELLT, aus dem Code nachgezählt 30.12.2026)
+    assert.equal(mitLied, 16);
+    assert.equal(zeilen, 34);
+    assert.equal(zeilen, LIEDER.length);
   }
 });
 
@@ -219,7 +224,8 @@ test("Z3: die Tafel nennt nur Lieder aus LIEDER (Titel, aria-label), je Platz h�
   for (const state of [undefined, VOLL]) {
     const html = tafelHtml(state);
     const gezeigt = [...html.matchAll(/<span class="lied-titel">([^<]*)<\/span>/g)].map((m) => unesc(m[1]));
-    assert.equal(gezeigt.length, 36);
+    assert.equal(gezeigt.length, 34); // geändert (Welle Liedanfänge, AP 4, vorsichtige Variante): vorher 36
+    assert.equal(gezeigt.length, LIEDER.length);
     for (const t of gezeigt) assert.ok(titel.has(t), t);
     // jedes aria-label folgt einem der vier Muster
     for (const m of html.matchAll(/aria-label="([^"]*)"/g)) {
@@ -708,4 +714,25 @@ test("AP 4, vorsichtige Variante: tafelHtml mit eigene false – kein Feld, kein
   // render des Kontexts reicht eigene durch
   assert.equal(liedTafel().render({ state: VOLL, speicher: "mebis", eigene: false }), tafelHtml(VOLL, { speicher: "mebis", eigene: false }));
   assert.equal(liedTafel().render(tafelKontext(VOLL, { sitzung: { status: "ok" } })), tafelHtml(VOLL, { speicher: "mebis", eigene: false }));
+});
+
+import { ariaLied as ariaLiedT } from "../../src/packs/hoeren-lieder.js";
+import { esc } from "../../src/sprueche.js";
+
+test("AP 4, vorsichtige Variante: kein zurückgestelltes Lied in Tafel (jede Fassung) und Block (jede Aufgabe von 5 und 7) – weder Titel noch Töne der Zeile", async () => {
+  const { ALLE_LIEDER, ZURUECKGESTELLT } = await import("../../src/lieder.js");
+  const weg = ALLE_LIEDER.filter((l) => ZURUECKGESTELLT.includes(l.id));
+  assert.equal(weg.length, 2);
+  const htmls = [];
+  for (const state of [undefined, VOLL]) for (const opts of [{}, { speicher: "mebis" }, { eigene: false }]) htmls.push(tafelHtml(state, opts));
+  for (const no of [5, 7]) for (const it of vorrat(no)) htmls.push(liedBlock(no, it), liedBlock(no, it, VOLL));
+  for (const html of htmls) {
+    for (const l of weg) {
+      assert.ok(!html.includes(esc(l.titel)) && !html.includes(l.titel), l.id);
+      assert.ok(!html.includes(esc(ariaLiedT(l))), l.id);
+    }
+  }
+  // 12-auf: leer mit T9 (bzw. T21 ohne eigene Beispiele)
+  const [, inner] = plaetzeIn(tafelHtml()).find(([id]) => id === "12-auf");
+  assert.ok(inner.includes(TEXTE.leer) && zeilenIn(inner).length === 0);
 });

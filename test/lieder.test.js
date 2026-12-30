@@ -5,9 +5,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+// geändert (Welle Liedanfänge, AP 4, vorsichtige Variante): die Datentests (Z2, Doku, Abschrift der Liste, Vermerke, toeneAb, C10)
+// laufen über alle 36 Datenzeilen – ALLE_LIEDER, hier unter dem bisherigen Namen LIEDER; was die App zeigt (ohne
+// ZURUECKGESTELLT), heißt hier GEZEIGT (Tests „Zählung“ und „Platzreihenfolge“ und der Block am Ende).
 import {
-  PLAETZE, LIEDER, liederVon, erstesLied, platzVon, toeneAb, paarVon, LIED_MAX, LIED_JE_PLATZ, PLATZ_ID,
-  brauchbareLieder, listeOk, liedTextOk,
+  PLAETZE, ALLE_LIEDER as LIEDER, LIEDER as GEZEIGT, ZURUECKGESTELLT, liederVon, erstesLied, platzVon, toeneAb, paarVon,
+  LIED_MAX, LIED_JE_PLATZ, PLATZ_ID, brauchbareLieder, listeOk, liedTextOk,
 } from "../src/lieder.js";
 import { N, dia, midi, helm, same, semitonesFor, intervalLabel, intervalNumber, intervalQuality } from "../src/music.js";
 import { RARE } from "../src/packs/hoeren-kern.js";
@@ -138,12 +141,19 @@ test("LIEDER, PLAETZE und Töne sind eingefroren", () => {
 
 const LEER = ["6-auf", "8-ab", "9-ab", "10-auf", "11-auf", "11-ab", "12-ab"];
 
-test("Zählung: 24 Plätze, 17 mit Lied, 7 leer (genau die der Liste), 36 Einträge, 35 Titel, höchstens 3 je Platz", () => {
+// geändert (Welle Liedanfänge, AP 4, vorsichtige Variante): die Zahlen der Liste (36 Einträge, 35 Titel, 17 Plätze mit Lied, 7 leer)
+// gelten weiter für ALLE_LIEDER; die App zeigt (liederVon, GEZEIGT) 34 Einträge, 33 Titel, 16 Plätze mit Lied, 8 leer –
+// 12-auf kommt dazu (dort stand nur „Happy Birthday“), 7-auf hat 2 statt 3 Lieder. Nachgezählt aus dem Code 30.12.2026.
+const LEER_GEZEIGT = ["6-auf", "8-ab", "9-ab", "10-auf", "11-auf", "11-ab", "12-auf", "12-ab"];
+test("Zählung: 24 Plätze; Liste 36 Einträge, 35 Titel, 17 Plätze mit Lied, 7 leer; gezeigt 34, 33, 16, 8 (vorsichtige Variante); höchstens 3 je Platz", () => {
   assert.equal(LIEDER.length, 36);
   assert.equal(new Set(LIEDER.map((l) => l.titel)).size, 35);
+  assert.deepEqual(PLAETZE.filter((p) => !LIEDER.some((l) => l.platz === p.id)).map((p) => p.id), LEER);
+  assert.equal(GEZEIGT.length, 34);
+  assert.equal(new Set(GEZEIGT.map((l) => l.titel)).size, 33);
   const mit = PLAETZE.filter((p) => liederVon(p.id).length > 0).map((p) => p.id);
-  assert.equal(mit.length, 17);
-  assert.deepEqual(PLAETZE.filter((p) => liederVon(p.id).length === 0).map((p) => p.id), LEER);
+  assert.equal(mit.length, 16);
+  assert.deepEqual(PLAETZE.filter((p) => liederVon(p.id).length === 0).map((p) => p.id), LEER_GEZEIGT);
   for (const p of PLAETZE) assert.ok(liederVon(p.id).length <= LIED_JE_PLATZ, p.id);
   assert.equal(LIED_JE_PLATZ, 3);
   assert.equal(LIED_MAX, 60);
@@ -151,10 +161,10 @@ test("Zählung: 24 Plätze, 17 mit Lied, 7 leer (genau die der Liste), 36 Eintr�
   const je = Object.fromEntries(mit.map((id) => [id, liederVon(id).length]));
   assert.deepEqual(je, {
     "1-auf": 1, "1-ab": 3, "2-auf": 3, "2-ab": 3, "3-auf": 3, "3-ab": 3, "4-auf": 3, "4-ab": 1, "5-auf": 3, "5-ab": 2,
-    "6-ab": 1, "7-auf": 3, "7-ab": 2, "8-auf": 1, "9-auf": 2, "10-ab": 1, "12-auf": 1,
+    "6-ab": 1, "7-auf": 2, "7-ab": 2, "8-auf": 1, "9-auf": 2, "10-ab": 1,
   });
   // nur „Summ, summ, summ“ steht zweimal
-  const doppelt = [...new Set(LIEDER.map((l) => l.titel))].filter((t) => LIEDER.filter((l) => l.titel === t).length > 1);
+  const doppelt = [...new Set(GEZEIGT.map((l) => l.titel))].filter((t) => GEZEIGT.filter((l) => l.titel === t).length > 1);
   assert.deepEqual(doppelt, ["Summ, summ, summ"]);
 });
 
@@ -164,7 +174,8 @@ test("LIEDER in Platzreihenfolge; liederVon, erstesLied in Listenreihenfolge", (
     assert.ok(ordnung.indexOf(LIEDER[i - 1].platz) <= ordnung.indexOf(LIEDER[i].platz), LIEDER[i].id);
   }
   for (const p of PLAETZE) {
-    const l = LIEDER.filter((x) => x.platz === p.id);
+    // geändert (Welle Liedanfänge, AP 4, vorsichtige Variante): liederVon und erstesLied lesen, was die App zeigt (GEZEIGT)
+    const l = GEZEIGT.filter((x) => x.platz === p.id);
     assert.deepEqual(liederVon(p.id), l);
     assert.equal(erstesLied(p.id), l[0] ?? null);
   }
@@ -427,7 +438,8 @@ test("Abschrift der Liste: Reserve und nicht aufgenommene Lieder der Doku (Platz
 
 test("Zahlen in den Sätzen der Doku = Zeilen der Tabellen (C3)", () => {
   const titel = new Set(LIEDER.map((l) => l.titel)).size;
-  const mit = PLAETZE.filter((p) => liederVon(p.id).length > 0).length;
+  // geändert (Welle Liedanfänge, AP 4, vorsichtige Variante): Plätze mit Lied in der Liste (ALLE_LIEDER), nicht über liederVon (zeigt 16)
+  const mit = PLAETZE.filter((p) => LIEDER.some((l) => l.platz === p.id)).length;
   assert.ok(doku.includes(`## Die ${LIEDER.length} Einträge (${mit} Plätze, ${titel} Lieder)`));
   assert.ok(doku.includes(`Das sind ${LISTE_RESERVE.length} Lieder.`));
   const m = /^Rechnung: (\d+) aufgenommen \+ (\d+) Reserve \+ (\d+) offen \+ (\d+) aus der Zeile Weitere geprüfte Beispiele = (\d+) Lieder der Liste\.$/m.exec(doku);
@@ -938,4 +950,41 @@ test("AP 2, C6: lieder im Stand wird in src/ nur über fuegeHinzu und entferne g
     "src/scorm.js schluessel: const { lieder, ...rest } = stand;",
     'src/scorm.js text: if (liederInMebis || !stand || typeof stand !== "object" || !("lieder" in stand)) return stand;',
   ].sort());
+});
+
+/* ---------- Welle Liedanfänge, AP 4, vorsichtige Variante: zurückgestellte Lieder ---------- */
+
+test("AP 4, vorsichtige Variante: ZURUECKGESTELLT = happy-birthday und zarathustra; LIEDER = ALLE_LIEDER ohne sie, Reihenfolge gleich; Daten bleiben", () => {
+  assert.deepEqual([...ZURUECKGESTELLT], ["happy-birthday", "zarathustra"]);
+  assert.ok(Object.isFrozen(ZURUECKGESTELLT) && Object.isFrozen(GEZEIGT));
+  for (const id of ZURUECKGESTELLT) assert.ok(LIEDER.some((l) => l.id === id), `${id}: Datenzeile bleibt`);
+  assert.deepEqual(GEZEIGT, LIEDER.filter((l) => !ZURUECKGESTELLT.includes(l.id)));
+  assert.equal(GEZEIGT.length, LIEDER.length - ZURUECKGESTELLT.length);
+  for (const l of GEZEIGT) assert.equal(LIEDER.find((x) => x.id === l.id), l, "dieselben Objekte");
+  // liederVon und erstesLied nennen sie auf keinem Platz
+  for (const p of PLAETZE) {
+    assert.ok(!liederVon(p.id).some((l) => ZURUECKGESTELLT.includes(l.id)), p.id);
+    const e = erstesLied(p.id);
+    assert.ok(e === null || !ZURUECKGESTELLT.includes(e.id), p.id);
+  }
+  assert.equal(erstesLied("12-auf"), null);
+  assert.deepEqual(liederVon("7-auf").map((l) => l.id), ["weihnachtsmann", "schaefchen"]);
+});
+
+test("AP 4, vorsichtige Variante: docs/LIEDANFAENGE.md nennt im Abschnitt Zurückgestellt genau die Einträge aus ZURUECKGESTELLT mit Nr. und Platz der Tabelle", () => {
+  const von = doku.indexOf("## Zurückgestellt, bis Sandra entscheidet"), bis = doku.indexOf("## Plätze ohne Lied");
+  assert.ok(von > 0 && bis > von);
+  const teil = doku.slice(von, bis);
+  const genannt = [...teil.matchAll(/^- Nr\. (\d+), `([a-z0-9-]+)`, Platz (\d+-(?:auf|ab))/gm)].map((m) => [m[1], m[2], m[3]]);
+  assert.deepEqual(genannt.map((g) => g[1]).sort(), [...ZURUECKGESTELLT].sort());
+  for (const [nr, id, platz] of genannt) {
+    const r = HAUPT.rows.find((x) => x[1] === id);
+    assert.ok(r, id);
+    assert.equal(r[0], nr, id);
+    assert.equal(r[2], platz, id);
+  }
+  // die Zahlen im Satz = was die App zeigt
+  const titel = new Set(GEZEIGT.map((l) => l.titel)).size;
+  const mit = PLAETZE.filter((p) => liederVon(p.id).length > 0).length;
+  assert.ok(teil.includes(`Die App zeigt damit ${GEZEIGT.length} Einträge (${titel} Lieder) auf ${mit} Plätzen; ${24 - mit} Plätze sind leer`));
 });
