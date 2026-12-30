@@ -1,7 +1,7 @@
 # Notenheld – Status Urlaubs-Lauf
 
 ## Sperre
-keine (Fortsetzung bis 01.01.2027 20:00 KL; Lauf 30.12. 14:20 KL beendet)
+Lauf 2026-12-30 12:20 UTC (20:20 KL), AP 5 „Skripte, Cache, Doku“ – gesperrt
 
 ## Jetzt dran (höchstens 5 Zeilen)
 - **Fortsetzung bis Fr 01.01.2027 20:00 KL, nichts live.** Live unverändert `main` 684f0bf (Hören 2, Cache -29). Arbeitszweig `welle-liedanfaenge` 39bd98d (gepusht): AP 1–4 fertig; AP 4 mit vorsichtiger Variante (`LIEDER_IN_MEBIS` false, `ZURUECKGESTELLT` Happy Birthday/Zarathustra, Rückfrage T23) – Fable A0 B1 C8, Nacharbeit nicht erneut geprüft
