@@ -15128,6 +15128,10 @@ Repo): Platz 4-auf mit zwei Beispielen und Feld, Block „Hören“ 5 bei 320 px
 - Wackliger Test `mebis-modus.test.js:319` unter Last (s. Läufe).
 - AP 5 (Skripte, Cache, Doku) und AP 6 (Läufe, Bilder) unverändert offen; `ueberlauf.mjs` nicht gelaufen (AP 6).
 
+**Läufe auf de74744** (Stand nach allen Commits von AP 4): jede der 59 Testdateien einzeln mit `timeout 120 node --test`
+(je vier nebeneinander): **0 rot**, zusammen 1600 `# pass`; `node docs/screens/vergleich.mjs 684f0bf`: „720 Runden
+verglichen (684f0bf gegen den Arbeitsbaum): 16 mit Unterschieden“, „je Paket: hoeren 16“.
+
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
 - **Kollegentest in einem echten mebis-Kurs (Lehrkraft-Check)** – erst wenn die App fertig entwickelt ist, nicht nach 15 F. [OFFEN Sandra]
