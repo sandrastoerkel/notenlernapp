@@ -9,7 +9,8 @@ Während Sandras Urlaub (bis 26.12.2026) arbeitet der Urlaubs-Lauf in der Cloud 
 - Hörprobe-Ersatz: 34 Liedknöpfe = `LIEDER`, Töne und Beginn aus `hearEvents` gleich den Daten, 710 Liedknöpfe in den Blöcken, `ZURUECKGESTELLT` nirgends; ob man die Lieder erkennt: [OFFEN Hörprobe Sandra].
 - Befunde als kleines Korrektur-AP (K1 Meldezeile näher ans Feld, K2 „Deine Beispiele“ ohne Beispiel, K3 Block „Hören“ 7 voll sehr lang) – alle C.
 - `ueberlauf.mjs` voll: 320 px (dunkel) und 420 px (hell) je **0 Treffer, 0 Überlappungen, 0 Konsolenfehler**, Code 0, je 1464 s. `pruefung.mjs`: 2094 Bilder und 625 Teilbilder, Code 0, 2654 s.
-- **Als Nächstes:** Korrektur-AP (K1–K3, nach Entscheidung), dann Prüfung der ganzen Welle. Push auf `main` nur mit Sandras Ja.
+- Prüfung AP 6 (Fable): A0 B1 C8 – K1 (Meldezeile) jetzt B, neu K4 (voller Platz zeigt T9 und öffnet das Feld); Zahlen im PLAN berichtigt (PLAN „Geprüft AP 6“).
+- **Als Nächstes:** Korrektur-AP (K1 als B, K4, K2/K3 vorsichtig), dazu die drei kleinen Änderungen (zwei „Ebenso …“-Sätze, Satz T2, README-Bilder), dann Prüfung der ganzen Welle. Push auf `main` nur mit Sandras Ja.
 
 ## Stand (30.12.2026, später) – Welle „Liedanfänge“: AP 5 „Skripte, Cache, Doku“ gebaut (Zweig `welle-liedanfaenge`)
 - **AP 5 gebaut** (PLAN „Umgesetzt AP 5“): Cache `notenheld-v0.2.0-30`; README, KONZEPT, THIRD_PARTY, ARCHITEKTUR zur Welle – **an die vorsichtige Variante angepasst**: in mebis „zurzeit kein Feld für eigene Beispiele“, das Lernpaket schreibt keine Liedbeispiele nach mebis; Aufzählung der Sicherungsdatei mit Liedbeispielen, „keinen Namen“ ersetzt (Fable AP 4, C8). Ein Test hält die mebis-Sätze an `LIEDER_IN_MEBIS` fest (wird `true`, wird er rot, bis die Doku umgeschrieben ist). Neuer Test: `CLAUDE.md` „Stand“ nennt `CACHE` und jeden Kurznamen aus `PACKS`.

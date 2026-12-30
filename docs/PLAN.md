@@ -15364,17 +15364,17 @@ Probe-Stände aus `liederProbe()` (aus `fresh()` + `fuegeHinzu`).
 (`messen-lieder.mjs`; Platz ohne Lied: `6-auf`, Platz mit drei Liedern: `1-ab`)
 - `document.documentElement.scrollWidth` und `body.scrollWidth` = **320 = Fenster** in allen 3 Motoren × 2 Farben × 2
   Ständen, je zugeklappt, beide Gruppen offen, Feld offen; ebenso in den Hilfen von `hoeren-5` und `hoeren-7`. Bei 420
-  px (WebKit, Gecko): alle 48 Messungen ebenso gleich dem Fenster.
+  px (WebKit, Gecko): alle 40 `scrollWidth`-Messungen ebenso gleich dem Fenster (dazu 8 Messungen der Schriftgröße, 48 „ok“ im Log).
 - Feld: berechnete Schriftgröße **16px** in allen Motoren (kein Zoom beim Antippen in iOS-Safari erwartet; am Gerät
   nicht geprüft [OFFEN Gerät]).
 - Tastatur (hell, leer): vom letzten ▶ des Platzes („Hörbeispiel Tritonus aufwärts c' bis fis' abspielen“) Tab →
   **„Eigenes Beispiel“** → Enter öffnet das Feld und setzt den Fokus **ins Feld** → Tab → **„Hinzufügen“**, gleich in
-  Chromium, WebKit, Gecko (320 und 420 px).
+  Chromium, WebKit, Gecko bei 320 px und in WebKit, Gecko bei 420 px (nur Zustand hell, leer).
 - Meldezeile (`meld.mjs`, voller Stand, Platz `6-auf` mit drei Beispielen, vierter Text, Enter im Feld, Feld in der
   Mitte des Fensters): Feld 299–341, „Hinzufügen“ unten 392, **Meldezeile 443–513** („Hier ist Platz für 3 Beispiele.
   Entferne eins, dann passt ein neues.“, drei Zeilen), untere Leiste ab 580 – also **102 px unter dem Feld** (Chromium,
   WebKit; Gecko 103 px), über der Leiste. Ohne dieses Hinlegen (Playwright rollt beim Tippen nur knapp) lag die
-  Meldezeile in 7 von 8 Messungen unter bzw. hinter der Leiste. Mit Bildschirmtastatur ist das sichtbare Fenster
+  Meldezeile in 8 von 10 Messungen (6 bei 320 px, 4 bei 420 px) unter bzw. hinter der Leiste; nur WebKit dunkel lag darüber. Mit Bildschirmtastatur ist das sichtbare Fenster
   kleiner [OFFEN Gerät]; `aria-live` sagt die Meldung an.
 - Frage „24 benannte `<section>` = 24 Landmarken“ (Prüfung Fable AP 3, C4): jeder Platz ist `<section … aria-labelledby>`
   (`src/packs/hoeren-lieder.js:107`, `:117`) und gilt damit als Region; mit VoiceOver nicht angesehen [OFFEN Sandra/Gerät].
@@ -15398,7 +15398,7 @@ zeigen die fest stehende untere Leiste mitten im Bild – das ist die Aufnahme, 
 [OFFEN Hörprobe Sandra]): Tafel ohne Stand – 58 Knöpfe mit `data-play`, davon **34 Liedknöpfe = `LIEDER` (34)**; je
 Knopf `parsePlayAttr` → `playAttrQuestion` → `hearEvents`: Zahl und Höhe der Töne = `lied.toene` (MIDI), Beginn bei
 k · 0,6 s, jeder Ton 0,6 s (`LIED_SCHLAG` 1), 0 Klicks, markiertes Paar mit Halbtönen und Richtung des Platzes;
-**0 Abweichungen**. Töne je Lied: 3 bis 8 (Veermaster und Drunken Sailor je 8, Bunt sind schon die Wälder 6),
+**0 Abweichungen**. Töne je Lied: 3 bis 8 (Im Märzen der Bauer und Drunken Sailor je 8, Bunt sind schon die Wälder 6; Hamborger Veermaster 4),
 letzter Ton der längsten Folge beginnt bei 4,2 s und endet bei 4,8 s (wie Abschnitt 3: „8 Töne = 4,8 s“). `ZURUECKGESTELLT` („happy-birthday“, „zarathustra“) erscheint weder in
 der Tafel noch in einem Block. 24 Plätze, 8 ohne Lied (6-auf, 8-ab, 9-ab, 10-auf, 11-auf, 11-ab, 12-auf, 12-ab).
 Blöcke: 142 Aufgaben aus `vorrat(5)` und `vorrat(7)`, 710 Liedknöpfe – jeder gleich versetzt, Paar beginnt auf
@@ -15426,13 +15426,23 @@ Blöcke: 142 Aufgaben aus `vorrat(5)` und `vorrat(7)`, 710 Liedknöpfe – jeder
   Einzelheiten aus den Bildern von `messen-lieder.mjs` oben.
 
 **Befunde → kleines Korrektur-AP (nicht hier behoben; Vorschläge, Sandra bzw. Prüfer entscheiden)**
-- K1 (C) Meldezeile steht 102 px (drei Elemente) unter dem Feld: `src/packs/hoeren-lieder.js:110–116` – Reihenfolge
+- K1 (**B** nach Prüfung Fable, vorher C) Meldezeile steht 102 px (drei Elemente) unter dem Feld: `src/packs/hoeren-lieder.js:110–116` – Reihenfolge
   Feld, „Hinzufügen“, T11a, Meldezeile. Vorschlag: Meldezeile direkt unter Feld/„Hinzufügen“, vor T11a (Test zu
   `aria-describedby` bleibt). Danach am Gerät mit Tastatur ansehen.
 - K2 (C) Überschrift „Deine Beispiele“ steht auch ohne Beispiel (`src/packs/hoeren-lieder.js:108`, `.lied-eigen-titel`,
   siehe Bild) – nur zeigen, wenn es Beispiele gibt, oder so lassen (Sandra).
 - K3 (C) Block `hoeren-7` mit vollem `lieder` sehr lang (sechs Zeilen × drei Beispiele zu 60 Zeichen); Vorschlag: im
   Block nur ein eigenes Beispiel je Intervall oder Beispiele zuklappen (`blockZeile`, `src/packs/hoeren-lieder.js:184`). Mit echten, kurzen Beispielen kleiner.
+
+- K4 (C, neu aus der Prüfung Fable C7) Ein voller Platz (drei eigene Beispiele) zeigt weiter T9 „Hier steht kein Lied. … Trag es ein.“, und „Eigenes Beispiel“ öffnet das Feld; die Absage kommt erst nach dem Tippen (`src/packs/hoeren-lieder.js:104–106`, `:110`). Gegen den Plan prüfen; Wortlaut ist Sandras Sache.
+
+### Geprüft AP 6 (Fable, 31.12.2026, Urlaubs-Lauf): A0 B1 C8
+- **B1:** K1 ist B, nicht C – die Meldezeile ist die einzige Rückmeldung auf ein abgelehntes viertes Beispiel und lag in 8 von 10 Messungen unter bzw. hinter der unteren Leiste (`messen.log`, `messen-420.log`; Bild `chromium-light-voll-meldung.png`). Behebung im Korrektur-AP vor einem Push auf `main`.
+- C1–C4 (Zahlen bzw. Reichweite im Eintrag „Umgesetzt AP 6“): berichtigt (Veermaster 4 Töne; 8 von 10 Messungen; 40 `scrollWidth`-Messungen bei 420 px; Tab-Folge bei 420 px nur WebKit/Gecko).
+- C5: drei Angaben ohne Log (`meld.mjs`, `sicherung-lieder.mjs`, Selbsttest) – vom Prüfer nachgemessen, gleiche Werte. Künftig Ausgabe einmaliger Skripte als Log ablegen.
+- C6: WebKit hell zeigt die Meldezeile bei 7894 px (Rollen des Skripts) – stützt B1.
+- C7 → K4 oben. C8: „lesbar“ ist Augenschein, kein gemessener Kontrast; dunkle Bilder nur aus Chromium; grauer Vermerk und graue eigene Beispiele im dunklen Schema klein und blass [OFFEN Kontrast messen]. Nachprüf-Punkte stehen auf `URLAUB/NACHPRUEFUNG.md` (Zweig `urlaub`).
+- **Nächstes AP: Korrektur-AP 6a** (K1 als B, K4, K2/K3 nach Plan bzw. vorsichtig), Kontrast des grauen Vermerks messen, dann die drei kleinen Änderungen (zwei „Ebenso …“-Sätze, Satz T2 „fett gedruckte Stelle“, README-Bilder).
 
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
