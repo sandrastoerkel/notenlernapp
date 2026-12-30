@@ -59,7 +59,8 @@ src/
                         (rein, seit Welle 11)
   qr.js                 QR-Code im Gerät erzeugen (eigener Encoder, ohne Abhängigkeit, ohne Netz; rein, seit Welle 11)
   sprueche.js           Merksprüche: Vorschläge, eigener Spruch, Prüfung der Anfangsbuchstaben (rein, seit Welle 10)
-  lieder.js             Liedanfänge als Merkhilfe: 24 Plätze (Intervall und Richtung), 36 Einträge aus der Recherche-Liste,
+  lieder.js             Liedanfänge als Merkhilfe: 24 Plätze (Intervall und Richtung), 36 Datenzeilen aus der Recherche-Liste
+                        (ALLE_LIEDER; gezeigt LIEDER: 34, seit AP 4 ohne ZURUECKGESTELLT),
                         Versetzen auf einen Anfangston (rein, seit Welle „Liedanfänge“ AP 1; Quellen: docs/LIEDANFAENGE.md)
   demo.js               Baukasten: Vorführung (Bilder mit Zurück/Abspielen/Weiter ›, Schritt-Marken, Ergebniskarte)
   grid.js               Baukasten: Kästchentabelle („gehirngerechte“ Übersicht, eine Zeile je Eintrag)
@@ -1075,19 +1076,23 @@ Reihe selbst.
 ## Liedanfänge (`src/lieder.js`, seit Welle „Liedanfänge“, AP 1)
 
 Rein, ohne DOM, liest nur `music.js`, getestet in `test/lieder.test.js` (PLAN Welle „Liedanfänge“, Abschnitte 2 und 6).
-Stand AP 3: Daten und das Spielstand-Feld `lieder` (eigene Beispiele, siehe Fortschritt und Sicherungsdatei); das HTML
-steht in `packs/hoeren-lieder.js` (unten), verdrahtet wird es in AP 4.
+Stand AP 4: Daten und das Spielstand-Feld `lieder` (eigene Beispiele, siehe Fortschritt und Sicherungsdatei); das HTML
+steht in `packs/hoeren-lieder.js` (unten), eingehängt seit AP 4 (`hoeren.js`, `views/learn.js`).
 
 - `PLAETZE`: 24 eingefrorene Plätze `{ id, halbtoene, richtung: "auf" | "ab", stufen, qualitaet, name, gruppe:
   "quinte" | "weiter" }` in fester Reihenfolge (`"1-auf"`, `"1-ab"` … `"12-ab"`). Stufen und Qualität als feste
   Tabelle (1 → kleine Sekunde … 12 → reine Oktave; `semitonesFor(stufen, qualitaet)` = `halbtoene`); 6 Halbtöne heißen
   „Tritonus“ (aufwärts übermäßige Quarte, abwärts verminderte Quinte). `name` = `intervalLabel` bzw. „Tritonus“ +
   „aufwärts“/„abwärts“. Gruppe „quinte“ = 1, 2, 3, 4, 5, 7 Halbtöne.
-- `LIEDER`: 36 eingefrorene Einträge `{ id, platz, titel, text: [davor, markiert, danach] | null, stelle | null,
+- `ALLE_LIEDER` (seit AP 4; bis AP 3 hieß diese Liste `LIEDER`): 36 eingefrorene Datenzeilen `{ id, platz, titel, text: [davor, markiert, danach] | null, stelle | null,
   toene: [Noten], paar, vermerk: null | "gleich" | "zweites" | "zeile1" | "zeile3", quelle: "dw:<oldid>" }`
   (genau eines von `text` und `stelle`; `paar` = Index des ersten Tons des Intervalls; `id` steht nie im Spielstand).
   35 Lieder auf 17 Plätzen, 7 Plätze leer. Jede Zeile steht mit Permalink in `docs/LIEDANFAENGE.md`; ein Test bindet
   Doku und Code Zeile für Zeile und rechnet Halbtöne und Richtung jedes Paars aus `music.js` nach.
+- `ZURUECKGESTELLT` (seit AP 4, vorsichtige Variante): `["happy-birthday", "zarathustra"]` – Gemeinfreiheit nur
+  recherchiert, Sandra entscheidet (Frage auf `URLAUB/FRAGEN.md`). `LIEDER` = `ALLE_LIEDER` ohne diese Einträge
+  (eingefroren, dieselben Objekte): was die App zeigt und spielt – 34 Einträge, 33 Titel, 16 Plätze mit Lied, 8 leer
+  (die 7 der Liste und 12-auf). `liederVon`/`erstesLied` lesen `LIEDER`. Zurück zum Plan: die Liste leeren.
 - `liederVon(platz)`, `erstesLied(platz)`, `platzVon(halbtoene, richtung)` (Platz oder `null`), `paarVon(lied)`,
   `toeneAb(lied, start)` (versetzt so, dass der erste Ton des Paars `start` ist, über `spell`; `null` bei
   Doppelvorzeichen).
@@ -1118,11 +1123,20 @@ steht in `packs/hoeren-lieder.js` (unten), verdrahtet wird es in AP 4.
 Rein, ohne DOM; liest `music.js`, `lieder.js`, aus `hoeren-hilfen.js` `playBtn`, `ariaOf`, `bisText`, `beispielStart`,
 `PLAY`, `GROSS_REIN`, aus `hoeren-kern.js` `IV`, `IV_KEYS`, `paarText`, `halbtoeneText`, `esc` aus `sprueche.js` und
 `schreibbar` aus `scorm.js`. Klassen nur `lied-…` (CSS-Abschnitt „Liedanfänge“ nach „Kadenz“, vor „Hören 2:
-Vorführung“). Getestet in `test/packs/hoeren-lieder.test.js`. Stand AP 3: fertig, noch nicht eingehängt (AP 4:
-`hoeren.js` `learn` und `helpsOf`, `views/learn.js` `wireLieder`).
+Vorführung“). Getestet in `test/packs/hoeren-lieder.test.js`. Seit AP 4 eingehängt: `hoeren.js` `learn` (die Tafel an
+vierter Stelle, nach „So hörst du ein Intervall“) und `helpsOf` (`helpTable` der Stufen 5 und 7 = `hilfeHtml(no, item)
++ liedBlock(no, item, ctx.state)`; für 1, 3, 9 liefert `liedBlock` `""`), `views/learn.js` `wireLieder`.
+- Seit AP 4: `eigeneAn(mebisModus, liederInMebis = scorm.LIEDER_IN_MEBIS)` – bietet die Tafel eigene Beispiele an?
+  ohne mebis-Modus immer, im mebis-Modus nur mit `true`. `tafelKontext(state, mebis, liederInMebis)` → `{ state,
+  speicher, eigene }` aus `ctx.mebis` (`{ sitzung, klasse }` oder `null`; `speicher` über `speicherVon(!!mebis,
+  mebis.sitzung.status)` wie `views/sichern.js` `mebisSpeichert`, bei jedem Aufruf neu). `tafelHtml(state, { eigene:
+  false })`: kein Bereich „Deine Beispiele“ (kein Feld, keine Knöpfe, kein eigener Text), ein leerer Platz nur mit T21
+  („Hier steht kein Lied.“), statt T14 und T15/T15-mebis der Satz T22; `eigene` fehlend oder anders als `false` → wie
+  bisher. Texte `TEXTE.leerOhneEigene` (T21), `TEXTE.ohneEigene` (T22).
 
 - `liedTafel()` → Lerntafel `{ title: "Liedanfänge als Merkhilfe", render(c) }` (kein `mount`, kein `clef`);
-  `render()`, `render({})` liefern die Tafel ohne eigene Beispiele; `c` = `{ state, speicher }`.
+  `render()`, `render({})` liefern die Tafel ohne eigene Beispiele; `c` = `{ state, speicher, eigene }`
+  (`tafelKontext`).
 - `tafelHtml(state, opts)`: Einleitung (T2), Satz zum Klang (T3), Gruppe „Bis zur Quinte“ (12 Plätze, 1–5 und 7
   Halbtöne) offen, „Über die Quinte hinaus“ (12 Plätze) im zugeklappten `<details>`, darunter T14 und der Satz zum
   Speicherort `speicherSatz(opts.speicher)`: `"geraet"` oder fehlend → T15, `"mebis"` → T15-mebis, sonst (auch
@@ -1685,6 +1699,13 @@ Lernen (`src/views/learn.js`, seit Welle 11, Schritt 2, W3; reine Teile getestet
 - Die Schlüsselwahl erscheint nur, wenn der Reiter eine Tafel je Schlüssel hat oder „Tonhöhen“ ist
   (`tabHasClef`). Der gewählte Reiter bleibt für die Sitzung (`lTab`); `render({ tab })` öffnet einen Reiter
   („Theorie lernen“, `learnTabOf(packs, levelId)`: `level.learnTab`, sonst die `id` des Pakets).
+- Seit Welle „Liedanfänge“, AP 4: `wireLieder(root, c)` (neben `wireSprueche`, Delegation am Bereich `#lLegend`; `c` =
+  `{ get state, save }`): „Eigenes Beispiel“ klappt das Formular auf (Fokus ins Feld), „Hinzufügen“ oder Enter im Feld
+  (nicht beim Zusammensetzen, `isComposing`) → `aktion` „dazu“, „Entfernen“ → `aktion` „weg“; bei `ok` `c.save()` und nur
+  die Liste des Platzes neu (`eigeneHtml`), die Meldezeile über `meldeZeile` (nur bei `melden`). Fokus: nach „Hinzufügen“
+  im Feld, nach „Entfernen“ auf dem nächsten „Entfernen“ des Platzes, sonst auf „Eigenes Beispiel“. Der Kontext der
+  Lerntafeln ist an allen drei Stellen (`legendHtml`, `draw` → `mountCards`, `remountSpruch`) `kontext()` =
+  `hoeren-lieder.tafelKontext(ctx.state, ctx.mebis)`.
 
 Für Lehrkräfte (`src/views/lehrkraft.js`, seit Welle 11, Schritt 12; reine Teile getestet in
 `test/views/lehrkraft.test.js`): Anrede „Sie“. Die Seite setzt **nichts** auf dem Gerät (kein `ctx.state`, kein
@@ -1724,6 +1745,13 @@ der Stufen, die Auswahl der Tonarten und Ihren Vorschlag zum Wiederholen – kei
 
 Statistik (`src/views/stats.js`, seit Paket F) exportiert reine Hilfsfunktionen
 (getestet in `test/views/stats.test.js`):
+
+- Seit Welle „Liedanfänge“, AP 4: `resetFrage(mebisModus)` – Rückfrage bei „Fortschritt zurücksetzen“ (T23, Entwurf):
+  `RESET_FRAGE` „Wirklich alles löschen? Deine Merksprüche und deine eigenen Liedbeispiele bleiben.“, wo die App eigene
+  Beispiele anbietet (`hoeren-lieder.eigeneAn`), sonst `RESET_FRAGE_OHNE_LIEDER` „Wirklich alles löschen? Deine
+  Merksprüche bleiben.“. Die Zusage prüft ein Test am Code (`spruch`, `aktiv`, `eigeneOf` vor und nach `store.reset`
+  über alle Schreibwege und 2000 Schritte). Grenze: ein Platz in einer Form, die weder die App schreibt noch eine
+  Sicherung durchlässt (nur von Hand im Speicher des Browsers), fällt bei `reset` weg (`brauchbareLieder`).
 
 - `weakList(notes, limit = 6)`: Einträge aus `state.notes` mit `bad > 0`,
   absteigend nach `bad` (Gleichstand nach Name), `[{ key, bad, ok, pct }]`;
@@ -1860,7 +1888,11 @@ dann den Stand im Kurs. Keine ZIP im Repo: das Paket entsteht im Gerät aus der 
 - **Format**: `cmi.suspend_data` ist das Sicherungsformat aus Welle 15 D (`backupText`, gelesen über `readBackup` mit
   `boxIds`): ein Format, eine Prüfung, kein neues Spielstand-Feld, `SICHERUNG_FORMAT` wie die Sicherungsdatei (bis
   Welle 15: 1, seit Welle 16: 2, seit Welle 15 E: 3, seit Welle „Liedanfänge“: 4 mit dem Feld `lieder` – eigene
-  Liedbeispiele stehen damit im mebis-Modus in `cmi.suspend_data`; der vollste erlaubte Stand `lieder` macht den Text
+  Liedbeispiele stünden damit im mebis-Modus in `cmi.suspend_data`; **seit AP 4 (vorsichtige Variante)
+  `LIEDER_IN_MEBIS` = false**: `fuerMebis(stand, liederInMebis)` nimmt `lieder` aus einer flachen Kopie des Stands, bevor
+  er nach mebis geht – in `kodiere` (vierter Parameter `liederInMebis`) und in jedem Schreiben der Sitzung
+  (`speichereJetzt`: Entprellung, Verlassen der Seite, `beenden`; Option `liederInMebis` von `start`); der Stand im
+  Speicher der Seite bleibt. Zurück zum Plan: `LIEDER_IN_MEBIS` = true. Für diesen Fall gilt: der vollste erlaubte Stand `lieder` macht den Text
   9101 Zeichen länger, Test „höchstens 10 000“ – beides gilt für den ungepackten Text; gepackt prüft ein zweiter Test
   mit schlecht packbaren Texten (72 × 60 pseudozufällige CJK-Zeichen), dass auch der große Probestand unter
   `SUSPEND_MAX` bleibt; ein mebis-Stand mit älterem Format lädt (Format 1 wird

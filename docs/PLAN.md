@@ -14976,6 +14976,158 @@ Zweig `welle-liedanfaenge` ab 7da42e3. Modul fertig, **noch nicht eingehängt** 
   `aktion` ohne `a = a || {}` **rot** (2); `blockZeile` prüft nur `lied`, nicht `toeneAb` `null` **rot** (1);
   `.lied-form[hidden]` wieder eingefügt **rot** (1). **Keine grüne.**
 
+### Umgesetzt AP 4 – Einhängen (Opus-Bauer, 30.12.2026)
+
+Zweig `welle-liedanfaenge` ab cd2fb25; Commits 23f495c (A + B), 2dcc171 (C), 2e60473 (D), c5f8b9e (Tests nach den
+Gegenproben). Sandra ist im Urlaub; zwei offene Fragen an sie sind **vorsichtig** gebaut und mit je einer Konstante
+umkehrbar (B, C). Neue Texte T21–T23 (Entwurf) stehen in Abschnitt 10.
+
+**A. Einhängen (Abschnitt 11, AP 4)**
+- `src/packs/hoeren.js`: `learn` = die sieben Tafeln aus `boards()` mit `liedTafel()` an vierter Stelle (nach „So hörst
+  du ein Intervall“; `hoeren-demo.js` unverändert); `helpsOf`: `helpTable(ctx)` = `hilfeHtml(no, item) + liedBlock(no,
+  item, ctx.state)` (für 1, 3, 9 liefert `liedBlock` `""`).
+- `src/views/learn.js`: `wireLieder(root, c)` neben `wireSprueche` (Delegation an `#lLegend`, Klick und Enter, Fokus wie
+  geplant, Meldezeile nur bei `melden` – Prüfung Fable AP 2/AP 3, C6); Kontext der Lerntafeln an **allen drei Stellen**
+  (`legendHtml`, `draw` → `mountCards`, `remountSpruch`) `kontext()` = `tafelKontext(ctx.state, ctx.mebis)` (neu in
+  `hoeren-lieder.js`; dieselbe Quelle wie `views/sichern.js` `mebisSpeichert`: `ctx.mebis`, `schreibbar(status)`, bei
+  jedem Aufruf neu gelesen). Prüfung Fable AP 3, **C1** erledigt (Test über alle drei Stellen im mebis-Modus mit „ok“,
+  „fehler“, „leer“, „unlesbar“ und ohne mebis).
+- Vor dem Bau gesucht: `grep -rn "helpTable\|hoeren.learn\|learn.length\|helps:" test docs/screens/*.mjs` und
+  `grep -rn "filter((c) => c.mount)" test` – keine Stelle außer den drei geplanten (`learn.test.js:53` bleibt, die Tafel
+  hat kein `mount`; `hoeren.test.js:874-875` bleibt wahr). Berührt und grün geblieben: `learn.test.js:61`, `:99`,
+  `engine.test.js` (Abspielknöpfe aller Hilfen und Tafeln), `glyphen.test.js:68`, `kadenz-demo.test.js:702`,
+  `hoeren-hilfen.test.js:214`.
+
+**B. Vorsichtige Variante 1 – eigene Beispiele nicht im mebis-Lernpaket** (Frage an Sandra offen: freier Text eines
+Kindes in mebis?)
+- **`LIEDER_IN_MEBIS = false`** in `src/scorm.js` (Kommentar verweist auf `URLAUB/FRAGEN.md`). `fuerMebis(stand,
+  liederInMebis)` nimmt `lieder` aus einer flachen Kopie; benutzt in `kodiere` (neuer vierter Parameter) und im
+  einzigen Schreibweg der Sitzung `speichereJetzt` (Entprellung, `visibilitychange`, `pagehide`, `beenden`; neue Option
+  `liederInMebis` von `start`). Damit kommt auch ein `lieder` aus einer geladenen Sicherung oder aus einem älteren
+  mebis-Stand nie nach mebis; der Stand im Speicher der Seite bleibt (eine Sicherung als Datei aus dem mebis-Modus
+  enthält ihn).
+- Lerntafel im mebis-Modus: `eigeneAn(mebisModus)` = false → `tafelHtml(…, { eigene: false })`: kein Feld, kein Knopf,
+  keine eigenen Beispiele; leere Plätze mit **T21** „Hier steht kein Lied.“; statt T14 und T15/T15-mebis **T22** „Im
+  mebis-Lernpaket gibt es hier kein Feld für eigene Beispiele.“ Außerhalb von mebis ändert sich nichts.
+- Zurück zum Plan: `LIEDER_IN_MEBIS = true` (dann T15-mebis, Z5 in der ersten Fassung) und den Test „LIEDER_IN_MEBIS
+  ist false“ mit Grund ändern.
+- **Texte, die eigene Beispiele in mebis versprechen** (nicht geändert, für AP 5 und Sandra): T15-mebis (bleibt im Code,
+  wird mit false nie gezeigt); T20 (geplanter README-Satz „… und, als mebis-Lernpaket, von selbst in mebis.“) und die
+  geplante Ergänzung `README.md:89/91` und `docs/KONZEPT.md:51` („… im mebis-Lernpaket von selbst in mebis stehen“ –
+  AP 5, Abschnitt 11); Z5 (Abschnitt 8, „im mebis-Lernpaket automatisch in mebis“); Abschnitt 6 „mebis-Modus“ („Im
+  mebis-Lernpaket schreibt die App den Stand von selbst nach mebis … der Text des Kindes liegt dann … im Kurs“);
+  Abschnitt 13, Punkt 3 („im mebis-Modus mebis“); `docs/ARCHITEKTUR.md` (Abschnitt mebis, jetzt mit „stünden“ und dem
+  Zusatz zu `LIEDER_IN_MEBIS` umgeschrieben). README und KONZEPT selbst nennen die Liedbeispiele noch nicht.
+
+**C. Vorsichtige Variante 2 – „Happy Birthday“ und „Also sprach Zarathustra“ zurückgestellt** (Frage an Sandra offen:
+Gemeinfreiheit nur recherchiert)
+- `src/lieder.js`: die bisherige Liste heißt **`ALLE_LIEDER`** (36 Datenzeilen, unverändert); **`ZURUECKGESTELLT =
+  ["happy-birthday", "zarathustra"]`**; `LIEDER` = `ALLE_LIEDER` ohne sie (dieselben Objekte). `liederVon`,
+  `erstesLied` und damit Tafel und Block lesen `LIEDER`. Zurück zum Plan: die Liste leeren.
+- **Neu gezählt aus dem Code (30.12.2026):** gezeigt **34 Einträge, 33 Titel, 16 Plätze mit Lied, 8 leer** (6-auf,
+  8-ab, 9-ab, 10-auf, 11-auf, 11-ab, **12-auf**, 12-ab); 7-auf hat 2 Lieder (Morgen kommt der Weihnachtsmann, Wer hat
+  die schönsten Schäfchen). Die Zahlen des Plans (36/35/17/7) bleiben als Stand der Liste stehen und gelten für
+  `ALLE_LIEDER`. Der Block der Hilfen ändert sich nicht (er nimmt je Intervall das erste Lied von 1-, 2-, 3-, 4-, 5-, 7-auf;
+  keins davon ist zurückgestellt). Ein leerer Platz zeigt T9 bzw. T21 (vorhandener Weg; geprüft für 12-auf).
+- `docs/LIEDANFAENGE.md`: neuer Abschnitt „Zurückgestellt, bis Sandra entscheidet“ (Nr. 29 `zarathustra`, 7-auf; Nr. 35
+  `happy-birthday`, 12-auf; Zahlen 34/33/16/8); die Tabellenzeilen und Quellen bleiben.
+
+**D. Rückfrage beim Zurücksetzen** (`src/views/stats.js`)
+- Am Code nachgelesen (`store.reset`): es bleiben Ton, Eingabeart, Merksprüche (`sprueche`), Jahrgang (`klasse`),
+  `klasseOffen` und die brauchbaren Plätze von `lieder`. Neu `resetFrage(mebisModus)`: **T23** „Wirklich alles löschen?
+  Deine Merksprüche und deine eigenen Liedbeispiele bleiben.“; im mebis-Lernpaket (dort keine eigenen Beispiele,
+  `eigeneAn`) „Wirklich alles löschen? Deine Merksprüche bleiben.“ Kein vorhandener Test hielt den alten Text fest.
+- Grenze der Zusage (Test hält sie fest): Ein Platz in einer Form, die weder die App schreibt noch eine Sicherung
+  durchlässt (nur von Hand im Speicher des Browsers, z. B. `["A", 5, "B"]`), zeigt `eigeneOf` mit seinen brauchbaren
+  Texten, `reset` lässt ihn weg (`brauchbareLieder`, Prüfung Fable AP 2, C4). Über die App nicht erreichbar.
+
+**Geänderte Erwartungen (je mit Grund im Test markiert)**
+- „geändert (Welle Liedanfänge, AP 4)“: `test/packs/hoeren-demo.test.js:49` (acht Titel, Liedtafel an vierter
+  Stelle); `test/views/learn.test.js:115` (Reiter „Hören“: acht Tafeln); `test/packs/hoeren-hilfen.test.js:24`
+  (`helpTable({})` = `hilfeHtml(no) + liedBlock(no)`; für 1, 3, 9 zusätzlich = `hilfeHtml(no)`).
+- „geändert (Welle Liedanfänge, AP 4, vorsichtige Variante)“ – B: `test/scorm.test.js` `grosserStand` (ohne `lieder`,
+  die Grenztests gelten für den Stand, der geschrieben wird), Erwartungen „geschrieben = `backupText(fuerMebis(st))`“ in
+  den Tests „start leer auch mit 403“, „Initialize false mit 103“, „Schreiben: Entprellung“ (2 Stellen),
+  „Reihenfolge“; die zwei Größentests aus AP 2 rufen `kodiere(…, true)` (Fall „zurück zum Plan“) und prüfen dazu die
+  Voreinstellung ohne `lieder`; der Z5-Test „steht nach dem Speichern in cmi.suspend_data“ heißt jetzt „steht nur mit
+  liederInMebis true …“ (Voreinstellung, false, true). `test/lieder.test.js` C6 (Quelltext-Suche nach Schreibstellen):
+  zwei Zeilen von `scorm.fuerMebis` in der Liste bekannter Stellen (Kopie, kein Schreiben in den Stand; eigener Test).
+  – C: `test/lieder.test.js` Import `ALLE_LIEDER as LIEDER` für alle Datentests (Z2, Doku, Abschrift, Vermerke,
+  `toeneAb`, C10 – unverändert über 36 Zeilen), `LIEDER as GEZEIGT`; Test „Zählung“ (Liste 36/35/17/7 wie bisher,
+  gezeigt 34/33/16/8, je Platz 7-auf 2, 12-auf weg); „Platzreihenfolge“ (`liederVon` gegen `GEZEIGT`); „Zahlen in den
+  Sätzen der Doku“ (Plätze mit Lied aus `ALLE_LIEDER`). `test/packs/hoeren-lieder.test.js`: `LEERE` mit 12-auf, Z9
+  16 Plätze/34 Zeilen (vorher 17/36), Z3 34 Titel (vorher 36).
+
+**Neue Tests** (angehängt; `npm test` 1582 → 1600): `test/packs/hoeren.test.js` (2: Hilfen 5/7 = Tabelle + Block mit
+eigenen Beispielen aus `ctx.state`, maskiert, auch über `engine.helpsHtml`; 1, 3, 9 unverändert; Stufen ohne Hilfen;
+Tafel an vierter Stelle, nur in „Hören“); `test/views/learn.test.js` (4: Tafel nur im Reiter „Hören“ an vierter Stelle,
+`tabHasClef` falsch; C1 alle drei Aufrufstellen mit Ersatz-DOM und `init` verdrahtet `wireLieder`; `wireLieder` mit
+Ersatz-Platz: auf-/zuklappen, Knopf und Enter, IME, leer, doppelt, entfernen mit Fokus, veralteter Knopf behält die
+Meldung, Getter für `ctx.state`; Quelltext von `wireLieder` ohne Netzweg, drei `kontext()`); `test/packs/hoeren-lieder.test.js`
+(4: `eigeneAn`, `tafelKontext` über jeden `STATUS`, `tafelHtml` mit `eigene: false`, kein zurückgestelltes Lied in Tafel
+und Block); `test/scorm.test.js` (3: Konstante und `fuerMebis`; jeder Schreibweg – Entprellung, `speichereJetzt`,
+`visibilitychange`, `pagehide` mit/ohne `persisted`, gepackt, `kodiere` – aus leerem und aus mebis-Stand mit `lieder`,
+mit eigenem Beispiel und geladener Sicherung: nie `lieder`; Gegenstück mit `true`: immer `lieder`);
+`test/lieder.test.js` (2: `ZURUECKGESTELLT`, Doku-Abschnitt); `test/views/stats.test.js` (3: T23-Texte, Zusage am Code
+über alle Schreibwege und 2000 Schritte, Ansicht mit und ohne mebis).
+
+**Läufe**
+- `npm test` (c5f8b9e): **1600 Tests, 1600 grün** (`# fail 0`, `# cancelled 0`).
+- Jede der **59 Testdateien** einzeln mit `timeout 120 node --test` (2e60473, je vier nebeneinander): **0 rot**, zusammen
+  1600 `# pass`. **Einmal rot, dann grün:** Im Lauf davor mit sechs nebeneinander war `test/mebis-modus.test.js`, Test
+  „mebis-Modus: Sicherung laden – … zu großer Stand (auch gepackt) → fehler“ (`:319`) einmal rot (die Leiste war nach
+  den 50 ms Wartezeit für das gepackte Schreiben noch nicht da – vermutlich Last); fünfmal einzeln danach grün, im Lauf
+  mit vier nebeneinander grün. [OFFEN] als wackliger Test notiert; wird er wieder rot: Wartezeit an das Ende des Packens
+  binden statt 50 ms.
+- `node docs/screens/vergleich.mjs 684f0bf` (2e60473): „720 Runden verglichen (684f0bf gegen den Arbeitsbaum): 16 mit
+  Unterschieden“, „je Paket: hoeren 16“ – nur `hoeren-5` und `hoeren-7`, je 8 Runden (Eingabe letters/keys × Folge 1/2 ×
+  Fokus), jeweils „ab Schritt 0, Felder helps“. Die zwei zurückgestellten Lieder ändern daran nichts (s. C). Dass das
+  neue HTML mit dem alten beginnt, prüft `hoeren.test.js` (neuer Test, `startsWith`).
+
+**Gegenproben** (Kopie `/tmp/claude-0/gp-ap4` von 2e60473, je eine Veränderung am echten Quelltext, danach zurückgesetzt;
+29 Veränderungen): G1 `helpTable` ohne `liedBlock` rot; G2 ohne `ctx.state` rot; G3 Tafel an fünfter Stelle rot; G4
+`draw` → `mountCards` mit `{ state }` rot; G5 `remountSpruch` mit `{ state }` rot; G6 `kontext` ohne `ctx.mebis` rot;
+**G7 „Hinzufügen“ ohne Fokus zurück ins Feld zuerst grün** → Test geschärft (Fokus vorher auf den Knopf), dann rot;
+G8 „Entfernen“ ohne Fokus rot; G9 Meldung ohne `melden` rot; G10 „Hinzufügen“ ohne `save` rot; G11 Enter ohne
+`isComposing` rot; G12 `speichereJetzt` ohne `fuerMebis` rot (6); G13 `kodiere` ohne `fuerMebis` rot; G14
+`LIEDER_IN_MEBIS = true` rot (scorm, hoeren-lieder, learn, stats); G15 `fuerMebis` verändert den Stand rot; G16 `start`
+reicht `liederInMebis` nicht durch rot; G17 `eigeneAn` immer true rot; G18 `tafelHtml` ohne `eigene` rot; G19
+`tafelKontext` liest den Status nicht rot; G20 leerer Platz ohne eigene mit T9 rot; G21 `ZURUECKGESTELLT` leer rot; G22
+nur `happy-birthday` rot; G23 `LIEDER` ohne Filter rot; G24 Doku-Abschnitt ohne `zarathustra` rot; G25 `resetFrage`
+ohne mebis rot; G26 Ansicht mit altem Text rot; G27 `reset` ohne Merksprüche rot; G28 `reset` ohne `lieder` rot;
+**G29 `wireLieder` in `init` nicht aufgerufen zuerst grün** → der C1-Test prüft jetzt einen Klick über `init`, dann rot.
+Nach dem Schärfen alle 29 rot (c5f8b9e).
+
+**Browser** (einmaliges Skript `/tmp/claude-0/browser/ap4.mjs`, außerhalb des Repos; `python3 -m http.server`, 320 ×
+640, Service Worker gesperrt): **Chromium** (`/usr/bin/google-chrome`) **32 ok, 0 nein**; **WebKit** 26.6 (Playwright,
+installiert mit `node /opt/node-tools/node_modules/playwright/cli.js install webkit`) **32 ok, 0 nein**. Geprüft:
+Tafel im Reiter „Hören“ (24 Plätze, 24 Felder); „Eigenes Beispiel“ → Fokus im Feld; Enter → Fokus bleibt im Feld,
+Beispiel in der Liste, „Gespeichert.“; „Hinzufügen“ per Klick → Fokus zurück im Feld; doppelt → „Das steht hier
+schon.“; 320 px kein waagrechter Überlauf (320/320); „Entfernen“ → Fokus auf dem nächsten „Entfernen“ (nicht `body`),
+„Entfernt.“; `localStorage` trägt `{"4-auf":["Mein Terzlied"]}`; neu laden → Beispiel steht da, T15; Hilfe von
+„Hören“ 5 (Runde gestartet) zeigt den Block und „Dein Beispiel: Mein Terzlied“, kein Überlauf; Ton aus → hinter dem
+Liedknopf „Der Ton ist aus. Schalte ihn oben mit 🔊 ein.“; Statistik → T23. **mebis-Modus** (Marke `data-modus="mebis"`
+per Route in `index.html`, Ersatz-API mit einem Stand **mit** `lieder`): kein Feld, kein Knopf „Eigenes Beispiel“, T22,
+weder T15 noch T15-mebis, kein eigener Text auf der Tafel, 12-auf mit T21; nach Ton an/aus und `visibilitychange`
+hidden ein `SetValue` ohne `lieder`; Rückfrage ohne Liedbeispiele; keine Seitenfehler. Bilder (nur angesehen, nicht im
+Repo): Platz 4-auf mit zwei Beispielen und Feld, Block „Hören“ 5 bei 320 px (WebKit) – lesbar, nichts abgeschnitten.
+
+**Offen**
+- [OFFEN Sandra] die beiden Fragen (B: freier Text in mebis; C: Gemeinfreiheit „Happy Birthday“, „Also sprach
+  Zarathustra“) – je eine Konstante (`LIEDER_IN_MEBIS`, `ZURUECKGESTELLT`); T21–T23 Entwurf.
+- **Im mebis-Modus zeigt der Block der Hilfen von „Hören“ 5/7 eigene Beispiele, die im Speicher der Seite stehen** (aus
+  einem älteren mebis-Stand oder einer in der Sitzung geladenen Sicherung; im Browser gesehen: „Aus mebis“). Sie gehen
+  nicht nach mebis (B), aber Tafel (T22) und Block passen dann nicht zusammen, und der Fuß T18 „Mehr Lieder und eigene
+  Beispiele: Lernen → Hören.“ nennt eigene Beispiele, die die Tafel dort nicht anbietet. Nicht geändert: Der Block
+  bekommt über die Engine nur `{ state }` (`engine.js:947`), die Engine ändert sich in dieser Welle nicht. Vorschlag für
+  ein Korrektur-AP: im mebis-Modus mit `LIEDER_IN_MEBIS` false `lieder` beim Start und nach „Sicherung laden“ aus
+  `ctx.state` nehmen (`fuerMebis`) – dann zeigt auch der Block nichts; Preis: eine danach im mebis-Modus gespeicherte
+  Sicherungsdatei enthält die Beispiele nicht mehr.
+- Die Meldezeile eines Platzes steht unter Feld, „Hinzufügen“ und T11a; bei 320 px kann sie unter der unteren Leiste
+  liegen (im Bild zu „doppelt“ nicht sichtbar, `aria-live` sagt sie an) – AP 6 (Messliste, Bilder).
+- Wackliger Test `mebis-modus.test.js:319` unter Last (s. Läufe).
+- AP 5 (Skripte, Cache, Doku) und AP 6 (Läufe, Bilder) unverändert offen; `ueberlauf.mjs` nicht gelaufen (AP 6).
+
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
 - **Kollegentest in einem echten mebis-Kurs (Lehrkraft-Check)** – erst wenn die App fertig entwickelt ist, nicht nach 15 F. [OFFEN Sandra]

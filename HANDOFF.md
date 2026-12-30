@@ -3,6 +3,13 @@
 **Sandra öffnet Claude Code im Repo `notenlernapp` und schreibt „weiter“. Dann gilt dieser Ablauf.**
 Während Sandras Urlaub (bis 26.12.2026) arbeitet der Urlaubs-Lauf in der Cloud nach `URLAUB/AUFTRAG.md` auf dem Zweig `urlaub`; Pfade wie `~/Documents/Sandra-Cowork/…` gibt es dort nicht – die Kopien der Unterlagen liegen in `URLAUB/unterlagen/` (Zweig `urlaub`), Status in `URLAUB/STATUS.md`.
 
+## Stand (30.12.2026) – Welle „Liedanfänge“ in Arbeit, AP 4 gebaut (Zweig `welle-liedanfaenge`, nicht live)
+- AP 1–3 (Daten, Spielstand-Feld `lieder`, `SICHERUNG_FORMAT` 4, HTML) und **AP 4 „Einhängen“** gebaut (PLAN „Welle „Liedanfänge““, „Umgesetzt AP 1–4“). Lerntafel „Liedanfänge als Merkhilfe“ im Reiter „Hören“, Block in den Hilfen von „Hören“ 5 und 7, eigene Beispiele eintragen und entfernen.
+- **Zwei vorsichtige Varianten, bis Sandra entscheidet** (je eine Konstante): `scorm.LIEDER_IN_MEBIS = false` – im mebis-Lernpaket kein Feld für eigene Beispiele, `lieder` geht nie nach mebis; `lieder.ZURUECKGESTELLT = ["happy-birthday", "zarathustra"]` – die App zeigt 34 Einträge (33 Lieder) auf 16 Plätzen, 8 leer; die Daten stehen weiter in `ALLE_LIEDER` und `docs/LIEDANFAENGE.md`.
+- Rückfrage beim Zurücksetzen nennt jetzt, was bleibt (T23). Neue Texte T21–T23 = Entwurf.
+- Läufe (c5f8b9e): `npm test` 1600/1600; 59 Dateien einzeln 0 rot (ein wackliger Test unter Last, PLAN „Umgesetzt AP 4“); `vergleich.mjs 684f0bf`: 16 Unterschiede, nur `hoeren-5`/`hoeren-7` Feld `helps`; Browser Chromium und WebKit je 32 ok.
+- **Als Nächstes:** unabhängige Prüfung AP 4, dann AP 5 (Skripte, Cache -30, Doku – dabei die Sätze zu „eigene Beispiele in mebis“ an `LIEDER_IN_MEBIS` anpassen) und AP 6 (Läufe, Bilder). Offen u. a.: Block der Hilfen im mebis-Modus mit Beispielen aus dem Speicher der Seite (PLAN „Umgesetzt AP 4“, Offen). Push auf `main` nur mit Sandras Ja.
+
 ## Stand (25.12.2026) – Welle „Hören 2“ live
 - **Welle „Hören 2“ live seit 25.12.2026** (Cache `notenheld-v0.2.0-29`): Push `welle-hoeren2` → `main` als Fast-Forward von 94c6d11 im Urlaubs-Lauf, nach den Commits „Umgesetzt nach der Gesamtprüfung“ (Commit auf `main`: siehe `git log origin/main`). Davor live: `main` 94c6d11 = Welle Kadenz (Cache -28).
 - **Gesamtprüfung (Fable, 25.12.2026): A0 B1 C11** (PLAN „Geprüft Welle „Hören 2“ gesamt“). B1 (`CLAUDE.md` „Stand“, README, ARCHITEKTUR, HANDOFF auf „live seit 25.12.2026“) und C2 (Kopfkommentare „Noch nicht in PACKS“) behoben (PLAN „Umgesetzt nach der Gesamtprüfung“, Commit 4871ff5 und der Commit mit diesem Stand). C1, C3–C11 offen (C4, C5–C7 Texte und Entwürfe → Sandra; C10 Hörprobe am Gerät).
