@@ -1,7 +1,7 @@
 # Notenheld – Status Urlaubs-Lauf
 
 ## Sperre
-Urlaubs-Lauf beendet 27.12.2026 – es gilt wieder Ja je Schritt
+Lauf 2026-12-30 14:20 KL (06:20 UTC) – Fortsetzung bis 01.01.2027 20:00 KL, Welle „Liedanfänge“ AP 4
 
 ## Jetzt dran (höchstens 5 Zeilen)
 - **Live: `main` 684f0bf = Welle „Hören 2“** (Cache -29). Arbeitszweig `welle-liedanfaenge` cd2fb25 (gepusht): Plan geprüft; AP 1, AP 2 fertig (Nachprüfung edbc125 Fable A0 B0 C3 → eingearbeitet); **AP 3 „Lerntafel und Block als HTML“ fertig** (Fable A0 B0 C7 → C3–C5, C7 in 955b2ff; Korrektur nicht erneut geprüft)
