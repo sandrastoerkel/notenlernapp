@@ -15417,7 +15417,13 @@ Blöcke: 142 Aufgaben aus `vorrat(5)` und `vorrat(7)`, 710 Liedknöpfe – jeder
   nacheinander), 1403 Töne, 180 Klicks, ohne Abweichung. (Die Zahlen „nach der Antwort“ hängen vom Zufall der Runden ab;
   bei „Hören 2“, Korrektur-AP 6c, standen 122/1421/176 bzw. 122/1413/176.)
 - Akzeptanzkriterium 3 damit erfüllt (beide Breiten 0/0/0).
-- `pruefung.mjs` (Ziel `/tmp/notenheld-pruefung-wlied/`): Zahlen folgen als eigener Commit.
+- `node docs/screens/pruefung.mjs` (nach der Nacharbeit B1 von AP 5): **„2094 Bilder (1047 Ansichten × 2) und 625
+  Teilbilder in /tmp/notenheld-pruefung-wlied/“**, Code 0, 2654 s (neben `ueberlauf.mjs` gestartet); Hörprobe 140 Klänge
+  vor der Antwort (76 Klangfolgen), 126 nach der Antwort (12 Grundschlag, 60 Akkorde nacheinander), 1802 Töne, 96
+  Klicks, ohne Abweichung. Szene „lieder“: Ansichten 1040–1047 (Tafel leer/voll, Platz `6-auf` gespeichert, Platz
+  `12-ab` voll, Hilfen `hoeren-5`/`hoeren-7` leer/voll). Vor B1 waren es 624 Teilbilder (jetzt 625). Ganzseitenbild
+  `320-dunkel/1041-…` ist 320 × 10514 px – nur im Überblick angesehen (Tafel durchgehend, nichts seitlich hinaus);
+  Einzelheiten aus den Bildern von `messen-lieder.mjs` oben.
 
 **Befunde → kleines Korrektur-AP (nicht hier behoben; Vorschläge, Sandra bzw. Prüfer entscheiden)**
 - K1 (C) Meldezeile steht 102 px (drei Elemente) unter dem Feld: `src/packs/hoeren-lieder.js:110–116` – Reihenfolge
