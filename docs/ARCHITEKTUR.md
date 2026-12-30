@@ -27,6 +27,20 @@ Vorführungen 3, 5, 7 und sechs Lerntafeln `packs/klang-demo.js` (`data-kl-board
 Kein neues Spielstand-Feld, `SICHERUNG_FORMAT` bleibt 3, keine Umstellung alter Stände; 90 Stufen, 45 im Kasten.
 Einzelheiten in den Abschnitten unten.
 
+**Welle „Liedanfänge“ in Kürze** (Zweig `welle-liedanfaenge` ab `main` 684f0bf, AP 1 bis 5 gebaut; PLAN „Welle
+„Liedanfänge““): keine neue Stufe, kein neues Paket, Engine unverändert. Neue Module `src/lieder.js` (24 Plätze
+`PLAETZE`, Datenzeilen `ALLE_LIEDER` aus der Recherche-Liste, gezeigt `LIEDER` ohne `ZURUECKGESTELLT`; Spielstand-Feld
+`lieder` mit `eigeneOf` – einzige Lesefunktion – und `fuegeHinzu`/`entferne` – einzige Schreibwege) und
+`src/packs/hoeren-lieder.js` (Lerntafel „Liedanfänge als Merkhilfe“ als vierte Tafel des Reiters „Hören“, Block
+„Merkhilfe: Liedanfänge“ in den Hilfen von „Hören“ 5 und 7 über `helpTable`, `LIED_STUFEN`, `aktion`, `tafelKontext`,
+`eigeneAn`); Verdrahtung `views/learn.js` (`wireLieder`), Rückfrage `views/stats.js` (`resetFrage`). Neues Feld `lieder`
+(fehlt bei der Voreinstellung, nicht in `fresh()`; bleibt bei `reset`), `STAND_FELDER` + `lieder`, `FELD_OK.lieder`,
+**`SICHERUNG_FORMAT` 4**; keine Umstellung alter Stände. mebis-Lernpaket vorsichtig: **`scorm.LIEDER_IN_MEBIS` false**
+(`fuerMebis` nimmt `lieder` vor jedem Schreiben nach mebis heraus; die Tafel bietet dort kein Feld an) – Frage an
+Sandra. Quellen `docs/LIEDANFAENGE.md`. Prüfskripte (`ueberlauf.mjs` `liederStates`, `pruefung.mjs` Szene „lieder“,
+`liederProbe`/`LIEDER_VIEW`/`liederDiff` in `spiel.mjs`) und Cache `notenheld-v0.2.0-30` (AP 5). 90 Stufen, 45 im
+Kasten bleiben. Einzelheiten in den Abschnitten unten.
+
 ## Verzeichnisse
 
 ```
@@ -1076,8 +1090,9 @@ Reihe selbst.
 ## Liedanfänge (`src/lieder.js`, seit Welle „Liedanfänge“, AP 1)
 
 Rein, ohne DOM, liest nur `music.js`, getestet in `test/lieder.test.js` (PLAN Welle „Liedanfänge“, Abschnitte 2 und 6).
-Stand AP 4: Daten und das Spielstand-Feld `lieder` (eigene Beispiele, siehe Fortschritt und Sicherungsdatei); das HTML
-steht in `packs/hoeren-lieder.js` (unten), eingehängt seit AP 4 (`hoeren.js`, `views/learn.js`).
+Stand AP 5: Daten und das Spielstand-Feld `lieder` (eigene Beispiele, siehe Fortschritt und Sicherungsdatei); das HTML
+steht in `packs/hoeren-lieder.js` (unten), eingehängt seit AP 4 (`hoeren.js`, `views/learn.js`); Prüfskripte seit AP 5
+(`ueberlauf.mjs`, `pruefung.mjs`, siehe Tests).
 
 - `PLAETZE`: 24 eingefrorene Plätze `{ id, halbtoene, richtung: "auf" | "ab", stufen, qualitaet, name, gruppe:
   "quinte" | "weiter" }` in fester Reihenfolge (`"1-auf"`, `"1-ab"` … `"12-ab"`). Stufen und Qualität als feste
@@ -2218,7 +2233,7 @@ hell).
 erscheinen), jeder Eintrag als Datei existiert und die Cache-Version seit Welle 11 mindestens
 `notenheld-v0.2.0-14` ist, seit Welle 13 mindestens `-16`, seit Welle 14 mindestens `-17`, seit Welle 15 C `-19`, seit Welle 15 D `-20` mit
 `src/sicherung.js`, seit der Folgekorrektur C-N1 bis C-N3 `-21`, seit der Korrektur iPhone (10.12.2026) `-22`, seit Welle 15 F `-23` mit `src/zip.js`, `src/scorm.js`
-und `src/mebis-paket.js`, seit Welle 15 G `-24`, seit Welle 16 `-25`, seit Welle 15 E `-26`, seit Welle 15 H `-27`, seit Welle Kadenz (AP 7a, live seit 19.12.2026) `-28`, seit Welle „Hören 2“ (AP 6a) `-29` (Stand: `notenheld-v0.2.0-29`; seit Welle „Hören 2“ mit den vier Dateien des Pakets „Hören 2“ – `klang-kern.js`, `klang-hilfen.js`, `klang-demo.js`, `klang.js`, direkt nach `hoeren-demo.js`; seit Welle Kadenz mit den vier Dateien des Pakets „Kadenz und Akkordsymbole“ – `kadenz.js`, `kadenz-kern.js`, `kadenz-hilfen.js`, `kadenz-demo.js`, zwischen `dreiklang-demo.js` und `hoeren.js`; seit Welle 14 mit den vier Dateien des Pakets „Hören“; seit Welle 13 mit
+und `src/mebis-paket.js`, seit Welle 15 G `-24`, seit Welle 16 `-25`, seit Welle 15 E `-26`, seit Welle 15 H `-27`, seit Welle Kadenz (AP 7a, live seit 19.12.2026) `-28`, seit Welle „Hören 2“ (AP 6a) `-29`, seit Welle „Liedanfänge“ (AP 5) `-30` (Stand: `notenheld-v0.2.0-30`; seit Welle „Liedanfänge“ mit `src/lieder.js` direkt nach `src/klasse.js` und `src/packs/hoeren-lieder.js` direkt nach `src/packs/hoeren.js`; seit Welle „Hören 2“ mit den vier Dateien des Pakets „Hören 2“ – `klang-kern.js`, `klang-hilfen.js`, `klang-demo.js`, `klang.js`, direkt nach `hoeren-demo.js`; seit Welle Kadenz mit den vier Dateien des Pakets „Kadenz und Akkordsymbole“ – `kadenz.js`, `kadenz-kern.js`, `kadenz-hilfen.js`, `kadenz-demo.js`, zwischen `dreiklang-demo.js` und `hoeren.js`; seit Welle 14 mit den vier Dateien des Pakets „Hören“; seit Welle 13 mit
 `src/chord.js` und den vier Dateien des Pakets „Dreiklänge“, ohne `src/packs/akkorde.js`; seit Welle 12 mit
 `src/packs/noten-lage.js`, `noten-hilfen.js` und `noten-demo.js`). Beim Aktivieren löscht der Worker alte Caches
 der App und übernimmt die offenen Seiten (`clients.claim`). Im mebis-Modus registriert `app.js` keinen Worker (das
@@ -2506,7 +2521,10 @@ importiert; aus den Ansichten nur reine Exporte wie `learnCardsHtml`
 (`test/views/learn.test.js`). `test/css.test.js` prüft, dass
 `css/style.css` außerhalb der `:root`-Blöcke keine Farbwerte enthält;
 `test/texte.test.js` prüft `index.html` und `src/` auf Wörter, die laut
-Konzept nicht vorkommen sollen (Tonfall). Für Module, die den DOM brauchen, gibt es keine Tests; sie sollen
+Konzept nicht vorkommen sollen (Tonfall), dazu die Doku: keine der Wendungen aus `NICHT_LIVE`, seit Welle „Liedanfänge“ (AP 5)
+`CLAUDE.md` „Stand“ mit `CACHE` aus `sw.js` und jedem Kurznamen aus `PACKS`, die Aufzählung der Sicherungsdatei in
+README und KONZEPT mit den Liedbeispielen (ohne „keinen Namen“) und die Sätze zu eigenen Liedbeispielen in mebis
+passend zu `scorm.LIEDER_IN_MEBIS`. Für Module, die den DOM brauchen, gibt es keine Tests; sie sollen
 deshalb so dünn wie möglich sein und ihre Logik in reine Module auslagern.
 
 Seit Welle 14: `test/audio.test.js` (Planung, Klick, Entsperren, `stop`, Ton aus – mit Ersatz-`AudioContext`),
@@ -2591,8 +2609,8 @@ in `npm test`; Aufruf bei laufendem Server, Adresse über `BASE=…`, eigener Br
   Aufgaben), vorbereitete Spielstände mit erfundenen Zahlen (Fälligkeit erfundener Kasten-Einträge höchstens im
   Abstand des Fachs, `kommt(fach, n)`; vor dem Lauf mit `due`/`reviewPlan` der App geprüft, nach jeder Runde
   „Wiederholen“ die gesehenen Stufen gegen den Plan; ein doppelter Bildname ist ein Fehler). Ausgabe nach `OUT`
-  (Vorgabe seit Welle „Hören 2“ `/tmp/notenheld-pruefung-whoeren2/`, in Welle Kadenz `-wkadenz`, in Welle 15 E bis 15 H `-w15e`, in Welle 16 `-w16`, von Welle 14 bis 15 G `-w14`, nicht im
-  Repo; seit Welle 15 E die Szene „vorschlag“, seit Welle Kadenz danach als letzte die Szene „kadenz“ (vz 2, 4, 7 aus `VZ_PROBE`: Reiter „Kadenz“ je Schlüssel mit `data-vz` wie `learnCardsHtml`, jede Stufe aus `KADENZ_MIT_VZ` über `levelScenes(pg, shot, l, { pre, zusatz, pruefe })` mit Bildnamen `vz-<n>-…` und Prüfung, dass die Aufgabe im Vorrat `kadenz-kern.vorrat(no, vz)` liegt); seit Welle „Hören 2“ danach als letzte die Szene „hoeren2“ (jede Stufe von „Hören 2“ mit Ton über `klangScenes`: Startkarte, eine Aufgabe ganz richtig, eine daneben bzw. Teilerfolg, je Schritt ein Bild vor und nach der Antwort über `stepShots`, Vorführung; Stufen ohne Tonarten-Auswahl einmal, die aus `KLANG_MIT_VZ` mit vz 2, 4, 7, Bildnamen `hoeren2-…` bzw. `hoeren2-vz-<n>-…`, Aufgabe im Vorrat `klang-kern.vorrat(no, vz)`, Untertitel auf der Startseite; Abweichung, wenn die Hörprobe keine Klangfolge gezählt hat); seit Welle 16
+  (Vorgabe seit Welle „Liedanfänge“ `/tmp/notenheld-pruefung-wlied/`, in Welle „Hören 2“ `-whoeren2`, in Welle Kadenz `-wkadenz`, in Welle 15 E bis 15 H `-w15e`, in Welle 16 `-w16`, von Welle 14 bis 15 G `-w14`, nicht im
+  Repo; seit Welle 15 E die Szene „vorschlag“, seit Welle Kadenz danach als letzte die Szene „kadenz“ (vz 2, 4, 7 aus `VZ_PROBE`: Reiter „Kadenz“ je Schlüssel mit `data-vz` wie `learnCardsHtml`, jede Stufe aus `KADENZ_MIT_VZ` über `levelScenes(pg, shot, l, { pre, zusatz, pruefe })` mit Bildnamen `vz-<n>-…` und Prüfung, dass die Aufgabe im Vorrat `kadenz-kern.vorrat(no, vz)` liegt); seit Welle „Hören 2“ danach als letzte die Szene „hoeren2“ (jede Stufe von „Hören 2“ mit Ton über `klangScenes`: Startkarte, eine Aufgabe ganz richtig, eine daneben bzw. Teilerfolg, je Schritt ein Bild vor und nach der Antwort über `stepShots`, Vorführung; Stufen ohne Tonarten-Auswahl einmal, die aus `KLANG_MIT_VZ` mit vz 2, 4, 7, Bildnamen `hoeren2-…` bzw. `hoeren2-vz-<n>-…`, Aufgabe im Vorrat `klang-kern.vorrat(no, vz)`, Untertitel auf der Startseite; Abweichung, wenn die Hörprobe keine Klangfolge gezählt hat); seit Welle „Liedanfänge“ (AP 5) danach als letzte die Szene „lieder“ (Stände aus `liederProbe()`: Lerntafel leer und voll mit offenem `<details>`, ein leerer Platz mit Feld und „Gespeichert.“, der letzte Platz voll mit der Meldung „voll“, die Hilfen der Stufen aus `LIED_STUFEN` je leer und voll; vor jedem Bild `liederDiff` gegen die Seite); seit Welle 16
   Probe-Stände und Startkarten mit Tonleitern-Stufen früherer Bedeutung über `renamed(…, RENAMED_SCHRITTE, …)`; seit Welle 14 mit Hörprobe und den Szenen
   „hoeren“, „hoeren-ohne-ton“, „notenwerte-grundschlag“; Hörstufen starten über „Ton einschalten und starten“; Szenen „dreiklaenge“, „dreiklaenge-vz“
   (Stufen 9 bis 16 mit vz 2, 4, 7), „umstellung-dreiklang“, „jahrgang-7-hinaus“, „lehrkraft-vz“) mit `index.md` (Commit, Nummer, Name und Inhalt jedes Bildes);
@@ -2682,6 +2700,14 @@ in `npm test`; Aufruf bei laufendem Server, Adresse über `BASE=…`, eigener Br
   Statistik mit Jahrgang, „Sichern“ mit mebis-Text, Dialog „Sicherung laden?“ mit „In mebis: …“, Leisten
   commit/unlesbar/neuer/ohne API, „Sichern“ ohne Text); der mebis-Modus
   dort über `page(…, { mebis })`: `index.html` per `route` durch `paketIndexHtml`, Ersatz-API im Fenster.
+- Liedanfänge (seit Welle „Liedanfänge“, AP 5): `liederProbe()` in `spiel.mjs` (rein, getestet in
+  `test/screens.test.js`) baut die Probe-Stände aus `fresh()` (mit `unlockAll`) – leer ohne Feld `lieder`, voll über
+  `fuegeHinzu` mit `LIED_PROBE_TEXTE` (je Platz 3 Texte aus `LIED_MAX` Zeichen, einer ohne Leerzeichen) –, nimmt die
+  Stufen über `LIED_STUFEN` aus dem Paket „Hören“ (Abbruch, wenn eine fehlt, keine Hilfen hat oder zu ist) und die
+  längsten Titel aus `LIEDER` (Tafel) bzw. aus den ersten Liedern der Plätze des Blocks (`blockKeys`, `platzOfKey`,
+  `erstesLied`); `LIEDER_VIEW` (in der Seite) und `liederDiff` vergleichen Plätze, Felder, Liedzeilen, leere Plätze,
+  eigene Beispiele, Zeilen des Blocks, den längsten Titel und T15 mit der Erwartung. `ueberlauf.mjs`: `liederStates`
+  je Breite (`NUR_LIEDER=1`), `pruefung.mjs`: Szene „lieder“.
 - `vergleich.mjs` (seit Welle 13, Prüfung Schritt 2; ohne Browser und ohne Server): `node docs/screens/vergleich.mjs
   <Basis-Commit> [--fokus]` legt den alten Stand als Arbeitsbaum daneben, spielt mit festem Zufall jede Stufe aus
   `PACKS` als ganze Runde im Ersatz-DOM (beide Eingabearten, zwei Zufallsfolgen, Antworten richtig und daneben) und
