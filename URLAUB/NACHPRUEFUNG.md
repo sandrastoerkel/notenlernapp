@@ -277,3 +277,8 @@ Regeln für jeden Eintrag: Ja/Nein-Frage mit eigenem Startzustand; nennt Welle, 
 - **Startzustand: mebis-Lernpaket, Stufe „Hören“ 5, Hilfen aufgeklappt.** „Passt die Fußzeile „Mehr Lieder: Lernen → Hören.“ (T24)?“
 - **Startzustand: Zweig `welle-liedanfaenge` 39bd98d, `src/scorm.js` `LIEDER_IN_MEBIS` und `src/lieder.js` `ZURUECKGESTELLT`.** „Ist die vorsichtige Variante (keine eigenen Beispiele in mebis; Happy Birthday und Zarathustra ausgelassen) bis zu deiner Entscheidung in Ordnung?“ (Fragen dazu in `FRAGEN.md`)
 
+## Welle „Liedanfänge“ AP 5 (Zweig `welle-liedanfaenge` 0ea8fad, 30.12.2026, nicht live; Opus-Bau, Fable A0 B1 C6 → Nacharbeit **nicht erneut geprüft – Fable prüft nach**)
+- **Startzustand: Zweig `welle-liedanfaenge` 0ea8fad, `README.md` Abschnitt zu mebis und Liedanfängen.** „Stimmen die Sätze zu eigenen Liedbeispielen in mebis (zurzeit kein Feld, nichts wird nach mebis geschrieben, Beispiele aus einer geladenen Sicherung bleiben nur in der Datei) mit dem, was du willst?“
+- **Startzustand: Zweig `welle-liedanfaenge` 0ea8fad, `THIRD_PARTY.md` Abschnitt „Liedanfänge“.** „Ist „gemeinfreie Melodien (nicht rechtlich geprüft)“ für dich so in Ordnung?“
+- **Startzustand: Zweig `welle-liedanfaenge` 0ea8fad, `sw.js`.** „Ist die Cache-Nummer `notenheld-v0.2.0-30` für den späteren Live-Gang in Ordnung?“
+
