@@ -282,3 +282,12 @@ Regeln für jeden Eintrag: Ja/Nein-Frage mit eigenem Startzustand; nennt Welle, 
 - **Startzustand: Zweig `welle-liedanfaenge` 0ea8fad, `THIRD_PARTY.md` Abschnitt „Liedanfänge“.** „Ist „gemeinfreie Melodien (nicht rechtlich geprüft)“ für dich so in Ordnung?“
 - **Startzustand: Zweig `welle-liedanfaenge` 0ea8fad, `sw.js`.** „Ist die Cache-Nummer `notenheld-v0.2.0-30` für den späteren Live-Gang in Ordnung?“
 
+
+## Welle „Liedanfänge“ AP 6 Läufe, Bilder, Hörprobe (Zweig `welle-liedanfaenge` a082820, 31.12.2026, nicht live; Opus-Läufe, Fable A0 B1 C8; Opus urteilt ersatzweise über Gerät und Hörprobe)
+- **Startzustand: iPhone, Lernen → Hören, Platz „Tritonus aufwärts“, „Eigenes Beispiel“ angetippt.** „Bleibt die Seite ohne Zoom, wenn du ins Feld tippst?“
+- **Startzustand: iPhone, ein Platz mit 3 eigenen Beispielen, Feld offen, viertes Beispiel getippt, „Hinzufügen“.** „Siehst du die Meldung „Hier ist Platz für 3 Beispiele …“, ohne zu rollen?“ (Messung im Browser: meist nicht – Befund K1, wird im Korrektur-AP verschoben)
+- **Startzustand: Tafel bei 320 px, ein Platz ohne eigenes Beispiel.** „Soll die Überschrift „Deine Beispiele“ dort stehen bleiben?“
+- **Startzustand: „Hören“ 7, Hilfen offen, Spielstand mit je 3 langen eigenen Beispielen.** „Ist der Block in dieser Länge in Ordnung?“
+- **Startzustand: Platz mit 3 eigenen Beispielen.** „Ist es in Ordnung, dass dort weiter „Hier steht kein Lied … Trag es ein.“ steht und „Eigenes Beispiel“ das Feld öffnet?“ (K4)
+- **Startzustand: Lernen → Hören, Tafel offen, Ton an.** „Erkennst du „Alle meine Entchen“ am ▶ mit gleich langen Tönen?“ (gleiche Frage für jeden der 34 Liedknöpfe; geprüft ist nur, dass Zahl, Höhe und Beginn der Töne zu den Daten passen)
+- **Startzustand: iPhone mit VoiceOver, Lernen → Hören, Tafel offen.** „Stören die 24 Plätze als eigene Regionen in der Landmarken-Liste nicht?“
