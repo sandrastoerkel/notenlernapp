@@ -15273,7 +15273,10 @@ G21 `liederProbe` schreibt die Texte direkt statt über `fuegeHinzu`.
   Angesehen: 320 px dunkel Tafel voll (Teil 5: drei eigene Beispiele je Platz, der Text ohne Leerzeichen bricht um,
   nichts abgeschnitten), Hilfen „Hören“ 5 voll (Block mit 4 Zeilen, je drei eigene Beispiele, Fuß T18, nichts
   abgeschnitten), 420 px hell Tafel leer (Teil 5: Gruppe „Über die Quinte hinaus“ offen, Tritonus aufwärts mit T9).
-  Der ganze Lauf von `pruefung.mjs`: Zahlen im eigenen Commit (unten).
+  Der ganze Lauf von `pruefung.mjs` (auf 6b77f90, **vor der Nacharbeit B1**, nebenher die Einzelläufe der
+  Testdateien): **2094 Bilder (1047 Ansichten × 2) und 624 Teilbilder, „Keine Fehler beim Erzeugen.“**, Code 0, 2705 s;
+  Hörprobe 140 Klänge vor der Antwort (davon 76 Klangfolgen) und 126 nach der Antwort (davon 12 mit Grundschlag, 60
+  mit Akkorden nacheinander) gegen `hearEvents` geprüft, zusammen 1802 Töne und 96 Klicks.
 
 **Offen**
 - [OFFEN Sandra] wie nach AP 4: `LIEDER_IN_MEBIS`, `ZURUECKGESTELLT`; Texte T1–T24 Entwurf; der angepasste Satz T20
