@@ -31,6 +31,8 @@ import { klasseHint } from "../../src/views/home.js";
 import { klasseNote } from "../../src/views/stats.js";
 import { qrSvg } from "../../src/qr.js";
 import { stoffModel } from "../../src/views/practice.js";
+import { PLAETZE, LIEDER, LIED_MAX, LIED_JE_PLATZ, liederVon, erstesLied, eigeneOf, fuegeHinzu, meldungEigen } from "../../src/lieder.js";
+import { LIED_STUFEN, blockKeys, platzOfKey, TEXTE as LIED_TEXTE } from "../../src/packs/hoeren-lieder.js";
 
 export function loadPlaywright() {
   const require = createRequire(import.meta.url);
@@ -828,3 +830,102 @@ export const MISS = (sel) => {
   const h = els[0] ? Math.round(els[0].getBoundingClientRect().height) : 0;
   return { n: els.length, raus: [...new Set(raus)], breit: de.scrollWidth > innerWidth + 0.5, hoehe: h };
 };
+
+/* ---------- Welle „Liedanfänge“, AP 5: Lerntafel „Liedanfänge als Merkhilfe“ und Block in den Hilfen ---------- */
+
+// 60 Zeichen aus einem Baustein (ohne Leerraum am Ende, damit fuegeHinzu nichts kürzt)
+const LIED_LANG = (baustein) => { let t = ""; while (t.length < LIED_MAX) t += baustein; return t.slice(0, LIED_MAX).replace(/\s$/, "x"); };
+// je Platz drei Texte aus LIED_MAX Zeichen, der erste ohne Leerzeichen (PLAN Welle „Liedanfänge“, Abschnitt 5 und AP 5)
+export const LIED_PROBE_TEXTE = Object.freeze([
+  LIED_LANG("Liedbeispiel-ohne-Leerzeichen-"),
+  LIED_LANG("Mein eigenes Beispiel mit einer langen Liedzeile "),
+  LIED_LANG("Noch ein Lied, das genau so anfängt wie hier "),
+]);
+
+// Probe-Stände und Erwartungen für Tafel und Block (rein, getestet in test/screens.test.js; ueberlauf.mjs und
+// pruefung.mjs). Beide Stände aus fresh(); der volle bekommt seine Beispiele nur über fuegeHinzu (der Schreibweg der
+// App), je Platz aus PLAETZE LIED_JE_PLATZ Texte aus LIED_MAX Zeichen. Die Stufen des Blocks kommen aus PACKS über
+// LIED_STUFEN (Paket „Hören“), die längsten Titel aus LIEDER (Tafel) bzw. aus den ersten Liedern der Plätze, die der
+// Block zeigt (blockKeys, platzOfKey, erstesLied). Bricht ab, wenn die Probe nicht ist, wofür sie gebraucht wird: eine
+// Stufe aus LIED_STUFEN fehlt oder hat keine Hilfen, ein Text wird abgelehnt oder gekürzt, ein Platz ist nicht voll,
+// der leere Stand trägt ein Feld lieder, ein vierter Text gilt nicht als „voll“.
+export function liederProbe() {
+  const hoeren = packById("hoeren");
+  const stufen = LIED_STUFEN.map((no) => {
+    const l = hoeren.levels.find((x) => x.no === no);
+    if (!l) throw new Error(`liederProbe: LIED_STUFEN nennt ${no}, im Paket „${hoeren.title}“ gibt es diese Stufe nicht`);
+    if (!hasHelps(l)) throw new Error(`liederProbe: ${l.id} (aus LIED_STUFEN) hat keine Hilfen – der Block stünde nirgends`);
+    return l;
+  });
+  // alle Stufen offen (unlockAll, die Demo-Freischaltung der App), damit die Hilfen der LIED_STUFEN erreichbar sind
+  const leer = { ...fresh(), unlockAll: true };
+  if ("lieder" in leer) throw new Error("liederProbe: fresh() trägt ein Feld lieder");
+  const voll = { ...fresh(), unlockAll: true };
+  for (const p of PLAETZE) for (const t of LIED_PROBE_TEXTE) {
+    const r = fuegeHinzu(voll, p.id, t);
+    if (!r.ok || r.text !== t) throw new Error(`liederProbe: ${p.id} „${t}“ nicht so gespeichert (${r.grund})`);
+  }
+  for (const p of PLAETZE) {
+    const e = eigeneOf(voll, p.id);
+    if (e.length !== LIED_JE_PLATZ || e.some((t) => t.length !== LIED_MAX) || !e.some((t) => !/\s/.test(t))) {
+      throw new Error(`liederProbe: Platz ${p.id} trägt nicht ${LIED_JE_PLATZ} Texte aus ${LIED_MAX} Zeichen, einen ohne Leerzeichen`);
+    }
+  }
+  for (const l of stufen) if (!isUnlocked(voll, hoeren, l.id) || !isUnlocked(leer, hoeren, l.id)) throw new Error(`liederProbe: ${l.id} ist im Probe-Stand zu`);
+  const vierter = fuegeHinzu(structuredClone(voll), PLAETZE[0].id, "Ein viertes Beispiel");
+  if (vierter.ok || vierter.grund !== "voll") throw new Error("liederProbe: ein vierter Text gilt nicht als „voll“");
+  const laengster = (liste) => liste.reduce((m, l) => (l.titel.length > m.titel.length ? l : m));
+  const block = Object.fromEntries(stufen.map((l) => [l.id, blockKeys(l.no).map((k) => erstesLied(platzOfKey(k).id)).filter(Boolean)]));
+  for (const [id, b] of Object.entries(block)) if (!b.length) throw new Error(`liederProbe: Block von ${id} ohne Lied`);
+  const tafelTitel = laengster(LIEDER).titel, blockTitel = laengster(Object.values(block).flat()).titel;
+  return {
+    leer, voll, stufen: stufen.map((l) => l.id), tafelTitel, blockTitel,
+    tafelLaengste: LIEDER.filter((l) => l.titel.length === tafelTitel.length).map((l) => l.titel),
+    expect: {
+      titel: LIED_TEXTE.titel, plaetze: PLAETZE.length, felder: PLAETZE.length, eigene: PLAETZE.length * LIED_JE_PLATZ,
+      leerePlaetze: PLAETZE.filter((p) => !liederVon(p.id).length).length, lieder: LIEDER.length,
+      voll: meldungEigen(vierter), speicher: LIED_TEXTE.speicherGeraet,
+      block: Object.fromEntries(Object.entries(block).map(([id, b]) => [id, { zeilen: b.length, titel: b.map((l) => l.titel) }])),
+    },
+  };
+}
+
+// läuft in der Seite: was Tafel bzw. Block zeigen (Zahlen und Texte)
+export const LIEDER_VIEW = () => {
+  const t = document.querySelector("#view-learn [data-lied-tafel]");
+  const b = document.querySelector("[data-lied-block]");
+  const zahl = (root, sel) => (root ? root.querySelectorAll(sel).length : 0);
+  return {
+    tafel: !!t, plaetze: zahl(t, "[data-lied-platz]"), felder: zahl(t, "[data-lied-feld]"), eigene: zahl(t, ".lied-eigen-text"),
+    lieder: zahl(t, ".lied-zeile"), leer: zahl(t, ".lied-leer"), weiterOffen: !!(t && t.querySelector("details.lied-weiter").open),
+    tafelText: t ? t.textContent : "",
+    block: b ? b.dataset.liedBlock : null, zeilen: zahl(b, ".lied-block-zeile"), blockEigen: zahl(b, ".lied-block-eigen"),
+    blockText: b ? b.textContent : "",
+  };
+};
+
+// Ansicht gegen die Erwartung (rein, getestet in test/screens.test.js). want = { ort: "tafel", voll } oder
+// { ort: "block", stufe, voll }; exp = liederProbe().expect, titel = der längste Titel, der zu sehen sein muss.
+export function liederDiff(want, view, exp, titel) {
+  const errs = [];
+  if (want.ort === "tafel") {
+    if (!view.tafel) return ["Lerntafel „Liedanfänge als Merkhilfe“ nicht gefunden"];
+    if (view.plaetze !== exp.plaetze) errs.push(`${view.plaetze} Plätze statt ${exp.plaetze}`);
+    if (view.felder !== exp.felder) errs.push(`${view.felder} Felder statt ${exp.felder}`);
+    if (view.lieder !== exp.lieder) errs.push(`${view.lieder} Liedzeilen statt ${exp.lieder}`);
+    if (view.leer !== exp.leerePlaetze) errs.push(`${view.leer} leere Plätze statt ${exp.leerePlaetze}`);
+    const eigene = want.voll ? exp.eigene : 0;
+    if (view.eigene !== eigene) errs.push(`${view.eigene} eigene Beispiele statt ${eigene}`);
+    if (!view.tafelText.includes(titel)) errs.push(`längster Titel „${titel}“ nicht auf der Tafel`);
+    if (!view.tafelText.includes(exp.speicher)) errs.push("Satz zum Speicherort (T15) fehlt");
+  } else {
+    const b = exp.block[want.stufe];
+    if (view.block === null) return [`${want.stufe}: kein Block „Merkhilfe: Liedanfänge“ in den Hilfen`];
+    if (view.zeilen !== b.zeilen) errs.push(`${want.stufe}: ${view.zeilen} Zeilen statt ${b.zeilen}`);
+    const eigen = want.voll ? b.zeilen : 0;
+    if (view.blockEigen !== eigen) errs.push(`${want.stufe}: ${view.blockEigen} Zeilen mit eigenen Beispielen statt ${eigen}`);
+    for (const t of b.titel) if (!view.blockText.includes(t)) errs.push(`${want.stufe}: Titel „${t}“ fehlt im Block`);
+    if (b.titel.includes(titel) && !view.blockText.includes(titel)) errs.push(`${want.stufe}: längster Titel „${titel}“ fehlt`);
+  }
+  return errs;
+}

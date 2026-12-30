@@ -110,11 +110,12 @@ test("Skripte: keine hingeschriebene ID von „Dreiklänge“; alte IDs von „a
   // verschärft, die Stellen für „Dreiklänge“ und „Kadenz“ bleiben verlangt
   assert.match(u, /const START_CARDS = \[[^\]]*DK_CARD,\s*\.\.\.DK\.levels\.filter\(hasHelps\)\.map\(\(l\) => l\.id\), \.\.\.KD\.levels\.map\(\(l\) => l\.id\), \.\.\.KL\.levels\.map\(\(l\) => l\.id\)\];/);
   assert.match(u, /const FIRST_SCREEN = \[[^\]]*\.\.\.DK\.levels\.map\(\(l\) => l\.id\), \.\.\.KD\.levels\.map\(\(l\) => l\.id\), \.\.\.KL\.levels\.map\(\(l\) => l\.id\)\];/);
-  // pruefung.mjs schreibt nach /tmp/notenheld-pruefung-whoeren2/ (geändert (Welle Hören 2, PLAN AP 6a: Ziel -whoeren2);
-  // in Welle Kadenz -wkadenz, in Welle 15 E und 15 H -w15e, in Welle 16 -w16, seit Prüfung M3 der Welle 14 bis Welle 15 G
-  // -w14, davor -w13)
-  assert.match(src("pruefung.mjs"), /process\.env\.OUT \|\| "\/tmp\/notenheld-pruefung-whoeren2\/"/);
-  assert.match(src("pruefung.mjs"), /Bildschirmfotos für die Prüfung \(Welle Hören 2\)/);
+  // pruefung.mjs schreibt nach /tmp/notenheld-pruefung-wlied/ (geändert (Welle Liedanfänge, AP 5): Ziel -wlied und
+  // Kopf „(Welle Liedanfänge)“ statt -whoeren2 und „(Welle Hören 2)“ – PLAN Welle „Liedanfänge“, Abschnitt 11, AP 5;
+  // in Welle „Hören 2“ -whoeren2, in Welle Kadenz -wkadenz, in Welle 15 E und 15 H -w15e, in Welle 16 -w16, seit
+  // Prüfung M3 der Welle 14 bis Welle 15 G -w14, davor -w13)
+  assert.match(src("pruefung.mjs"), /process\.env\.OUT \|\| "\/tmp\/notenheld-pruefung-wlied\/"/);
+  assert.match(src("pruefung.mjs"), /Bildschirmfotos für die Prüfung \(Welle Liedanfänge\)/);
 });
 
 // Welle 16, AP 3 (PLAN „Dateizuordnung“, AP 3; Regel in CLAUDE.md): Stufen von „Tonleitern“ und „Ganz- und
@@ -1136,10 +1137,13 @@ test("ueberlauf.mjs: Stufen 5–8 von „Hören 2“ mit vz 2 und 7 (Aufgabe aus
 
 test("pruefung.mjs: Szene „hoeren2“ am Ende – jede Stufe aus PACKS, 5–8 mit vz 2, 4, 7, je Schritt ein Bild vor und nach der Antwort, Aufgaben aus dem Vorrat", () => {
   const p = code(src("pruefung.mjs"));
-  const start = p.indexOf('["hoeren2", async'), ende = p.indexOf("\n];", start);
+  // geändert (Welle Liedanfänge, AP 5): „hoeren2“ ist nicht mehr die letzte Szene, direkt nach ihr kommt „lieder“ (neue
+  // Szenen am Ende, PLAN Welle „Liedanfänge“, Abschnitt 11, AP 5); die Szene endet deshalb vor „lieder“ statt vor „];“ –
+  // verlangt wird weiter, dass keine andere Szene dazwischen steht (wie beim Test der Szene „kadenz“ seit Welle „Hören 2“)
+  const start = p.indexOf('["hoeren2", async'), ende = p.indexOf('\n  ["lieder", async', start);
   assert.ok(start > p.indexOf('["kadenz", async') && start > 0, "Szene „hoeren2“ nach „kadenz“");
-  assert.ok(ende > start, "Szene „hoeren2“ ohne Ende");
-  assert.doesNotMatch(p.slice(start + 1, ende), /\n  \["[a-z0-9-]+", async/, "„hoeren2“ ist die letzte Szene");
+  assert.ok(ende > start, "Szene „hoeren2“ ohne Ende (vor „lieder“)");
+  assert.doesNotMatch(p.slice(start + 1, ende), /\n  \["[a-z0-9-]+", async/, "keine Szene zwischen „hoeren2“ und „lieder“");
   const sc = p.slice(start, ende);
   // Stufen ohne Tonarten-Auswahl einmal, die aus KLANG_MIT_VZ mit jedem Wert aus VZ_PROBE, mit Ton
   assert.match(sc, /for \(const l of KL\.levels\.filter\(\(x\) => !KL_VZ\.includes\(x\)\)\) await klangScenes\(pg, shot, l, \{ pre: "hoeren2-", pruefe: pruefer\(pg, l, VZ_STANDARD\) \}\);/);
@@ -1225,4 +1229,112 @@ test("Hörprobe: HOERCHECK – Klangfolgen vor der Antwort (Stufen mit q.hearCho
   assert.match(hoerprobeText(), /^Hörprobe: \d+ Klänge vor der Antwort \(davon \d+ Klangfolgen\)/);
   // hoerCheck zählt folge in HOERPROBE_STAND.folgen
   assert.match(code(src("spiel.mjs")), /if \(r\.folge\) HOERPROBE_STAND\.folgen\+\+;/);
+});
+
+/* ---------- Welle „Liedanfänge“, AP 5: liederProbe, liederDiff, Szenen in ueberlauf.mjs und pruefung.mjs ---------- */
+
+import { liederProbe, liederDiff, LIED_PROBE_TEXTE } from "../docs/screens/spiel.mjs";
+import { PLAETZE, LIEDER, LIED_MAX, LIED_JE_PLATZ, liederVon, eigeneOf, meldungEigen, MELDUNG_EIGEN } from "../src/lieder.js";
+import { LIED_STUFEN, liedBlock, tafelHtml, TEXTE as LIED_TEXTE } from "../src/packs/hoeren-lieder.js";
+import { standOk } from "../src/sicherung.js";
+
+// Text eines HTML-Stücks wie textContent (Tags weg, die fünf Maskierungen von esc zurück)
+const textOf = (html) => html.replace(/<[^>]*>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
+const zahlIn = (html, re) => (html.match(re) || []).length;
+// Ansicht wie LIEDER_VIEW, aus dem HTML der App gezählt (Tafel bzw. Block)
+const tafelSicht = (html) => ({
+  tafel: html.includes("data-lied-tafel"), plaetze: zahlIn(html, /data-lied-platz="/g), felder: zahlIn(html, /data-lied-feld /g),
+  eigene: zahlIn(html, /class="lied-eigen-text"/g), lieder: zahlIn(html, /class="lied-zeile"/g), leer: zahlIn(html, /class="lied-leer"/g),
+  weiterOffen: true, tafelText: textOf(html), block: null, zeilen: 0, blockEigen: 0, blockText: "",
+});
+const blockSicht = (html, no) => ({
+  tafel: false, plaetze: 0, felder: 0, eigene: 0, lieder: 0, leer: 0, weiterOffen: false, tafelText: "",
+  block: html ? String(no) : null, zeilen: zahlIn(html, /class="lied-block-zeile"/g), blockEigen: zahlIn(html, /class="lied-block-eigen"/g), blockText: textOf(html),
+});
+
+test("Liedanfänge: liederProbe – Stände aus fresh() über fuegeHinzu, Stufen aus PACKS über LIED_STUFEN mit Hilfen, längste Titel aus LIEDER", () => {
+  const P = liederProbe();
+  // Stufen: im Paket „Hören“ die Stufen mit den Nummern aus LIED_STUFEN, alle mit Hilfen
+  const hoeren = PACKS.find((p) => p.levels.some((l) => l.id === P.stufen[0]));
+  assert.deepEqual(P.stufen, LIED_STUFEN.map((no) => hoeren.levels.find((l) => l.no === no).id));
+  for (const id of P.stufen) assert.ok(hasHelps(LEVELS[id]), id);
+  assert.ok(P.stufen.length >= 2);
+  // leer: fresh() ohne Feld lieder; voll: jeder Platz LIED_JE_PLATZ Texte aus LIED_MAX Zeichen, einer ohne Leerzeichen,
+  // und der volle Stand ist ein Stand, wie ihn eine Sicherung annimmt
+  assert.ok(!("lieder" in P.leer));
+  assert.deepEqual(Object.keys(P.voll.lieder).sort(), PLAETZE.map((p) => p.id).sort());
+  for (const p of PLAETZE) {
+    const e = eigeneOf(P.voll, p.id);
+    assert.deepEqual([...e], [...LIED_PROBE_TEXTE], p.id);
+  }
+  assert.ok(LIED_PROBE_TEXTE.length === LIED_JE_PLATZ && LIED_PROBE_TEXTE.every((t) => t.length === LIED_MAX && t === t.trim()));
+  assert.ok(LIED_PROBE_TEXTE.some((t) => !/\s/.test(t)));
+  assert.ok(standOk(P.voll) && standOk(P.leer));
+  for (const s of [P.leer, P.voll]) for (const id of P.stufen) assert.ok(isUnlocked(s, hoeren, id), id);
+  // längste Titel: Tafel aus LIEDER, Block aus den Titeln, die liedBlock wirklich zeigt
+  const max = Math.max(...LIEDER.map((l) => l.titel.length));
+  assert.equal(P.tafelTitel.length, max);
+  assert.deepEqual(P.tafelLaengste, LIEDER.filter((l) => l.titel.length === max).map((l) => l.titel));
+  const imBlock = LIEDER.filter((l) => P.stufen.some((id) => textOf(liedBlock(LEVELS[id].no, undefined, P.leer)).includes(l.titel)));
+  assert.equal(P.blockTitel.length, Math.max(...imBlock.map((l) => l.titel.length)));
+  assert.ok(imBlock.some((l) => l.titel === P.blockTitel));
+  for (const id of P.stufen) assert.deepEqual(P.expect.block[id].titel.filter((t) => !textOf(liedBlock(LEVELS[id].no, undefined, P.leer)).includes(t)), [], id);
+  // Erwartungen aus dem Code
+  assert.equal(P.expect.plaetze, PLAETZE.length);
+  assert.equal(P.expect.lieder, LIEDER.length);
+  assert.equal(P.expect.leerePlaetze, PLAETZE.filter((p) => !liederVon(p.id).length).length);
+  assert.equal(P.expect.eigene, PLAETZE.length * LIED_JE_PLATZ);
+  assert.equal(P.expect.voll, meldungEigen({ ok: false, grund: "voll" }));
+  assert.equal(P.expect.voll, MELDUNG_EIGEN.voll);
+  assert.equal(P.expect.speicher, LIED_TEXTE.speicherGeraet);
+});
+
+test("Liedanfänge: liederDiff – Tafel und Block aus dem HTML der App ohne Fehler; jede einzelne Abweichung wird gemeldet", () => {
+  const P = liederProbe(), X = P.expect;
+  for (const [voll, st] of [[false, P.leer], [true, P.voll]]) {
+    const sicht = tafelSicht(tafelHtml(st));
+    assert.deepEqual(liederDiff({ ort: "tafel", voll }, sicht, X, P.tafelTitel), [], `Tafel ${voll}`);
+    for (const id of P.stufen) {
+      const b = blockSicht(liedBlock(LEVELS[id].no, undefined, st), LEVELS[id].no);
+      assert.deepEqual(liederDiff({ ort: "block", stufe: id, voll }, b, X, P.blockTitel), [], `${id} ${voll}`);
+      // falscher Stand: der Block mit bzw. ohne eigene Beispiele
+      assert.ok(liederDiff({ ort: "block", stufe: id, voll: !voll }, b, X, P.blockTitel).length, `${id} ${voll} falscher Stand`);
+      for (const [k, v] of [["block", null], ["zeilen", b.zeilen - 1], ["blockText", b.blockText.replace(X.block[id].titel[0], "")]]) {
+        assert.ok(liederDiff({ ort: "block", stufe: id, voll }, { ...b, [k]: v }, X, P.blockTitel).length, `${id} ${k}`);
+      }
+    }
+    assert.ok(liederDiff({ ort: "tafel", voll: !voll }, sicht, X, P.tafelTitel).length, `Tafel ${voll} falscher Stand`);
+    for (const [k, v] of [["tafel", false], ["plaetze", sicht.plaetze - 1], ["felder", 0], ["lieder", sicht.lieder + 1], ["leer", sicht.leer - 1],
+      ["eigene", sicht.eigene + 1], ["tafelText", sicht.tafelText.replace(P.tafelTitel, "")], ["tafelText", sicht.tafelText.replace(X.speicher, "")]]) {
+      assert.ok(liederDiff({ ort: "tafel", voll }, { ...sicht, [k]: v }, X, P.tafelTitel).length, `Tafel ${voll} ${k}`);
+    }
+  }
+});
+
+test("Skripte: Liedanfänge in ueberlauf (liederStates, NUR_LIEDER) und pruefung (Szene „lieder“ am Ende); Stufen nur über LIED_STUFEN", () => {
+  const u = code(src("ueberlauf.mjs")), p = code(src("pruefung.mjs")), s = code(src("spiel.mjs"));
+  // Probe vor dem Lauf (bricht ab, wenn die Stufen keine Hilfen haben)
+  assert.match(u, /^const LIED_PROBE = liederProbe\(\);$/m);
+  assert.match(p, /^const LIED_PROBE = liederProbe\(\);$/m);
+  assert.match(s, /if \(!hasHelps\(l\)\) throw new Error/);
+  assert.match(s, /const stufen = LIED_STUFEN\.map\(/);
+  // ueberlauf: eigene Zustände je Breite, mit Vergleich, <details> offen, Feld mit Meldung, Hilfen je Stufe der Probe
+  assert.match(u, /async function liederStates\(browser, width, scheme\)/);
+  assert.match(u, /const ls = await liederStates\(browser, width, scheme\);/);
+  assert.match(u, /liederDiff\(\{ \.\.\.want, voll \}, await pg\.evaluate\(LIEDER_VIEW\), P\.expect, titel\)/);
+  assert.match(u, /for \(const lid of P\.stufen\)/);
+  assert.match(u, /details\.lied-weiter/);
+  assert.match(u, /\[\["leer", P\.leer\], \["voll", P\.voll\]\]/);
+  // pruefung: Szene „lieder“ als letzte, mit Vergleich vor jedem Bild
+  const szenen = [...p.matchAll(/^ {2}\["([a-z0-9-]+)", async/gm)].map((m) => m[1]);
+  assert.equal(szenen[szenen.length - 1], "lieder", szenen.join());
+  const lied = p.slice(p.indexOf('["lieder", async'));
+  assert.match(lied, /liederDiff\(\{ \.\.\.want, voll \}, await pg\.evaluate\(LIEDER_VIEW\), P\.expect, titel\)/);
+  assert.match(lied, /for \(const lid of P\.stufen\)/);
+  assert.match(lied, /\[\["leer", P\.leer\], \["voll", P\.voll\]\]/);
+  // keine Stufe von „Hören“ und kein Platz von Hand (Plätze aus PLAETZE, Stufen aus der Probe)
+  for (const [f, c] of [["ueberlauf.mjs", u.slice(u.indexOf("async function liederStates"))], ["pruefung.mjs", lied], ["spiel.mjs", s.slice(s.indexOf("export function liederProbe"))]]) {
+    assert.doesNotMatch(c, /["'`]hoeren-\d/, `${f}: Stufe von „Hören“ von Hand`);
+    assert.doesNotMatch(c, /["'`](?:[1-9]|1[0-2])-(?:auf|ab)["'`]/, `${f}: Platz von Hand`);
+  }
 });

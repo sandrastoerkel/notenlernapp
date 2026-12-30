@@ -4,8 +4,8 @@
 // vorbereitete Spielstände über addInitScript. Nichts davon landet im Repo.
 //
 // Ergebnis: OUT/420-hell/NNN-name.png und OUT/320-dunkel/NNN-name.png (gleiche Nummern in beiden Ordnern) und
-// OUT/index.md mit Name und Inhalt jedes Bildes. OUT ist /tmp/notenheld-pruefung-whoeren2/, wenn nicht anders gesetzt
-// (seit Welle „Hören 2“; in Welle Kadenz -wkadenz, in Welle 15 E und 15 H -w15e, in Welle 16 -w16, von Prüfung M3 der
+// OUT/index.md mit Name und Inhalt jedes Bildes. OUT ist /tmp/notenheld-pruefung-wlied/, wenn nicht anders gesetzt
+// (seit Welle „Liedanfänge“; in Welle „Hören 2“ -whoeren2, in Welle Kadenz -wkadenz, in Welle 15 E und 15 H -w15e, in Welle 16 -w16, von Prüfung M3 der
 // Welle 14 bis Welle 15 G -w14).
 // Welle 12: Die Stufen von „Noten lesen“ (15) kommen aus dem Paket (LESSONS: Abdeckung aus den Listen im Code) –
 // Spielstände, Runden „Wiederholen“, Grundlagen und die Szene „noten-lesen“ (jede Stufe mit Hilfen: Startkarte,
@@ -54,6 +54,13 @@
 // Voreinstellung, die Stufen aus KLANG_MIT_VZ (5–8) mit vz 2, 4 und 7 (VZ_PROBE; Jahrgang 13 MuG, alles offen), jede
 // gezeigte Aufgabe aus dem Vorrat der Stufe (klang-kern.vorrat bei vz), der Untertitel auf der Startseite.
 //
+// Welle „Liedanfänge“, AP 5: Ziel /tmp/notenheld-pruefung-wlied/; neue Szene am Ende „lieder“ – Probe-Stände aus
+// liederProbe() (spiel.mjs: leer = fresh(), voll = fresh() + fuegeHinzu, alle Plätze mit 3 Texten aus 60 Zeichen):
+// die Lerntafel „Liedanfänge als Merkhilfe“ im Reiter „Hören“ mit beiden Gruppen (<details> offen) leer und voll, ein
+// leerer Platz mit aufgeklapptem Feld nach „Hinzufügen“ (Meldung „Gespeichert.“), ein voller Platz mit der Meldung
+// „voll“, die Hilfen der Stufen aus LIED_STUFEN (aus PACKS) je ohne und mit eigenen Beispielen. Was jedes Bild zeigen
+// soll, wird vorher mit liederDiff gegen die Seite geprüft (Zahlen und längste Titel aus LIEDER).
+//
 // Playwright ist KEINE Abhängigkeit der App (siehe spiel.mjs). Aufruf bei laufendem Server:
 //   python3 -m http.server 8080 &
 //   node docs/screens/pruefung.mjs           (oder: BASE=… OUT=… SKALA=2 SEED=7 NUR=lehrkraft node …)
@@ -66,7 +73,9 @@ import { execSync } from "node:child_process";
 import { loadPlaywright, launch, BASE, KEY, SEED_STATE, SEED_RANDOM, HOLD_TIMERS, vis, CUR, answerQuestion, goOn, renamed, packById, openLevel as openLevelOn, VZ_PROBE, hoerprobe, hoerprobeText, HOERPROBE_STAND,
   STOFF_IDS, STOFF_EXPECT, STOFF_CARD, stoffCardDiff, openStoffCard,
   vorschlagProbe, eigenDran, KLASSE_DIALOG, klasseDialogDiff,
-  IPHONE_UA, sicherungProbe, SICHERUNG_VIEW, sicherungDiff, sicherungWaehlen, sicherungSpeichern } from "./spiel.mjs";
+  IPHONE_UA, sicherungProbe, SICHERUNG_VIEW, sicherungDiff, sicherungWaehlen, sicherungSpeichern,
+  liederProbe, LIEDER_VIEW, liederDiff } from "./spiel.mjs";
+import { PLAETZE, liederVon, fuegeHinzu, meldungEigen } from "../../src/lieder.js";
 import { HEAR_NEED, HEAR_ON_START, HEAR_NONE, STOFF_RESULT } from "../../src/views/practice.js";
 import { fresh, addDays, starsFor, isUnlocked, RENAMED_NOTEN, PAARE_NOTEN, RENAMED_AKKORDE, RENAMED_SCHRITTE, ENTFALLEN_AKKORDE, MIGRATION_DREIKLANG, ALTE_VOREINSTELLUNG_AKKORDE } from "../../src/store.js";
 import { inBox, needsOf, due, reviewPlan, ABSTAENDE, setStoff, stoffOf, stoffPlan, stoffSuggest, isDueEntry } from "../../src/repeat.js";
@@ -85,7 +94,7 @@ import { SICHERN_TEXT_MEBIS } from "../../src/views/sichern.js";
 import { backupText, summary, dlgMebis, DLG_ERSETZT_MEBIS, SICHERUNG_FORMAT } from "../../src/sicherung.js";
 
 const playwright = loadPlaywright();
-const OUT = process.env.OUT || "/tmp/notenheld-pruefung-whoeren2/";
+const OUT = process.env.OUT || "/tmp/notenheld-pruefung-wlied/";
 const TZ = "Europe/Berlin";
 const HEUTE = "2026-11-26";
 const UHR = new Date("2026-11-26T10:00:00+01:00");
@@ -137,6 +146,8 @@ for (const l of KD_VZ) if (typeof l.subtitle !== "function") throw new Error(`pr
 // Welle „Hören 2“, AP 6a: Paket „Hören 2“; die Stufen mit Tonarten-Auswahl (KLANG_MIT_VZ, 5–8), alle Stufen Hörstufen
 const KL = packById("klang");
 const KL_VZ = KL.levels.filter((l) => KLANG_MIT_VZ.includes(l.no));
+// Welle „Liedanfänge“, AP 5: Probe vor dem Lauf (bricht ab, wenn LIED_STUFEN keine Stufen mit Hilfen sind)
+const LIED_PROBE = liederProbe();
 if (KL_VZ.length !== KLANG_MIT_VZ.length || !KL_VZ.length || KL_VZ.length >= KL.levels.length) throw new Error(`pruefung.mjs: KLANG_MIT_VZ (${KLANG_MIT_VZ.join(", ")}) passt nicht zum Paket (${KL.levels.length} Stufen)`);
 for (const l of KL_VZ) if (typeof l.subtitle !== "function") throw new Error(`pruefung.mjs: ${l.id} hängt von vz ab, Untertitel ist aber keine Funktion`);
 for (const l of KL.levels) if (!l.hear) throw new Error(`pruefung.mjs: ${l.id} ist keine Hörstufe`);
@@ -1183,6 +1194,61 @@ const SCENES = [
     // die Hörprobe hat Klangfolgen vor der Antwort (Stufen 5–8) geprüft und gezählt
     if (HOERPROBE_STAND.folgen === folgen0) errors.push("hoeren2: keine Klangfolge vor der Antwort von der Hörprobe geprüft");
   }],
+  // Welle „Liedanfänge“, AP 5 (am Ende, damit die Nummern davor gleich bleiben): Lerntafel leer und voll, ein Platz mit
+  // Feld und Meldung, die Hilfen der Stufen aus LIED_STUFEN je ohne und mit eigenen Beispielen
+  ["lieder", async ({ page, shot }) => {
+    const P = LIED_PROBE, H = packById("hoeren");
+    const N = P.expect.plaetze, E = P.expect.eigene;
+    for (const [name, stand] of [["leer", P.leer], ["voll", P.voll]]) {
+      const voll = name === "voll";
+      const pg = await page(stand);
+      const pruefe = async (want, titel, wo) => liederDiff({ ...want, voll }, await pg.evaluate(LIEDER_VIEW), P.expect, titel)
+        .forEach((x) => errors.push(`lieder ${name} ${wo}: ${x}`));
+      await pg.click('.tab[data-view="learn"]'); await pg.waitForTimeout(400);
+      await pg.click(`#ltab-${H.id}`); await pg.waitForTimeout(400);
+      if (!(await pg.evaluate("document.querySelector('#view-learn details.lied-weiter')?.open"))) {
+        await pg.click("#view-learn details.lied-weiter > summary"); await pg.waitForTimeout(200);
+      }
+      await pruefe({ ort: "tafel" }, P.tafelTitel, "Tafel");
+      await shot(pg, `lieder-tafel-${name}`, `Lernen, Reiter „${H.short}“: Lerntafel „${P.expect.titel}“, beide Gruppen offen, ${N} Plätze, `
+        + (voll ? `je Platz 3 eigene Beispiele aus 60 Zeichen (${E}, je einer ohne Leerzeichen)` : "ohne eigene Beispiele"));
+      if (!voll) {
+        // erster Platz ohne Lied (aus PLAETZE und LIEDER): Feld aufklappen, ein Beispiel hinzufügen
+        const platz = PLAETZE.find((p) => !liederVon(p.id).length);
+        const text = "Mein Beispiel";
+        const soll = meldungEigen(fuegeHinzu(structuredClone(stand), platz.id, text));
+        const loc = pg.locator(`#view-learn [data-lied-platz="${platz.id}"]`);
+        await loc.locator("[data-lied-auf]").click(); await pg.waitForTimeout(150);
+        await loc.locator("[data-lied-feld]").fill(text);
+        await loc.locator("[data-lied-dazu]").click(); await pg.waitForTimeout(200);
+        const msg = await loc.locator("[data-lied-msg]").textContent();
+        if (msg !== soll) errors.push(`lieder leer ${platz.id}: Meldung „${msg}“ statt „${soll}“`);
+        const eigen = await loc.locator(".lied-eigen-text").allTextContents();
+        if (eigen.join("|") !== text) errors.push(`lieder leer ${platz.id}: Beispiele „${eigen.join("|")}“ statt „${text}“`);
+        await loc.scrollIntoViewIfNeeded();
+        await shot(pg, `lieder-platz-${platz.id}-gespeichert`, `Lerntafel „${P.expect.titel}“: Platz „${platz.name}“ ohne Lied, Feld aufgeklappt, „${text}“ hinzugefügt, Meldung „${soll}“`);
+      } else {
+        // letzter Platz: Feld aufklappen, ein vierter Text → Meldung „voll“
+        const platz = PLAETZE[PLAETZE.length - 1];
+        const loc = pg.locator(`#view-learn [data-lied-platz="${platz.id}"]`);
+        await loc.locator("[data-lied-auf]").click(); await pg.waitForTimeout(150);
+        await loc.locator("[data-lied-feld]").fill("Ein viertes Beispiel");
+        await loc.locator("[data-lied-dazu]").click(); await pg.waitForTimeout(200);
+        const msg = await loc.locator("[data-lied-msg]").textContent();
+        if (msg !== P.expect.voll) errors.push(`lieder voll ${platz.id}: Meldung „${msg}“ statt „${P.expect.voll}“`);
+        await pruefe({ ort: "tafel" }, P.tafelTitel, `Feld ${platz.id}`);
+        await shot(pg, `lieder-platz-${platz.id}-voll`, `Lerntafel „${P.expect.titel}“: Platz „${platz.name}“ mit 3 eigenen Beispielen, Feld aufgeklappt, vierter Text abgelehnt: „${P.expect.voll}“`);
+      }
+      // Hilfen der Stufen aus LIED_STUFEN (aus PACKS über liederProbe)
+      for (const lid of P.stufen) {
+        await openLevel(pg, lid); await startRound(pg); await openHelps(pg);
+        await pruefe({ ort: "block", stufe: lid }, P.blockTitel, lid);
+        await pg.locator("[data-lied-block]").scrollIntoViewIfNeeded();
+        await shot(pg, `lieder-hilfen-${lid}-${name}`, `${lid}, Aufgabe 1 mit offenen Hilfen: Block „Merkhilfe: Liedanfänge“ mit ${P.expect.block[lid].zeilen} Zeilen, `
+          + (voll ? "je Zeile 3 eigene Beispiele aus 60 Zeichen" : "ohne eigene Beispiele"));
+      }
+    }
+  }],
 ];
 
 // nur die eigenen Ordner leeren (OUT selbst kann ein anderer Ordner sein)
@@ -1204,7 +1270,7 @@ try {
 } catch { /* ohne git */ }
 const rows = [...names.entries()].map(([file, { no, desc }]) => `| ${String(no).padStart(3, "0")} | ${file} | ${desc} |`);
 writeFileSync(join(OUT, "index.md"), [
-  "# Notenheld – Bildschirmfotos für die Prüfung (Welle Hören 2)",
+  "# Notenheld – Bildschirmfotos für die Prüfung (Welle Liedanfänge)",
   "",
   `Stand: Commit ${commit}, erzeugt mit docs/screens/pruefung.mjs am ${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC.`,
   `Uhr der App: ${HEUTE}, 10:00 Uhr (${TZ}), fest. Zufall fest (SEED ${SEED}): beide Ordner zeigen dieselben Aufgaben.`,

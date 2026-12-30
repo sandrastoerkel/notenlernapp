@@ -82,11 +82,21 @@
 // wird mit dem verglichen, was zu sehen ist (sicherungDiff); dazu Überlauf und Überlappung wie überall und die Zahl der
 // Zeilen je Dialogzeile in der Ausgabe. NUR_SICHERUNG=1: nur diese Zustände.
 //
+// Welle „Liedanfänge“, AP 5: Lerntafel „Liedanfänge als Merkhilfe“ im Reiter „Hören“ und der Block „Merkhilfe:
+// Liedanfänge“ in den Hilfen (liederStates; NUR_LIEDER=1). Probe-Stände aus liederProbe() (spiel.mjs): leer (fresh(),
+// ohne Feld lieder) und voll (fresh() + fuegeHinzu: alle Plätze aus PLAETZE mit LIED_JE_PLATZ Texten aus LIED_MAX
+// Zeichen, je einer ohne Leerzeichen). Je Stand die Tafel mit offenem <details> „Über die Quinte hinaus“, beim vollen
+// Stand dazu ein aufgeklapptes Feld mit der Meldung „voll“ (die längste Meldung); die Hilfen der Stufen aus
+// LIED_STUFEN (aus PACKS; Abbruch vor dem Lauf, wenn eine keine Hilfen hat) je ohne und mit vollem lieder. Was zu sehen
+// sein soll (Plätze, Felder, Liedzeilen, leere Plätze, eigene Beispiele, Zeilen des Blocks, die längsten Titel aus
+// LIEDER bzw. aus den Liedern des Blocks), kommt aus dem Code und wird verglichen (liederDiff).
+//
 // Playwright ist KEINE Abhängigkeit der App (siehe spiel.mjs). Aufruf bei laufendem Server:
 //   python3 -m http.server 8080 &
 //   node docs/screens/ueberlauf.mjs              (oder: BASE=… BREITEN=320,360,420 RUNDEN=4 node …)
 //   node docs/screens/ueberlauf.mjs --selftest   (nur der Selbsttest der Überlappungs-Prüfung)
 // Ende mit Code 1, wenn es Treffer oder Konsolenfehler gibt. Läuft nicht in `npm test` (braucht einen Browser).
+import { liederProbe, LIEDER_VIEW, liederDiff } from "./spiel.mjs";
 import { loadPlaywright, launch, BASE, KEY, vis, answerQuestion, goOn, want, renamed, openLevel, openAllPacks, packById, VZ_PROBE, SET_KLASSE, hoerprobe, hoerprobeText,
   CUR, STOFF_IDS, STOFF_EXPECT, STOFF_CARD, stoffCardDiff, openStoffCard,
   vorschlagProbe, eigenDran, KLASSE_DIALOG, klasseDialogDiff,
@@ -117,6 +127,10 @@ const NUR_STOFF = process.env.NUR_STOFF === "1";
 const NUR_SICHERUNG = process.env.NUR_SICHERUNG === "1";
 // NUR_VORSCHLAG=1: nur der Vorschlag der Lehrkraft (vorschlagStates, Welle 15 E), kein vollständiger Lauf
 const NUR_VORSCHLAG = process.env.NUR_VORSCHLAG === "1";
+// NUR_LIEDER=1: nur die Zustände der Liedanfänge (liederStates, Welle „Liedanfänge“, AP 5)
+const NUR_LIEDER = process.env.NUR_LIEDER === "1";
+// Probe vor dem Lauf (bricht ab, wenn LIED_STUFEN keine Stufen mit Hilfen sind oder die Stände nicht stimmen)
+const LIED_PROBE = liederProbe();
 
 // läuft in der Seite: Liste der Treffer
 // Welle 15 G: sechs Reiter unten – jede Beschriftung liegt in ihrem Reiter, jeder Reiter ist mindestens 44 px breit, die
@@ -1306,6 +1320,60 @@ async function sicherungStates(browser, width, scheme) {
   return { hits: [...hits.values()], errs, lines };
 }
 
+async function liederStates(browser, width, scheme) {
+  const P = LIED_PROBE, hits = new Map(), errs = [], lines = [];
+  const hoeren = packById("hoeren");
+  for (const [name, stand] of [["leer", P.leer], ["voll", P.voll]]) {
+    const ctx = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: scheme, serviceWorkers: "block" });
+    await hoerprobe(ctx);
+    const pg = await ctx.newPage();
+    pg.on("console", (m) => { if (m.type() === "error") errs.push(m.text()); });
+    pg.on("pageerror", (e) => errs.push(String(e)));
+    await pg.goto(BASE); await pg.waitForTimeout(400);
+    await pg.evaluate(SET_STATE, [KEY, JSON.stringify(stand)]); await pg.reload(); await pg.waitForTimeout(500);
+    const voll = name === "voll";
+    const chk = async (where, want, titel) => {
+      const w = `Liedanfänge ${name}: ${where}`;
+      liederDiff({ ...want, voll }, await pg.evaluate(LIEDER_VIEW), P.expect, titel).forEach((x) => errs.push(`${w}: ${x}`));
+      await pg.waitForTimeout(60);
+      const hs = [...await pg.evaluate(FIND), ...await pg.evaluate(OVERLAP)];
+      if (await pg.evaluate("document.documentElement.scrollWidth > innerWidth")) hs.push({ el: "html", what: "Seite", frame: "Fenster", kind: "waagrechter Überlauf", links: 0, rechts: 0, text: "" });
+      for (const h of hs) {
+        const k = [h.el, h.frame, h.what, h.kind].join("|"), old = hits.get(k);
+        if (!old) hits.set(k, { ...h, wo: [w] }); else old.wo.push(w);
+      }
+    };
+    // Lerntafel im Reiter „Hören“, <details> „Über die Quinte hinaus“ offen (nur bei „zu“ klicken)
+    await pg.click('.tab[data-view="learn"]'); await pg.waitForTimeout(300);
+    await pg.click(`#ltab-${hoeren.id}`); await pg.waitForTimeout(400);
+    if (!(await pg.evaluate("document.querySelector('#view-learn details.lied-weiter')?.open"))) {
+      await pg.click("#view-learn details.lied-weiter > summary"); await pg.waitForTimeout(150);
+    }
+    await chk("Tafel, beide Gruppen offen", { ort: "tafel" }, P.tafelTitel);
+    if (voll) {
+      // aufgeklapptes Feld am letzten Platz (Gruppe „Über die Quinte hinaus“), ein vierter Text → Meldung „voll“
+      const platz = pg.locator("#view-learn [data-lied-platz]").last();
+      await platz.locator("[data-lied-auf]").click(); await pg.waitForTimeout(150);
+      await platz.locator("[data-lied-feld]").fill("Ein viertes Beispiel");
+      await platz.locator("[data-lied-dazu]").click(); await pg.waitForTimeout(150);
+      const msg = await platz.locator("[data-lied-msg]").textContent();
+      if (msg !== P.expect.voll) errs.push(`Liedanfänge voll: Meldung „${msg}“ statt „${P.expect.voll}“`);
+      await chk("Tafel, Feld aufgeklappt mit Meldung „voll“", { ort: "tafel" }, P.tafelTitel);
+    }
+    // Hilfen der Stufen aus LIED_STUFEN: Runde starten, Hilfen aufklappen (nur bei „zu“)
+    for (const lid of P.stufen) {
+      await openLevel(pg, lid, "ueberlauf.mjs");
+      await pg.click("#pStart"); await pg.waitForTimeout(300);
+      if (!(await vis(pg, "#pHelps"))) { errs.push(`Liedanfänge ${name}: ${lid} ohne Hilfen`); continue; }
+      if (!(await pg.evaluate("document.querySelector('#pHelps').open"))) { await pg.click("#pHelps summary"); await pg.waitForTimeout(150); }
+      await chk(`Hilfen ${lid}`, { ort: "block", stufe: lid }, P.blockTitel);
+    }
+    await ctx.close();
+  }
+  lines.push(`  Liedanfänge ${width} px: längster Titel Tafel „${P.tafelLaengste.join("“, „")}“ (${P.tafelTitel.length} Zeichen), Block „${P.blockTitel}“ (${P.blockTitel.length}); Stufen ${P.stufen.join(", ")}`);
+  return { hits: [...hits.values()], errs, lines };
+}
+
 const browser = await launch(playwright);
 let bad = 0;
 const fails = await selftest(browser);
@@ -1315,25 +1383,29 @@ bad += fails.length;
 if (!SELFTEST_ONLY) {
   for (const width of WIDTHS) {
     const scheme = width <= 360 ? "dark" : "light";
-    const NUR_EINES = NUR_STOFF || NUR_SICHERUNG || NUR_VORSCHLAG;
-    const { hits, errs } = NUR_SICHERUNG || NUR_VORSCHLAG ? { hits: [], errs: [] } : await run(browser, width, scheme);
+    const NUR_EINES = NUR_STOFF || NUR_SICHERUNG || NUR_VORSCHLAG || NUR_LIEDER;
+    const { hits, errs } = NUR_SICHERUNG || NUR_VORSCHLAG || NUR_LIEDER ? { hits: [], errs: [] } : await run(browser, width, scheme);
     const sc = NUR_EINES ? { errs: [], lines: [] } : await startCards(browser, width, scheme);
     errs.push(...sc.errs);
     if (!NUR_EINES) {
       const wk = await weakKeys(browser, width, scheme);
       errs.push(...wk.errs); sc.lines.push(...wk.lines);
     }
-    if (!NUR_SICHERUNG && !NUR_VORSCHLAG) {
+    if (!NUR_SICHERUNG && !NUR_VORSCHLAG && !NUR_LIEDER) {
       const sm = await stoffMeasure(browser, width, scheme);
       errs.push(...sm.errs); sc.lines.push(...sm.lines);
     }
-    if (!NUR_STOFF && !NUR_VORSCHLAG) {
+    if (!NUR_STOFF && !NUR_VORSCHLAG && !NUR_LIEDER) {
       const sg = await sicherungStates(browser, width, scheme);
       hits.push(...sg.hits); errs.push(...sg.errs); sc.lines.push(...sg.lines);
     }
-    if (!NUR_STOFF && !NUR_SICHERUNG) {
+    if (!NUR_STOFF && !NUR_SICHERUNG && !NUR_LIEDER) {
       const vs = await vorschlagStates(browser, width, scheme);
       hits.push(...vs.hits); errs.push(...vs.errs); sc.lines.push(...vs.lines);
+    }
+    if (!NUR_STOFF && !NUR_SICHERUNG && !NUR_VORSCHLAG) {
+      const ls = await liederStates(browser, width, scheme);
+      hits.push(...ls.hits); errs.push(...ls.errs); sc.lines.push(...ls.lines);
     }
     bad += hits.length + errs.length;
     const over = hits.filter((h) => h.kind === "Überlappung").length;
