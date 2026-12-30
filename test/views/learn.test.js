@@ -301,6 +301,16 @@ test("Welle Liedanfänge, AP 4 (Prüfung Fable AP 3, C1): alle drei Aufrufstelle
         assert.equal(html.includes(T15M), false, `T15-mebis ${st} (LIEDER_IN_MEBIS false)`);
         assert.equal(html.includes(LIED_TEXTE.ohneEigene), !!mebis);
         assert.equal(html.includes("data-lied-feld"), !mebis);
+        // init verdrahtet die eigenen Beispiele am Bereich der Lerntafeln (wireLieder): Klick auf „Hinzufügen“ schreibt
+        // über ctx.state und ruft ctx.save
+        let saves = 0;
+        ctx.save = () => { saves++; };
+        const p = ersatzPlatz("4-auf");
+        p.feld.value = "Über init";
+        legend._h.click.forEach((fn) => fn({ target: p.dazu }));
+        assert.deepEqual(state.lieder, { "4-auf": ["Über init"] });
+        assert.equal(saves, 1);
+        assert.ok(legend._h.keydown && legend._h.keydown.length >= 1, "Enter im Feld");
       } finally { weg(); }
     }
   }
@@ -348,8 +358,9 @@ test("Welle Liedanfänge, AP 4: wireLieder – aufklappen, hinzufügen (Knopf un
   klick(p.auf);
   assert.equal(p.form.hidden, true); assert.equal(p.auf.attrs["aria-expanded"], "false");
   klick(p.auf);
-  // hinzufügen über den Knopf
+  // hinzufügen über den Knopf (ein Klick setzt den Fokus auf den Knopf; danach soll er wieder im Feld stehen)
   p.feld.value = "  Mein   Lied ";
+  p.dazu.focus();
   klick(p.dazu);
   assert.deepEqual(c.state.lieder, { "3-auf": ["Mein Lied"] });
   assert.equal(saves, 1);
@@ -372,8 +383,10 @@ test("Welle Liedanfänge, AP 4: wireLieder – aufklappen, hinzufügen (Knopf un
   assert.equal(saves, 1);
   // leer
   p.feld.value = "   ";
+  p.dazu.focus();
   klick(p.dazu);
   assert.equal(p.msg.textContent, MELDUNG_EIGEN.leer);
+  assert.equal(p.fokus.el, p.feld, "auch nach einer Ablehnung zurück ins Feld");
   // Enter mit neuem Text
   p.feld.value = "Zweites";
   taste(p.feld, "Enter");
