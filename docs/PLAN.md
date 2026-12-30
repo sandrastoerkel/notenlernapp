@@ -15168,6 +15168,120 @@ verglichen (684f0bf gegen den Arbeitsbaum): 16 mit Unterschieden“, „je Paket
   einzeln); „Hinzufügen“ bzw. „Eigenes Beispiel“ ohne `aria-describedby`.
 - Der Punkt „Block der Hilfen im mebis-Modus“ unter **Offen** oben ist damit erledigt.
 
+### Umgesetzt AP 5 – Skripte, Cache, Doku (Opus-Bauer, 30.12.2026)
+
+Zweig `welle-liedanfaenge` ab 749b412 (Zeile in `CLAUDE.md` „Stand“ vom Koordinator, Wortlaut aus Abschnitt 11);
+Commits ca51444 (Cache, Doku, Doku-Tests), 54f05bb (Skripte), 6b77f90 (ARCHITEKTUR) und der Commit mit diesem
+Abschnitt. Gebaut nach Abschnitt 11, AP 5, mit der **vorsichtigen Variante aus AP 4** (`scorm.LIEDER_IN_MEBIS` false,
+`lieder.ZURUECKGESTELLT` unverändert; beide offenen Fragen an Sandra nicht entschieden).
+
+**Cache:** `sw.js` `CACHE` = `notenheld-v0.2.0-30`; `test/sw.test.js` neuer Test „mindestens -30, die zwei Module im
+Cache“ (`./src/lieder.js` direkt nach `./src/klasse.js`, `./src/packs/hoeren-lieder.js` direkt nach
+`./src/packs/hoeren.js`, je genau einmal).
+
+**Doku** (an die vorsichtige Variante angepasst – Prüfung Fable AP 4, C8; Regel CLAUDE.md „Zusagen nie stärker als der
+Code“): Der geplante Wortlaut „… und, als mebis-Lernpaket, von selbst in mebis“ (T20) und „dass sie im mebis-Lernpaket
+von selbst in mebis stehen“ (`README.md:91`, `docs/KONZEPT.md:51`) ist mit `LIEDER_IN_MEBIS` false **nicht wahr** und
+steht deshalb nirgends. Stattdessen:
+- `README.md`: Cache-Zeile (-30, Stand Welle „Liedanfänge“ auf dem Zweig; davor „Hören 2“ -29 live seit 25.12.2026);
+  Zeile der Welle; Paket „Hören“ in der Liste (acht Lerntafeln, Block in den Hilfen 5 und 7); `src/lieder.js` in der
+  Modulliste; Skripte (`ueberlauf.mjs` mit `NUR_LIEDER=1`, `pruefung.mjs` mit `-wlied` und Szene „lieder“);
+  **Sicherungsdatei** (`:92`, vorher `:91`): „… die eigenen Merksprüche und Liedbeispiele …“; „keinen Namen und keine
+  Kennung“ ersetzt durch „Die App fragt nach keinem Namen und legt keine Kennung an; Merksprüche und Liedbeispiele sind
+  freier Text, den das Kind selbst schreibt (unter dem Feld … „Schreib nur ein Lied hinein – nichts über dich oder
+  andere.“)“ (C8: ein Liedbeispiel kann einen Namen enthalten); neuer Absatz für Lehrkräfte **T20 (angepasst)**:
+  „Eigene Liedbeispiele der Schülerinnen und Schüler stehen im Fortschritt – auf dem Gerät und in der
+  Sicherungsdatei. Im mebis-Lernpaket gibt es zurzeit kein Feld für eigene Beispiele, und das Lernpaket schreibt keine
+  eigenen Liedbeispiele nach mebis.“ + Verweis auf `docs/LIEDANFAENGE.md`.
+- `docs/KONZEPT.md`: Abschnitt „Hören“ – „Später“ ohne „Liedanfänge als Merkhilfe“, neuer Absatz zu den Liedanfängen
+  (Tafel, Block, eigene Beispiele, keine Prüfung, keine Bewertung, „im mebis-Lernpaket gibt es zurzeit kein Feld für
+  eigene Beispiele“); „Fortschritt sichern“ (`:51`): Aufzählung mit Liedbeispielen, „keinen Namen“ wie im README
+  ersetzt, „… gibt also auch eigene Sprüche, Liedbeispiele und Übungstage weiter“; **zusätzlich** (nicht im Plan, für
+  C8) im Abschnitt „In mebis als Lernpaket“: „Eigene Liedbeispiele gibt es im Lernpaket zurzeit nicht: Die Tafel bietet
+  dort kein Feld an, und das Lernpaket schreibt keine eigenen Liedbeispiele nach mebis.“
+- `THIRD_PARTY.md`: Abschnitt „Liedanfänge“ mit dem Satz T20 (wörtlich) und einem Satz, dass die App die Tonnamen als
+  Text zeigt und die Töne selbst spielt.
+- `docs/ARCHITEKTUR.md`: „Welle „Liedanfänge“ in Kürze“ (Module, Feld, Format 4, `LIEDER_IN_MEBIS`, Skripte, Cache),
+  Stand AP 5 im Abschnitt Liedanfänge, Cache-Absatz (-30, die zwei Module), `pruefung.mjs` (`-wlied`, Szene „lieder“),
+  neuer Absatz zu `liederProbe`/`LIEDER_VIEW`/`liederDiff`, Tests von `texte.test.js`.
+- Umkehrbar: Wird `LIEDER_IN_MEBIS` true, wird der neue Test „Doku … folgt LIEDER_IN_MEBIS“ rot, bis README und
+  KONZEPT „zurzeit kein Feld“ nicht mehr sagen (dann gilt der Plan-Wortlaut T20).
+- Wortliste über alle neuen Doku-Zeilen und Skript-Texte: 0 Treffer (Nachhilfe, Therapie, Held außer „Notenheld“,
+  Champion, mühelos, revolutionieren, Begabung, Fehler, falsch).
+
+**Skripte**
+- `docs/screens/spiel.mjs`: `liederProbe()` (rein): Stände aus `fresh()` mit `unlockAll` (Demo-Freischaltung der App,
+  damit die Hilfen von „Hören“ 5 und 7 offen sind) – leer ohne Feld `lieder`, voll **nur über `fuegeHinzu`** mit
+  `LIED_PROBE_TEXTE` (je Platz aus `PLAETZE` 3 Texte aus 60 Zeichen, der erste ohne Leerzeichen); Stufen über
+  `LIED_STUFEN` aus dem Paket „Hören“; **Abbruch**, wenn eine fehlt, **keine Hilfen hat** (`hasHelps`) oder im Stand zu
+  ist, wenn ein Text abgelehnt oder verändert wird, ein Platz nicht voll ist, der leere Stand ein Feld trägt oder ein
+  vierter Text nicht „voll“ ist. Längste Titel aus dem Code: Tafel aus `LIEDER` – „Beethoven, 5. Sinfonie
+  (Schicksalsmotiv)“ und „Eine kleine Nachtmusik (Mozart, 1. Satz)“ (40 Zeichen) –, Block aus den ersten Liedern der
+  Plätze des Blocks (`blockKeys`, `platzOfKey`, `erstesLied`) – „Morgen kommt der Weihnachtsmann“ (31); gleich wie in
+  Abschnitt 5. Dazu `LIEDER_VIEW` (in der Seite) und `liederDiff` (Plätze, Felder, Liedzeilen, leere Plätze, eigene
+  Beispiele, Zeilen des Blocks und Zeilen mit eigenen Beispielen, Titel des Blocks, längster Titel, T15).
+- `docs/screens/ueberlauf.mjs`: `liederStates` je Breite (`NUR_LIEDER=1` nur diese): Tafel leer und voll mit offenem
+  `<details>` „Über die Quinte hinaus“, beim vollen Stand am letzten Platz das aufgeklappte Feld mit der Meldung „voll“
+  (längste Meldung, gegen `meldungEigen` geprüft), Hilfen der Stufen aus der Probe je leer und voll; vor jeder Messung
+  `liederDiff`. Ausgabe: die längsten Titel je Breite.
+- `docs/screens/pruefung.mjs`: Ziel **`/tmp/notenheld-pruefung-wlied/`**, Kopf von `index.md` „(Welle
+  Liedanfänge)“, neue letzte Szene „lieder“ (8 Bilder je Ordner): Tafel leer, leerer Platz (erster Platz ohne Lied aus
+  `PLAETZE`/`LIEDER`, 6-auf) mit Feld und „Gespeichert.“, Hilfen 5 und 7 leer, Tafel voll, letzter Platz (12-ab) voll mit
+  Meldung „voll“, Hilfen 5 und 7 voll; vor jedem Bild `liederDiff`. Im mebis-Modus zeigt die Tafel kein Feld – die
+  Skripte laufen im Web-Modus (der mebis-Modus ist in AP 4 im Browser geprüft).
+
+**Geänderte Erwartungen** (je im Test markiert „geändert (Welle Liedanfänge, AP 5)“)
+- `test/packs/klang-hilfen.test.js:451`, `test/packs/klang-demo.test.js:541`, `test/packs/klang.test.js:760`: CACHE
+  „mindestens 29“ statt fest `-29` (wie geplant; Grund: Regelvorschlag LESSONS 21.12.2026, sonst rot bei jedem
+  Cache-Schritt). Die Reihenfolge-Prüfungen der Dateien in `PRECACHE`/`PAKET_DATEIEN` bleiben.
+- `test/screens.test.js:113-118`: Ziel `-wlied` und Kopf „(Welle Liedanfänge)“ (wie geplant, Planprüfung C4).
+- **Nicht im Plan genannt:** `test/screens.test.js:1140-1145` (Test der Szene „hoeren2“): verlangte „hoeren2“ als
+  letzte Szene (Ende vor `];`); jetzt endet sie vor „lieder“, und verlangt wird weiter, dass keine Szene dazwischen
+  steht – derselbe Schritt wie beim Test der Szene „kadenz“ in Welle „Hören 2“, AP 6a. Grund: neue Szenen kommen ans
+  Ende (Kopf von `pruefung.mjs`).
+
+**Neue Tests** (+8; `npm test` 1606 → **1614**): `test/sw.test.js` 1 (s. o.); `test/texte.test.js` 4 – Aufzählung der
+Sicherungsdatei in README und KONZEPT mit Liedbeispielen, ohne „keinen Namen“; **Doku zu Liedbeispielen in mebis folgt
+`LIEDER_IN_MEBIS`** (am Code: `eigeneAn(true)` und `fuerMebis`; bei false „zurzeit kein Feld“ und „schreibt keine
+eigenen Liedbeispiele nach mebis“ in README und KONZEPT, keine Zusage „Liedbeispiele … von selbst/automatisch in mebis“
+in README, KONZEPT, ARCHITEKTUR; bei true muss „zurzeit kein Feld“ weg); T20 in README und THIRD_PARTY; **`CLAUDE.md`
+„Stand“ nennt `CACHE` aus `sw.js` und jeden Kurznamen `p.short ?? p.title` aus `PACKS`** (Lehre 25.12.2026 als Test);
+`test/screens.test.js` 3 – `liederProbe` (Stufen, Stände, `standOk`, längste Titel gegen `liedBlock`, Erwartungen aus
+dem Code), `liederDiff` (Tafel und Block aus dem HTML der App ohne Fehler, jede einzelne Abweichung gemeldet), Skripte
+(Probe vor dem Lauf, `liederStates`, Szene „lieder“ als letzte, keine Stufe „hoeren-n“ und kein Platz von Hand).
+
+**Gegenproben** (Kopie `/tmp/claude-0/gp-ap5` von 6b77f90, je eine Veränderung, danach zurückgesetzt): **21, alle rot**
+– G1 `CACHE` -29 (sw); G2 -28 (klang-hilfen „mindestens 29“); G3 README ohne Liedbeispiele in der Aufzählung; G4
+README wieder „keinen Namen“; G5 KONZEPT ohne Liedbeispiele; G6 `LIEDER_IN_MEBIS = true`; G7 README mit Zusage
+„Liedbeispiele von selbst in mebis“; G8 dieselbe Zusage in ARCHITEKTUR; G9 `CLAUDE.md` „Stand“ ohne `-30`; G10
+„Stand“ ohne „Tonschritte“; G11 THIRD_PARTY ohne Satz T20; G12 `liederProbe` ohne Abbruch bei fehlenden Hilfen; G13
+erster Probe-Text mit Leerzeichen; G14 `liederDiff` ohne Zählung der eigenen Beispiele; G15 ohne längsten Titel der
+Tafel; G16 `pruefung.mjs` Ziel `-whoeren2`; G17 `ueberlauf.mjs` ohne Aufruf `liederStates`; G18 Block-Titel aus allen
+`LIEDER`; G19 `liederDiff` ohne Zählung der Zeilen des Blocks; G20 KONZEPT ohne Satz „schreibt keine … nach mebis“;
+G21 `liederProbe` schreibt die Texte direkt statt über `fuegeHinzu`.
+
+**Läufe** (auf 6b77f90, inhaltlich gleich dem Commit mit diesem Abschnitt bis auf PLAN und HANDOFF)
+- `npm test`: **1614 Tests, 1614 grün** (`# fail 0`, `# cancelled 0`).
+- Jede der **59 Testdateien** einzeln mit `timeout 120 node --test` (je vier nebeneinander, daneben lief
+  `pruefung.mjs`): **0 rot**, zusammen 1614 `# pass`.
+- `node docs/screens/vergleich.mjs 684f0bf`: „720 Runden verglichen (684f0bf gegen den Arbeitsbaum): 16 mit
+  Unterschieden“, „je Paket: hoeren 16“ – wie nach AP 4.
+- `node docs/screens/ueberlauf.mjs --selftest`: „Selbsttest Überlappung: in Ordnung“. Dazu nur die neuen Zustände
+  (`NUR_LIEDER=1`, 320 und 420 px, auf 54f05bb): **je 0 Treffer, 0 Überlappung, 0 Konsolenfehler**, Ausgabe der
+  längsten Titel wie oben. Die vollen Läufe `BREITEN=320`/`BREITEN=420` sind AP 6.
+- `pruefung.mjs` nur Szene „lieder“ (`NUR=lieder`, eigener Ordner): 16 Bilder (8 × 2), 103 Teilbilder, keine Fehler.
+  Angesehen: 320 px dunkel Tafel voll (Teil 5: drei eigene Beispiele je Platz, der Text ohne Leerzeichen bricht um,
+  nichts abgeschnitten), Hilfen „Hören“ 5 voll (Block mit 4 Zeilen, je drei eigene Beispiele, Fuß T18, nichts
+  abgeschnitten), 420 px hell Tafel leer (Teil 5: Gruppe „Über die Quinte hinaus“ offen, Tritonus aufwärts mit T9).
+  Der ganze Lauf von `pruefung.mjs`: Zahlen im eigenen Commit (unten).
+
+**Offen**
+- [OFFEN Sandra] wie nach AP 4: `LIEDER_IN_MEBIS`, `ZURUECKGESTELLT`; Texte T1–T24 Entwurf; der angepasste Satz T20
+  und die Sätze in README/KONZEPT sind ebenfalls Entwurf.
+- AP 6 (volle `ueberlauf.mjs`-Läufe 320/420, drei Motoren, Bilder, Hörprobe) unverändert offen.
+- Die erste Zeile von `CLAUDE.md` „Stand“ bleibt bis zum Push wie geplant („zuletzt Welle „Hören 2“ …“); nach dem Push
+  stellt der Koordinator um.
+
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
 - **Kollegentest in einem echten mebis-Kurs (Lehrkraft-Check)** – erst wenn die App fertig entwickelt ist, nicht nach 15 F. [OFFEN Sandra]

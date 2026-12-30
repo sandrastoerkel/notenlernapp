@@ -1,7 +1,14 @@
-# HANDOFF – Welle 16 und danach (Stand 25.12.2026)
+# HANDOFF – Welle 16 und danach (Stand 30.12.2026)
 
 **Sandra öffnet Claude Code im Repo `notenlernapp` und schreibt „weiter“. Dann gilt dieser Ablauf.**
 Während Sandras Urlaub (bis 26.12.2026) arbeitet der Urlaubs-Lauf in der Cloud nach `URLAUB/AUFTRAG.md` auf dem Zweig `urlaub`; Pfade wie `~/Documents/Sandra-Cowork/…` gibt es dort nicht – die Kopien der Unterlagen liegen in `URLAUB/unterlagen/` (Zweig `urlaub`), Status in `URLAUB/STATUS.md`.
+
+## Stand (30.12.2026, später) – Welle „Liedanfänge“: AP 5 „Skripte, Cache, Doku“ gebaut (Zweig `welle-liedanfaenge`)
+- **AP 5 gebaut** (PLAN „Umgesetzt AP 5“): Cache `notenheld-v0.2.0-30`; README, KONZEPT, THIRD_PARTY, ARCHITEKTUR zur Welle – **an die vorsichtige Variante angepasst**: in mebis „zurzeit kein Feld für eigene Beispiele“, das Lernpaket schreibt keine Liedbeispiele nach mebis; Aufzählung der Sicherungsdatei mit Liedbeispielen, „keinen Namen“ ersetzt (Fable AP 4, C8). Ein Test hält die mebis-Sätze an `LIEDER_IN_MEBIS` fest (wird `true`, wird er rot, bis die Doku umgeschrieben ist). Neuer Test: `CLAUDE.md` „Stand“ nennt `CACHE` und jeden Kurznamen aus `PACKS`.
+- Skripte: `ueberlauf.mjs` `liederStates` (`NUR_LIEDER=1`), `pruefung.mjs` Ziel `/tmp/notenheld-pruefung-wlied/` mit Szene „lieder“, Probe `liederProbe` in `spiel.mjs`.
+- Geänderte Erwartungen: drei Cache-Tests „mindestens 29“; `screens.test.js` Ziel/Kopf von `pruefung.mjs` und (nicht im Plan) Ende der Szene „hoeren2“ vor „lieder“.
+- Läufe: `npm test` 1614/1614; 59 Dateien einzeln 0 rot; `vergleich.mjs 684f0bf` 720 Runden, 16 Unterschiede nur `hoeren` (wie AP 4); `ueberlauf.mjs --selftest` in Ordnung, `NUR_LIEDER=1` 320/420 je 0/0/0; Gegenproben 21/21 rot.
+- **Als Nächstes:** unabhängige Prüfung AP 5, dann AP 6 (volle Läufe `ueberlauf.mjs` 320/420, drei Motoren, Bilder, Hörprobe). Push auf `main` nur mit Sandras Ja; offen für Sandra: `LIEDER_IN_MEBIS`, `ZURUECKGESTELLT`, Texte.
 
 ## Stand (30.12.2026) – Welle „Liedanfänge“ in Arbeit, AP 4 gebaut (Zweig `welle-liedanfaenge`, nicht live)
 - AP 1–3 (Daten, Spielstand-Feld `lieder`, `SICHERUNG_FORMAT` 4, HTML) und **AP 4 „Einhängen“** gebaut (PLAN „Welle „Liedanfänge““, „Umgesetzt AP 1–4“). Lerntafel „Liedanfänge als Merkhilfe“ im Reiter „Hören“, Block in den Hilfen von „Hören“ 5 und 7, eigene Beispiele eintragen und entfernen.
