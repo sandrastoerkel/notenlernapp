@@ -1,7 +1,15 @@
-# HANDOFF – Welle 16 und danach (Stand 30.12.2026)
+# HANDOFF – Welle 16 und danach (Stand 31.12.2026)
 
 **Sandra öffnet Claude Code im Repo `notenlernapp` und schreibt „weiter“. Dann gilt dieser Ablauf.**
 Während Sandras Urlaub (bis 26.12.2026) arbeitet der Urlaubs-Lauf in der Cloud nach `URLAUB/AUFTRAG.md` auf dem Zweig `urlaub`; Pfade wie `~/Documents/Sandra-Cowork/…` gibt es dort nicht – die Kopien der Unterlagen liegen in `URLAUB/unterlagen/` (Zweig `urlaub`), Status in `URLAUB/STATUS.md`.
+
+## Stand (31.12.2026) – Welle „Liedanfänge“: AP 6 „Läufe, Bilder, Hörprobe“ (Zweig `welle-liedanfaenge`, nicht live)
+- **AP 6 gelaufen** (PLAN „Umgesetzt AP 6“; keine Datei der App geändert, alle Läufe auf 0ea8fad): `npm test` 1617/1617; 59 Dateien einzeln 0 rot; `vergleich.mjs 684f0bf` 720 Runden, 16 Unterschiede nur `hoeren-5`/`hoeren-7` `helps`; `mebis.mjs` chromium/webkit/firefox je 105 ok, 0 Fehler (Format 4 im Rahmen); `vorschlag.mjs` 3 Motoren 0 Abweichungen; Sicherung mit 72 eigenen Beispielen lädt in drei Motoren.
+- WebKit und Gecko (und Chromium) bei 320 px: Tafel und Hilfen `scrollWidth` = Fenster, Feld 16px, Tab-Reihenfolge ▶ → „Eigenes Beispiel“ → Feld → „Hinzufügen“. Meldezeile 102 px unter dem Feld (über der Leiste, wenn das Feld in der Mitte liegt; mit Tastatur [OFFEN Gerät]).
+- Hörprobe-Ersatz: 34 Liedknöpfe = `LIEDER`, Töne und Beginn aus `hearEvents` gleich den Daten, 710 Liedknöpfe in den Blöcken, `ZURUECKGESTELLT` nirgends; ob man die Lieder erkennt: [OFFEN Hörprobe Sandra].
+- Befunde als kleines Korrektur-AP (K1 Meldezeile näher ans Feld, K2 „Deine Beispiele“ ohne Beispiel, K3 Block „Hören“ 7 voll sehr lang) – alle C.
+- Lange Läufe `ueberlauf.mjs` 320/420 und `pruefung.mjs`: Zahlen folgen (eigener Commit).
+- **Als Nächstes:** Korrektur-AP (K1–K3, nach Entscheidung), dann Prüfung der ganzen Welle. Push auf `main` nur mit Sandras Ja.
 
 ## Stand (30.12.2026, später) – Welle „Liedanfänge“: AP 5 „Skripte, Cache, Doku“ gebaut (Zweig `welle-liedanfaenge`)
 - **AP 5 gebaut** (PLAN „Umgesetzt AP 5“): Cache `notenheld-v0.2.0-30`; README, KONZEPT, THIRD_PARTY, ARCHITEKTUR zur Welle – **an die vorsichtige Variante angepasst**: in mebis „zurzeit kein Feld für eigene Beispiele“, das Lernpaket schreibt keine Liedbeispiele nach mebis; Aufzählung der Sicherungsdatei mit Liedbeispielen, „keinen Namen“ ersetzt (Fable AP 4, C8). Ein Test hält die mebis-Sätze an `LIEDER_IN_MEBIS` fest (wird `true`, wird er rot, bis die Doku umgeschrieben ist). Neuer Test: `CLAUDE.md` „Stand“ nennt `CACHE` und jeden Kurznamen aus `PACKS`.

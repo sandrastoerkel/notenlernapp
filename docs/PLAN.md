@@ -15334,6 +15334,89 @@ Absatz)
   Browser-Läufe): 0 rot, zusammen 1617 `# pass`; `vergleich.mjs 684f0bf`: „720 Runden verglichen …: 16 mit
   Unterschieden“, „je Paket: hoeren 16“. Nach dem Test zu N2 (keine neue Testfunktion, nur eine Prüfung mehr): `npm test` 1617/1617.
 
+### Umgesetzt AP 6 – Läufe, Bilder, Hörprobe (Opus-Bauer, 31.12.2026)
+
+Keine Datei der App geändert; nur dieser Eintrag und `HANDOFF.md`. Alle Läufe auf **0ea8fad** (Chromium aus
+`/opt/pw-browsers` bzw. `CHROME=/usr/bin/google-chrome`, Playwright 1.63.0 aus `NODE_PATH=/opt/node-tools/node_modules`;
+WebKit 26.6 (playwright webkit v2359) und Firefox 155.0 (v1543) mit `node …/playwright/cli.js install webkit firefox`
+installiert – ging). Server `python3 -m http.server 8080`. Rechner mit 2 Kernen; die langen Läufe liefen nebeneinander.
+Einmalige Skripte (nicht im Repo) in `/tmp/claude-0/ap6/`: `hoerprobe-lieder.mjs`, `messen-lieder.mjs` (+ `-b` für
+420 px), `meld.mjs`, `sicherung-lieder.mjs`; Stufen aus `PACKS` (`packById`, `LIED_STUFEN`), Plätze aus `PLAETZE`,
+Probe-Stände aus `liederProbe()` (aus `fresh()` + `fuegeHinzu`).
+
+**Läufe**
+- `timeout 600 npm test`: **1617/1617**, 0 rot, 120 s.
+- 59 Testdateien einzeln (`timeout 300 node --test <Datei>`, nacheinander): **0 rot**, zusammen 1617 `# pass`, 128 s.
+- `node docs/screens/vergleich.mjs 684f0bf`: „720 Runden verglichen (684f0bf gegen den Arbeitsbaum): 16 mit
+  Unterschieden“, nur `hoeren-5`/`hoeren-7` (je Eingabe `letters`/`keys`, Folge 1/2, Fokus ja/nein) „ab Schritt 0,
+  Felder helps“, „je Paket: hoeren 16“ (Code 1 wegen der erwarteten Unterschiede; Akzeptanzkriterium 2 erfüllt).
+- `ueberlauf.mjs --selftest`: in Ordnung (Code 0).
+- `mebis.mjs` (drei Motoren, Format 4 im Rahmen: `cmi.suspend_data` im Sicherungsformat, 1570/1573 Zeichen, mit
+  `scorm.liesWert` gelesen; „neuere Version“ mit `SICHERUNG_FORMAT + 1` = 5): **chromium 105 ok, webkit 105 ok,
+  firefox 105 ok, je 0 Fehler**, Code 0, 386 s.
+- `vorschlag.mjs` (drei Motoren × 320/420, Lehrkraft-Seite 320–414 px, Dialoge 320 × 568/640): **0 Abweichungen**,
+  Code 0, 129 s.
+- Sicherung (Format 4) mit 72 eigenen Beispielen (`backupText(liederProbe().voll)`, 5283 Zeichen) über „Sicherung
+  laden“ (Reiter „Sichern“, `#sRestore`, Dialog „Laden“) bei 320 × 640: **chromium, webkit, firefox je Dialog offen,
+  72 Beispiele im Speicher, 72 auf der Tafel, 0 Konsolenfehler** (Akzeptanzkriterium 7).
+
+**WebKit und Gecko (dazu Chromium) – Lerntafel im Reiter „Hören“, 320 × 640, hell und dunkel, Stand leer und voll**
+(`messen-lieder.mjs`; Platz ohne Lied: `6-auf`, Platz mit drei Liedern: `1-ab`)
+- `document.documentElement.scrollWidth` und `body.scrollWidth` = **320 = Fenster** in allen 3 Motoren × 2 Farben × 2
+  Ständen, je zugeklappt, beide Gruppen offen, Feld offen; ebenso in den Hilfen von `hoeren-5` und `hoeren-7`. Bei 420
+  px (WebKit, Gecko): alle 48 Messungen ebenso gleich dem Fenster.
+- Feld: berechnete Schriftgröße **16px** in allen Motoren (kein Zoom beim Antippen in iOS-Safari erwartet; am Gerät
+  nicht geprüft [OFFEN Gerät]).
+- Tastatur (hell, leer): vom letzten ▶ des Platzes („Hörbeispiel Tritonus aufwärts c' bis fis' abspielen“) Tab →
+  **„Eigenes Beispiel“** → Enter öffnet das Feld und setzt den Fokus **ins Feld** → Tab → **„Hinzufügen“**, gleich in
+  Chromium, WebKit, Gecko (320 und 420 px).
+- Meldezeile (`meld.mjs`, voller Stand, Platz `6-auf` mit drei Beispielen, vierter Text, Enter im Feld, Feld in der
+  Mitte des Fensters): Feld 299–341, „Hinzufügen“ unten 392, **Meldezeile 443–513** („Hier ist Platz für 3 Beispiele.
+  Entferne eins, dann passt ein neues.“, drei Zeilen), untere Leiste ab 580 – also **102 px unter dem Feld** (Chromium,
+  WebKit; Gecko 103 px), über der Leiste. Ohne dieses Hinlegen (Playwright rollt beim Tippen nur knapp) lag die
+  Meldezeile in 7 von 8 Messungen unter bzw. hinter der Leiste. Mit Bildschirmtastatur ist das sichtbare Fenster
+  kleiner [OFFEN Gerät]; `aria-live` sagt die Meldung an.
+- Frage „24 benannte `<section>` = 24 Landmarken“ (Prüfung Fable AP 3, C4): jeder Platz ist `<section … aria-labelledby>`
+  (`src/packs/hoeren-lieder.js:107`, `:117`) und gilt damit als Region; mit VoiceOver nicht angesehen [OFFEN Sandra/Gerät].
+
+**Bilder angesehen** (in `/tmp/claude-0/ap6/bilder/`, nicht im Repo; Elementbilder, die länger als das Fenster sind,
+zeigen die fest stehende untere Leiste mitten im Bild – das ist die Aufnahme, nicht die Seite):
+- Tafel 320 px hell (`chromium-light-voll-tafel-oben.png`) und dunkel (`chromium-dark-leer-tafel-oben.png`): Liedzeilen
+  „Titel · Textstelle · Tonpaar“ links, ▶ rechts daneben, fett gedruckte Stelle zu sehen, Vermerk „(das zweite Intervall
+  im Lied)“ kleiner und grau; „Deine Beispiele“, „Eigenes Beispiel“; nichts ragt hinaus, Farben in beiden Schemata lesbar.
+- Voller Platz (`webkit-light-voll-platz-1-ab.png`, `chromium-dark-voll-platz-leer-6-auf.png`): drei Beispiele zu je 60
+  Zeichen, der Text ohne Umbruchstelle bricht mitten im Wort („LiedbeispielOhneL / eerzeichenWMLie …“), „Entfernen“
+  daneben frei, Feld mit Fokusrahmen, „Hinzufügen“, T11a darunter.
+- Leerer Platz (`firefox-light-leer-platz-leer-6-auf.png`): „Tritonus aufwärts 6 Halbtöne“, ▶ c'–fis', T9 „Hier steht
+  kein Lied. …“, Überschrift „Deine Beispiele“ steht auch ohne Beispiel über dem Knopf „Eigenes Beispiel“.
+- Block in den Hilfen bei 320 px: `hoeren-5` leer (`webkit-light-leer-block-hoeren-5.png`) vier Zeilen (große Sekunde,
+  große Terz, reine Quarte, reine Quinte) mit ▶ und Fuß T18; `hoeren-7` voll (`chromium-dark-voll-block-hoeren-7.png`)
+  sechs Zeilen, je drei eigene Beispiele grau und klein hinter dem Titel – der Block wird sehr lang (je Zeile etwa 9
+  Bildschirmzeilen), nichts ragt hinaus.
+
+**Hörprobe-Ersatz** (`hoerprobe-lieder.mjs`, Opus urteilt ersatzweise; **kein Urteil, ob man ein Lied erkennt**
+[OFFEN Hörprobe Sandra]): Tafel ohne Stand – 58 Knöpfe mit `data-play`, davon **34 Liedknöpfe = `LIEDER` (34)**; je
+Knopf `parsePlayAttr` → `playAttrQuestion` → `hearEvents`: Zahl und Höhe der Töne = `lied.toene` (MIDI), Beginn bei
+k · 0,6 s, jeder Ton 0,6 s (`LIED_SCHLAG` 1), 0 Klicks, markiertes Paar mit Halbtönen und Richtung des Platzes;
+**0 Abweichungen**. Töne je Lied: 3 bis 8 (Veermaster und Drunken Sailor je 8, Bunt sind schon die Wälder 6),
+letzter Ton der längsten Folge beginnt bei 4,2 s und endet bei 4,8 s (wie Abschnitt 3: „8 Töne = 4,8 s“). `ZURUECKGESTELLT` („happy-birthday“, „zarathustra“) erscheint weder in
+der Tafel noch in einem Block. 24 Plätze, 8 ohne Lied (6-auf, 8-ab, 9-ab, 10-auf, 11-auf, 11-ab, 12-auf, 12-ab).
+Blöcke: 142 Aufgaben aus `vorrat(5)` und `vorrat(7)`, 710 Liedknöpfe – jeder gleich versetzt, Paar beginnt auf
+`beispielStart(item)`; 0 Abweichungen. Reihenfolge der Tafel: Gruppe „Bis zur Quinte“ bis „7-ab“, dann Tritonus
+(Im Märzen der Bauer), Sexten, Septimen (keine), Oktave (keine).
+
+**Lange Läufe** (nebeneinander gestartet): `BREITEN=320` und `BREITEN=420 node docs/screens/ueberlauf.mjs` und
+`pruefung.mjs` (Ziel `/tmp/notenheld-pruefung-wlied/`) – Zahlen folgen als eigener Commit.
+
+**Befunde → kleines Korrektur-AP (nicht hier behoben; Vorschläge, Sandra bzw. Prüfer entscheiden)**
+- K1 (C) Meldezeile steht 102 px (drei Elemente) unter dem Feld: `src/packs/hoeren-lieder.js:110–116` – Reihenfolge
+  Feld, „Hinzufügen“, T11a, Meldezeile. Vorschlag: Meldezeile direkt unter Feld/„Hinzufügen“, vor T11a (Test zu
+  `aria-describedby` bleibt). Danach am Gerät mit Tastatur ansehen.
+- K2 (C) Überschrift „Deine Beispiele“ steht auch ohne Beispiel (`src/packs/hoeren-lieder.js:108`, `.lied-eigen-titel`,
+  siehe Bild) – nur zeigen, wenn es Beispiele gibt, oder so lassen (Sandra).
+- K3 (C) Block `hoeren-7` mit vollem `lieder` sehr lang (sechs Zeilen × drei Beispiele zu 60 Zeichen); Vorschlag: im
+  Block nur ein eigenes Beispiel je Intervall oder Beispiele zuklappen (`blockZeile`, `src/packs/hoeren-lieder.js:184`). Mit echten, kurzen Beispielen kleiner.
+
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
 - **Kollegentest in einem echten mebis-Kurs (Lehrkraft-Check)** – erst wenn die App fertig entwickelt ist, nicht nach 15 F. [OFFEN Sandra]
