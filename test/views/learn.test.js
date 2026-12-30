@@ -436,3 +436,65 @@ test("Welle Liedanfänge, AP 4: der Teil für die eigenen Beispiele in views/lea
   assert.equal((src.match(/kontext\(\)/g) || []).length, 3);
   assert.ok(!/\{ state: ctx\.state \}/.test(src));
 });
+
+/* ---------- Prüfung Fable AP 4, C1–C4: Verdrahtung über init, Enter nur im Feld, Fokus nach dem mittleren Eintrag ---------- */
+
+test("Prüfung Fable AP 4, C1: init gibt den Stand als Getter weiter – nach dem Ersetzen von ctx.state (Zurücksetzen, Sicherung laden) schreibt „Hinzufügen“ in den neuen Stand", () => {
+  const { els, weg } = ersatzDom();
+  const alt = fresh(), neu = fresh();
+  let saves = 0;
+  const ctx = { state: alt, save() { saves++; }, packs: PACKS, renderTop() {}, mebis: null };
+  try {
+    initLearn(ctx);
+    renderLearn({ tab: "hoeren" });
+    ctx.state = neu;
+    const p = ersatzPlatz("5-auf");
+    p.feld.value = "Nach dem Ersetzen";
+    els.get("#lLegend")._h.click.forEach((fn) => fn({ target: p.dazu }));
+    assert.deepEqual(neu.lieder, { "5-auf": ["Nach dem Ersetzen"] });
+    assert.equal("lieder" in alt, false);
+    assert.equal(saves, 1);
+  } finally { weg(); }
+});
+
+test("Prüfung Fable AP 4, C2 und C4: Enter auf „Entfernen“ oder „Eigenes Beispiel“ fügt nichts hinzu und bleibt unberührt (kein preventDefault); im Feld nicht bei repeat und nicht bei keyCode 229", () => {
+  const h = {};
+  let saves = 0;
+  const c = { state: fresh(), save() { saves++; } };
+  wireLieder({ addEventListener: (t, fn) => { (h[t] = h[t] || []).push(fn); } }, c);
+  const p = ersatzPlatz("2-ab");
+  const taste = (el, mehr = {}) => { let pd = 0; h.keydown.forEach((fn) => fn({ target: el, key: "Enter", preventDefault() { pd++; }, ...mehr })); return pd; };
+  p.feld.value = "Erstes";
+  assert.equal(taste(p.feld), 1);
+  assert.deepEqual(c.state.lieder, { "2-ab": ["Erstes"] });
+  p.feld.value = "Noch eins";
+  for (const el of [p.weg()[0], p.auf, p.dazu, p.box, p.msg]) {
+    assert.equal(taste(el), 0, el.sel);
+  }
+  assert.deepEqual(c.state.lieder, { "2-ab": ["Erstes"] });
+  // C4: gehaltene Taste und Zusammensetzen in WebKit (keyCode 229)
+  assert.equal(taste(p.feld, { repeat: true }), 0);
+  assert.equal(taste(p.feld, { keyCode: 229 }), 0);
+  assert.equal(taste(p.feld, { isComposing: true }), 0);
+  assert.deepEqual(c.state.lieder, { "2-ab": ["Erstes"] });
+  assert.equal(saves, 1);
+  assert.equal(taste(p.feld, { keyCode: 13, repeat: false }), 1);
+  assert.deepEqual(c.state.lieder, { "2-ab": ["Erstes", "Noch eins"] });
+});
+
+test("Prüfung Fable AP 4, C3: drei Beispiele, das mittlere entfernen – der Fokus steht danach auf dem Knopf an Stelle 1", () => {
+  const h = {};
+  const c = { state: fresh(), save() {} };
+  wireLieder({ addEventListener: (t, fn) => { (h[t] = h[t] || []).push(fn); } }, c);
+  const p = ersatzPlatz("9-auf");
+  for (const t of ["A", "B", "C"]) { p.feld.value = t; h.click.forEach((fn) => fn({ target: p.dazu })); }
+  assert.deepEqual(c.state.lieder, { "9-auf": ["A", "B", "C"] });
+  h.click.forEach((fn) => fn({ target: p.weg()[1] }));
+  assert.deepEqual(c.state.lieder, { "9-auf": ["A", "C"] });
+  assert.equal(p.weg().length, 2);
+  assert.equal(p.fokus.el, p.weg()[1]);
+  assert.equal(p.fokus.el.dataset.liedWeg, "1");
+  // das letzte (Stelle 1 von 2) entfernen → Fokus auf den Knopf davor
+  h.click.forEach((fn) => fn({ target: p.weg()[1] }));
+  assert.equal(p.fokus.el, p.weg()[0]);
+});

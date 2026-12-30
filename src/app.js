@@ -13,6 +13,7 @@ import * as lehrkraft from "./views/lehrkraft.js";
 import { stopDemos } from "./demo.js";
 import { isKlasseLink, parseLink, sameKlasse, klasseText } from "./klasse.js";
 import * as scorm from "./scorm.js";
+import { setzeMebisModus } from "./packs/hoeren-lieder.js";
 
 const $ = (s) => document.querySelector(s);
 
@@ -21,6 +22,9 @@ const $ = (s) => document.querySelector(s);
 // mebis-Modus nur über die Marke im Paket (<html data-modus="mebis">, gesetzt vom Paketbauer src/mebis-paket.js), nie
 // aus einer gefundenen Schnittstelle erraten. Ohne Marke bleibt alles wie in der Web-Version.
 const MEBIS = document.documentElement.dataset.modus === "mebis";
+// Block „Merkhilfe: Liedanfänge“ in den Hilfen: im mebis-Lernpaket ohne eigene Beispiele, solange die Tafel keine anbietet
+// (Welle Liedanfänge, Prüfung Fable AP 4, B1; scorm.LIEDER_IN_MEBIS)
+setzeMebisModus(MEBIS);
 // Texte der Leiste (freigegeben 09.12.2026, PLAN Welle 15 F „Texte“); "fehler" gilt auch ohne Schnittstelle
 export const MEBIS_LEISTE = Object.freeze({
   fehler: "mebis antwortet nicht. Dein Fortschritt wird diesmal nicht gespeichert. Speichere am Ende eine Sicherung als Datei.",

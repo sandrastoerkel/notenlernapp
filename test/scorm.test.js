@@ -1045,3 +1045,20 @@ test("AP 4, vorsichtige Variante: mit liederInMebis true steht lieder auf jedem 
   assert.equal(alle.length, 14);
   for (const st of alle) assert.ok(st.lieder && Object.keys(st.lieder).length >= 1);
 });
+
+test("Prüfung Fable AP 4, C5: nur liederInMebis === true öffnet den Weg – 1, \"true\" und {} schreiben kein lieder; eigeneAn ebenso", async () => {
+  const { eigeneAn } = await import("../src/packs/hoeren-lieder.js");
+  const st = gespielt();
+  for (const x of [1, "true", {}, "ja"]) {
+    assert.equal("lieder" in fuerMebis(st, x), false, String(x));
+    assert.equal(JSON.parse(await kodiere(st, JETZT, undefined, x)).stand.lieder, undefined, String(x));
+    assert.equal(eigeneAn(true, x), false, String(x));
+    const m = moodle();
+    const uhr = handUhr();
+    const sitzung = await start({ win: fenster(m.api), boxIds: BOX, jetzt, uhr, liederInMebis: x });
+    sitzung.storage.setItem(KEY_V2, JSON.stringify(st));
+    uhr.laufe();
+    assert.equal("lieder" in JSON.parse(m.persistiert["cmi.suspend_data"]).stand, false, String(x));
+  }
+  assert.ok("lieder" in fuerMebis(st, true));
+});

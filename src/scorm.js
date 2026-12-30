@@ -32,9 +32,10 @@ export const schreibbar = (status) => status === "ok" || status === "leer";
 // (hoeren-lieder.eigeneAn), und fuerMebis nimmt lieder aus jedem Stand, bevor er nach cmi.suspend_data geht (kodiere und
 // jedes Schreiben der Sitzung) – auch aus einer geladenen Sicherung. Zurück zum Plan: true setzen (dann gilt T15-mebis).
 export const LIEDER_IN_MEBIS = false;
-// Stand, wie er nach mebis geht: mit liederInMebis false eine flache Kopie ohne lieder, sonst der Stand selbst
+// Stand, wie er nach mebis geht: ohne liederInMebis === true eine flache Kopie ohne lieder, sonst der Stand selbst
+// (=== true wie hoeren-lieder.eigeneAn: nur ausdrücklich true öffnet den Weg; Prüfung Fable AP 4, C5)
 export const fuerMebis = (stand, liederInMebis = LIEDER_IN_MEBIS) => {
-  if (liederInMebis || !stand || typeof stand !== "object" || !("lieder" in stand)) return stand;
+  if (liederInMebis === true || !stand || typeof stand !== "object" || !("lieder" in stand)) return stand;
   const { lieder, ...rest } = stand;
   return rest;
 };

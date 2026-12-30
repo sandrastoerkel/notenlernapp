@@ -1133,6 +1133,11 @@ vierter Stelle, nach „So hörst du ein Intervall“) und `helpsOf` (`helpTable
   false })`: kein Bereich „Deine Beispiele“ (kein Feld, keine Knöpfe, kein eigener Text), ein leerer Platz nur mit T21
   („Hier steht kein Lied.“), statt T14 und T15/T15-mebis der Satz T22; `eigene` fehlend oder anders als `false` → wie
   bisher. Texte `TEXTE.leerOhneEigene` (T21), `TEXTE.ohneEigene` (T22).
+- Seit der Prüfung AP 4 (B1): `setzeMebisModus(an)` / `mebisModusGesetzt()` – Modus der Seite für den Block der Hilfen,
+  einmal gesetzt von `app.js` aus `MEBIS` (Voreinstellung: kein mebis-Modus). `liedBlock(no, item, state, eigene =
+  eigeneAn(Modus))`: mit `eigene` false keine eigenen Beispiele (Stand ungelesen) und Fuß T24 „Mehr Lieder: Lernen →
+  Hören.“ (`TEXTE.blockFussOhneEigene`) statt T18. „Eigenes Beispiel“ und „Hinzufügen“ tragen `aria-describedby` auf
+  den Namen des Platzes (C6).
 
 - `liedTafel()` → Lerntafel `{ title: "Liedanfänge als Merkhilfe", render(c) }` (kein `mount`, kein `clef`);
   `render()`, `render({})` liefern die Tafel ohne eigene Beispiele; `c` = `{ state, speicher, eigene }`

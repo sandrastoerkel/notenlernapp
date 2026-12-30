@@ -14276,9 +14276,10 @@ seine Texte mit `test/texte.test.js` und `test/glyphen.test.js` erneut (deshalb 
 | T21 | Platz ohne Lied im mebis-Lernpaket, solange dort keine eigenen Beispiele angeboten werden (`scorm.LIEDER_IN_MEBIS` false; AP 4, vorsichtige Variante) | „Hier steht kein Lied.“ (erster Satz von T9) |
 | T22 | Lerntafel im mebis-Lernpaket, statt T14 und T15/T15-mebis (AP 4, vorsichtige Variante) | „Im mebis-Lernpaket gibt es hier kein Feld für eigene Beispiele.“ |
 | T23 | Statistik, Rückfrage bei „Fortschritt zurücksetzen“ (`views/stats.js` `resetFrage`; vorher nur „Wirklich alles löschen?“; AP 4) | ohne mebis-Modus „Wirklich alles löschen? Deine Merksprüche und deine eigenen Liedbeispiele bleiben.“; im mebis-Lernpaket (ohne eigene Beispiele) „Wirklich alles löschen? Deine Merksprüche bleiben.“ |
+| T24 | Hilfen 5 und 7: Fuß des Blocks im mebis-Lernpaket, solange dort keine eigenen Beispiele angeboten werden (statt T18; Prüfung Fable AP 4, B1) | „Mehr Lieder: Lernen → Hören.“ |
 
-**22 Einträge** (T1–T20, dazu T11a und T15-mebis; Muster mit Platzhaltern zählen je einmal); **seit AP 4 dazu T21–T23
-(Entwurf, 30.12.2026, Opus-Bauer ohne Sandra) – 25 Einträge.** Die Hilfetexte von „Hören“ 5 und 7 (`helpText`,
+**22 Einträge** (T1–T20, dazu T11a und T15-mebis; Muster mit Platzhaltern zählen je einmal); **seit AP 4 dazu T21–T24
+(Entwurf, 30.12.2026, Opus-Bauer ohne Sandra; T24 aus der Nacharbeit nach der Prüfung) – 26 Einträge.** Die Hilfetexte von „Hören“ 5 und 7 (`helpText`,
 `helpsTitle`) bleiben wörtlich.
 
 ### 11. Arbeitspakete (nacheinander, je ein Lauf von etwa 1 Stunde für einen Opus-Bauer)
@@ -15131,6 +15132,41 @@ Repo): Platz 4-auf mit zwei Beispielen und Feld, Block „Hören“ 5 bei 320 px
 **Läufe auf de74744** (Stand nach allen Commits von AP 4): jede der 59 Testdateien einzeln mit `timeout 120 node --test`
 (je vier nebeneinander): **0 rot**, zusammen 1600 `# pass`; `node docs/screens/vergleich.mjs 684f0bf`: „720 Runden
 verglichen (684f0bf gegen den Arbeitsbaum): 16 mit Unterschieden“, „je Paket: hoeren 16“.
+
+**Nacharbeit nach der Prüfung (Fable A0 B1 C8)** (Opus-Bauer, 30.12.2026)
+- **B1** (mebis-Modus mit `LIEDER_IN_MEBIS` false): Der Block der Hilfen zeigt dort keine eigenen Beispiele mehr, und
+  sein Fuß ist **T24** „Mehr Lieder: Lernen → Hören.“ statt T18. Weg ohne Änderung an `engine.js` (die Engine gibt
+  `helpTable` weiter nur `{ state, q }`): `hoeren-lieder.js` hält den Modus der Seite (`setzeMebisModus(an)`, nur `true`
+  zählt; `mebisModusGesetzt()`), `app.js` setzt ihn einmal gleich nach `MEBIS` (dieselbe Marke wie `ctx.mebis`, keine
+  zweite Erkennung). `liedBlock(no, item, state, eigene = eigeneAn(Modus der Seite))`: mit `eigene` false liest der Block
+  den Stand nicht (`blockZeile(…, undefined)`). `lieder` bleibt im Speicher der Seite (kein Eingriff in `ctx.state`; die
+  Sicherung als Datei aus dem mebis-Modus behält die Beispiele). Voreinstellung ohne Aufruf: kein mebis-Modus (Web,
+  Tests) – `vergleich.mjs` unverändert.
+- **C1** Test: über `init`, `ctx.state` ersetzt, „Hinzufügen“ schreibt in den neuen Stand. **C2** Test: Enter auf
+  „Entfernen“, „Eigenes Beispiel“, „Hinzufügen“, Liste, Meldezeile fügt nichts hinzu, kein `preventDefault`. **C3** Test:
+  drei Beispiele, das mittlere entfernen → Fokus auf dem Knopf an Stelle 1. **C4** `views/learn.js`: Enter wird bei
+  `e.repeat` und `e.keyCode === 229` (Zusammensetzen in WebKit) übergangen; Test. **C5** `scorm.fuerMebis`: nur
+  `liederInMebis === true` öffnet den Weg (wie `eigeneAn`); Test mit `1`, `"true"`, `{}`, `"ja"` über `fuerMebis`,
+  `kodiere`, die Sitzung und `eigeneAn`. **C6** „Eigenes Beispiel“ und „Hinzufügen“ tragen `aria-describedby` auf den
+  Namen des Platzes (`lied-name-<Platz>`); Test. C7/C8 nicht geändert (FRAGEN/AP 5, Koordinator).
+- **Geänderte Erwartungen** (markiert): `test/packs/hoeren-lieder.test.js` Test „Feld je Platz“ („Hinzufügen“ jetzt mit
+  `aria-describedby`, dazu „Eigenes Beispiel“) und Test „C4 (AP 3)“ (6 statt 4 Verweise je Platz) – Grund C6;
+  `test/lieder.test.js` C6-Liste (Zeile von `fuerMebis` mit `=== true`) – Grund C5.
+- **Neue Tests** (+6; `npm test` 1600 → **1606**, 0 rot): `hoeren-lieder.test.js` 2 (T24, `setzeMebisModus`, Aufruf in
+  `app.js`; Block über `helpTable` für jede Aufgabe von 5 und 7 und Tafel im mebis-Modus ohne eigenes Beispiel und ohne
+  Text, der eigene Beispiele anbietet – T10, T11, T14, T15, T15-mebis, T17, T18 –, Fall `true` wie vorher),
+  `views/learn.test.js` 3 (C1; C2+C4; C3), `scorm.test.js` 1 (C5).
+- **Läufe:** `npm test` **1606/1606**; jede der **59 Testdateien** einzeln mit `timeout 120` (je vier nebeneinander):
+  **0 rot**, zusammen 1606 `# pass`; `node docs/screens/vergleich.mjs 684f0bf`: „720 Runden verglichen …: 16 mit
+  Unterschieden“, „je Paket: hoeren 16“ (wie vorher). Browser-Skript erneut (320 px): **Chromium 36 ok, 0 nein; WebKit
+  36 ok, 0 nein** – neu: im mebis-Modus zeigt die Hilfe von „Hören“ 5 den Block ohne das Beispiel „Aus mebis“ aus dem
+  Speicher der Seite und mit T24; „Eigenes Beispiel“ trägt `aria-describedby="lied-name-4-auf"`.
+- **Gegenproben** (Kopie `/tmp/claude-0/gp-ap4b`, je eine Veränderung, danach zurückgesetzt): 14, **alle rot** – Block
+  liest den Stand trotz `eigene` false; Fuß immer T18; Voreinstellung `eigene = true`; `app.js` ohne
+  `setzeMebisModus(MEBIS)`; `setzeMebisModus` mit `!!an`; M16 `init` mit `{ state: ctx.state }`; Enter überall im
+  Platz; Fokus immer `rest[0]`; ohne `e.repeat`; ohne `keyCode 229`; `fuerMebis` und `eigeneAn` wahrheitswertig (je
+  einzeln); „Hinzufügen“ bzw. „Eigenes Beispiel“ ohne `aria-describedby`.
+- Der Punkt „Block der Hilfen im mebis-Modus“ unter **Offen** oben ist damit erledigt.
 
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 

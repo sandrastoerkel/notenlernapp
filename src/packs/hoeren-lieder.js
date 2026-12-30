@@ -40,6 +40,7 @@ export const TEXTE = Object.freeze({
   einBeispiel: "Dein Beispiel", // T17
   mehrBeispiele: "Deine Beispiele", // T17
   blockFuss: "Mehr Lieder und eigene Beispiele: Lernen → Hören.", // T18
+  blockFussOhneEigene: "Mehr Lieder: Lernen → Hören.", // T24 (Block ohne eigene Beispiele, Prüfung Fable AP 4, B1)
   // vorsichtige Variante (AP 4): im mebis-Lernpaket ohne eigene Beispiele (scorm.LIEDER_IN_MEBIS false)
   leerOhneEigene: "Hier steht kein Lied.", // T21 (erster Satz von T9)
   ohneEigene: "Im mebis-Lernpaket gibt es hier kein Feld für eigene Beispiele.", // T22
@@ -106,11 +107,11 @@ function platzHtml(state, platz, eigene = true) {
   if (!eigene) return `<section class="lied-platz" data-lied-platz="${id}" aria-labelledby="lied-name-${id}">${kopf}${inhalt}</section>`;
   const eigen = `<div class="lied-eigen-bereich"><p class="lied-eigen-titel">${TEXTE.eigeneTitel}</p>`
     + `<div class="lied-eigen" data-lied-eigen="${id}">${eigeneHtml(state, id)}</div>`
-    + `<button type="button" class="btn lied-auf" data-lied-auf aria-expanded="false" aria-controls="lied-form-${id}">${TEXTE.eigenesBeispiel}</button>`
+    + `<button type="button" class="btn lied-auf" data-lied-auf aria-expanded="false" aria-controls="lied-form-${id}" aria-describedby="lied-name-${id}">${TEXTE.eigenesBeispiel}</button>`
     + `<div class="lied-form" id="lied-form-${id}" hidden>`
     + `<input type="text" class="lied-feld" id="lied-feld-${id}" data-lied-feld maxlength="${LIED_MAX}" autocomplete="off" `
     + `placeholder="${TEXTE.platzhalter}" aria-label="${ariaFeld(platz)}" aria-describedby="lied-regel-${id} lied-msg-${id}">`
-    + `<button type="button" class="btn lied-dazu" data-lied-dazu>${TEXTE.hinzufuegen}</button>`
+    + `<button type="button" class="btn lied-dazu" data-lied-dazu aria-describedby="lied-name-${id}">${TEXTE.hinzufuegen}</button>`
     + `<p class="lied-regel" id="lied-regel-${id}">${TEXTE.regel}</p></div>`
     + `<p class="lied-msg" id="lied-msg-${id}" data-lied-msg aria-live="polite"></p></div>`;
   return `<section class="lied-platz" data-lied-platz="${id}" aria-labelledby="lied-name-${id}">${kopf}${inhalt}${eigen}</section>`;
@@ -132,6 +133,12 @@ export const speicherVon = (mebisModus, status) => (!mebisModus ? "geraet" : sch
 // Bietet die Tafel eigene Beispiele an? Ohne mebis-Modus immer; im mebis-Modus nur mit liederInMebis
 // (scorm.LIEDER_IN_MEBIS, vorsichtige Variante AP 4: false – dann geht lieder auch nie nach mebis, scorm.fuerMebis).
 export const eigeneAn = (mebisModus, liederInMebis = LIEDER_IN_MEBIS) => !mebisModus || liederInMebis === true;
+// Modus der Seite für den Block der Hilfen (Prüfung Fable AP 4, B1): Die Engine gibt helpTable nur { state, q }; damit der
+// Block im mebis-Lernpaket keine eigenen Beispiele zeigt, wenn die Tafel keine anbietet, setzt app.js den Modus einmal beim
+// Start (setzeMebisModus(MEBIS), dieselbe Marke wie ctx.mebis). Voreinstellung: kein mebis-Modus (Web-Version, Tests).
+let mebisModus = false;
+export const setzeMebisModus = (an) => { mebisModus = an === true; };
+export const mebisModusGesetzt = () => mebisModus;
 // Kontext der Lerntafeln in views/learn.js (alle drei Aufrufstellen, Prüfung Fable AP 3, C1): state, speicher und eigene
 // aus derselben Quelle wie die Karte „Fortschritt sichern“ (views/sichern.js mebisSpeichert): mebis = ctx.mebis
 // ({ sitzung, klasse } oder null); der Status wird bei jedem Aufruf neu gelesen (er kann während der Seite wechseln).
@@ -185,14 +192,15 @@ export function blockZeile(key, start, state, lied = erstesLied(platzOfKey(key).
 }
 
 // HTML des Blocks für no 5 oder 7 zur Aufgabe item (optional), sonst "". Je Intervall eine Zeile (blockZeile), versetzt
-// auf beispielStart(item); fällt jede Zeile aus, "" (kein leerer Block).
-export function liedBlock(no, item, state) {
+// auf beispielStart(item); fällt jede Zeile aus, "" (kein leerer Block). eigene (Voreinstellung: eigeneAn für den Modus
+// der Seite): false → keine eigenen Beispiele und der Fuß T24 statt T18 (wie die Tafel im mebis-Lernpaket).
+export function liedBlock(no, item, state, eigene = eigeneAn(mebisModus)) {
   if (!LIED_STUFEN.includes(no)) return "";
   const s = beispielStart(item);
-  const zeilen = blockKeys(no).map((k) => blockZeile(k, s, state)).join("");
+  const zeilen = blockKeys(no).map((k) => blockZeile(k, s, eigene ? state : undefined)).join("");
   if (!zeilen) return "";
   return `<div class="lied-block" data-lied-block="${no}" data-start="${s.letter}"><p class="lied-block-titel">${TEXTE.blockTitel}</p>`
-    + `<ul class="lied-block-liste">${zeilen}</ul><p class="lied-block-fuss">${TEXTE.blockFuss}</p></div>`;
+    + `<ul class="lied-block-liste">${zeilen}</ul><p class="lied-block-fuss">${eigene ? TEXTE.blockFuss : TEXTE.blockFussOhneEigene}</p></div>`;
 }
 
 /* ---------- Ablauf ohne Browser: Hinzufügen und Entfernen ---------- */

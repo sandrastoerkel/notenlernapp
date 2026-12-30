@@ -192,7 +192,8 @@ export function wireLieder(root, c) {
     }
   });
   root.addEventListener("keydown", (e) => {
-    if (e.key !== "Enter" || e.isComposing) return;
+    // nicht beim Zusammensetzen (isComposing; WebKit meldet dabei keyCode 229) und nicht bei gehaltener Taste (repeat)
+    if (e.key !== "Enter" || e.isComposing || e.keyCode === 229 || e.repeat) return;
     const feld = e.target.closest("[data-lied-feld]"), platz = feld && platzVonEl(feld);
     if (!platz) return;
     e.preventDefault();

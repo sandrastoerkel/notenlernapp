@@ -285,7 +285,11 @@ test("Feld je Platz: maxlength = LIED_MAX, autocomplete aus, Platzhalter, aria-l
       const form = /aria-controls="([^"]+)"/.exec(auf[1])[1];
       assert.match(inner, new RegExp(`<div class="lied-form" id="${form}" hidden>`));
       assert.ok(inner.indexOf(`id="${form}"`) < inner.indexOf("<input"), "Feld im Formular");
-      assert.match(inner, /<button type="button" class="btn lied-dazu" data-lied-dazu>Hinzufügen<\/button>/);
+      // geändert (Prüfung Fable AP 4, C6): „Hinzufügen“ und „Eigenes Beispiel“ tragen aria-describedby auf den Namen des
+      // Platzes (24 gleich benannte Knöpfe sind so unterscheidbar); vorher ohne aria-describedby
+      assert.match(inner, new RegExp(`<button type="button" class="btn lied-dazu" data-lied-dazu aria-describedby="lied-name-${id}">Hinzufügen<\\/button>`));
+      assert.match(auf[1], new RegExp(`aria-describedby="lied-name-${id}"`));
+      assert.match(inner, new RegExp(`<h4 class="lied-name" id="lied-name-${id}">`));
       // die Meldezeile steht außerhalb des versteckten Teils: eine Meldung nach „Entfernen“ ist auch bei zugeklapptem Feld da
       assert.ok(inner.indexOf("data-lied-msg") > inner.indexOf("</div>", inner.indexOf(`id="${form}"`)));
     }
@@ -564,8 +568,9 @@ test("Prüfung Fable AP 3, C4: jedes aria-labelledby, aria-describedby und aria-
       for (const z of ziele) { refs++; assert.ok(ids.has(z), `aria-${m[1]} → #${z} fehlt`); }
     }
   }
-  // je Tafel 24 Plätze × (labelledby 1 + describedby 2 + controls 1)
-  assert.equal(refs, staende.length * 2 * PLAETZE.length * 4);
+  // je Tafel 24 Plätze × (labelledby 1 + describedby 2 + controls 1 + describedby der Knöpfe „Eigenes Beispiel“ und
+  // „Hinzufügen“ 2) – geändert (Prüfung Fable AP 4, C6): 6 statt 4 Verweise je Platz
+  assert.equal(refs, staende.length * 2 * PLAETZE.length * 6);
 });
 
 /* ---------- Texte: Wortliste, kombinierende Zeichen ---------- */
@@ -735,4 +740,54 @@ test("AP 4, vorsichtige Variante: kein zurückgestelltes Lied in Tafel (jede Fas
   // 12-auf: leer mit T9 (bzw. T21 ohne eigene Beispiele)
   const [, inner] = plaetzeIn(tafelHtml()).find(([id]) => id === "12-auf");
   assert.ok(inner.includes(TEXTE.leer) && zeilenIn(inner).length === 0);
+});
+
+/* ---------- Prüfung Fable AP 4, B1: Block der Hilfen im mebis-Lernpaket (ohne eigene Beispiele, Fuß T24) ---------- */
+import { setzeMebisModus, mebisModusGesetzt, eigeneAn as eigeneAnB, tafelKontext as tafelKontextB } from "../../src/packs/hoeren-lieder.js";
+import hoerenB from "../../src/packs/hoeren.js";
+
+// Texte, die eigene Beispiele anbieten oder zeigen (T10, T11, T14, T15, T15-mebis, T17, T18)
+const BIETET_EIGENE = [TEXTE.eigeneTitel, TEXTE.eigenesBeispiel, TEXTE.hinzufuegen, TEXTE.prueftNicht, TEXTE.speicherGeraet,
+  TEXTE.speicherMebis, `${TEXTE.einBeispiel}:`, `${TEXTE.mehrBeispiele}:`, TEXTE.blockFuss];
+
+test("B1: T24 „Mehr Lieder: Lernen → Hören.“; setzeMebisModus nur mit true, Voreinstellung kein mebis-Modus; app.js setzt ihn aus MEBIS", () => {
+  assert.equal(TEXTE.blockFussOhneEigene, "Mehr Lieder: Lernen → Hören.");
+  assert.equal(mebisModusGesetzt(), false);
+  try {
+    for (const [x, soll] of [[true, true], [1, false], ["true", false], [false, false], [undefined, false]]) {
+      setzeMebisModus(x); assert.equal(mebisModusGesetzt(), soll, String(x));
+    }
+  } finally { setzeMebisModus(false); }
+  const app = readFileSync(new URL("src/app.js", ROOT), "utf8");
+  const def = app.indexOf('const MEBIS = document.documentElement.dataset.modus === "mebis";');
+  const ruf = app.indexOf("setzeMebisModus(MEBIS);");
+  assert.ok(def > 0 && ruf > def, "app.js: setzeMebisModus(MEBIS) gleich nach MEBIS");
+  assert.equal(app.split("setzeMebisModus(").length - 1, 1);
+});
+
+test("B1: im mebis-Modus mit LIEDER_IN_MEBIS false nennen weder Block (jede Aufgabe von 5 und 7, über helpTable) noch Tafel ein eigenes Beispiel oder bieten es an; mit true wie vorher", () => {
+  const blocks = (state, eigene) => [5, 7].flatMap((no) => vorrat(no).map((it) => (eigene === undefined
+    ? hoerenB.levels[no - 1].helpTable({ q: { item: it }, state })
+    : liedBlock(no, it, state, eigene))));
+  const ohneMebis = blocks(VOLL);
+  try {
+    setzeMebisModus(true);
+    assert.equal(eigeneAnB(true), false);
+    const html = [...blocks(VOLL), tafelHtml(VOLL, tafelKontextB(VOLL, { sitzung: { status: "ok" } }))];
+    for (const h of html) {
+      assert.ok(!h.includes("Beispiel 1"), "kein eigener Text");
+      for (const t of BIETET_EIGENE) assert.ok(!h.includes(t), t);
+    }
+    for (const h of blocks(VOLL)) assert.ok(h.includes(TEXTE.blockFussOhneEigene));
+    // ohne Stand dasselbe HTML wie mit vollem Stand (der Stand wird nicht gelesen)
+    assert.deepEqual(blocks(VOLL), blocks(undefined));
+    // Fall „zurück zum Plan“ (liederInMebis true): Block mit eigenen Beispielen und T18 wie ohne mebis-Modus
+    const mitTrue = blocks(VOLL, eigeneAnB(true, true));
+    assert.equal(mitTrue.length, ohneMebis.length);
+    for (let i = 0; i < mitTrue.length; i++) assert.ok(ohneMebis[i].endsWith(mitTrue[i]));
+    assert.ok(mitTrue.every((h) => h.includes(TEXTE.blockFuss) && h.includes("Beispiel 1")));
+  } finally { setzeMebisModus(false); }
+  // ohne mebis-Modus unverändert: eigene Beispiele und T18
+  assert.ok(ohneMebis.every((h) => h.includes(TEXTE.blockFuss) && h.includes("Beispiel 1") && !h.includes(TEXTE.blockFussOhneEigene)));
+  assert.deepEqual(blocks(VOLL), ohneMebis);
 });
