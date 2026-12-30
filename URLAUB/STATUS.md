@@ -1,13 +1,13 @@
 # Notenheld – Status Urlaubs-Lauf
 
 ## Sperre
-Lauf 2026-12-30 14:20 KL (06:20 UTC) – Fortsetzung bis 01.01.2027 20:00 KL, Welle „Liedanfänge“ AP 4
+keine (Fortsetzung bis 01.01.2027 20:00 KL; Lauf 30.12. 14:20 KL beendet)
 
 ## Jetzt dran (höchstens 5 Zeilen)
-- **Live: `main` 684f0bf = Welle „Hören 2“** (Cache -29). Arbeitszweig `welle-liedanfaenge` cd2fb25 (gepusht): Plan geprüft; AP 1, AP 2 fertig (Nachprüfung edbc125 Fable A0 B0 C3 → eingearbeitet); **AP 3 „Lerntafel und Block als HTML“ fertig** (Fable A0 B0 C7 → C3–C5, C7 in 955b2ff; Korrektur nicht erneut geprüft)
-- Nächstes Arbeitspaket: **Welle „Liedanfänge“ AP 4 „Einhängen“** (PLAN Abschnitt 11; dazu C1: alle drei Aufrufstellen in `learn.js` im mebis-Modus testen; C6 aus AP 2: Meldezeile nur bei `melden`). **Auftrag endet 26.12.2026 24:00 KL** – danach bauen/pushen nur mit Sandras Ja
-- Browser: `NODE_PATH=/opt/node-tools/node_modules CHROME=/usr/bin/google-chrome`; WebKit/Firefox: `node /opt/node-tools/node_modules/playwright/cli.js install webkit firefox` (~11 s); `ueberlauf` 320/420 je ~24 min parallel; `ueberlauf` nur Chromium (`spiel.mjs:45`)
-- Offen: Plan Liedanfänge [OFFEN] (Gemeinfreiheit nicht rechtlich geprüft, Freitext im mebis-Kurs, „37 geprüft“); AP 2 C5 Rückfrage „Wirklich alles löschen?“ vor live; AP 3 C2 (T2 „fett gedruckte Stelle“ bei Stücken ohne Text, FRAGEN), C6 + Landmarken → AP 6; AP 1 C7/C8; Fable C1 (Z14), C3–C11; LESSONS-Vorschlag „CLAUDE.md Stand“ (AP 5); Hörprobe Gerät; Fable-Nachprüfung 15 H, Kadenz-APs; [OFFEN] alte Zweige löschen (API 403)
+- **Fortsetzung bis Fr 01.01.2027 20:00 KL, nichts live.** Live unverändert `main` 684f0bf (Hören 2, Cache -29). Arbeitszweig `welle-liedanfaenge` 39bd98d (gepusht): AP 1–4 fertig; AP 4 mit vorsichtiger Variante (`LIEDER_IN_MEBIS` false, `ZURUECKGESTELLT` Happy Birthday/Zarathustra, Rückfrage T23) – Fable A0 B1 C8, Nacharbeit nicht erneut geprüft
+- **Nächstes Paket: AP 5 „Skripte, Cache, Doku“** (PLAN Abschnitt 11; dazu Fable C8: README `:91` „keinen Namen“ und T20/README/KONZEPT-Sätze zu mebis an die vorsichtige Variante anpassen – nichts versprechen, was `LIEDER_IN_MEBIS` false nicht hält). Danach AP 6 (Läufe, Bilder; Meldezeile bei 320 px unter der Fußleiste prüfen), dann die drei kleinen Änderungen: zwei „Ebenso …“-Sätze zusammenziehen, Satz T2 „fett gedruckte Stelle“ anpassen, README-Bilder erneuern
+- Browser: `NODE_PATH=/opt/node-tools/node_modules CHROME=/usr/bin/google-chrome`; WebKit/Firefox: `node /opt/node-tools/node_modules/playwright/cli.js install webkit firefox`; `ueberlauf` 320/420 je ~24 min parallel
+- Offen: FRAGEN (neu 30.12.: mebis-Beispiele, zwei Lieder, T22/T23); Wackel-Test `test/mebis-modus.test.js:319` (einmal rot bei sechs Dateien parallel, 50 ms Wartezeit) [OFFEN]; Fable prüft nach: Nacharbeit AP 3 und AP 4, 15 H, Kadenz-APs; Hörprobe Gerät; [OFFEN] alte Zweige löschen (API 403)
 
 ## Einträge (ein Eintrag je Lauf, höchstens ca. 500 Zeichen)
 
@@ -98,3 +98,5 @@ Lauf 2026-12-30 14:20 KL (06:20 UTC) – Fortsetzung bis 01.01.2027 20:00 KL, We
 **Lauf 2026-12-26 14:20 – 2026-12-26 15:10 KL (Cloud, Opus koordiniert) – Welle „Liedanfänge“ AP 2 „Spielstand-Feld `lieder` und Sicherung“** – Nachprüfung Fable 905df7b **A0 B0 C2** (11 Gegenproben, 7 rot, 4 grün → C7/C8 Doku). Opus-Bau 97ab336, df34049 (`SICHERUNG_FORMAT` 4, `STAND_FELDER`+`lieder`, 13 Erwartungen markiert geändert; 34 Gegenproben rot). **Fable A0 B0 C6** (18 Gegenproben, 2 grün → C1/C2) → edbc125, 7da42e3 (C5 offen). `npm test` 1537 → 1558/0, 58 Dateien einzeln 0 rot, `vergleich 684f0bf` 720/0; keine Browser-Läufe (keine Oberfläche). Wochenzählung bei Start: 8. Bericht `berichte/2026-12-26_Lauf_WelleLiedanfaenge_AP2.md`.
 
 **Lauf 2026-12-26 20:20 – 2026-12-26 20:48 KL (Cloud, Opus koordiniert) – Welle „Liedanfänge“ AP 3 „Lerntafel und Block als HTML“** – Nachprüfung Fable edbc125 **A0 B0 C3** (N1–N3). Opus-Bau ba31e9a, fc658d3, 68ebccf (`src/packs/hoeren-lieder.js`, CSS „Liedanfänge“, Tests; 21 Gegenproben rot; nicht eingehängt). **Fable A0 B0 C7** (10 Gegenproben, 3 grün) → 955b2ff, cd2fb25 (C3–C5, C7, N1–N3). `npm test` 1558 → 1582/0, 59 Dateien einzeln 0 rot, `vergleich 684f0bf` 720/0; kein vorhandener Test geändert; keine Browser-Läufe. Wochenzählung bei Start: 12. Bericht `berichte/2026-12-26_Lauf_WelleLiedanfaenge_AP3.md`.
+
+**Lauf 2026-12-30 14:20 – 2026-12-30 15:40 KL (Cloud, Opus koordiniert) – Welle „Liedanfänge“ AP 4 „Einhängen“ + vorsichtige Variante** – Opus-Bau 23f495c (Tafel, Block 5/7, `wireLieder`; `LIEDER_IN_MEBIS` false), 2dcc171 (`ZURUECKGESTELLT`: 34 Einträge/33 Titel/16 Plätze), 2e60473 (T23), c5f8b9e, de74744, acdfe95. **Fable A0 B1 C8** (16 Mutationen, 3 grün) → 39bd98d (B1 mebis-Block T24, C1–C6; 14/14 Gegenproben rot). `npm test` 1582 → 1606/0, 59 Dateien einzeln 0 rot, `vergleich 684f0bf` 720/16 (nur `helps` hoeren-5/7); Browser 320 px Chromium + WebKit je 36/0. Nur Arbeitszweig gepusht. Wochenzählung bei Start: 14.
