@@ -257,3 +257,14 @@ test("README nennt dieselbe Cache-Version wie sw.js (CACHE)", () => {
   assert.ok(m, "README ohne Zeile `const CACHE = …`");
   assert.equal(m[1], cache);
 });
+
+test("Cache-Version seit Welle „Liedanfänge“ mindestens -30, die zwei Module im Cache", () => {
+  // neue Module src/lieder.js und src/packs/hoeren-lieder.js; app.js, store.js, sicherung.js, scorm.js, packs/hoeren.js,
+  // views/learn.js, views/stats.js, mebis-paket.js und style.css geändert (git diff 684f0bf): installierte Geräte
+  // müssen die neuen Dateien laden (PLAN Welle „Liedanfänge“, Abschnitt 11, AP 5)
+  const n = +sw.match(/^const CACHE = "notenheld-v[\d.]+-(\d+)";$/m)[1];
+  assert.ok(n >= 30, String(n));
+  assert.equal(list.indexOf("./src/lieder.js"), list.indexOf("./src/klasse.js") + 1);
+  assert.equal(list.indexOf("./src/packs/hoeren-lieder.js"), list.indexOf("./src/packs/hoeren.js") + 1);
+  for (const f of ["./src/lieder.js", "./src/packs/hoeren-lieder.js"]) assert.equal(list.filter((x) => x === f).length, 1, f);
+});

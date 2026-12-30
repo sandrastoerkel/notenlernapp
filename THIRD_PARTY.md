@@ -64,3 +64,9 @@ weißen Papierränder sind durch stark verwischte Farben aus dem Bild selbst
 ersetzt. Beim maskierbaren Icon ist die Fläche auf dieselbe Weise erweitert,
 damit der ganze Schlüssel im sicheren Kreis (80 %) liegt. Die beiden
 512-px-Dateien sind auf 256 Farben mit Fehlerstreuung reduziert (Dateigröße).
+
+## Liedanfänge (seit Welle „Liedanfänge“)
+
+Liedanfänge: gemeinfreie Melodien; Töne aus den in `docs/LIEDANFAENGE.md` genannten Quellen abgelesen, kein Notensatz übernommen.
+Die App zeigt die Tonnamen als Text und spielt die Töne selbst (synthetisch, alle gleich lang); es ist keine Aufnahme
+und keine Grafik aus den Quellen in der App.

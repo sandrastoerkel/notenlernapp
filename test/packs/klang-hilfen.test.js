@@ -447,11 +447,14 @@ test("CSS „Hören 2: Hilfen“: nach „Kadenz“, direkt vor „Hören 2: Sch
 });
 
 // geändert (Welle Hören 2, AP 6a): CACHE ist jetzt -29 statt unverändert -28 – die Zeile CACHE ändert nach dem Plan
-// nur AP 6a (PLAN Welle „Hören 2“, Abschnitt 11), bis dahin blieb sie -28; die Erwartung bleibt genau eine Nummer
-test("Cache: klang-hilfen.js direkt nach klang-kern.js in sw.js (PRECACHE) und src/mebis-paket.js (PAKET_DATEIEN); CACHE seit AP 6a -29", () => {
+// nur AP 6a (PLAN Welle „Hören 2“, Abschnitt 11), bis dahin blieb sie -28.
+// geändert (Welle Liedanfänge, AP 5): statt der festen Nummer -29 „mindestens 29“ wie test/sw.test.js – sonst wird der
+// Test bei jedem Cache-Schritt rot (Regelvorschlag LESSONS 21.12.2026; PLAN Welle „Liedanfänge“, Abschnitt 11, AP 5)
+test("Cache: klang-hilfen.js direkt nach klang-kern.js in sw.js (PRECACHE) und src/mebis-paket.js (PAKET_DATEIEN); CACHE seit AP 6a mindestens -29", () => {
   for (const f of ["../../sw.js", "../../src/mebis-paket.js"]) {
     const s = readFileSync(new URL(f, import.meta.url), "utf8");
     assert.ok(s.includes('  "./src/packs/klang-kern.js",\n  "./src/packs/klang-hilfen.js",\n'), f);
   }
-  assert.match(readFileSync(new URL("../../sw.js", import.meta.url), "utf8"), /"notenheld-v0\.2\.0-29"/);
+  const n = +readFileSync(new URL("../../sw.js", import.meta.url), "utf8").match(/^const CACHE = "notenheld-v[\d.]+-(\d+)";$/m)[1];
+  assert.ok(n >= 29, String(n));
 });

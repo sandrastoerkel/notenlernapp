@@ -61,3 +61,87 @@ test("„Theorie lernen“ statt „Erst anschauen“ in UI-Texten", () => {
   assert.deepEqual(hits, []);
   assert.match(readFileSync(join(ROOT, "index.html"), "utf8"), /id="homeLearn">Theorie lernen</);
 });
+
+/* ---------- Welle „Liedanfänge“, AP 5: Doku zu den eigenen Liedbeispielen und CLAUDE.md „Stand“ ---------- */
+
+const doku = (f) => readFileSync(join(ROOT, f), "utf8").replace(/\s+/g, " ");
+// Absatz bzw. Satzfolge ab einem Anfang bis zum nächsten Absatz (Zeilenumbruch im Original)
+const absatz = (f, anfang) => {
+  const roh = readFileSync(join(ROOT, f), "utf8");
+  const i = roh.indexOf(anfang);
+  assert.ok(i >= 0, `${f}: „${anfang}“ fehlt`);
+  const j = roh.indexOf("\n", i);
+  return roh.slice(i, j < 0 ? undefined : j);
+};
+
+// PLAN Welle „Liedanfänge“, Abschnitt 11, AP 5 (Planprüfung B5) und Prüfung Fable AP 4, C8: Die Aufzählung, was die
+// Sicherungsdatei enthält (README „Sicherungsdatei“, KONZEPT „Fortschritt sichern“), nennt die Liedbeispiele; und weil
+// ein Liedbeispiel freier Text des Kindes ist, sagt sie nicht mehr „keinen Namen“ über den Inhalt der Datei.
+test("README und KONZEPT: die Sicherungsdatei enthält die eigenen Merksprüche und Liedbeispiele, ohne „keinen Namen“", () => {
+  const readme = absatz("README.md", "Sicherungsdatei (Reiter „Sichern“");
+  assert.match(readme, /enthält den Fortschritt .*die eigenen Merksprüche und Liedbeispiele/);
+  assert.ok(!/keinen Namen/.test(readme), "README: „keinen Namen“");
+  assert.match(readme, /freier Text, den das Kind selbst schreibt/);
+  const konzept = absatz("docs/KONZEPT.md", "Der Fortschritt liegt nur auf dem Gerät");
+  assert.match(konzept, /Die Datei enthält den Fortschritt .*die eigenen Merksprüche und Liedbeispiele/);
+  assert.ok(!/keinen Namen/.test(konzept), "KONZEPT: „keinen Namen“");
+  assert.match(konzept, /gibt also auch eigene Sprüche, Liedbeispiele und Übungstage weiter/);
+});
+
+// Zusage am Code (CLAUDE.md, Regel „Zusagen … nie stärker als der Code“): Was README und KONZEPT über eigene
+// Liedbeispiele in mebis sagen, folgt scorm.LIEDER_IN_MEBIS. Solange false (vorsichtige Variante, Frage an Sandra in
+// URLAUB/FRAGEN.md): „kein Feld für eigene Beispiele“ im Lernpaket, und keine Doku verspricht, dass Liedbeispiele von
+// selbst in mebis stehen. Wird die Konstante true, wird dieser Test rot, bis die Doku umgeschrieben ist.
+const MEBIS_LIED_ZUSAGE = /Liedbeispiel[^.]*(von selbst|automatisch)[^.]*in mebis|(von selbst|automatisch) in mebis[^.]*Liedbeispiel/i;
+const KEIN_FELD_MEBIS = /im mebis-Lernpaket gibt es zurzeit kein Feld für eigene Beispiele/i;
+test("Doku zu eigenen Liedbeispielen in mebis folgt LIEDER_IN_MEBIS (README, KONZEPT, ARCHITEKTUR)", async () => {
+  const { LIEDER_IN_MEBIS, fuerMebis } = await import("../src/scorm.js");
+  const { eigeneAn } = await import("../src/packs/hoeren-lieder.js");
+  // was die Sätze beschreiben, am Code: kein Feld im mebis-Modus genau dann, wenn false; lieder nur dann in mebis
+  const st = { lieder: { "4-auf": ["Mein Lied"] } };
+  assert.equal(eigeneAn(true), LIEDER_IN_MEBIS === true);
+  assert.equal("lieder" in fuerMebis(st), LIEDER_IN_MEBIS === true);
+  for (const f of ["README.md", "docs/KONZEPT.md"]) {
+    const t = doku(f);
+    if (LIEDER_IN_MEBIS === true) assert.ok(!KEIN_FELD_MEBIS.test(t), `${f}: „kein Feld“ – LIEDER_IN_MEBIS ist true, Doku anpassen`);
+    else assert.match(t, KEIN_FELD_MEBIS, f);
+  }
+  if (LIEDER_IN_MEBIS !== true) {
+    for (const f of ["README.md", "docs/KONZEPT.md", "docs/ARCHITEKTUR.md"]) {
+      const m = doku(f).match(MEBIS_LIED_ZUSAGE);
+      assert.equal(m, null, `${f}: ${m ? m.input.slice(Math.max(0, m.index - 80), m.index + 80) : ""}`);
+    }
+    // README und KONZEPT sagen ausdrücklich, dass das Lernpaket keine eigenen Liedbeispiele nach mebis schreibt
+    for (const f of ["README.md", "docs/KONZEPT.md"]) assert.match(doku(f), /Lernpaket schreibt keine eigenen Liedbeispiele nach mebis/, f);
+  }
+  // Gegenproben des Musters
+  assert.ok(MEBIS_LIED_ZUSAGE.test("Eigene Liedbeispiele stehen als mebis-Lernpaket von selbst in mebis."));
+  assert.ok(MEBIS_LIED_ZUSAGE.test("die Liedbeispiele, die im mebis-Lernpaket automatisch in mebis stehen"));
+  assert.ok(!MEBIS_LIED_ZUSAGE.test("mebis speichert dann den Fortschritt im Kurs. Liedbeispiele gibt es dort nicht."));
+});
+
+// README und Lehrkraft-Satz T20 (PLAN Welle „Liedanfänge“, Abschnitt 10, an die vorsichtige Variante angepasst)
+test("README: Satz für Lehrkräfte zu den Liedanfängen (T20) und THIRD_PARTY.md mit dem Satz zu den Quellen", () => {
+  const readme = doku("README.md");
+  assert.match(readme, /Eigene Liedbeispiele der Schülerinnen und Schüler stehen im Fortschritt – auf dem Gerät und in der Sicherungsdatei\./);
+  assert.ok(doku("THIRD_PARTY.md").includes("Liedanfänge: gemeinfreie Melodien; Töne aus den in `docs/LIEDANFAENGE.md` genannten Quellen abgelesen, kein Notensatz übernommen."));
+});
+
+// Lehre vom 25.12.2026 als Test (LESSONS, Zähler 2; PLAN Welle „Liedanfänge“, Abschnitt 11, AP 5; Planprüfung C6):
+// CLAUDE.md, Abschnitt „Stand“, nennt die Cache-Nummer aus sw.js und jeden Kurznamen aus PACKS (p.short ?? p.title).
+test("CLAUDE.md „Stand“ nennt CACHE aus sw.js und jeden Kurznamen aus PACKS", async () => {
+  const { PACKS } = await import("../src/packs/index.js");
+  const roh = readFileSync(join(ROOT, "CLAUDE.md"), "utf8");
+  const i = roh.indexOf("\n## Stand\n");
+  assert.ok(i >= 0, "Abschnitt „Stand“ fehlt");
+  const j = roh.indexOf("\n## ", i + 1);
+  const stand = roh.slice(i, j < 0 ? undefined : j);
+  const cache = readFileSync(join(ROOT, "sw.js"), "utf8").match(/^const CACHE = "(notenheld-v[\d.]+-\d+)";$/m)[1];
+  assert.ok(stand.includes(cache), `„Stand“ ohne ${cache}`);
+  const kurz = PACKS.map((p) => p.short ?? p.title);
+  assert.equal(kurz.length, PACKS.length);
+  assert.ok(kurz.length >= 9, String(kurz.length));
+  for (const k of kurz) assert.ok(stand.includes(k), `„Stand“ ohne Kurzname „${k}“`);
+  // nur der Abschnitt zählt, nicht die ganze Datei
+  assert.ok(!stand.includes("## Regeln"));
+});
