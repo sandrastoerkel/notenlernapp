@@ -15199,7 +15199,8 @@ steht deshalb nirgends. Stattdessen:
   ersetzt, „… gibt also auch eigene Sprüche, Liedbeispiele und Übungstage weiter“; **zusätzlich** (nicht im Plan, für
   C8) im Abschnitt „In mebis als Lernpaket“: „Eigene Liedbeispiele gibt es im Lernpaket zurzeit nicht: Die Tafel bietet
   dort kein Feld an, und das Lernpaket schreibt keine eigenen Liedbeispiele nach mebis.“
-- `THIRD_PARTY.md`: Abschnitt „Liedanfänge“ mit dem Satz T20 (wörtlich) und einem Satz, dass die App die Tonnamen als
+- `THIRD_PARTY.md`: Abschnitt „Liedanfänge“ mit dem THIRD_PARTY-Satz aus T20 (wörtlich; seit der Nacharbeit C5
+  abgeschwächt, s. u.; der Lehrkraft-Satz aus T20 ist angepasst, s. o.) und einem Satz, dass die App die Tonnamen als
   Text zeigt und die Töne selbst spielt.
 - `docs/ARCHITEKTUR.md`: „Welle „Liedanfänge“ in Kürze“ (Module, Feld, Format 4, `LIEDER_IN_MEBIS`, Skripte, Cache),
   Stand AP 5 im Abschnitt Liedanfänge, Cache-Absatz (-30, die zwei Module), `pruefung.mjs` (`-wlied`, Szene „lieder“),
@@ -15271,9 +15272,10 @@ G21 `liederProbe` schreibt die Texte direkt statt über `fuegeHinzu`.
   längsten Titel wie oben. Die vollen Läufe `BREITEN=320`/`BREITEN=420` sind AP 6.
 - `pruefung.mjs` nur Szene „lieder“ (`NUR=lieder`, eigener Ordner): 16 Bilder (8 × 2), 103 Teilbilder, keine Fehler.
   Angesehen: 320 px dunkel Tafel voll (Teil 5: drei eigene Beispiele je Platz, der Text ohne Leerzeichen bricht um,
-  nichts abgeschnitten), Hilfen „Hören“ 5 voll (Block mit 4 Zeilen, je drei eigene Beispiele, Fuß T18, nichts
+  nichts abgeschnitten – **berichtigt nach der Prüfung, B1:** er brach an seinen Bindestrichen um, belegte also nicht
+  `overflow-wrap: anywhere`; neuer Beleg unten in der Nacharbeit), Hilfen „Hören“ 5 voll (Block mit 4 Zeilen, je drei eigene Beispiele, Fuß T18, nichts
   abgeschnitten), 420 px hell Tafel leer (Teil 5: Gruppe „Über die Quinte hinaus“ offen, Tritonus aufwärts mit T9).
-  Der ganze Lauf von `pruefung.mjs` (auf 6b77f90, **vor der Nacharbeit B1**, nebenher die Einzelläufe der
+  Der ganze Lauf von `pruefung.mjs` (App und Skripte wie 54f05bb, `index.md` nennt 2d28f7b; **vor der Nacharbeit B1**, nebenher die Einzelläufe der
   Testdateien): **2094 Bilder (1047 Ansichten × 2) und 624 Teilbilder, „Keine Fehler beim Erzeugen.“**, Code 0, 2705 s;
   Hörprobe 140 Klänge vor der Antwort (davon 76 Klangfolgen) und 126 nach der Antwort (davon 12 mit Grundschlag, 60
   mit Akkorden nacheinander) gegen `hearEvents` geprüft, zusammen 1802 Töne und 96 Klicks.
@@ -15284,6 +15286,53 @@ G21 `liederProbe` schreibt die Texte direkt statt über `fuegeHinzu`.
 - AP 6 (volle `ueberlauf.mjs`-Läufe 320/420, drei Motoren, Bilder, Hörprobe) unverändert offen.
 - Die erste Zeile von `CLAUDE.md` „Stand“ bleibt bis zum Push wie geplant („zuletzt Welle „Hören 2“ …“); nach dem Push
   stellt der Koordinator um.
+
+**Nacharbeit nach der Prüfung (Fable A0 B1 C6)** (Opus-Bauer, 30.12.2026; Commit b124056 und der Commit mit diesem
+Absatz)
+- **B1** Der Probe-Text „Liedbeispiel-ohne-Leerzeichen-…“ brach an den Bindestrichen um und prüfte kein unteilbares
+  Beispiel (Prüfer: ohne `overflow-wrap: anywhere` an `.lied-tafel`/`.lied-block` weiter 0 Treffer). Neu: Baustein
+  `LiedbeispielOhneLeerzeichenWM` (60 Zeichen ohne Stelle zum Umbrechen); `OHNE_UMBRUCH(t)` = `!/[\s\-\u2010-\u2015\/]/`
+  in `spiel.mjs`, `liederProbe` bricht ab, wenn ein Platz keinen solchen Text trägt.
+  **CSS-Gegenprobe** (Kopie `/tmp/claude-0/gp-css`, `overflow-wrap: anywhere` an beiden Regeln entfernt,
+  `NUR_LIEDER=1`): **320 px 9 Treffer (davon 2 Überlappung), 420 px 8 Treffer (davon 1 Überlappung)** – u. a.
+  `span.lied-eigen-text` 223 px und `span.lied-block-eigen` 149 px über den Rahmen. Mit der echten CSS (b124056):
+  `NUR_LIEDER=1` **320 und 420 px je 0 Treffer, 0 Überlappung, 0 Konsolenfehler**; Szene „lieder“ (`NUR=lieder`): 16
+  Bilder, 104 Teilbilder, keine Fehler. Angesehen (320 px dunkel): Tafel voll Teil 5 – der Text ohne Umbruchstelle
+  bricht mitten im Wort um („LiedbeispielOhneL / eerzeichenWMLie …“), nichts ragt hinaus, „Entfernen“ daneben frei;
+  Hilfen „Hören“ 5 voll Teil 2 – ebenso, Fuß T18 zu sehen.
+- **C1** Test in `texte.test.js`: Die Zeile in `CLAUDE.md` „Stand“ mit `CACHE` aus `sw.js` sagt „Live:“ oder „live
+  seit“ nur, wenn `git merge-base --is-ancestor HEAD origin/main` gilt (ohne git oder ohne `origin/main` übergangen).
+- **C2** Test: Jeder Satz mit „Liedbeispiel“ und „mebis“ in README, KONZEPT, ARCHITEKTUR, THIRD_PARTY und
+  `docs/LIEDANFAENGE.md` steht in einer festen Liste (5 Sätze wörtlich, 2 lange technische Sätze über Anfang und
+  Kernstelle), und jeder Eintrag der Liste kommt vor; gilt, solange `LIEDER_IN_MEBIS` false ist. Der Satz in
+  ARCHITEKTUR zu den Tests ist so gefasst, dass er nicht selbst unter die Regel fällt.
+- **C3** `ueberlauf.mjs`: Platz aus `PLAETZE` (letzter Eintrag) statt `.last()`; der Skripttest verlangt in
+  `liederStates` und in der Szene „lieder“ den Klick auf „Hinzufügen“ (`[data-lied-dazu]`) und die Prüfung der
+  Meldung, in der Szene beide Plätze aus `PLAETZE`.
+- **C4** (Entwurf, Sandra entscheidet): README (Absatz „Liedanfänge“) und KONZEPT (mebis-Abschnitt): „Liedbeispiele
+  aus einer Sicherung, die im Lernpaket geladen wird, zeigt das Lernpaket nicht und speichert sie nicht in mebis; sie
+  bleiben in der Datei.“ Am Code geprüft (neuer Test): Sicherung mit `lieder` → `readBackup` → `mergeImport` → Tafel
+  und Block mit `eigeneAn(true)` ohne den Text → `kodiere` (ungepackt und gepackt) ohne den Text → `liesWert` (Neustart)
+  ohne `lieder`; die Datei trägt den Text weiter. (Eine im mebis-Modus neu gespeicherte Sicherungsdatei enthält die
+  Beispiele aus dem Speicher der Seite – PLAN „Umgesetzt AP 4“, B; der Satz sagt darüber nichts.)
+- **C5** „gemeinfrei“ steht in README, KONZEPT und THIRD_PARTY nur noch als „nach den in `docs/LIEDANFAENGE.md`
+  genannten Quellen gemeinfrei (nicht rechtlich geprüft)“.
+- **C6** doppelte Angabe „seit Welle „Hören 2“ die Szene „hoeren2“ s. u.“ im README entfernt; überflüssige Zeile in
+  `liederDiff` (Block) entfernt; Wortlaut zu T20 oben berichtigt.
+- **Geänderte Erwartungen** (markiert): `test/texte.test.js` Test T20/THIRD_PARTY – neuer Wortlaut mit
+  Einschränkung, dazu „gemeinfrei“ nur mit Einschränkung (Grund C5: Gemeinfreiheit nur recherchiert, zwei Fälle offen
+  für Sandra); `test/screens.test.js` Test `liederProbe` – statt „ein Text ohne Leerzeichen“ (`\s`) „ein Text ohne
+  Stelle zum Umbrechen“ (Grund B1).
+- **Neue Tests** (+3; `npm test` 1614 → **1617**): `texte.test.js` C1, C2, C4; dazu neue Prüfungen in vorhandenen
+  Tests (`screens.test.js`: C3, `OHNE_UMBRUCH`, Abbruchbedingung).
+- **Gegenproben** (Kopie `/tmp/claude-0/gp-ap5` auf b124056): 10 – N1 Probe-Text wieder mit Bindestrichen rot; **N2
+  `liederProbe` ohne Abbruch `OHNE_UMBRUCH` zuerst grün** → Test auf die Abbruchbedingung, dann rot; N3 README ohne
+  Satz C4 rot; N4 KONZEPT mit neuem Satz „Liedbeispiele in mebis“ rot; N5 Zeile -30 in „Stand“ mit „Live:“ rot (HEAD
+  nicht in `origin/main`); N6 `.last()` rot; N7 Szene ohne Prüfung der Meldung rot; N8 README „gemeinfreie Melodien“
+  ohne Einschränkung rot; N9 `fuerMebis` lässt `lieder` drin rot; N10 `liederStates` ohne „Hinzufügen“ rot.
+- **Läufe** (b124056): `npm test` 1617/1617; 59 Testdateien einzeln mit `timeout 120` (je vier nebeneinander, daneben
+  Browser-Läufe): 0 rot, zusammen 1617 `# pass`; `vergleich.mjs 684f0bf`: „720 Runden verglichen …: 16 mit
+  Unterschieden“, „je Paket: hoeren 16“. Nach dem Test zu N2 (keine neue Testfunktion, nur eine Prüfung mehr): `npm test` 1617/1617.
 
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 

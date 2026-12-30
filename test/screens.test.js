@@ -1321,6 +1321,8 @@ test("Skripte: Liedanfänge in ueberlauf (liederStates, NUR_LIEDER) und pruefung
   assert.match(u, /^const LIED_PROBE = liederProbe\(\);$/m);
   assert.match(p, /^const LIED_PROBE = liederProbe\(\);$/m);
   assert.match(s, /if \(!hasHelps\(l\)\) throw new Error/);
+  // Gegenprobe N2 der Nacharbeit (blieb grün): der Abbruch verlangt je Platz einen Text ohne Stelle zum Umbrechen
+  assert.match(s, /if \(e\.length !== LIED_JE_PLATZ \|\| e\.some\(\(t\) => t\.length !== LIED_MAX\) \|\| !e\.some\(OHNE_UMBRUCH\)\) \{\n\s*throw new Error\(/);
   assert.match(s, /const stufen = LIED_STUFEN\.map\(/);
   // ueberlauf: eigene Zustände je Breite, mit Vergleich, <details> offen, Feld mit Meldung, Hilfen je Stufe der Probe
   assert.match(u, /async function liederStates\(browser, width, scheme\)/);
