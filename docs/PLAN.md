@@ -14273,8 +14273,12 @@ seine Texte mit `test/texte.test.js` und `test/glyphen.test.js` erneut (deshalb 
 | T18 | Hilfen: Fuß | „Mehr Lieder und eigene Beispiele: Lernen → Hören.“ |
 | T19 | Titel und Textstellen der 35 Lieder | wie in Abschnitt 2 (Wortlaut der Liste bis auf die drei dort genannten Zusätze, nicht neu getextet) |
 | T20 | Doku | README (Abschnitt zur Welle, Cache, Satz für Lehrkräfte: „Eigene Liedbeispiele der Schülerinnen und Schüler stehen im Fortschritt – auf dem Gerät, in der Sicherungsdatei und, als mebis-Lernpaket, von selbst in mebis.“; dazu die Aufzählung, was die Sicherungsdatei enthält, `README.md:91` mit dem Absatz davor `:89`: „… die eigenen Merksprüche und Liedbeispiele …“), KONZEPT (Abschnitt „Hören“: „Später“ kürzen, Absatz zu den Liedanfängen; dieselbe Aufzählung `docs/KONZEPT.md:51`), ARCHITEKTUR, THIRD_PARTY.md (Satz: „Liedanfänge: gemeinfreie Melodien; Töne aus den in `docs/LIEDANFAENGE.md` genannten Quellen abgelesen, kein Notensatz übernommen.“) |
+| T21 | Platz ohne Lied im mebis-Lernpaket, solange dort keine eigenen Beispiele angeboten werden (`scorm.LIEDER_IN_MEBIS` false; AP 4, vorsichtige Variante) | „Hier steht kein Lied.“ (erster Satz von T9) |
+| T22 | Lerntafel im mebis-Lernpaket, statt T14 und T15/T15-mebis (AP 4, vorsichtige Variante) | „Im mebis-Lernpaket gibt es hier kein Feld für eigene Beispiele.“ |
+| T23 | Statistik, Rückfrage bei „Fortschritt zurücksetzen“ (`views/stats.js` `resetFrage`; vorher nur „Wirklich alles löschen?“; AP 4) | ohne mebis-Modus „Wirklich alles löschen? Deine Merksprüche und deine eigenen Liedbeispiele bleiben.“; im mebis-Lernpaket (ohne eigene Beispiele) „Wirklich alles löschen? Deine Merksprüche bleiben.“ |
 
-**22 Einträge** (T1–T20, dazu T11a und T15-mebis; Muster mit Platzhaltern zählen je einmal). Die Hilfetexte von „Hören“ 5 und 7 (`helpText`,
+**22 Einträge** (T1–T20, dazu T11a und T15-mebis; Muster mit Platzhaltern zählen je einmal); **seit AP 4 dazu T21–T23
+(Entwurf, 30.12.2026, Opus-Bauer ohne Sandra) – 25 Einträge.** Die Hilfetexte von „Hören“ 5 und 7 (`helpText`,
 `helpsTitle`) bleiben wörtlich.
 
 ### 11. Arbeitspakete (nacheinander, je ein Lauf von etwa 1 Stunde für einen Opus-Bauer)

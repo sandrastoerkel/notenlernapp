@@ -9,6 +9,7 @@ import { status, recent, MIN_ANTWORTEN, QUOTE_SICHER, LANGSAM_SEK, FENSTER } fro
 import { HEAT_NOTES, statKey } from "../packs/noten.js";
 import { inBox, dayText, FAECHER, ABSTAENDE, practiced } from "../repeat.js";
 import { klasseText, sameKlasse } from "../klasse.js";
+import { eigeneAn } from "../packs/hoeren-lieder.js";
 
 const $ = (s) => document.querySelector(s);
 let ctx = null;
@@ -168,6 +169,15 @@ export const klasseNoteMebis = (k) => (klasseText(k) ? `${klasseText(k)} (aus de
 // Jahrgang aus einer geladenen Sicherung) wie in der Web-Version
 export const klasseZeile = (k, paketKlasse = null) => (paketKlasse && k && sameKlasse(k, paketKlasse) ? klasseNoteMebis(k) : klasseNote(k));
 
+/* ---------- Zurücksetzen: Rückfrage (Welle Liedanfänge, AP 4; T23, Entwurf – nach Rückkehr von Sandra prüfen) ---------- */
+
+// Was store.reset behält, sagt die Rückfrage: die Merksprüche (sprueche) und die eigenen Liedbeispiele (lieder). Die
+// Liedbeispiele nennt sie nur, wo die App sie anbietet (hoeren-lieder.eigeneAn: nicht im mebis-Lernpaket, solange
+// scorm.LIEDER_IN_MEBIS false ist). Test über alle Schreibwege: test/views/stats.test.js („T23“).
+export const RESET_FRAGE = "Wirklich alles löschen? Deine Merksprüche und deine eigenen Liedbeispiele bleiben.";
+export const RESET_FRAGE_OHNE_LIEDER = "Wirklich alles löschen? Deine Merksprüche bleiben.";
+export const resetFrage = (mebisModus) => (eigeneAn(mebisModus) ? RESET_FRAGE : RESET_FRAGE_OHNE_LIEDER);
+
 /* ---------- Ansicht ---------- */
 
 export function init(c) {
@@ -236,7 +246,7 @@ export function render() {
   // Zurücksetzen mit Rückfrage direkt in der Karte (wie in der ersten Fassung)
   $("#sResetRow").innerHTML = `<button class="btn ghost" id="sReset">Fortschritt zurücksetzen</button>`;
   $("#sReset").addEventListener("click", () => {
-    $("#sResetRow").innerHTML = `<span class="small">Wirklich alles löschen?</span><button class="btn bad" id="sYes" style="border-color:var(--bad);color:var(--bad)">Ja, löschen</button><button class="btn ghost" id="sNo">Abbrechen</button>`;
+    $("#sResetRow").innerHTML = `<span class="small">${resetFrage(!!mebis)}</span><button class="btn bad" id="sYes" style="border-color:var(--bad);color:var(--bad)">Ja, löschen</button><button class="btn ghost" id="sNo">Abbrechen</button>`;
     $("#sYes").addEventListener("click", () => { ctx.state = reset(ctx.state); ctx.save(); render(); });
     $("#sNo").addEventListener("click", render);
   });

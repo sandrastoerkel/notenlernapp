@@ -1020,3 +1020,86 @@ test("mebis: Jahrgangszeile „aus dem Lernpaket deiner Lehrkraft“ nur für de
     assert.equal(el("#sKlasse").textContent, "Jahrgang 7 (über den Link deiner Lehrkraft)");
   });
 });
+
+/* ---------- Welle Liedanfänge, AP 4: Rückfrage beim Zurücksetzen nennt, was bleibt (T23) ---------- */
+import { RESET_FRAGE, RESET_FRAGE_OHNE_LIEDER, resetFrage } from "../../src/views/stats.js";
+import { alleSchreibwege, gespielt as gespieltS, liederLauf } from "../sicherung-faelle.js";
+import { eigeneOf as eigeneOfS, PLAETZE as PLAETZE_S } from "../../src/lieder.js";
+import { MERKHILFEN as MH, spruch as spruchS, aktiv as aktivS, waehle as waehleS, setzeEigen as setzeEigenS } from "../../src/sprueche.js";
+import { LIEDER_IN_MEBIS as LIM } from "../../src/scorm.js";
+
+test("T23: Rückfrage „Wirklich alles löschen? …“ – mit Liedbeispielen ohne mebis-Modus, ohne sie im mebis-Lernpaket (LIEDER_IN_MEBIS false); Wortliste", () => {
+  assert.equal(RESET_FRAGE, "Wirklich alles löschen? Deine Merksprüche und deine eigenen Liedbeispiele bleiben.");
+  assert.equal(RESET_FRAGE_OHNE_LIEDER, "Wirklich alles löschen? Deine Merksprüche bleiben.");
+  assert.equal(LIM, false);
+  assert.equal(resetFrage(false), RESET_FRAGE);
+  assert.equal(resetFrage(true), RESET_FRAGE_OHNE_LIEDER);
+  for (const t of [RESET_FRAGE, RESET_FRAGE_OHNE_LIEDER]) {
+    for (const w of ["nachhilfe", "therapie", "held", "champion", "mühelos", "revolutionieren", "begabung", "fehler", "falsch"]) assert.ok(!t.toLowerCase().includes(w), w);
+  }
+});
+
+// Die Zusage der Rückfrage am Code (CLAUDE.md: Zusagen nie stärker als der Code, Test über alle Zustandswechsel): nach
+// reset sieht das Kind dieselben Merksprüche (spruch, aktiv je MERKHILFEN) und dieselben eigenen Beispiele (eigeneOf je
+// Platz) – für die Stände aller Schreibwege und nach jedem Schritt von 2000 zufälligen Hinzufügen/Entfernen, gemischt
+// mit Wahl und eigenem Spruch.
+test("T23 am Code: reset behält, was die Rückfrage nennt – Merksprüche und eigene Liedbeispiele, über alle Schreibwege und 2000 Schritte", () => {
+  const gleich = (s, wo) => {
+    const r = resetState(s);
+    for (const id of Object.keys(MH)) {
+      assert.equal(spruchS(r, id), spruchS(s, id), `${wo}: Spruch ${id}`);
+      assert.deepEqual(aktivS(r, id), aktivS(s, id), `${wo}: Wahl ${id}`);
+    }
+    for (const p of PLAETZE_S) assert.deepEqual(eigeneOfS(r, p.id), eigeneOfS(s, p.id), `${wo}: ${p.id}`);
+    // ein zweites reset ändert daran nichts
+    assert.deepEqual(resetState(r).sprueche, r.sprueche);
+    return r;
+  };
+  for (const [name, s] of [["fresh", freshState()], ["gespielt", gespieltS()], ["alleSchreibwege", alleSchreibwege()]]) gleich(s, name);
+  // Grenze der Zusage (im PLAN „Umgesetzt AP 4“ genannt): Ein Platz in einer Form, die die App nie schreibt und die keine
+  // Sicherung durchlässt (nur von Hand im Speicher des Browsers), fällt bei reset weg (brauchbareLieder, AP 2, C4),
+  // obwohl eigeneOf seine brauchbaren Texte zeigt. reset erfindet nie etwas: was bleibt, hat eigeneOf vorher gezeigt.
+  for (const lieder of [{ "4-auf": ["A", 5, "B"], "13-auf": ["x"], "5-ab": [], "6-ab": ["C"] }, "kaputt"]) {
+    const s = { ...gespieltS(), lieder };
+    const r = resetState(s);
+    for (const p of PLAETZE_S) {
+      const nachher = eigeneOfS(r, p.id), vorher = eigeneOfS(s, p.id);
+      assert.ok(nachher.length === 0 || JSON.stringify(nachher) === JSON.stringify(vorher), p.id);
+    }
+    if (typeof lieder === "object") assert.deepEqual(r.lieder, { "6-ab": ["C"] });
+  }
+  const s = freshState();
+  const ids = Object.keys(MH).filter((id) => !MH[id].von);
+  let n = 0;
+  liederLauf(s, ({ i }) => {
+    if (i % 7 === 0) waehleS(s, ids[i % ids.length], 0);
+    if (i % 11 === 0) setzeEigenS(s, "violin-linien", "Eine Gute Hilfe Dem Fleißigen");
+    gleich(s, `Schritt ${i}`);
+    n++;
+  });
+  assert.equal(n, 2000);
+  assert.ok(Object.keys(s.sprueche).length > 0, "Sprüche gesetzt");
+});
+
+test("T23 in der Ansicht: „Fortschritt zurücksetzen“ zeigt die Rückfrage (ohne mebis mit, im mebis-Modus ohne Liedbeispiele); „Ja, löschen“ behält Sprüche und Beispiele", async () => {
+  for (const mebis of [null, { sitzung: { status: "ok" }, klasse: null }]) {
+    await withStatsDom(async (el) => {
+      const st = gespieltS();
+      assert.ok(Object.keys(st.lieder).length > 0 && Object.keys(st.sprueche).length > 0);
+      const ctx = { state: st, packs: PACKS, saves: 0, save() { this.saves++; }, renderTop() {}, mebis };
+      init(ctx); render();
+      await el("#sReset").fire("click");
+      const html = el("#sResetRow").innerHTML;
+      assert.ok(html.includes(`<span class="small">${resetFrage(!!mebis)}</span>`), String(!!mebis));
+      assert.equal(html.includes("Liedbeispiele"), !mebis);
+      assert.ok(!html.includes(">Wirklich alles löschen?<"), "alter Text ohne Zusatz");
+      const vorher = { sprueche: JSON.parse(JSON.stringify(st.sprueche)), lieder: JSON.parse(JSON.stringify(st.lieder)) };
+      await el("#sYes").fire("click");
+      assert.notEqual(ctx.state, st);
+      assert.deepEqual(ctx.state.sprueche, vorher.sprueche);
+      assert.deepEqual(ctx.state.lieder, vorher.lieder);
+      assert.equal(ctx.state.xp, 0);
+      assert.equal(ctx.saves, 1);
+    });
+  }
+});
