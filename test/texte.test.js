@@ -124,7 +124,15 @@ test("Doku zu eigenen Liedbeispielen in mebis folgt LIEDER_IN_MEBIS (README, KON
 test("README: Satz für Lehrkräfte zu den Liedanfängen (T20) und THIRD_PARTY.md mit dem Satz zu den Quellen", () => {
   const readme = doku("README.md");
   assert.match(readme, /Eigene Liedbeispiele der Schülerinnen und Schüler stehen im Fortschritt – auf dem Gerät und in der Sicherungsdatei\./);
-  assert.ok(doku("THIRD_PARTY.md").includes("Liedanfänge: gemeinfreie Melodien; Töne aus den in `docs/LIEDANFAENGE.md` genannten Quellen abgelesen, kein Notensatz übernommen."));
+  // geändert (Welle Liedanfänge, AP 5, Nacharbeit nach der Prüfung Fable, C5): „gemeinfreie Melodien“ abgeschwächt –
+  // die Gemeinfreiheit stammt aus der Recherche-Liste und ist nicht rechtlich geprüft (zwei Fälle offen für Sandra)
+  const Q = "nach den in `docs/LIEDANFAENGE.md` genannten Quellen gemeinfrei (nicht rechtlich geprüft)";
+  assert.ok(doku("THIRD_PARTY.md").includes(`Liedanfänge: Melodien, die ${Q} sind; Töne aus den in \`docs/LIEDANFAENGE.md\` genannten Quellen abgelesen, kein Notensatz übernommen.`));
+  for (const f of ["README.md", "docs/KONZEPT.md", "THIRD_PARTY.md"]) {
+    assert.ok(doku(f).includes(Q), f);
+    // „gemeinfrei“ nur mit dieser Einschränkung
+    assert.equal(doku(f).split(/gemeinfrei/).length - 1, doku(f).split(Q).length - 1, `${f}: „gemeinfrei“ ohne „nach den … Quellen … (nicht rechtlich geprüft)“`);
+  }
 });
 
 // Lehre vom 25.12.2026 als Test (LESSONS, Zähler 2; PLAN Welle „Liedanfänge“, Abschnitt 11, AP 5; Planprüfung C6):
@@ -144,4 +152,97 @@ test("CLAUDE.md „Stand“ nennt CACHE aus sw.js und jeden Kurznamen aus PACKS"
   for (const k of kurz) assert.ok(stand.includes(k), `„Stand“ ohne Kurzname „${k}“`);
   // nur der Abschnitt zählt, nicht die ganze Datei
   assert.ok(!stand.includes("## Regeln"));
+});
+
+/* ---------- Nacharbeit nach der Prüfung Fable AP 5 (C1, C2, C4) ---------- */
+
+// Sätze einer Doku: Absätze zusammengefügt (ARCHITEKTUR bricht bei 120 Zeichen um), Listenzeichen weg, an Satzenden geteilt
+const saetze = (f) => readFileSync(join(ROOT, f), "utf8").replace(/\n(?![-*#|`\n]|\d+\. )/g, " ").split("\n")
+  .map((l) => l.replace(/[ \t]+/g, " ").trim().replace(/^[-*]\s+|^\d+\.\s+/, "")).filter(Boolean).flatMap((l) => l.split(/(?<=[.!?])\s+(?=[A-ZÄÖÜ„`*(])/));
+const NACH_LOAD = "Liedbeispiele aus einer Sicherung, die im Lernpaket geladen wird, zeigt das Lernpaket nicht und speichert sie nicht in mebis; sie bleiben in der Datei.";
+// C2: jeder Satz, der Liedbeispiele und mebis zusammen nennt, steht in dieser Liste (alle verneinen oder beschreiben die
+// Technik) – solange LIEDER_IN_MEBIS false ist. Ein neuer Satz muss hier eingetragen und dabei geprüft werden.
+const MEBIS_LIED_SAETZE = {
+  "README.md": [
+    "Im mebis-Lernpaket gibt es zurzeit kein Feld für eigene Beispiele, und das Lernpaket schreibt keine eigenen Liedbeispiele nach mebis.",
+    NACH_LOAD,
+    (t) => t.startsWith("Der Code ist in ES-Module aufgeteilt: `src/music.js`") && t.includes("`src/lieder.js` (Liedanfänge und eigene Liedbeispiele, seit Welle „Liedanfänge“)"),
+  ],
+  "docs/KONZEPT.md": [
+    "Eigene Liedbeispiele gibt es im Lernpaket zurzeit nicht: Die Tafel bietet dort kein Feld an, und das Lernpaket schreibt keine eigenen Liedbeispiele nach mebis.",
+    NACH_LOAD,
+  ],
+  "docs/ARCHITEKTUR.md": [
+    (t) => t.startsWith("**Format**: `cmi.suspend_data` ist das Sicherungsformat aus Welle 15 D") && t.includes("eigene Liedbeispiele stünden damit im mebis-Modus") && t.includes("`LIEDER_IN_MEBIS` = false**: `fuerMebis(stand, liederInMebis)` nimmt `lieder` aus"),
+  ],
+  "THIRD_PARTY.md": [],
+  "docs/LIEDANFAENGE.md": [],
+};
+test("C2: jeder Satz der Doku mit „Liedbeispiel“ und „mebis“ steht in der Liste der verneinenden Sätze (LIEDER_IN_MEBIS false)", async () => {
+  const { LIEDER_IN_MEBIS } = await import("../src/scorm.js");
+  if (LIEDER_IN_MEBIS === true) return; // dann gilt der Test „Doku … folgt LIEDER_IN_MEBIS“ (rot, bis die Doku umgeschrieben ist)
+  for (const [f, erlaubt] of Object.entries(MEBIS_LIED_SAETZE)) {
+    const gefunden = saetze(f).filter((t) => /liedbeispiel/i.test(t) && /mebis/i.test(t));
+    for (const t of gefunden) assert.ok(erlaubt.some((e) => (typeof e === "string" ? e === t : e(t))), `${f}: Satz nicht in der Liste: ${t.slice(0, 200)}`);
+    // jeder Eintrag der Liste kommt auch vor (sonst ist die Liste veraltet)
+    for (const e of erlaubt) assert.ok(gefunden.some((t) => (typeof e === "string" ? e === t : e(t))), `${f}: Eintrag fehlt in der Doku: ${typeof e === "string" ? e : e.toString().slice(0, 80)}`);
+  }
+  // Gegenprobe des Teilers: zwei Sätze, ein Listenpunkt
+  assert.deepEqual(saetze("README.md").filter((t) => t === NACH_LOAD).length, 1);
+});
+
+// C4: der Satz NACH_LOAD am Code – eine im Lernpaket geladene Sicherung mit lieder: das Lernpaket zeigt die Beispiele
+// nicht (Tafel und Block ohne eigene Beispiele), schreibt sie nicht nach mebis (kodiere), nach einem Neustart (liesWert)
+// fehlen sie; die Datei selbst trägt sie weiter (backupText)
+test("C4: Liedbeispiele aus einer im Lernpaket geladenen Sicherung – nicht gezeigt, nicht in mebis, nach Neustart weg, in der Datei", async () => {
+  const { LIEDER_IN_MEBIS, kodiere, liesWert } = await import("../src/scorm.js");
+  const { backupText, readBackup, mergeImport } = await import("../src/sicherung.js");
+  const { fresh } = await import("../src/store.js");
+  const { fuegeHinzu } = await import("../src/lieder.js");
+  const { tafelHtml, liedBlock, eigeneAn } = await import("../src/packs/hoeren-lieder.js");
+  const { boxIds } = await import("../src/repeat.js");
+  const { PACKS } = await import("../src/packs/index.js");
+  if (LIEDER_IN_MEBIS === true) return;
+  const TEXT = "Mein Merklied aus der Datei";
+  const quelle = fresh();
+  for (const p of ["2-auf", "4-auf", "5-auf", "7-auf"]) assert.ok(fuegeHinzu(quelle, p, TEXT).ok);
+  const datei = backupText(quelle);
+  const r = readBackup(datei, boxIds(PACKS));
+  assert.ok(r.ok);
+  // im Lernpaket geladen (Sicherung laden = mergeImport), Stand im Speicher der Seite trägt lieder
+  const geladen = mergeImport(fresh(), r.stand);
+  assert.ok(geladen.lieder && geladen.lieder["4-auf"].includes(TEXT));
+  // nicht gezeigt: Tafel und Block im mebis-Modus (eigeneAn(true) false)
+  assert.equal(eigeneAn(true), false);
+  assert.ok(!tafelHtml(geladen, { eigene: eigeneAn(true) }).includes(TEXT));
+  for (const no of [5, 7]) assert.ok(!liedBlock(no, undefined, geladen, eigeneAn(true)).includes(TEXT), String(no));
+  // nicht in mebis geschrieben (ungepackt und gepackt), nach dem Neustart nicht da
+  for (const Komp of [undefined, globalThis.CompressionStream]) {
+    const wert = await kodiere(geladen, new Date(), Komp);
+    assert.ok(typeof wert === "string" && !wert.includes(TEXT));
+    const neu = await liesWert(wert, boxIds(PACKS));
+    assert.equal(neu.status, "ok");
+    assert.ok(!("lieder" in neu.stand));
+  }
+  // die Datei bleibt, wie sie ist
+  assert.ok(datei.includes(TEXT));
+});
+
+// C1: Ein Satz in CLAUDE.md „Stand“, der den Cache aus sw.js nennt, sagt „Live:“ bzw. „live seit“ nur, wenn HEAD in
+// origin/main enthalten ist (git merge-base --is-ancestor). Ohne git oder ohne origin/main wird dieser Teil übergangen.
+test("C1: CLAUDE.md „Stand“ – die Zeile mit CACHE aus sw.js sagt „Live:“/„live seit“ nur, wenn HEAD in origin/main liegt", async () => {
+  const { execFileSync } = await import("node:child_process");
+  const roh = readFileSync(join(ROOT, "CLAUDE.md"), "utf8");
+  const i = roh.indexOf("\n## Stand\n"), j = roh.indexOf("\n## ", i + 1);
+  const cache = readFileSync(join(ROOT, "sw.js"), "utf8").match(/^const CACHE = "(notenheld-v[\d.]+-\d+)";$/m)[1];
+  const zeilen = roh.slice(i, j).split("\n").filter((l) => l.includes(cache));
+  assert.ok(zeilen.length >= 1);
+  const live = zeilen.filter((l) => /^- Live:/.test(l) || /live seit/i.test(l));
+  if (!live.length) return;
+  let drin;
+  try {
+    execFileSync("git", ["rev-parse", "--verify", "origin/main"], { cwd: ROOT, stdio: "ignore" });
+  } catch { return; } // ohne git oder ohne origin/main: nicht prüfbar
+  try { execFileSync("git", ["merge-base", "--is-ancestor", "HEAD", "origin/main"], { cwd: ROOT, stdio: "ignore" }); drin = true; } catch { drin = false; }
+  assert.ok(drin, `„Stand“ nennt ${cache} als live, HEAD liegt aber nicht in origin/main: ${live[0].slice(0, 120)}`);
 });

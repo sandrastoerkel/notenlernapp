@@ -2523,8 +2523,10 @@ importiert; aus den Ansichten nur reine Exporte wie `learnCardsHtml`
 `test/texte.test.js` prüft `index.html` und `src/` auf Wörter, die laut
 Konzept nicht vorkommen sollen (Tonfall), dazu die Doku: keine der Wendungen aus `NICHT_LIVE`, seit Welle „Liedanfänge“ (AP 5)
 `CLAUDE.md` „Stand“ mit `CACHE` aus `sw.js` und jedem Kurznamen aus `PACKS`, die Aufzählung der Sicherungsdatei in
-README und KONZEPT mit den Liedbeispielen (ohne „keinen Namen“) und die Sätze zu eigenen Liedbeispielen in mebis
-passend zu `scorm.LIEDER_IN_MEBIS`. Für Module, die den DOM brauchen, gibt es keine Tests; sie sollen
+README und KONZEPT mit den Liedbeispielen (ohne „keinen Namen“); dazu jeder Satz der Doku, der eigene Beispiele
+und das Lernpaket zusammen nennt, aus einer festen Liste, solange die Konstante in `scorm.js` false ist; ein Satz
+„Live:“/„live seit“ mit dem Cache aus `sw.js` in `CLAUDE.md` „Stand“ nur, wenn HEAD in `origin/main` liegt
+(Nacharbeit nach der Prüfung Fable AP 5, C1/C2). Für Module, die den DOM brauchen, gibt es keine Tests; sie sollen
 deshalb so dünn wie möglich sein und ihre Logik in reine Module auslagern.
 
 Seit Welle 14: `test/audio.test.js` (Planung, Klick, Entsperren, `stop`, Ton aus – mit Ersatz-`AudioContext`),

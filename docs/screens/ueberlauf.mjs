@@ -97,6 +97,7 @@
 //   node docs/screens/ueberlauf.mjs --selftest   (nur der Selbsttest der Überlappungs-Prüfung)
 // Ende mit Code 1, wenn es Treffer oder Konsolenfehler gibt. Läuft nicht in `npm test` (braucht einen Browser).
 import { liederProbe, LIEDER_VIEW, liederDiff } from "./spiel.mjs";
+import { PLAETZE } from "../../src/lieder.js";
 import { loadPlaywright, launch, BASE, KEY, vis, answerQuestion, goOn, want, renamed, openLevel, openAllPacks, packById, VZ_PROBE, SET_KLASSE, hoerprobe, hoerprobeText,
   CUR, STOFF_IDS, STOFF_EXPECT, STOFF_CARD, stoffCardDiff, openStoffCard,
   vorschlagProbe, eigenDran, KLASSE_DIALOG, klasseDialogDiff,
@@ -1351,8 +1352,8 @@ async function liederStates(browser, width, scheme) {
     }
     await chk("Tafel, beide Gruppen offen", { ort: "tafel" }, P.tafelTitel);
     if (voll) {
-      // aufgeklapptes Feld am letzten Platz (Gruppe „Über die Quinte hinaus“), ein vierter Text → Meldung „voll“
-      const platz = pg.locator("#view-learn [data-lied-platz]").last();
+      // aufgeklapptes Feld am letzten Platz aus PLAETZE (Gruppe „Über die Quinte hinaus“), ein vierter Text → Meldung „voll“
+      const platz = pg.locator(`#view-learn [data-lied-platz="${PLAETZE[PLAETZE.length - 1].id}"]`);
       await platz.locator("[data-lied-auf]").click(); await pg.waitForTimeout(150);
       await platz.locator("[data-lied-feld]").fill("Ein viertes Beispiel");
       await platz.locator("[data-lied-dazu]").click(); await pg.waitForTimeout(150);

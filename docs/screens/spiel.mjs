@@ -835,9 +835,12 @@ export const MISS = (sel) => {
 
 // 60 Zeichen aus einem Baustein (ohne Leerraum am Ende, damit fuegeHinzu nichts kürzt)
 const LIED_LANG = (baustein) => { let t = ""; while (t.length < LIED_MAX) t += baustein; return t.slice(0, LIED_MAX).replace(/\s$/, "x"); };
-// je Platz drei Texte aus LIED_MAX Zeichen, der erste ohne Leerzeichen (PLAN Welle „Liedanfänge“, Abschnitt 5 und AP 5)
+// je Platz drei Texte aus LIED_MAX Zeichen, der erste ohne jede Stelle zum Umbrechen (kein Leerraum, kein Binde- oder
+// Gedankenstrich, kein Schrägstrich; Prüfung Fable AP 5, B1 – „Liedbeispiel-ohne-…“ brach an den Bindestrichen um)
+// (PLAN Welle „Liedanfänge“, Abschnitt 5 und AP 5)
+export const OHNE_UMBRUCH = (t) => !/[\s\-\u2010-\u2015\/]/.test(t);
 export const LIED_PROBE_TEXTE = Object.freeze([
-  LIED_LANG("Liedbeispiel-ohne-Leerzeichen-"),
+  LIED_LANG("LiedbeispielOhneLeerzeichenWM"),
   LIED_LANG("Mein eigenes Beispiel mit einer langen Liedzeile "),
   LIED_LANG("Noch ein Lied, das genau so anfängt wie hier "),
 ]);
@@ -867,8 +870,8 @@ export function liederProbe() {
   }
   for (const p of PLAETZE) {
     const e = eigeneOf(voll, p.id);
-    if (e.length !== LIED_JE_PLATZ || e.some((t) => t.length !== LIED_MAX) || !e.some((t) => !/\s/.test(t))) {
-      throw new Error(`liederProbe: Platz ${p.id} trägt nicht ${LIED_JE_PLATZ} Texte aus ${LIED_MAX} Zeichen, einen ohne Leerzeichen`);
+    if (e.length !== LIED_JE_PLATZ || e.some((t) => t.length !== LIED_MAX) || !e.some(OHNE_UMBRUCH)) {
+      throw new Error(`liederProbe: Platz ${p.id} trägt nicht ${LIED_JE_PLATZ} Texte aus ${LIED_MAX} Zeichen, einen ohne Stelle zum Umbrechen`);
     }
   }
   for (const l of stufen) if (!isUnlocked(voll, hoeren, l.id) || !isUnlocked(leer, hoeren, l.id)) throw new Error(`liederProbe: ${l.id} ist im Probe-Stand zu`);
@@ -925,7 +928,6 @@ export function liederDiff(want, view, exp, titel) {
     const eigen = want.voll ? b.zeilen : 0;
     if (view.blockEigen !== eigen) errs.push(`${want.stufe}: ${view.blockEigen} Zeilen mit eigenen Beispielen statt ${eigen}`);
     for (const t of b.titel) if (!view.blockText.includes(t)) errs.push(`${want.stufe}: Titel „${t}“ fehlt im Block`);
-    if (b.titel.includes(titel) && !view.blockText.includes(titel)) errs.push(`${want.stufe}: längster Titel „${titel}“ fehlt`);
   }
   return errs;
 }

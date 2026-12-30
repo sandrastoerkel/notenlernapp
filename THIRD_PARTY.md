@@ -67,6 +67,6 @@ damit der ganze Schlüssel im sicheren Kreis (80 %) liegt. Die beiden
 
 ## Liedanfänge (seit Welle „Liedanfänge“)
 
-Liedanfänge: gemeinfreie Melodien; Töne aus den in `docs/LIEDANFAENGE.md` genannten Quellen abgelesen, kein Notensatz übernommen.
+Liedanfänge: Melodien, die nach den in `docs/LIEDANFAENGE.md` genannten Quellen gemeinfrei (nicht rechtlich geprüft) sind; Töne aus den in `docs/LIEDANFAENGE.md` genannten Quellen abgelesen, kein Notensatz übernommen.
 Die App zeigt die Tonnamen als Text und spielt die Töne selbst (synthetisch, alle gleich lang); es ist keine Aufnahme
 und keine Grafik aus den Quellen in der App.

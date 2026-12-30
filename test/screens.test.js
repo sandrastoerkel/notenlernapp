@@ -1233,7 +1233,7 @@ test("Hörprobe: HOERCHECK – Klangfolgen vor der Antwort (Stufen mit q.hearCho
 
 /* ---------- Welle „Liedanfänge“, AP 5: liederProbe, liederDiff, Szenen in ueberlauf.mjs und pruefung.mjs ---------- */
 
-import { liederProbe, liederDiff, LIED_PROBE_TEXTE } from "../docs/screens/spiel.mjs";
+import { liederProbe, liederDiff, LIED_PROBE_TEXTE, OHNE_UMBRUCH } from "../docs/screens/spiel.mjs";
 import { PLAETZE, LIEDER, LIED_MAX, LIED_JE_PLATZ, liederVon, eigeneOf, meldungEigen, MELDUNG_EIGEN } from "../src/lieder.js";
 import { LIED_STUFEN, liedBlock, tafelHtml, TEXTE as LIED_TEXTE } from "../src/packs/hoeren-lieder.js";
 import { standOk } from "../src/sicherung.js";
@@ -1268,7 +1268,11 @@ test("Liedanfänge: liederProbe – Stände aus fresh() über fuegeHinzu, Stufen
     assert.deepEqual([...e], [...LIED_PROBE_TEXTE], p.id);
   }
   assert.ok(LIED_PROBE_TEXTE.length === LIED_JE_PLATZ && LIED_PROBE_TEXTE.every((t) => t.length === LIED_MAX && t === t.trim()));
-  assert.ok(LIED_PROBE_TEXTE.some((t) => !/\s/.test(t)));
+  // Prüfung Fable AP 5, B1: ein Text ohne jede Stelle zum Umbrechen (kein Leerraum, kein Binde-/Gedankenstrich, kein
+  // Schrägstrich) – geändert (Welle Liedanfänge, AP 5, Nacharbeit): vorher nur „ohne Leerzeichen“ (\s)
+  assert.ok(LIED_PROBE_TEXTE.some((t) => !/[\s\-\u2010-\u2015\/]/.test(t)));
+  assert.equal(OHNE_UMBRUCH(LIED_PROBE_TEXTE[0]), true);
+  for (const t of ["a-b", "a b", "a/b", "a\u2011b", "a\u2013b"]) assert.equal(OHNE_UMBRUCH(t), false, t);
   assert.ok(standOk(P.voll) && standOk(P.leer));
   for (const s of [P.leer, P.voll]) for (const id of P.stufen) assert.ok(isUnlocked(s, hoeren, id), id);
   // längste Titel: Tafel aus LIEDER, Block aus den Titeln, die liedBlock wirklich zeigt
@@ -1325,6 +1329,12 @@ test("Skripte: Liedanfänge in ueberlauf (liederStates, NUR_LIEDER) und pruefung
   assert.match(u, /for \(const lid of P\.stufen\)/);
   assert.match(u, /details\.lied-weiter/);
   assert.match(u, /\[\["leer", P\.leer\], \["voll", P\.voll\]\]/);
+  // Prüfung Fable AP 5, C3: Feld mit „Hinzufügen“ und Meldung geprüft, Platz aus PLAETZE (nicht über seine Lage im DOM)
+  const ls = u.slice(u.indexOf("async function liederStates"), u.indexOf("\nconst browser"));
+  assert.match(ls, /const platz = pg\.locator\(`#view-learn \[data-lied-platz="\$\{PLAETZE\[PLAETZE\.length - 1\]\.id\}"\]`\);/);
+  assert.match(ls, /await platz\.locator\("\[data-lied-dazu\]"\)\.click\(\);/);
+  assert.match(ls, /if \(msg !== P\.expect\.voll\) errs\.push\(/);
+  assert.doesNotMatch(ls, /\.last\(\)|\.first\(\)|\.nth\(/);
   // pruefung: Szene „lieder“ als letzte, mit Vergleich vor jedem Bild
   const szenen = [...p.matchAll(/^ {2}\["([a-z0-9-]+)", async/gm)].map((m) => m[1]);
   assert.equal(szenen[szenen.length - 1], "lieder", szenen.join());
@@ -1332,6 +1342,11 @@ test("Skripte: Liedanfänge in ueberlauf (liederStates, NUR_LIEDER) und pruefung
   assert.match(lied, /liederDiff\(\{ \.\.\.want, voll \}, await pg\.evaluate\(LIEDER_VIEW\), P\.expect, titel\)/);
   assert.match(lied, /for \(const lid of P\.stufen\)/);
   assert.match(lied, /\[\["leer", P\.leer\], \["voll", P\.voll\]\]/);
+  assert.equal((lied.match(/await loc\.locator\("\[data-lied-dazu\]"\)\.click\(\);/g) || []).length, 2, "„Hinzufügen“ am leeren und am vollen Platz");
+  assert.match(lied, /if \(msg !== soll\) errors\.push\(/);
+  assert.match(lied, /if \(msg !== P\.expect\.voll\) errors\.push\(/);
+  assert.match(lied, /const platz = PLAETZE\.find\(\(p\) => !liederVon\(p\.id\)\.length\);/);
+  assert.match(lied, /const platz = PLAETZE\[PLAETZE\.length - 1\];/);
   // keine Stufe von „Hören“ und kein Platz von Hand (Plätze aus PLAETZE, Stufen aus der Probe)
   for (const [f, c] of [["ueberlauf.mjs", u.slice(u.indexOf("async function liederStates"))], ["pruefung.mjs", lied], ["spiel.mjs", s.slice(s.indexOf("export function liederProbe"))]]) {
     assert.doesNotMatch(c, /["'`]hoeren-\d/, `${f}: Stufe von „Hören“ von Hand`);
