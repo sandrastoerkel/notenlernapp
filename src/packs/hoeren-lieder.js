@@ -13,7 +13,7 @@ import {
 import { playBtn, ariaOf, bisText, beispielStart, PLAY, GROSS_REIN } from "./hoeren-hilfen.js";
 import { IV, IV_KEYS, paarText, halbtoeneText } from "./hoeren-kern.js";
 import { esc } from "../sprueche.js";
-import { schreibbar } from "../scorm.js";
+import { schreibbar, LIEDER_IN_MEBIS } from "../scorm.js";
 
 // Länge jedes Tons eines Liedknopfs in Schlägen (ein Schlag = BEAT_MS 600 ms; [OFFEN Hörprobe] Tempo)
 export const LIED_SCHLAG = 1;
@@ -40,6 +40,9 @@ export const TEXTE = Object.freeze({
   einBeispiel: "Dein Beispiel", // T17
   mehrBeispiele: "Deine Beispiele", // T17
   blockFuss: "Mehr Lieder und eigene Beispiele: Lernen → Hören.", // T18
+  // vorsichtige Variante (AP 4): im mebis-Lernpaket ohne eigene Beispiele (scorm.LIEDER_IN_MEBIS false)
+  leerOhneEigene: "Hier steht kein Lied.", // T21 (erster Satz von T9)
+  ohneEigene: "Im mebis-Lernpaket gibt es hier kein Feld für eigene Beispiele.", // T22
 });
 // T8: Vermerke zu Stellen, die nicht das erste Intervall des Lieds sind
 export const VERMERK = Object.freeze({
@@ -90,15 +93,17 @@ export function eigeneHtml(state, platz) {
     + `<button type="button" class="btn lied-weg" data-lied-weg="${i}" aria-label="${esc(ariaEntfernen(t))}">${TEXTE.entfernen}</button></li>`).join("")}</ul>`;
 }
 
-// Ein Platz der Tafel: Kopf (Name, Halbtöne, Vergleichsknopf), Lieder oder T9, „Deine Beispiele“ mit Knopf und Feld
-function platzHtml(state, platz) {
+// Ein Platz der Tafel: Kopf (Name, Halbtöne, Vergleichsknopf), Lieder oder T9, „Deine Beispiele“ mit Knopf und Feld.
+// eigene false (mebis-Lernpaket ohne eigene Beispiele, AP 4): kein Bereich „Deine Beispiele“, ein leerer Platz nur mit T21.
+function platzHtml(state, platz, eigene = true) {
   const id = platz.id, [a, b] = vergleichOf(platz), lieder = liederVon(id);
   const kopf = `<div class="lied-kopf"><h4 class="lied-name" id="lied-name-${id}">${platz.name}</h4>`
     + `<span class="lied-halbtoene">${halbtoeneText(platz.halbtoene)}</span>`
     + `${playBtn(`${PLAY} ${paarText(a, b)}`, ariaVergleich(platz, a, b), [a, b])}</div>`;
   const inhalt = lieder.length
     ? `<ul class="lied-liste">${lieder.map(liedZeile).join("")}</ul>`
-    : `<p class="lied-leer">${TEXTE.leer}</p>`;
+    : `<p class="lied-leer">${eigene ? TEXTE.leer : TEXTE.leerOhneEigene}</p>`;
+  if (!eigene) return `<section class="lied-platz" data-lied-platz="${id}" aria-labelledby="lied-name-${id}">${kopf}${inhalt}</section>`;
   const eigen = `<div class="lied-eigen-bereich"><p class="lied-eigen-titel">${TEXTE.eigeneTitel}</p>`
     + `<div class="lied-eigen" data-lied-eigen="${id}">${eigeneHtml(state, id)}</div>`
     + `<button type="button" class="btn lied-auf" data-lied-auf aria-expanded="false" aria-controls="lied-form-${id}">${TEXTE.eigenesBeispiel}</button>`
@@ -124,24 +129,37 @@ export function speicherSatz(speicher) {
 // im mebis-Modus "mebis", wenn die App dort schreibt (schreibbar: „ok“, „leer“), sonst "keiner" (dann wird weder
 // localStorage noch mebis beschrieben, T15 wäre unwahr).
 export const speicherVon = (mebisModus, status) => (!mebisModus ? "geraet" : schreibbar(status) ? "mebis" : "keiner");
+// Bietet die Tafel eigene Beispiele an? Ohne mebis-Modus immer; im mebis-Modus nur mit liederInMebis
+// (scorm.LIEDER_IN_MEBIS, vorsichtige Variante AP 4: false – dann geht lieder auch nie nach mebis, scorm.fuerMebis).
+export const eigeneAn = (mebisModus, liederInMebis = LIEDER_IN_MEBIS) => !mebisModus || liederInMebis === true;
+// Kontext der Lerntafeln in views/learn.js (alle drei Aufrufstellen, Prüfung Fable AP 3, C1): state, speicher und eigene
+// aus derselben Quelle wie die Karte „Fortschritt sichern“ (views/sichern.js mebisSpeichert): mebis = ctx.mebis
+// ({ sitzung, klasse } oder null); der Status wird bei jedem Aufruf neu gelesen (er kann während der Seite wechseln).
+export function tafelKontext(state, mebis, liederInMebis = LIEDER_IN_MEBIS) {
+  const modus = !!mebis;
+  return { state, speicher: speicherVon(modus, modus && mebis.sitzung ? mebis.sitzung.status : undefined), eigene: eigeneAn(modus, liederInMebis) };
+}
 
 // HTML der Lerntafel. state: Spielstand (optional; ohne state keine eigenen Beispiele), opts.speicher: siehe
 // speicherSatz. Gruppe „Bis zur Quinte“ offen, „Über die Quinte hinaus“ in einem zugeklappten <details>.
+// opts.eigene === false (mebis-Lernpaket ohne eigene Beispiele): kein Feld, keine Beispiele, statt T14 und T15 der Satz T22.
 export function tafelHtml(state, opts = {}) {
-  const gruppe = (g) => PLAETZE.filter((p) => p.gruppe === g).map((p) => platzHtml(state, p)).join("");
+  const eigene = !(opts && opts.eigene === false);
+  const gruppe = (g) => PLAETZE.filter((p) => p.gruppe === g).map((p) => platzHtml(state, p, eigene)).join("");
   const satz = speicherSatz(opts && opts.speicher);
   return `<section class="lied-tafel" data-lied-tafel><p class="lied-intro">${TEXTE.intro}</p><p class="lied-klang">${TEXTE.klang}</p>`
     + `<p class="lied-gruppe">${TEXTE.gruppeQuinte}</p>${gruppe("quinte")}`
     + `<details class="lied-weiter"><summary class="lied-weiter-kopf">${TEXTE.gruppeWeiter}</summary>${gruppe("weiter")}</details>`
-    + `<p class="lied-hinweis">${TEXTE.prueftNicht}</p>`
-    + (satz ? `<p class="lied-speicher">${satz}</p>` : "")
+    + (eigene
+      ? `<p class="lied-hinweis">${TEXTE.prueftNicht}</p>` + (satz ? `<p class="lied-speicher">${satz}</p>` : "")
+      : `<p class="lied-hinweis">${TEXTE.ohneEigene}</p>`)
     + "</section>";
 }
 
 // Lerntafel für pack.learn (ohne mount, ohne clef). render() ohne c und render({}) liefern die Tafel ohne eigene
-// Beispiele (c: { state, speicher } aus views/learn.js, AP 4).
+// Beispiele (c: { state, speicher, eigene } aus views/learn.js über tafelKontext, AP 4).
 export function liedTafel() {
-  return { title: TEXTE.titel, render(c) { return tafelHtml(c && c.state, { speicher: c && c.speicher }); } };
+  return { title: TEXTE.titel, render(c) { return tafelHtml(c && c.state, { speicher: c && c.speicher, eigene: c && c.eigene }); } };
 }
 
 /* ---------- Block in den Hilfen von „Hören“ 5 und 7 ---------- */

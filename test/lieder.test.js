@@ -932,5 +932,10 @@ test("AP 2, C6: lieder im Stand wird in src/ nur über fuegeHinzu und entferne g
     // keine Schreibstellen: die Form beim Laden einer Sicherung und die Liste der erlaubten Felder
     "src/sicherung.js schluessel: lieder: liederOk,",
     'src/sicherung.js text: export const STAND_FELDER = Object.freeze([...Object.keys(fresh()), "stoff", "geuebt", "lieder"]);',
+    // geändert (Welle Liedanfänge, AP 4, vorsichtige Variante): scorm.fuerMebis nimmt lieder aus einer flachen Kopie
+    // des Stands, bevor er nach mebis geht (LIEDER_IN_MEBIS false) – keine Schreibstelle: der Stand selbst bleibt
+    // (Test „fuerMebis verändert den Stand nicht“ in test/scorm.test.js)
+    "src/scorm.js schluessel: const { lieder, ...rest } = stand;",
+    'src/scorm.js text: if (liederInMebis || !stand || typeof stand !== "object" || !("lieder" in stand)) return stand;',
   ].sort());
 });

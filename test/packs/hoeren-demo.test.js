@@ -46,7 +46,9 @@ test("Gerüst: Lerntafeln mit den Titeln aus Abschnitt 5, ohne Schlüssel, rende
   const b = boards();
   assert.deepEqual(b.map((c) => c.title), [...TAFELN]);
   for (const c of b) { assert.equal(c.clef, undefined); assert.equal(typeof c.render({}), "string"); }
-  assert.deepEqual(hoeren.learn.map((c) => c.title), [...TAFELN]);
+  // geändert (Welle Liedanfänge, AP 4): hoeren.learn hat acht Tafeln – die sieben aus TAFELN und „Liedanfänge als
+  // Merkhilfe“ an vierter Stelle (PLAN Welle „Liedanfänge“, Abschnitt 6 „Verdrahtung“); TAFELN und boards() bleiben
+  assert.deepEqual(hoeren.learn.map((c) => c.title), [...TAFELN.slice(0, 3), "Liedanfänge als Merkhilfe", ...TAFELN.slice(3)]);
 });
 
 /* ---------- Hilfsmittel: SVG lesen ---------- */

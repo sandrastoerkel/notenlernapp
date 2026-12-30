@@ -14,6 +14,7 @@ import {
 } from "./hoeren-kern.js";
 import { hilfeHtml } from "./hoeren-hilfen.js";
 import { intervallDemo, durMollDemo, rhythmusDemo, boards } from "./hoeren-demo.js";
+import { liedTafel, liedBlock } from "./hoeren-lieder.js";
 
 export { vorrat, statOf };
 
@@ -164,7 +165,13 @@ const H = {
 // q.helpMarks erst nach der letzten Antwort (Vertrag „Geprüft M2“).
 // helpTable bekommt die Aufgabe als ctx.q (Engine seit Prüfung M2): Anfangston der Hörbeispiele c' bzw. g'
 export const HELPS = { 1: ["klaviatur", "tabelle"] };
-const helpsOf = (no) => (H[no] ? { helps: (HELPS[no] || ["tabelle"]).slice(), helpTable: (ctx) => hilfeHtml(no, ctx && ctx.q ? ctx.q.item : undefined), ...H[no] } : {});
+// Seit Welle Liedanfänge (AP 4): hinter der Tabelle der Block „Merkhilfe: Liedanfänge“ (liedBlock; nur für die Stufen in
+// LIED_STUFEN, 5 und 7 – für 1, 3, 9 liefert er "", ihr HTML bleibt gleich), mit den eigenen Beispielen aus ctx.state.
+const helpsOf = (no) => (H[no] ? {
+  helps: (HELPS[no] || ["tabelle"]).slice(),
+  helpTable: (ctx) => { const item = ctx && ctx.q ? ctx.q.item : undefined; return hilfeHtml(no, item) + liedBlock(no, item, ctx && ctx.state); },
+  ...H[no],
+} : {});
 
 /* ---------- Voraussetzungen (Abschnitt 7) ---------- */
 
@@ -250,6 +257,8 @@ export default {
   short: "Hören",
   subtitle: "Intervalle, Dur und Moll, Rhythmus – erst hören, dann antworten",
   levels,
-  learn: boards(),
+  // Lerntafeln: die sieben aus hoeren-demo.js, „Liedanfänge als Merkhilfe“ an vierter Stelle (Welle Liedanfänge, AP 4;
+  // nach „So hörst du ein Intervall“)
+  learn: ((b) => [...b.slice(0, 3), liedTafel(), ...b.slice(3)])(boards()),
   blitz: null,
 };

@@ -11,6 +11,7 @@ import { parsePlayAttr, playAttrQuestion, hearEvents, playButton, helpsHtml, MUT
 import { setMuted, isMuted } from "../../src/audio.js";
 import { BEAT_MS } from "../../src/audio.js";
 import hoeren from "../../src/packs/hoeren.js";
+import { liedBlock } from "../../src/packs/hoeren-lieder.js";
 
 test("Gerüst: Hilfen je Stufe mit Hilfen (1, 3, 5, 7, 9), Klassen hr-hilfe-, sonst leer", () => {
   assert.deepEqual([...HILFE_STUFEN], [1, 3, 5, 7, 9]);
@@ -21,7 +22,10 @@ test("Gerüst: Hilfen je Stufe mit Hilfen (1, 3, 5, 7, 9), Klassen hr-hilfe-, so
       assert.equal(typeof html, "string");
       assert.ok(/class="hr-hilfe/.test(html), `Stufe ${no}`);
       // die Stufe zeigt das HTML als Tabelle der Hilfen
-      assert.equal(hoeren.levels[no - 1].helpTable({}), hilfeHtml(no));
+      // geändert (Welle Liedanfänge, AP 4): für 5 und 7 hängt der Block „Merkhilfe: Liedanfänge“ an (liedBlock); für
+      // 1, 3, 9 liefert er "", das HTML bleibt hilfeHtml(no)
+      assert.equal(hoeren.levels[no - 1].helpTable({}), hilfeHtml(no) + liedBlock(no));
+      if (![5, 7].includes(no)) assert.equal(hoeren.levels[no - 1].helpTable({}), hilfeHtml(no));
     } else assert.equal(html, "");
   }
 });

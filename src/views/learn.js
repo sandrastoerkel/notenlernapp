@@ -6,6 +6,7 @@ import { play } from "../audio.js";
 import { findLevel, playButton } from "../engine.js";
 import { stopDemos } from "../demo.js";
 import { MERKHILFEN, waehle, setzeEigen, checkSpruch, meldung, aktiv, spruch } from "../sprueche.js";
+import { aktion, eigeneHtml, meldeZeile, tafelKontext } from "../packs/hoeren-lieder.js";
 
 const $ = (s) => document.querySelector(s);
 let ctx = null;
@@ -72,6 +73,8 @@ export function init(c) {
   // Nach einer neuen Wahl setzt remountSpruch die Tafeln neu auf, die den Spruch zeigen (z. B. „So liest du
   // eine Note“, Welle 12)
   wireSprueche($("#lLegend"), { get state() { return ctx.state; }, save: () => { ctx.save(); remountSpruch(); } });
+  // Eigene Liedbeispiele auf der Lerntafel „Liedanfänge als Merkhilfe“ (Welle Liedanfänge, AP 4)
+  wireLieder($("#lLegend"), { get state() { return ctx.state; }, save: () => ctx.save() });
   // Abspielknöpfe in den Lerntafeln (Welle 14): dieselbe Delegation wie in den Hilfen (data-play, engine.playButton);
   // ein neuer Knopf beendet den vorigen Klang
   $("#lLegend").addEventListener("click", (e) => {
@@ -98,7 +101,10 @@ export const learnCardsHtml = (packs, clef, c, tab) => cardsOf(packs, tab)
   .filter((card) => !card.clef || card.clef === clef)
   .map((card) => (card.title ? `<h3 class="legend-title">${esc(card.title)}</h3>` : "") + card.render(c))
   .join("");
-const legendHtml = () => learnCardsHtml(ctx.packs, lClef, { state: ctx.state }, lTab);
+// Kontext der Lerntafeln (Welle Liedanfänge, AP 4): { state, speicher, eigene } – an allen drei Stellen (legendHtml,
+// remountSpruch, draw) derselbe, aus ctx.mebis wie die Karte „Fortschritt sichern“ (hoeren-lieder.tafelKontext)
+const kontext = () => tafelKontext(ctx.state, ctx.mebis);
+const legendHtml = () => learnCardsHtml(ctx.packs, lClef, kontext(), lTab);
 
 // Gibt es im Reiter eine Tafel je Schlüssel (oder ist es „Tonhöhen“ mit der Notenzeile)? Sonst ist die
 // Schlüsselwahl ausgeblendet, damit kein Schalter ohne Wirkung dasteht (rein, getestet)
@@ -145,6 +151,55 @@ export function wireSprueche(root, c) {
     refreshSprueche(root, c.state);
   });
 }
+// Eigene Liedbeispiele (Welle Liedanfänge, AP 4; HTML aus hoeren-lieder.js): Delegation am Bereich der Lerntafeln für
+// Klick und Enter. „Eigenes Beispiel“ klappt Feld und „Hinzufügen“ auf (Fokus ins Feld); „Hinzufügen“ oder Enter im Feld
+// → aktion "dazu", „Entfernen“ → aktion "weg". Nach einer Änderung c.save() und nur die Liste des Platzes neu
+// (eigeneHtml; kein Neuaufbau der Tafel, eine Vorführung daneben bleibt stehen). Die Meldezeile wird nur gesetzt, wenn
+// es etwas zu melden gibt (meldeZeile, Prüfung Fable AP 2, C6). Fokus: nach „Hinzufügen“ im Feld; nach „Entfernen“ auf
+// dem nächsten „Entfernen“ des Platzes, sonst auf „Eigenes Beispiel“ – nie auf <body>.
+export function wireLieder(root, c) {
+  const platzVonEl = (el) => el.closest("[data-lied-platz]");
+  const melde = (platz, r) => { const m = platz.querySelector("[data-lied-msg]"); if (m) m.textContent = meldeZeile(m.textContent, r); };
+  const neu = (platz) => { const box = platz.querySelector("[data-lied-eigen]"); if (box) box.innerHTML = eigeneHtml(c.state, platz.dataset.liedPlatz); };
+  const dazu = (platz) => {
+    const feld = platz.querySelector("[data-lied-feld]");
+    if (!feld) return;
+    const r = aktion(c.state, { art: "dazu", platz: platz.dataset.liedPlatz, text: feld.value });
+    if (r.ok) { c.save(); feld.value = ""; neu(platz); }
+    melde(platz, r);
+    feld.focus();
+  };
+  root.addEventListener("click", (e) => {
+    const auf = e.target.closest("[data-lied-auf]"), dazuBtn = e.target.closest("[data-lied-dazu]"), weg = e.target.closest("[data-lied-weg]");
+    const platz = (auf || dazuBtn || weg) && platzVonEl(auf || dazuBtn || weg);
+    if (!platz) return;
+    if (auf) {
+      const form = platz.querySelector(".lied-form"), offen = form.hidden;
+      form.hidden = !offen;
+      auf.setAttribute("aria-expanded", String(offen));
+      if (offen) platz.querySelector("[data-lied-feld]").focus();
+    } else if (dazuBtn) dazu(platz);
+    else {
+      const i = Number(weg.dataset.liedWeg);
+      const r = aktion(c.state, { art: "weg", platz: platz.dataset.liedPlatz, index: weg.dataset.liedWeg });
+      if (r.ok) {
+        c.save(); neu(platz);
+        const rest = platz.querySelectorAll("[data-lied-weg]");
+        const ziel = rest.length ? rest[Math.min(i, rest.length - 1)] : platz.querySelector("[data-lied-auf]");
+        if (ziel) ziel.focus();
+      }
+      melde(platz, r);
+    }
+  });
+  root.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" || e.isComposing) return;
+    const feld = e.target.closest("[data-lied-feld]"), platz = feld && platzVonEl(feld);
+    if (!platz) return;
+    e.preventDefault();
+    dazu(platz);
+  });
+}
+
 // Tafeln mit mount (z. B. die Vorführung bei „Intervalle“) verdrahten ihre Knöpfe nach dem Einsetzen.
 // c (optional, Welle 12): { state } wie bei render, für Vorführungen mit dem gewählten Merkspruch.
 // only (optional): nur Tafeln, für die only(card) gilt
@@ -153,7 +208,7 @@ export const mountCards = (packs, clef, root, tab, c, only) => cardsOf(packs, ta
   .forEach((card) => card.mount(root, c));
 // Tafeln mit spruch: true neu aufsetzen (nach der Wahl eines Merkspruchs), die übrigen bleiben stehen
 function remountSpruch() {
-  mountCards(ctx.packs, lClef, $("#lLegend"), lTab, { state: ctx.state }, (card) => card.spruch);
+  mountCards(ctx.packs, lClef, $("#lLegend"), lTab, kontext(), (card) => card.spruch);
 }
 
 // Reiter wechseln: Vorführungen anhalten, nur die Tafeln des Reiters neu setzen und verdrahten;
@@ -250,7 +305,7 @@ function draw(legend = true) {
     stopDemos();
     stopSound();
     $("#lLegend").innerHTML = legendHtml();
-    mountCards(ctx.packs, lClef, $("#lLegend"), lTab, { state: ctx.state });
+    mountCards(ctx.packs, lClef, $("#lLegend"), lTab, kontext());
   }
   ctx.renderTop();
 }

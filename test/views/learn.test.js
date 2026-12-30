@@ -112,7 +112,8 @@ test("Reiter: Tafeln je Reiter und Schlüssel", () => {
     // Welle 14 (PLAN Abschnitt 5; Inhalt der Tafeln AP 5)
     // geändert (Welle Kadenz, AP 6): Reiter „Kadenz“ mit drei Tafeln je Schlüssel (PLAN Welle Kadenz, Abschnitt 4)
     kadenz: { both: ["So liest du ein Akkordsymbol", "Haupt- und Nebenstufen als Akkordsymbol", "Die einfache Kadenz"] },
-    hoeren: { both: ["Ganz- und Halbtonschritt hören", "Intervalle bis zur Quinte", "So hörst du ein Intervall", "Dur und Moll", "So hörst du Dur und Moll", "Grundschlag und Rhythmus", "So hörst du einen Rhythmus"] },
+    // geändert (Welle Liedanfänge, AP 4): „Liedanfänge als Merkhilfe“ an vierter Stelle, acht Tafeln
+    hoeren: { both: ["Ganz- und Halbtonschritt hören", "Intervalle bis zur Quinte", "So hörst du ein Intervall", "Liedanfänge als Merkhilfe", "Dur und Moll", "So hörst du Dur und Moll", "Grundschlag und Rhythmus", "So hörst du einen Rhythmus"] },
     // geändert (Welle Hören 2, AP 5a): Reiter „Hören 2“ mit sechs Tafeln, ohne Schlüssel (PLAN Welle „Hören 2“, Abschnitt 4)
     klang: { both: ["Intervalle im Zusammenklang", "So hörst du ein Intervall im Zusammenklang", "Dominantseptakkord und Tonika", "So löst sich der Dominantseptakkord auf", "Die Kadenz hören", "So hörst du die Kadenz"] },
   };
@@ -233,4 +234,192 @@ test("Lerntafeln: Abspielknöpfe mit data-play spielen über die Planung (Delega
     stopAll(); setMuted(true);
     for (const k of ["document", "window"]) if (had[k]) globalThis[k] = old[k]; else delete globalThis[k];
   }
+});
+
+/* ---------- Welle Liedanfänge, AP 4: Tafel im Reiter „Hören“, Kontext der Lerntafeln, Eingabe (wireLieder) ---------- */
+import { wireLieder, render as renderLearn } from "../../src/views/learn.js";
+import { TEXTE as LIED_TEXTE, tafelHtml, eigeneHtml, tafelKontext } from "../../src/packs/hoeren-lieder.js";
+import { MELDUNG_EIGEN } from "../../src/lieder.js";
+import { fresh } from "../../src/store.js";
+
+test("Welle Liedanfänge, AP 4: „Liedanfänge als Merkhilfe“ steht im Reiter „Hören“ an vierter Stelle und in keinem anderen; „Hören“ ohne Schlüsselwahl", () => {
+  for (const t of TABS) for (const clef of ["treble", "bass"]) {
+    const ti = titles(learnCardsHtml(PACKS, clef, undefined, t));
+    if (t === "hoeren") assert.equal(ti.indexOf(LIED_TEXTE.titel), 3, clef);
+    else assert.ok(!ti.includes(LIED_TEXTE.titel), `${t} ${clef}`);
+  }
+  assert.equal(tabHasClef(PACKS, "hoeren"), false);
+  // ohne Kontext (undefined) die Tafel ohne eigene Beispiele mit T15 (render() ohne c, Planprüfung C3)
+  assert.ok(learnCardsHtml(PACKS, "treble", undefined, "hoeren").includes(tafelHtml(undefined)));
+});
+
+// Ersatz-DOM für init/render (wie der Test der Abspielknöpfe oben), dazu Maße für showTab
+function ersatzDom() {
+  const els = new Map();
+  const el = () => {
+    const h = {};
+    return { _h: h, innerHTML: "", textContent: "", hidden: false, children: [], scrollLeft: 0, clientLeft: 0, clientWidth: 300, scrollWidth: 300,
+      classList: { toggle() {}, add() {} }, addEventListener: (t, fn) => { (h[t] = h[t] || []).push(fn); }, setAttribute() {}, focus() {},
+      getBoundingClientRect: () => ({ left: 0, width: 10 }), scrollTo() {}, querySelectorAll: () => [], querySelector: () => null };
+  };
+  const had = { document: "document" in globalThis, getComputedStyle: "getComputedStyle" in globalThis };
+  const old = { document: globalThis.document, getComputedStyle: globalThis.getComputedStyle };
+  globalThis.document = { querySelector: (s) => { if (!els.has(s)) els.set(s, el()); return els.get(s); } };
+  globalThis.getComputedStyle = () => ({ paddingLeft: "0" });
+  const weg = () => { for (const k of ["document", "getComputedStyle"]) if (had[k]) globalThis[k] = old[k]; else delete globalThis[k]; };
+  return { els, weg };
+}
+
+test("Welle Liedanfänge, AP 4 (Prüfung Fable AP 3, C1): alle drei Aufrufstellen in views/learn.js (legendHtml, draw → mountCards, remountSpruch) bekommen denselben Kontext aus ctx.mebis – ohne mebis T15, im mebis-Modus bei „ok“ und „fehler“ nie T15", () => {
+  const T15 = LIED_TEXTE.speicherGeraet, T15M = LIED_TEXTE.speicherMebis;
+  const status = { wert: "ok" };
+  const sitzung = { get status() { return status.wert; } };
+  for (const mebis of [null, { sitzung, klasse: null }]) {
+    for (const st of mebis ? ["ok", "fehler", "leer", "unlesbar"] : [undefined]) {
+      status.wert = st;
+      const { els, weg } = ersatzDom();
+      const seen = [];
+      const probe = { id: "probe", learn: [{ tab: "hoeren", title: "Probe", spruch: true, render: (c) => { seen.push(["render", c]); return ""; }, mount: (r, c) => seen.push(["mount", c]) }] };
+      const state = fresh();
+      const ctx = { state, save() {}, packs: [...PACKS, probe], renderTop() {}, mebis };
+      try {
+        initLearn(ctx);
+        renderLearn({ tab: "hoeren" });
+        const legend = els.get("#lLegend");
+        // remountSpruch: über die Wahl eines Merkspruchs (wireSprueche → save → remountSpruch)
+        const fs = { dataset: { spruchWahl: "violin-linien" }, querySelector: () => null };
+        const r = { value: "0", closest: (s) => (s === "[data-spruch-wahl]" ? fs : null) };
+        legend._h.change.forEach((fn) => fn({ target: { closest: (s) => (s === "input[type=radio]" ? r : null) } }));
+        assert.deepEqual(seen.map((x) => x[0]), ["render", "mount", "mount"], "drei Aufrufstellen");
+        const soll = tafelKontext(state, mebis);
+        for (const [, c] of seen) assert.deepEqual(c, soll);
+        assert.equal(soll.speicher, !mebis ? "geraet" : ["ok", "leer"].includes(st) ? "mebis" : "keiner");
+        assert.equal(soll.eigene, !mebis, "vorsichtige Variante: im mebis-Modus keine eigenen Beispiele");
+        const html = legend.innerHTML;
+        assert.ok(html.includes(tafelHtml(state, { speicher: soll.speicher, eigene: soll.eigene })));
+        assert.equal(html.includes(T15), !mebis, `T15 ${st}`);
+        assert.equal(html.includes(T15M), false, `T15-mebis ${st} (LIEDER_IN_MEBIS false)`);
+        assert.equal(html.includes(LIED_TEXTE.ohneEigene), !!mebis);
+        assert.equal(html.includes("data-lied-feld"), !mebis);
+      } finally { weg(); }
+    }
+  }
+});
+
+// Ersatz für einen Platz der Tafel mit Feld, Knöpfen, Liste und Meldezeile; fokus.el: das Element mit dem Fokus
+function ersatzPlatz(id) {
+  const fokus = { el: null };
+  const platz = { dataset: { liedPlatz: id } };
+  const mk = (sel, props = {}) => {
+    const e = { sel, attrs: {}, ...props, focus() { fokus.el = e; }, setAttribute(k, v) { e.attrs[k] = v; } };
+    e.closest = (s) => (s === sel ? e : s === "[data-lied-platz]" ? platz : null);
+    return e;
+  };
+  const feld = mk("[data-lied-feld]", { value: "" }), form = mk(".lied-form", { hidden: true }), auf = mk("[data-lied-auf]");
+  const dazu = mk("[data-lied-dazu]"), msg = mk("[data-lied-msg]", { textContent: "" }), box = mk("[data-lied-eigen]", { innerHTML: "" });
+  let wegKnoepfe = [], stand = null;
+  const weg = () => {
+    if (stand !== box.innerHTML) {
+      stand = box.innerHTML;
+      wegKnoepfe = [...stand.matchAll(/data-lied-weg="(\d+)"/g)].map((m) => mk("[data-lied-weg]", { dataset: { liedWeg: m[1] } }));
+    }
+    return wegKnoepfe;
+  };
+  const eins = { "[data-lied-feld]": feld, ".lied-form": form, "[data-lied-auf]": auf, "[data-lied-dazu]": dazu, "[data-lied-msg]": msg, "[data-lied-eigen]": box };
+  platz.querySelector = (s) => eins[s] || null;
+  platz.querySelectorAll = (s) => (s === "[data-lied-weg]" ? weg() : []);
+  return { platz, feld, form, auf, dazu, msg, box, weg, fokus };
+}
+
+test("Welle Liedanfänge, AP 4: wireLieder – aufklappen, hinzufügen (Knopf und Enter), ablehnen, entfernen; Fokus bleibt im Feld bzw. geht auf den nächsten Knopf, nie ins Leere; Meldung nur, wenn es etwas zu melden gibt", () => {
+  const h = {};
+  const root = { addEventListener: (t, fn) => { (h[t] = h[t] || []).push(fn); } };
+  let saves = 0;
+  const c = { state: fresh(), save() { saves++; } };
+  wireLieder(root, c);
+  const p = ersatzPlatz("3-auf");
+  const klick = (el) => h.click.forEach((fn) => fn({ target: el }));
+  const taste = (el, key, mehr = {}) => { let pd = 0; h.keydown.forEach((fn) => fn({ target: el, key, preventDefault() { pd++; }, ...mehr })); return pd; };
+  // Klick außerhalb eines Platzes: nichts
+  klick({ closest: () => null });
+  // aufklappen: Formular sichtbar, aria-expanded, Fokus ins Feld; zuklappen
+  klick(p.auf);
+  assert.equal(p.form.hidden, false); assert.equal(p.auf.attrs["aria-expanded"], "true"); assert.equal(p.fokus.el, p.feld);
+  klick(p.auf);
+  assert.equal(p.form.hidden, true); assert.equal(p.auf.attrs["aria-expanded"], "false");
+  klick(p.auf);
+  // hinzufügen über den Knopf
+  p.feld.value = "  Mein   Lied ";
+  klick(p.dazu);
+  assert.deepEqual(c.state.lieder, { "3-auf": ["Mein Lied"] });
+  assert.equal(saves, 1);
+  assert.equal(p.feld.value, "");
+  assert.equal(p.box.innerHTML, eigeneHtml(c.state, "3-auf"));
+  assert.equal(p.msg.textContent, MELDUNG_EIGEN.gespeichert);
+  assert.equal(p.fokus.el, p.feld, "Fokus bleibt im Feld");
+  // Enter: doppelt → abgelehnt, nichts gespeichert, Meldung, Fokus im Feld
+  p.feld.value = "mein lied";
+  assert.equal(taste(p.feld, "Enter"), 1);
+  assert.equal(saves, 1);
+  assert.deepEqual(c.state.lieder, { "3-auf": ["Mein Lied"] });
+  assert.equal(p.msg.textContent, MELDUNG_EIGEN.doppelt);
+  assert.equal(p.feld.value, "mein lied", "der abgelehnte Text bleibt im Feld");
+  assert.equal(p.fokus.el, p.feld);
+  // andere Taste, Enter beim Zusammensetzen (IME), Enter außerhalb des Felds: nichts
+  assert.equal(taste(p.feld, "a"), 0);
+  assert.equal(taste(p.feld, "Enter", { isComposing: true }), 0);
+  assert.equal(taste({ closest: () => null }, "Enter"), 0);
+  assert.equal(saves, 1);
+  // leer
+  p.feld.value = "   ";
+  klick(p.dazu);
+  assert.equal(p.msg.textContent, MELDUNG_EIGEN.leer);
+  // Enter mit neuem Text
+  p.feld.value = "Zweites";
+  taste(p.feld, "Enter");
+  assert.deepEqual(c.state.lieder["3-auf"], ["Mein Lied", "Zweites"]);
+  assert.equal(saves, 2);
+  assert.equal(p.weg().length, 2);
+  // entfernen: Index 0 → Fokus auf den Knopf, der jetzt an Stelle 0 steht
+  klick(p.weg()[0]);
+  assert.deepEqual(c.state.lieder, { "3-auf": ["Zweites"] });
+  assert.equal(saves, 3);
+  assert.equal(p.box.innerHTML, eigeneHtml(c.state, "3-auf"));
+  assert.equal(p.msg.textContent, MELDUNG_EIGEN.entfernt);
+  assert.equal(p.weg().length, 1);
+  assert.equal(p.fokus.el, p.weg()[0]);
+  // veralteter Knopf (Index 5): nichts zu melden – die stehende Meldung bleibt, nichts gespeichert
+  p.msg.textContent = "stehend";
+  const alt = { dataset: { liedWeg: "5" }, focus() {} };
+  alt.closest = (s) => (s === "[data-lied-weg]" ? alt : s === "[data-lied-platz]" ? p.platz : null);
+  klick(alt);
+  assert.deepEqual(c.state.lieder, { "3-auf": ["Zweites"] });
+  assert.equal(p.msg.textContent, "stehend");
+  assert.equal(saves, 3);
+  // letztes entfernen: Fokus auf „Eigenes Beispiel“ (nicht ins Leere), Feld lieder weg
+  klick(p.weg()[0]);
+  assert.equal("lieder" in c.state, false);
+  assert.equal(p.box.innerHTML, "");
+  assert.equal(p.fokus.el, p.auf);
+  assert.equal(saves, 4);
+  // der Stand wird über den Getter gelesen (nach „Zurücksetzen“ ersetzt ctx.state den Stand)
+  const neu = fresh();
+  const c2 = { get state() { return neu; }, save() { saves++; } };
+  const h2 = {};
+  wireLieder({ addEventListener: (t, fn) => { (h2[t] = h2[t] || []).push(fn); } }, c2);
+  p.feld.value = "Drittes";
+  h2.click.forEach((fn) => fn({ target: p.dazu }));
+  assert.deepEqual(neu.lieder, { "3-auf": ["Drittes"] });
+});
+
+test("Welle Liedanfänge, AP 4: der Teil für die eigenen Beispiele in views/learn.js öffnet keinen Netzweg (Z5) und schreibt den Stand nur über aktion", () => {
+  const src = readFileSync(new URL("../../src/views/learn.js", import.meta.url), "utf8");
+  const von = src.indexOf("export function wireLieder"), bis = src.indexOf("\n}\n", von);
+  assert.ok(von > 0 && bis > von);
+  const teil = src.slice(von, bis);
+  for (const w of ["fetch", "XMLHttpRequest", "sendBeacon", "WebSocket", "navigator", "<img", "src=", "href=", "localStorage", "lieder"]) assert.ok(!teil.includes(w), w);
+  assert.ok(/aktion\(c\.state, \{ art: "dazu"/.test(teil) && /aktion\(c\.state, \{ art: "weg"/.test(teil));
+  // Kontext: an allen drei Stellen kontext(), nirgends mehr { state: ctx.state } für die Lerntafeln
+  assert.equal((src.match(/kontext\(\)/g) || []).length, 3);
+  assert.ok(!/\{ state: ctx\.state \}/.test(src));
 });

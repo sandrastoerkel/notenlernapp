@@ -3,9 +3,10 @@
 // cmi.suspend_data, im Sicherungsformat aus Welle 15 D (ein Format, eine Prüfung: gelesen über
 // sicherung.readBackup, geschrieben über sicherung.backupText; das Format ist sicherung.SICHERUNG_FORMAT – seit Welle 16
 // Format 2, seit Welle 15 E Format 3 (Unterfeld klasse.stoff, Vorschlag der Lehrkraft zum Wiederholen), seit Welle
-// Liedanfänge Format 4 (neues Feld lieder oben im Spielstand, eigene Liedbeispiele – sie stehen damit im mebis-Modus
-// in cmi.suspend_data): ein mebis-Stand mit Format 1 bis 3 lädt weiter, ein Stand mit einem neueren Format in einem
-// älteren Paket ergibt „neuer“ und wird nicht überschrieben).
+// Liedanfänge Format 4 (neues Feld lieder oben im Spielstand, eigene Liedbeispiele – im mebis-Modus nur in
+// cmi.suspend_data, wenn LIEDER_IN_MEBIS true ist; seit AP 4 vorsichtig false, siehe dort): ein mebis-Stand mit
+// Format 1 bis 3 lädt weiter, ein Stand mit einem neueren Format in einem älteren Paket ergibt „neuer“ und wird nicht
+// überschrieben).
 // Genutzt werden nur cmi.suspend_data, cmi.exit und cmi.completion_status – keine Bewertung, keine Punkte, keine Zeit
 // an mebis (PLAN Welle 15 F, F12). Nie überschreiben, was sich nicht lesen lässt: geschrieben wird nur bei Status
 // „ok“ oder „leer“. Verdrahtet wird das Modul erst in AP 3 (app.js); ohne mebis-Modus lädt es niemand.
@@ -24,6 +25,19 @@ export const ENTPRELLUNG_MS = 10000;
 export const STATUS = Object.freeze(["ok", "leer", "ohne-api", "unlesbar", "neuer", "fehler"]);
 // Geschrieben wird nur bei ok und leer
 export const schreibbar = (status) => status === "ok" || status === "leer";
+
+// Eigene Liedbeispiele (Spielstand-Feld lieder, Welle Liedanfänge) im mebis-Lernpaket – vorsichtige Variante (AP 4,
+// 30.12.2026): false, solange Sandra nicht entschieden hat, ob freier Text eines Kindes in mebis stehen darf (Frage auf
+// URLAUB/FRAGEN.md, Zweig urlaub). Mit false bietet die Lerntafel im mebis-Modus kein Feld für eigene Beispiele an
+// (hoeren-lieder.eigeneAn), und fuerMebis nimmt lieder aus jedem Stand, bevor er nach cmi.suspend_data geht (kodiere und
+// jedes Schreiben der Sitzung) – auch aus einer geladenen Sicherung. Zurück zum Plan: true setzen (dann gilt T15-mebis).
+export const LIEDER_IN_MEBIS = false;
+// Stand, wie er nach mebis geht: mit liederInMebis false eine flache Kopie ohne lieder, sonst der Stand selbst
+export const fuerMebis = (stand, liederInMebis = LIEDER_IN_MEBIS) => {
+  if (liederInMebis || !stand || typeof stand !== "object" || !("lieder" in stand)) return stand;
+  const { lieder, ...rest } = stand;
+  return rest;
+};
 
 const API_NAME = "API_1484_11";
 // Fehlercodes, mit denen ein leeres cmi.suspend_data als „leer“ gilt: 0 (kein Fehler), 403 (Wert nicht gesetzt)
@@ -132,8 +146,9 @@ export async function entpacke(wert, Dekomp = globalThis.DecompressionStream) {
 
 // Wert für cmi.suspend_data: backupText(stand), wenn er höchstens SUSPEND_MAX Zeichen hat, sonst gepackt ("z1:…");
 // null, wenn auch gepackt zu groß oder ohne CompressionStream (dann ist der Stand nicht schreibbar → „fehler“)
-export async function kodiere(stand, now = new Date(), Komp = globalThis.CompressionStream) {
-  const text = backupText(stand, now);
+// liederInMebis: siehe LIEDER_IN_MEBIS (ohne lieder, solange false)
+export async function kodiere(stand, now = new Date(), Komp = globalThis.CompressionStream, liederInMebis = LIEDER_IN_MEBIS) {
+  const text = backupText(fuerMebis(stand, liederInMebis), now);
   if (text.length <= SUSPEND_MAX) return text;
   const wert = await packe(text, Komp);
   return wert !== null && wert.length <= SUSPEND_MAX ? wert : null;
@@ -181,9 +196,10 @@ export async function start({
   win = globalThis.window, boxIds = null, jetzt = () => new Date(), zeitlimitMs = ZEITLIMIT_MS,
   Komp = globalThis.CompressionStream, Dekomp = globalThis.DecompressionStream,
   uhr = { setTimeout: (f, ms) => setTimeout(f, ms), clearTimeout: (t) => clearTimeout(t) }, melde = () => {},
+  liederInMebis = LIEDER_IN_MEBIS,
 } = {}) {
   const api = findApi(win);
-  const optionen = { jetzt, Komp, uhr, melde };
+  const optionen = { jetzt, Komp, uhr, melde, liederInMebis };
   if (!api) return sitzungFuer(null, "ohne-api", null, false, optionen);
   let initialisiert = false;
   const lesen = (async () => {
@@ -220,7 +236,7 @@ export async function start({
 // JSON.stringify(stand) (null ohne Stand); jeder andere Schlüssel (auch KEY_V1) → null; setItem(KEY_V2, wert) merkt den
 // neuesten Wert und plant das Schreiben (Entprellung ENTPRELLUNG_MS, nur bei ok/leer). Kodiert wird einmal beim
 // Schreiben, nicht bei jedem setItem.
-function sitzungFuer(api, startStatus, stand, initialisiert, { jetzt, Komp, uhr, melde }) {
+function sitzungFuer(api, startStatus, stand, initialisiert, { jetzt, Komp, uhr, melde, liederInMebis }) {
   let status = startStatus;
   let neuester = null;
   let offen = false;
@@ -262,7 +278,9 @@ function sitzungFuer(api, startStatus, stand, initialisiert, { jetzt, Komp, uhr,
     offen = false;
     const nr = ++laufNr;
     let text;
-    try { text = backupText(JSON.parse(neuester), jetzt()); } catch (e) { return zuGross(); }
+    // der einzige Weg nach cmi.suspend_data (Entprellung, Verlassen der Seite, beenden): ohne lieder, solange
+    // LIEDER_IN_MEBIS false ist
+    try { text = backupText(fuerMebis(JSON.parse(neuester), liederInMebis), jetzt()); } catch (e) { return zuGross(); }
     if (text.length <= SUSPEND_MAX) return schreibe(text, nr);
     return packe(text, Komp).then((wert) => (wert !== null && wert.length <= SUSPEND_MAX ? schreibe(wert, nr) : zuGross()));
   }

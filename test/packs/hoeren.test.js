@@ -922,3 +922,51 @@ test("Hilfen: Anfangston der Hörbeispiele aus der Aufgabe (ctx.q.item), c' → 
     if (l.no !== 3) assert.deepEqual([...seen].sort(), ["C", "G"], `${l.id}: beide Fälle gesehen`);
   }
 });
+
+/* ---------- Welle Liedanfänge, AP 4: Block „Merkhilfe: Liedanfänge“ in den Hilfen, Tafel im Reiter ---------- */
+import { hilfeHtml as hilfeHtmlL } from "../../src/packs/hoeren-hilfen.js";
+import { liedBlock as liedBlockL, LIED_STUFEN as LIED_STUFEN_L, TEXTE as LIED_TEXTE } from "../../src/packs/hoeren-lieder.js";
+import { fuegeHinzu as liedDazuL } from "../../src/lieder.js";
+
+test("Welle Liedanfänge, AP 4: Hilfen von 5 und 7 = Tabelle + Block (mit den eigenen Beispielen aus ctx.state); 1, 3, 9 unverändert; Stufen ohne Hilfen ohne Block", () => {
+  assert.deepEqual([...LIED_STUFEN_L], [5, 7]);
+  const st = fresh();
+  assert.equal(liedDazuL(st, "4-auf", "Mein Terzlied").ok, true);
+  assert.equal(liedDazuL(st, "2-auf", "<b>fett</b>").ok, true);
+  for (const l of hoeren.levels) {
+    if (!l.helps) { assert.equal(l.helpTable, undefined, l.id); continue; }
+    let prev = null;
+    for (let i = 0; i < 60; i++) {
+      const q = l.question(prev); prev = q;
+      const ohne = l.helpTable({ q }), mit = l.helpTable({ q, state: st });
+      if (LIED_STUFEN_L.includes(l.no)) {
+        assert.equal(ohne, hilfeHtmlL(l.no, q.item) + liedBlockL(l.no, q.item), l.id);
+        assert.equal(mit, hilfeHtmlL(l.no, q.item) + liedBlockL(l.no, q.item, st), l.id);
+        assert.ok(mit.startsWith(hilfeHtmlL(l.no, q.item)), "das neue HTML beginnt mit dem alten");
+        assert.ok(mit.includes(LIED_TEXTE.blockTitel));
+        assert.ok(mit.includes("Mein Terzlied"), `${l.id}: eigenes Beispiel im Block`);
+        assert.ok(!mit.includes("<b>fett</b>") && mit.includes("&lt;b&gt;fett&lt;/b&gt;"), "maskiert");
+        assert.ok(!ohne.includes("Mein Terzlied"));
+        // über die Engine (wie die Übungsansicht: helpsHtml mit { state })
+        assert.ok(helpsHtml(l, q, { state: st }).includes("Mein Terzlied"));
+      } else {
+        assert.equal(ohne, hilfeHtmlL(l.no, q.item), l.id);
+        assert.equal(mit, hilfeHtmlL(l.no, q.item), l.id);
+        assert.ok(!mit.includes("lied-block"));
+      }
+    }
+  }
+  // Stufen mit Hilfen: genau 1, 3, 5, 7, 9; ohne: 2, 4, 6, 8, 10
+  assert.deepEqual(hoeren.levels.filter((l) => l.helps).map((l) => l.no), [1, 3, 5, 7, 9]);
+});
+
+test("Welle Liedanfänge, AP 4: hoeren.learn trägt „Liedanfänge als Merkhilfe“ an vierter Stelle, ohne Schlüssel und ohne mount", () => {
+  assert.equal(hoeren.learn.length, 8);
+  const t = hoeren.learn[3];
+  assert.equal(t.title, LIED_TEXTE.titel);
+  assert.equal(t.clef, undefined);
+  assert.equal(t.mount, undefined);
+  assert.equal(t.tab, undefined);
+  // kein anderes Paket hat die Tafel
+  for (const p of PACKS) if (p.id !== "hoeren") assert.ok(!(p.learn || []).some((c) => c.title === LIED_TEXTE.titel), p.id);
+});

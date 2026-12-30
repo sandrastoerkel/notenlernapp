@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   findApi, start, kodiere, liesWert, packe, entpacke, schreibbar, STATUS, SUSPEND_MAX, Z1, ZEITLIMIT_MS, ENTPRELLUNG_MS,
-  SUCHTIEFE,
+  SUCHTIEFE, fuerMebis, LIEDER_IN_MEBIS,
 } from "../src/scorm.js";
 import { backupText, backupOf, readBackup, MAX_BYTES, SICHERUNG_FORMAT } from "../src/sicherung.js";
 import { fresh, load, save, KEY_V1, KEY_V2, MIGRATION_SCHRITTE } from "../src/store.js";
@@ -92,8 +92,11 @@ const starte = (m, mehr = {}) => start({ win: fenster(m.api), boxIds: BOX, jetzt
 const nurDreiElemente = (m) => { for (const el of m.gesehen) assert.ok(ELEMENTE.has(el), `fremdes Element ${el}`); };
 
 // Stand mit vielen Einträgen in notes; zufall: Schlüssel und Zeiten zufällig (lassen sich schlecht packen)
+// geändert (Welle Liedanfänge, AP 4, vorsichtige Variante): ohne lieder (gespielt() trägt seit AP 2 ein Beispiel) – nach mebis geht lieder
+// nicht, solange LIEDER_IN_MEBIS false ist; die Grenzen (64.000, gepackt) gelten für den Stand, der wirklich geschrieben wird
 function grosserStand(n, zufall = false) {
   const st = gespielt();
+  delete st.lieder;
   let x = 12345;
   const r = () => { x = (x * 1103515245 + 12345) % 2147483648; return x / 2147483648; };
   for (let i = 0; i < n; i++) {
@@ -207,7 +210,8 @@ test("start leer auch mit 403 (Wert nicht gesetzt, SCORM 2004): beschreibbar; 40
   sitzung.storage.setItem(KEY_V2, JSON.stringify(st));
   assert.equal(uhr.offen.size, 1);
   uhr.laufe();
-  assert.equal(m.persistiert["cmi.suspend_data"], backupText(st, JETZT));
+  // geändert (Welle Liedanfänge, AP 4, vorsichtige Variante): geschrieben wird der Stand ohne lieder (fuerMebis)
+  assert.equal(m.persistiert["cmi.suspend_data"], backupText(fuerMebis(st), JETZT));
   // 403 zusammen mit einem Wert ist widersprüchlich: fehler, nie geschrieben
   const m2 = moodle({ leseCode: "403", wertTrotzCode: true, suspend: backupText(fresh(), JETZT) });
   const s2 = await starte(m2);
@@ -231,7 +235,8 @@ test("start: Initialize \"false\" mit 103 (schon gestartet, nach dem Neuladen) z
   const zweite = await starte(m);
   assert.equal(m.log.filter((e) => e[0] === "Initialize").length, 2);
   assert.equal(zweite.status, "ok", "103 → weiter wie gestartet");
-  assert.deepEqual(zweite.stand, readBackup(backupText(st, JETZT), BOX, JETZT).stand);
+  // geändert (Welle Liedanfänge, AP 4, vorsichtige Variante): gelesen wird, was geschrieben wurde – ohne lieder
+  assert.deepEqual(zweite.stand, readBackup(backupText(fuerMebis(st), JETZT), BOX, JETZT).stand);
   const uhr = handUhr();
   const dritte = await start({ win: fenster(m.api), boxIds: BOX, jetzt, uhr });
   st.xp = 123;
@@ -488,7 +493,8 @@ test("Schreiben: Entprellung 10 s, nur der neueste Wert, einmal kodiert, SetValu
   const commitsVorher = m.log.filter((e) => e[0] === "Commit").length;
   uhr.laufe();
   assert.equal(m.schreibe().length, 1);
-  assert.equal(m.persistiert["cmi.suspend_data"], backupText(b, JETZT));
+  // geändert (Welle Liedanfänge, AP 4, vorsichtige Variante): ohne lieder (fuerMebis)
+  assert.equal(m.persistiert["cmi.suspend_data"], backupText(fuerMebis(b), JETZT));
   assert.equal(m.log.filter((e) => e[0] === "Commit").length, commitsVorher + 1);
   const i = m.log.findIndex((e) => e[0] === "SetValue" && e[1] === "cmi.suspend_data");
   assert.equal(m.log[i + 1][0], "Commit", "Commit direkt nach SetValue");
@@ -497,7 +503,7 @@ test("Schreiben: Entprellung 10 s, nur der neueste Wert, einmal kodiert, SetValu
   assert.equal(m.schreibe().length, 1);
   // Rundweg: was geschrieben wurde, liest ein neuer Start wieder
   const m2 = moodle({ suspend: m.persistiert["cmi.suspend_data"] });
-  assert.deepEqual((await starte(m2)).stand, readBackup(backupText(b, JETZT), BOX, JETZT).stand);
+  assert.deepEqual((await starte(m2)).stand, readBackup(backupText(fuerMebis(b), JETZT), BOX, JETZT).stand); // geändert (Welle Liedanfänge, AP 4, vorsichtige Variante)
   nurDreiElemente(m);
 });
 
@@ -650,7 +656,7 @@ test("Reihenfolge: ein gepackter älterer Stand, der nach einem neueren fertig w
   sitzung.storage.setItem(KEY_V2, JSON.stringify(klein));
   assert.equal(sitzung.speichereJetzt(), true, "roh: sofort");
   await alt;
-  assert.equal(m.persistiert["cmi.suspend_data"], backupText(klein, JETZT));
+  assert.equal(m.persistiert["cmi.suspend_data"], backupText(fuerMebis(klein), JETZT)); // geändert (Welle Liedanfänge, AP 4, vorsichtige Variante)
 });
 
 test("Seite verlassen: visibilitychange hidden schreibt, pagehide schreibt und beendet, pageshow persisted lädt neu", async () => {
@@ -840,15 +846,18 @@ test("Welle Liedanfänge: der vollste erlaubte Stand für lieder macht die Siche
 
 test("Welle Liedanfänge: auch mit vollem lieder passt der vollste Probestand in cmi.suspend_data (direkt bzw. gepackt)", async () => {
   // die größten Stände aus den Schreibwegen der Tests: direkt (ohne Packen)
+  // geändert (Welle Liedanfänge, AP 4, vorsichtige Variante): die Rechnung gilt für den Fall LIEDER_IN_MEBIS true (zurück zum Plan) –
+  // kodiere bekommt true ausdrücklich; mit der Voreinstellung (false) geht der Stand ohne lieder
   for (const basis of [gespielt, gespieltHoeren2, alleSchreibwege]) {
     const st = vollLieder(basis());
-    const wert = await kodiere(st, JETZT);
+    const wert = await kodiere(st, JETZT, undefined, true);
     assert.equal(wert, backupText(st, JETZT));
     assert.ok(wert.length <= SUSPEND_MAX, String(wert.length));
+    assert.equal(await kodiere(st, JETZT), backupText(fuerMebis(st), JETZT));
   }
   // der große Stand der Tests oben (1200 Einträge in notes) mit vollem lieder: gepackt unter der Grenze, Rundweg
   const st = vollLieder(grosserStand(1200));
-  const wert = await kodiere(st, JETZT);
+  const wert = await kodiere(st, JETZT, undefined, true);
   assert.ok(wert.startsWith(Z1) && wert.length <= SUSPEND_MAX, String(wert.length));
   const sitzung = await starte(moodle({ suspend: wert }));
   assert.equal(sitzung.status, "ok");
@@ -878,9 +887,10 @@ test("Prüfung Fable AP 2, C3: auch mit schlecht packbaren Texten (CJK, pseudozu
   assert.equal(texte.length, 72);
   assert.equal(new Set(texte).size, 72);
   assert.ok(texte.every((t) => t.length === LIED_MAX_S && /^[\u4e00-\u9fff]+$/.test(t)));
+  // geändert (Welle Liedanfänge, AP 4, vorsichtige Variante): kodiere mit true (Fall LIEDER_IN_MEBIS true, zurück zum Plan)
   for (const basis of [gespielt, gespieltHoeren2, alleSchreibwege]) {
     const st = vollLiederZufall(basis());
-    const wert = await kodiere(st, JETZT);
+    const wert = await kodiere(st, JETZT, undefined, true);
     assert.equal(wert, backupText(st, JETZT));
     assert.ok(wert.length <= SUSPEND_MAX, String(wert.length));
   }
@@ -888,30 +898,150 @@ test("Prüfung Fable AP 2, C3: auch mit schlecht packbaren Texten (CJK, pseudozu
   const st = vollLiederZufall(grosserStand(1200));
   const text = backupText(st, JETZT);
   assert.ok(text.length > SUSPEND_MAX, String(text.length));
-  const wert = await kodiere(st, JETZT);
+  const wert = await kodiere(st, JETZT, undefined, true);
   assert.ok(wert !== null && wert.startsWith(Z1) && wert.length <= SUSPEND_MAX, String(wert && wert.length));
   // die Texte packen wirklich schlecht: gepackt mehr als die Hälfte ihrer Bytes in UTF-8 (72 · 60 · 3) über dem
   // gepackten großen Stand ohne lieder
   const ohne = grosserStand(1200); delete ohne.lieder;
-  const wertOhne = await kodiere(ohne, JETZT);
+  const wertOhne = await kodiere(ohne, JETZT, undefined, true);
   assert.ok(wert.length - wertOhne.length > (72 * 60 * 3) / 2, `${wert.length} − ${wertOhne.length}`);
   const sitzung = await starte(moodle({ suspend: wert }));
   assert.equal(sitzung.status, "ok");
   assert.deepEqual(sitzung.stand.lieder, st.lieder);
 });
 
-test("Welle Liedanfänge, Z5: im mebis-Modus steht ein eigenes Beispiel nach dem Speichern in cmi.suspend_data (T15-mebis am Code)", async () => {
-  const m = moodle();
-  const uhr = handUhr();
-  const sitzung = await start({ win: fenster(m.api), boxIds: BOX, jetzt, uhr });
-  const st = load(sitzung.storage, JETZT, BOX);
-  assert.equal("lieder" in st, false);
-  assert.equal(liedDazu(st, "5-auf", "Mein Lied").ok, true);
-  save(st, sitzung.storage);
-  uhr.laufe();
-  assert.deepEqual(JSON.parse(m.persistiert["cmi.suspend_data"]).stand.lieder, { "5-auf": ["Mein Lied"] });
-  // und kommt beim nächsten Start wieder
-  const zurueck = await starte(moodle({ suspend: m.persistiert["cmi.suspend_data"] }));
-  assert.equal(zurueck.status, "ok");
-  assert.deepEqual(zurueck.stand.lieder, { "5-auf": ["Mein Lied"] });
+// geändert (Welle Liedanfänge, AP 4, vorsichtige Variante): vorher „im mebis-Modus steht ein eigenes Beispiel nach dem Speichern in
+// cmi.suspend_data (T15-mebis am Code)“. Solange LIEDER_IN_MEBIS false ist, steht es dort nicht; mit liederInMebis true
+// (zurück zum Plan) gilt die alte Erwartung unverändert.
+test("Welle Liedanfänge, Z5: ein eigenes Beispiel steht nach dem Speichern nur mit liederInMebis true in cmi.suspend_data", async () => {
+  for (const liederInMebis of [undefined, false, true]) {
+    const m = moodle();
+    const uhr = handUhr();
+    const sitzung = await start({ win: fenster(m.api), boxIds: BOX, jetzt, uhr, ...(liederInMebis === undefined ? {} : { liederInMebis }) });
+    const st = load(sitzung.storage, JETZT, BOX);
+    assert.equal("lieder" in st, false);
+    assert.equal(liedDazu(st, "5-auf", "Mein Lied").ok, true);
+    save(st, sitzung.storage);
+    uhr.laufe();
+    const geschrieben = JSON.parse(m.persistiert["cmi.suspend_data"]).stand;
+    if (liederInMebis === true) assert.deepEqual(geschrieben.lieder, { "5-auf": ["Mein Lied"] });
+    else assert.equal("lieder" in geschrieben, false, String(liederInMebis));
+    // der Stand im Speicher der Seite bleibt (nur die Kopie für mebis ist ohne lieder)
+    assert.deepEqual(st.lieder, { "5-auf": ["Mein Lied"] });
+    const zurueck = await starte(moodle({ suspend: m.persistiert["cmi.suspend_data"] }));
+    assert.equal(zurueck.status, "ok");
+    if (liederInMebis === true) assert.deepEqual(zurueck.stand.lieder, { "5-auf": ["Mein Lied"] });
+    else assert.equal("lieder" in zurueck.stand, false);
+  }
+});
+
+/* ---------- Welle Liedanfänge, AP 4: vorsichtige Variante – eigene Beispiele nicht in mebis (LIEDER_IN_MEBIS) ---------- */
+import { mergeImport } from "../src/sicherung.js";
+
+// Wer LIEDER_IN_MEBIS umstellt (Sandra entscheidet: freier Text eines Kindes in mebis ja), ändert diese Erwartung mit Grund;
+// dann gelten die Fälle „liederInMebis true“ der Tests unten und T15-mebis.
+test("AP 4, vorsichtige Variante: LIEDER_IN_MEBIS ist false; fuerMebis nimmt lieder aus einer Kopie, sonst nichts", () => {
+  assert.equal(LIEDER_IN_MEBIS, false);
+  const st = gespielt();
+  assert.ok("lieder" in st);
+  const vorher = JSON.stringify(st);
+  const ohne = fuerMebis(st);
+  assert.equal("lieder" in ohne, false);
+  assert.notEqual(ohne, st);
+  assert.equal(JSON.stringify(st), vorher, "fuerMebis verändert den Stand nicht");
+  const { lieder, ...rest } = st;
+  assert.ok(lieder);
+  assert.deepEqual(ohne, rest, "alle anderen Felder gleich");
+  // mit true und ohne Feld: der Stand selbst
+  assert.equal(fuerMebis(st, true), st);
+  const f = fresh();
+  assert.equal(fuerMebis(f), f);
+  for (const x of [null, undefined, 5, "x"]) assert.equal(fuerMebis(x), x);
+});
+
+// Jeder Wert, den die Sitzung je nach cmi.suspend_data geschrieben hat (roh oder z1), gelesen als Stand
+async function geschriebeneStaende(m) {
+  const out = [];
+  for (const [, , wert] of m.schreibe()) {
+    const text = wert.startsWith(Z1) ? await entpacke(wert) : wert;
+    assert.ok(text, "lesbar");
+    out.push(JSON.parse(text).stand);
+  }
+  return out;
+}
+
+// Alle Wege, auf denen die Sitzung schreibt: Entprellung (setItem + Zeitgeber), speichereJetzt, visibilitychange hidden,
+// pagehide persisted, pagehide nicht persisted (beenden), gepackter großer Stand, kodiere; dazu die Stände, aus denen
+// lieder kommen kann: ein eigenes Beispiel (store.save wie ctx.save), eine geladene Sicherung mit vollem lieder
+// (mergeImport wie „Sicherung laden“), ein mebis-Stand mit lieder aus einem Paket mit liederInMebis true.
+async function alleMebisWege(liederInMebis) {
+  const opt = liederInMebis === undefined ? {} : { liederInMebis };
+  const ereignis = () => {
+    const h = {};
+    return { h, addEventListener: (t, f) => { (h[t] = h[t] || []).push(f); }, feuere: (t, e = {}) => (h[t] || []).forEach((f) => f(e)) };
+  };
+  const sicherung = vollLieder(gespielt());
+  // ein mebis-Stand mit lieder (geschrieben von einem Paket mit true)
+  const alt = await kodiere(sicherung, JETZT, undefined, true);
+  const zaehler = { wege: 0 };
+  const alle = [];
+  for (const [name, suspend] of [["leer", ""], ["mit lieder in mebis", alt]]) {
+    const m = moodle({ suspend });
+    const uhr = handUhr();
+    const sitzung = await start({ win: fenster(m.api), boxIds: BOX, jetzt, uhr, ...opt });
+    assert.ok(schreibbar(sitzung.status), name);
+    const win = ereignis(), doc = ereignis();
+    sitzung.verdrahte(win, doc, () => {});
+    // 1. eigenes Beispiel, store.save, Entprellung
+    const st = load(sitzung.storage, JETZT, BOX);
+    liedDazu(st, "3-ab", "Ein Lied von mir");
+    save(st, sitzung.storage);
+    uhr.laufe(); zaehler.wege++;
+    // 2. geladene Sicherung (mergeImport), speichereJetzt
+    const geladen = mergeImport(st, sicherung);
+    assert.ok(Object.keys(geladen.lieder).length === 24);
+    save(geladen, sitzung.storage);
+    sitzung.speichereJetzt(); zaehler.wege++;
+    // 3. visibilitychange hidden
+    geladen.xp += 1; save(geladen, sitzung.storage);
+    doc.visibilityState = "hidden"; doc.feuere("visibilitychange"); zaehler.wege++;
+    // 4. pagehide persisted
+    geladen.xp += 1; save(geladen, sitzung.storage);
+    win.feuere("pagehide", { persisted: true }); zaehler.wege++;
+    // 5. großer Stand, gepackt (z1)
+    const gross = { ...grosserStand(1200), lieder: geladen.lieder };
+    sitzung.storage.setItem(KEY_V2, JSON.stringify(gross));
+    await sitzung.speichereJetzt(); zaehler.wege++;
+    // 6. pagehide nicht persisted (beenden)
+    geladen.xp += 1; save(geladen, sitzung.storage);
+    win.feuere("pagehide", { persisted: false }); zaehler.wege++;
+    assert.deepEqual(m.log.at(-1), ["Terminate", ""]);
+    const staende = await geschriebeneStaende(m);
+    assert.equal(staende.length, 6, name);
+    assert.ok(m.schreibe().some(([, , w]) => w.startsWith(Z1)), "ein gepackter Wert dabei");
+    alle.push(...staende);
+  }
+  // 7. kodiere (der Wert für cmi.suspend_data ohne Sitzung)
+  for (const st of [sicherung, grosserStand(1200)]) {
+    const s2 = { ...st, lieder: sicherung.lieder };
+    const wert = await kodiere(s2, JETZT, undefined, liederInMebis);
+    alle.push(JSON.parse(wert.startsWith(Z1) ? await entpacke(wert) : wert).stand);
+  }
+  return alle;
+}
+
+test("AP 4, vorsichtige Variante: auf keinem Weg nach mebis steht lieder im geschriebenen Stand (Voreinstellung und false)", async () => {
+  for (const liederInMebis of [undefined, false]) {
+    const alle = await alleMebisWege(liederInMebis);
+    assert.equal(alle.length, 14);
+    for (const st of alle) assert.equal("lieder" in st, false, String(liederInMebis));
+    // der Rest des Stands kommt an (z. B. xp und notes)
+    assert.ok(alle.every((st) => typeof st.xp === "number" && st.notes && typeof st.notes === "object"));
+  }
+});
+
+test("AP 4, vorsichtige Variante: mit liederInMebis true steht lieder auf jedem dieser Wege im Stand (Gegenstück)", async () => {
+  const alle = await alleMebisWege(true);
+  assert.equal(alle.length, 14);
+  for (const st of alle) assert.ok(st.lieder && Object.keys(st.lieder).length >= 1);
 });

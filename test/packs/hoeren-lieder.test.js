@@ -647,3 +647,65 @@ test("sw.js PRECACHE und mebis-paket.js PAKET_DATEIEN: ./src/packs/hoeren-lieder
     assert.equal(list.indexOf("./src/packs/hoeren-lieder.js"), list.indexOf("./src/packs/hoeren.js") + 1);
   }
 });
+
+/* ---------- AP 4: Kontext der Lerntafel und vorsichtige Variante (eigene Beispiele nicht im mebis-Lernpaket) ---------- */
+import { tafelKontext, eigeneAn } from "../../src/packs/hoeren-lieder.js";
+import { LIEDER_IN_MEBIS } from "../../src/scorm.js";
+
+test("AP 4: eigeneAn – ohne mebis-Modus immer, im mebis-Modus nur mit liederInMebis true; Voreinstellung LIEDER_IN_MEBIS (false)", () => {
+  assert.equal(LIEDER_IN_MEBIS, false);
+  assert.equal(eigeneAn(false), true);
+  assert.equal(eigeneAn(true), LIEDER_IN_MEBIS);
+  assert.equal(eigeneAn(true), false);
+  for (const x of [false, undefined, null, 1, "true"]) assert.equal(eigeneAn(true, x), false, String(x));
+  assert.equal(eigeneAn(true, true), true);
+  for (const x of [false, true]) assert.equal(eigeneAn(false, x), true);
+});
+
+test("AP 4: tafelKontext aus ctx.mebis – ohne mebis „geraet“ und eigene; im mebis-Modus Satz nach schreibbar(status) bei jedem STATUS, eigene nur mit true", () => {
+  const st = fresh();
+  assert.deepEqual(tafelKontext(st, null), { state: st, speicher: "geraet", eigene: true });
+  assert.deepEqual(tafelKontext(st, undefined), { state: st, speicher: "geraet", eigene: true });
+  for (const status of [...STATUS, undefined]) {
+    for (const lim of [undefined, false, true]) {
+      const k = tafelKontext(st, { sitzung: { status }, klasse: null }, ...(lim === undefined ? [] : [lim]));
+      assert.equal(k.state, st);
+      assert.equal(k.speicher, schreibbar(status) ? "mebis" : "keiner", String(status));
+      assert.equal(k.eigene, lim === true, `${status} ${lim}`);
+    }
+  }
+  // mebis-Modus ohne Sitzung (wie views/sichern.js mebisSpeichert): kein Satz
+  assert.equal(tafelKontext(st, { sitzung: undefined, klasse: null }).speicher, "keiner");
+  assert.equal(tafelKontext(st, {}).speicher, "keiner");
+});
+
+test("AP 4, vorsichtige Variante: tafelHtml mit eigene false – kein Feld, kein Knopf, keine Beispiele (auch mit vollem lieder), kein T9-Aufruf, kein T14/T15; T21 auf jedem leeren Platz, T22 einmal", () => {
+  assert.equal(TEXTE.leerOhneEigene, "Hier steht kein Lied.");
+  assert.equal(TEXTE.ohneEigene, "Im mebis-Lernpaket gibt es hier kein Feld für eigene Beispiele.");
+  assert.ok(TEXTE.leer.startsWith(TEXTE.leerOhneEigene + " "), "T21 = erster Satz von T9");
+  for (const state of [undefined, fresh(), VOLL]) {
+    for (const speicher of [undefined, "geraet", "mebis", "keiner"]) {
+      const html = tafelHtml(state, { speicher, eigene: false });
+      for (const a of ["data-lied-feld", "data-lied-auf", "data-lied-dazu", "data-lied-weg", "data-lied-eigen", "data-lied-msg", "<input"]) assert.ok(!html.includes(a), a);
+      assert.ok(!html.includes("Beispiel 1"), "kein eigener Text");
+      assert.ok(!html.includes(TEXTE.eigeneTitel));
+      assert.ok(!html.includes(TEXTE.leer));
+      assert.ok(!html.includes(TEXTE.prueftNicht));
+      assert.ok(!html.includes(TEXTE.speicherGeraet) && !html.includes(TEXTE.speicherMebis));
+      assert.equal(html.split(TEXTE.ohneEigene).length - 1, 1);
+      const pl = plaetzeIn(html);
+      assert.equal(pl.length, 24);
+      for (const [id, inner] of pl) {
+        const leer = !LIEDER.some((l) => l.platz === id);
+        assert.equal(inner.includes(`<p class="lied-leer">${TEXTE.leerOhneEigene}</p>`), leer, id);
+      }
+      // die Lieder bleiben: gleiche Liedzeilen und Knöpfe wie mit eigenen Beispielen
+      assert.deepEqual(zeilenIn(html), zeilenIn(tafelHtml(undefined)));
+    }
+  }
+  // eigene true oder fehlend: wie bisher (Feld je Platz)
+  for (const eigene of [undefined, true, 1, "nein"]) assert.equal(tafelHtml(VOLL, { eigene }), tafelHtml(VOLL), String(eigene));
+  // render des Kontexts reicht eigene durch
+  assert.equal(liedTafel().render({ state: VOLL, speicher: "mebis", eigene: false }), tafelHtml(VOLL, { speicher: "mebis", eigene: false }));
+  assert.equal(liedTafel().render(tafelKontext(VOLL, { sitzung: { status: "ok" } })), tafelHtml(VOLL, { speicher: "mebis", eigene: false }));
+});
