@@ -85,7 +85,7 @@
 // Welle „Liedanfänge“, AP 5: Lerntafel „Liedanfänge als Merkhilfe“ im Reiter „Hören“ und der Block „Merkhilfe:
 // Liedanfänge“ in den Hilfen (liederStates; NUR_LIEDER=1). Probe-Stände aus liederProbe() (spiel.mjs): leer (fresh(),
 // ohne Feld lieder) und voll (fresh() + fuegeHinzu: alle Plätze aus PLAETZE mit LIED_JE_PLATZ Texten aus LIED_MAX
-// Zeichen, je einer ohne Leerzeichen). Je Stand die Tafel mit offenem <details> „Über die Quinte hinaus“, beim vollen
+// Zeichen, je einer ohne Leerzeichen). Je Stand die Tafel mit offenem <details> „Weitere Intervalle“, beim vollen
 // Stand dazu ein aufgeklapptes Feld mit der Meldung „voll“ (die längste Meldung); die Hilfen der Stufen aus
 // LIED_STUFEN (aus PACKS; Abbruch vor dem Lauf, wenn eine keine Hilfen hat) je ohne und mit vollem lieder. Was zu sehen
 // sein soll (Plätze, Felder, Liedzeilen, leere Plätze, eigene Beispiele, Zeilen des Blocks, die längsten Titel aus
@@ -1344,7 +1344,7 @@ async function liederStates(browser, width, scheme) {
         if (!old) hits.set(k, { ...h, wo: [w] }); else old.wo.push(w);
       }
     };
-    // Lerntafel im Reiter „Hören“, <details> „Über die Quinte hinaus“ offen (nur bei „zu“ klicken)
+    // Lerntafel im Reiter „Hören“, <details> „Weitere Intervalle“ offen (nur bei „zu“ klicken)
     await pg.click('.tab[data-view="learn"]'); await pg.waitForTimeout(300);
     await pg.click(`#ltab-${hoeren.id}`); await pg.waitForTimeout(400);
     if (!(await pg.evaluate("document.querySelector('#view-learn details.lied-weiter')?.open"))) {
@@ -1352,7 +1352,7 @@ async function liederStates(browser, width, scheme) {
     }
     await chk("Tafel, beide Gruppen offen", { ort: "tafel" }, P.tafelTitel);
     if (voll) {
-      // letzter Platz aus PLAETZE (Gruppe „Über die Quinte hinaus“), voll: „Eigenes Beispiel“ klappt kein Feld auf, die
+      // letzter Platz aus PLAETZE (Gruppe „Weitere Intervalle“), voll: „Eigenes Beispiel“ klappt kein Feld auf, die
       // Meldezeile sagt gleich „voll“ (Korrektur-AP, K4)
       const platz = pg.locator(`#view-learn [data-lied-platz="${PLAETZE[PLAETZE.length - 1].id}"]`);
       await platz.locator("[data-lied-auf]").click(); await pg.waitForTimeout(150);

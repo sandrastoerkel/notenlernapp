@@ -22,7 +22,7 @@ const TABELLE = {
 };
 const TRITONUS = { auf: [4, "übermäßig"], ab: [5, "vermindert"] };
 
-// Gruppen der Lerntafel (F3): „Bis zur Quinte“ (1, 2, 3, 4, 5, 7) und „Über die Quinte hinaus“ (6, 8, 9, 10, 11, 12)
+// Gruppen der Lerntafel (F3): „Bis zur Quinte“ (1, 2, 3, 4, 5, 7) und „Weitere Intervalle“ (6, 8, 9, 10, 11, 12)
 const BIS_QUINTE = new Set([1, 2, 3, 4, 5, 7]);
 
 // 24 Plätze in fester Reihenfolge: nach Halbtönen, je erst aufwärts, dann abwärts.

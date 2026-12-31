@@ -26,7 +26,7 @@ export const TEXTE = Object.freeze({
   intro: "Ein Lied, das du kennst, hilft dir, ein Intervall wiederzuerkennen. Sing den Anfang in Gedanken. Die fett gedruckte Stelle – bei Stücken ohne Text die Bezeichnung – und das Tonpaar zeigen, wo das Intervall liegt.", // T2 (Korrektur-AP 31.12.2026: Stücke ohne Text, Entwurf)
   klang: "▶ spielt die Töne nacheinander, alle gleich lang. Den Rhythmus kennst du vom Singen.", // T3
   gruppeQuinte: "Bis zur Quinte", // T4
-  gruppeWeiter: "Über die Quinte hinaus: Tritonus, Sexten, Septimen, Oktave", // T4
+  gruppeWeiter: "Weitere Intervalle: Tritonus, Sexten, Septimen, Oktave", // T4 (Gesamtprüfung Fable B1, 31.12.2026: der Tritonus liegt unter der Quinte; Entwurf)
   leer: "Hier steht kein Lied. Kennst du eins, das so beginnt? Trag es ein.", // T9
   eigeneTitel: "Deine Beispiele", // T10
   eigenesBeispiel: "Eigenes Beispiel", // T10
@@ -158,7 +158,7 @@ export function tafelKontext(state, mebis, liederInMebis = LIEDER_IN_MEBIS) {
 }
 
 // HTML der Lerntafel. state: Spielstand (optional; ohne state keine eigenen Beispiele), opts.speicher: siehe
-// speicherSatz. Gruppe „Bis zur Quinte“ offen, „Über die Quinte hinaus“ in einem zugeklappten <details>.
+// speicherSatz. Gruppe „Bis zur Quinte“ offen, „Weitere Intervalle“ in einem zugeklappten <details>.
 // opts.eigene === false (mebis-Lernpaket ohne eigene Beispiele): kein Feld, keine Beispiele, statt T14 und T15 der Satz T22.
 export function tafelHtml(state, opts = {}) {
   const eigene = !(opts && opts.eigene === false);

@@ -366,3 +366,21 @@ test("Welle Kadenz, Korrektur-AP: Namen unter der Kadenz-Formel (Hilfe Stufe 7) 
     .flatMap(([, , body]) => [...body.matchAll(UMBRUCH)]).length;
   assert.equal(probeTreffer, 2);
 });
+
+test("Welle Liedanfänge, Gesamtprüfung C1: Lerntafel und Block brechen lange Titel und Beispiele ohne Leerzeichen um – overflow-wrap: anywhere", () => {
+  // bisher nur im Browser über ueberlauf.mjs abgesichert (Gegenprobe N21 blieb in npm test grün)
+  for (const sel of [".lied-tafel", ".lied-block"]) {
+    const r = regel(sel);
+    assert.ok(r, `Regel ${sel}`);
+    assert.match(r, /(?:^|;)\s*overflow-wrap:\s*anywhere\s*(?:;|$)/, sel);
+  }
+  // keine andere Regel (auch in @media, in einer Gruppe oder mit Nachfahren), die eine Klasse .lied-… nennt, setzt
+  // overflow-wrap, word-wrap oder word-break auf etwas anderes – sonst höbe sie den Umbruch für Teile der Tafel auf
+  const UMBRUCH = /(?:^|;)\s*(overflow-wrap|word-wrap|word-break)\s*:\s*([^;]+)/g;
+  const anders = [];
+  for (const [, sel, body] of plain.matchAll(/([^{}]*)\{([^{}]*)\}/g)) {
+    if (!/\.lied-[\w-]/.test(sel)) continue;
+    for (const [, prop, wert] of body.matchAll(UMBRUCH)) if (!(prop === "overflow-wrap" && wert.trim() === "anywhere")) anders.push(`${sel.trim()} { ${prop}: ${wert.trim()} }`);
+  }
+  assert.deepEqual(anders, []);
+});

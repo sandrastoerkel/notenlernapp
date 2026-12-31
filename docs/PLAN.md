@@ -13925,7 +13925,8 @@ AP 5 neu, bei Abweichung gilt Code bzw. Liste):
 `music.js` (`intervalLabel`): kleine Sekunde, große Sekunde, kleine Terz, große Terz, reine Quarte, **Tritonus** (6
 Halbtöne, F15), reine Quinte, kleine Sexte, große Sexte, kleine Septime, große Septime, reine Oktave; dazu „aufwärts“
 bzw. „abwärts“. Die Lerntafel zeigt zwei Gruppen (F3): **„Bis zur Quinte“** (Halbtöne 1, 2, 3, 4, 5, 7: 12 Plätze,
-offen) und **„Über die Quinte hinaus“** (Halbtöne 6, 8, 9, 10, 11, 12: 12 Plätze, in einem zugeklappten `<details>`).
+offen) und **„Weitere Intervalle“** (Halbtöne 6, 8, 9, 10, 11, 12: 12 Plätze, in einem zugeklappten `<details>`; bis
+zur Gesamtprüfung „Über die Quinte hinaus“, B1).
 
 **Auswahl aus der Liste** (F4, F5, F6): je Platz höchstens **drei** Lieder in der Reihenfolge der Liste (ihre
 Empfehlung „★ beste“ zuerst). Nicht aufgenommen:
@@ -14013,8 +14014,9 @@ Platz im Reiter: **vierte Tafel**, nach „So hörst du ein Intervall“ (F20); 
 (Wortlaut: Entwurf, Abschnitt 10; Platzhalter ⟨Platz⟩ „große Terz aufwärts“, ⟨a–b⟩ Tonpaar über `paarText`):
 
 1. Einleitung (T2) und der Satz zum Klang (T3).
-2. Gruppe „Bis zur Quinte“ (12 Plätze), darunter `<details>` „Über die Quinte hinaus: Tritonus, Sexten, Septimen,
-   Oktave“ (12 Plätze). Je Platz ein Abschnitt (`<section class="lied-platz" data-lied-platz="4-auf">`):
+2. Gruppe „Bis zur Quinte“ (12 Plätze), darunter `<details>` „Weitere Intervalle: Tritonus, Sexten, Septimen,
+   Oktave“ (12 Plätze; bis zur Gesamtprüfung „Über die Quinte hinaus: …“, B1). Je Platz ein Abschnitt
+   (`<section class="lied-platz" data-lied-platz="4-auf">`):
    - Kopf: Name des Platzes, „⟨n⟩ Halbtöne“ (bei 1: „1 Halbton“) und ein Vergleichsknopf „▶ ⟨a–b⟩“ mit dem bloßen
      Intervall: aufwärts über c' (`spell(c', Stufen − 1, Halbtöne)`), abwärts von c'' nach unten (`spell(c'',
      −(Stufen − 1), −Halbtöne)`). Stufen und Qualität je Platz stehen als feste Tabelle in `PLAETZE` (Planprüfung C9;
@@ -14254,7 +14256,7 @@ seine Texte mit `test/texte.test.js` und `test/glyphen.test.js` erneut (deshalb 
 | T1 | Lerntafel: Titel | „Liedanfänge als Merkhilfe“ |
 | T2 | Lerntafel: Einleitung | „Ein Lied, das du kennst, hilft dir, ein Intervall wiederzuerkennen. Sing den Anfang in Gedanken. Die fett gedruckte Stelle und das Tonpaar zeigen, wo das Intervall liegt.“ (neu gefasst, Planprüfung B3: Die Liste markiert oft nur eine Silbe) |
 | T3 | Lerntafel: Satz zum Klang | „▶ spielt die Töne nacheinander, alle gleich lang. Den Rhythmus kennst du vom Singen.“ |
-| T4 | Lerntafel: Gruppen | „Bis zur Quinte“ und (Zeile zum Aufklappen) „Über die Quinte hinaus: Tritonus, Sexten, Septimen, Oktave“ |
+| T4 | Lerntafel: Gruppen | „Bis zur Quinte“ und (Zeile zum Aufklappen) „Weitere Intervalle: Tritonus, Sexten, Septimen, Oktave“ (seit der Gesamtprüfung, B1; vorher „Über die Quinte hinaus: …“ – der Tritonus hat 6 Halbtöne, die Quinte 7) |
 | T5 | Platz: Name | „⟨Intervall⟩ aufwärts“, „⟨Intervall⟩ abwärts“ (Namen aus `music.js`; 6 Halbtöne: „Tritonus“) |
 | T6 | Platz: Kopfzeile | „⟨n⟩ Halbtöne“ bzw. „1 Halbton“; Knopf „▶ ⟨a–b⟩“ (`aria-label` „Hörbeispiel ⟨Name⟩ ⟨a⟩ bis ⟨b⟩ abspielen“, Muster von „Hören“) |
 | T7 | Liedzeile | „⟨Titel⟩ · ⟨Textstelle⟩ · ⟨a–b⟩“, Knopf „▶“ mit `aria-label` „Hörbeispiel Liedanfang ⟨Titel⟩ abspielen“ |
@@ -14552,9 +14554,9 @@ als kleines Korrektur-AP zurück)
    alle Lieder dieser Gruppe für dich als Merkhilfe in Ordnung?
 2. Startzustand: dieselbe Tafel, Ton an, bei „O Tannenbaum“ auf ▶ getippt. Frage: Erkennst du das Lied, obwohl alle
    Töne gleich lang sind?
-3. Startzustand: dieselbe Tafel, „Über die Quinte hinaus“ aufgeklappt. Frage: Sollen „Im Märzen der Bauer“ (mitten in
+3. Startzustand: dieselbe Tafel, „Weitere Intervalle“ aufgeklappt. Frage: Sollen „Im Märzen der Bauer“ (mitten in
    der Zeile), „Bunt sind schon die Wälder“ und „Happy Birthday“ (je dritte Zeile) so stehen bleiben?
-4. Startzustand: dieselbe Tafel, „Über die Quinte hinaus“ aufgeklappt, Platz „Tritonus aufwärts“ (ohne Lied). Frage:
+4. Startzustand: dieselbe Tafel, „Weitere Intervalle“ aufgeklappt, Platz „Tritonus aufwärts“ (ohne Lied). Frage:
    Passt der Satz „Hier steht kein Lied. Kennst du eins, das so beginnt? Trag es ein.“?
 5. Startzustand: „Üben“ → „Hören“ Stufe 5 („Intervalle bis zur Quinte“), erste Aufgabe, Hilfen aufgeklappt. Frage:
    Soll derselbe Block „Merkhilfe: Liedanfänge“ auch in „Hören 2“ Stufe 1 und 3 stehen?
@@ -14569,7 +14571,7 @@ als kleines Korrektur-AP zurück)
 9. Startzustand: Notenheld als mebis-Lernpaket in einem Kurs geöffnet, „Lernen“ → „Hören“, Tafel „Liedanfänge als
    Merkhilfe“, unterer Rand. Frage: Ist es in Ordnung, dass eigene Beispiele dort von selbst in mebis gespeichert
    werden (Satz „Deine Beispiele werden mit deinem Fortschritt in mebis gespeichert, in diesem Kurs. …“)?
-10. Startzustand: Tafel, „Über die Quinte hinaus“ aufgeklappt, Überschrift „Tritonus aufwärts“. Frage: Soll der Platz
+10. Startzustand: Tafel, „Weitere Intervalle“ aufgeklappt, Überschrift „Tritonus aufwärts“. Frage: Soll der Platz
     „Tritonus“ heißen?
 11. Startzustand: `docs/LIEDANFAENGE.md`, Abschnitt „Nicht aufgenommen“. Frage: Sollen die 6 offenen Lieder (u. a.
     „Ode an die Freude“) nach einer neuen Quellenprüfung nachgetragen werden?

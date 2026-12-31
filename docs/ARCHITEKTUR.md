@@ -1158,7 +1158,7 @@ vierter Stelle, nach „So hörst du ein Intervall“) und `helpsOf` (`helpTable
   `render()`, `render({})` liefern die Tafel ohne eigene Beispiele; `c` = `{ state, speicher, eigene }`
   (`tafelKontext`).
 - `tafelHtml(state, opts)`: Einleitung (T2), Satz zum Klang (T3), Gruppe „Bis zur Quinte“ (12 Plätze, 1–5 und 7
-  Halbtöne) offen, „Über die Quinte hinaus“ (12 Plätze) im zugeklappten `<details>`, darunter T14 und der Satz zum
+  Halbtöne) offen, „Weitere Intervalle“ (12 Plätze; 6 und 8–12 Halbtöne) im zugeklappten `<details>`, darunter T14 und der Satz zum
   Speicherort `speicherSatz(opts.speicher)`: `"geraet"` oder fehlend → T15, `"mebis"` → T15-mebis, sonst (auch
   `"keiner"`) kein Satz. Je Platz `<section class="lied-platz" data-lied-platz="<Platz>">`: Name (`PLAETZE.name`),
   „⟨n⟩ Halbtöne“, Vergleichsknopf „▶ a–b“ (`vergleichOf`: aufwärts über c', abwärts von c'' nach unten, Stufen und

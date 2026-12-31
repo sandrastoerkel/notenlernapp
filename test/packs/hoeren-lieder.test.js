@@ -101,14 +101,14 @@ test("Z9: 24 Plätze je Gruppe in der Reihenfolge von PLAETZE; 12 „Bis zur Qui
   for (const state of [undefined, VOLL]) {
     const html = tafelHtml(state);
     const pl = plaetzeIn(html);
-    // je Gruppe in der Reihenfolge von PLAETZE (7 Halbtöne gehören zu „Bis zur Quinte“, 6 zu „Über die Quinte hinaus“)
+    // je Gruppe in der Reihenfolge von PLAETZE (7 Halbtöne gehören zu „Bis zur Quinte“, 6 zu „Weitere Intervalle“)
     const ORDNUNG = ["1-auf", "1-ab", "2-auf", "2-ab", "3-auf", "3-ab", "4-auf", "4-ab", "5-auf", "5-ab", "7-auf", "7-ab",
       "6-auf", "6-ab", "8-auf", "8-ab", "9-auf", "9-ab", "10-auf", "10-ab", "11-auf", "11-ab", "12-auf", "12-ab"];
     assert.deepEqual(pl.map(([id]) => id), ORDNUNG);
     const det = html.indexOf("<details");
     assert.ok(det > 0 && !/<details[^>]*\bopen\b/.test(html), "zugeklappt");
     assert.equal((html.match(/<details/g) || []).length, 1);
-    assert.match(html.slice(det), /^<details class="lied-weiter"><summary class="lied-weiter-kopf">Über die Quinte hinaus: Tritonus, Sexten, Septimen, Oktave<\/summary>/);
+    assert.match(html.slice(det), /^<details class="lied-weiter"><summary class="lied-weiter-kopf">Weitere Intervalle: Tritonus, Sexten, Septimen, Oktave<\/summary>/);
     for (const p of PLAETZE) {
       const at = html.indexOf(`data-lied-platz="${p.id}"`);
       assert.equal(at > det, ![1, 2, 3, 4, 5, 7].includes(p.halbtoene), `${p.id}: Gruppe`);
@@ -139,6 +139,28 @@ test("Z9: 24 Plätze je Gruppe in der Reihenfolge von PLAETZE; 12 „Bis zur Qui
     assert.equal(zeilen, 34);
     assert.equal(zeilen, LIEDER.length);
   }
+});
+
+test("Gesamtprüfung B1: Überschriften der Gruppen passen zu den Halbtönen – „Bis zur Quinte“ endet bei der reinen Quinte, die zweite Überschrift nennt die Intervalle ihrer Plätze in der Reihenfolge der Halbtöne und stellt keins über die Quinte, das darunter liegt", () => {
+  const quinte = PLAETZE.filter((p) => p.gruppe === "quinte"), weiter = PLAETZE.filter((p) => p.gruppe === "weiter");
+  assert.equal(quinte.length + weiter.length, PLAETZE.length);
+  // „Bis zur Quinte“: kein Platz über 7 Halbtönen, der größte ist die reine Quinte
+  assert.equal(TEXTE.gruppeQuinte, "Bis zur Quinte");
+  const grQ = Math.max(...quinte.map((p) => p.halbtoene));
+  assert.equal(grQ, 7);
+  for (const p of quinte.filter((q) => q.halbtoene === grQ)) assert.match(p.name, /^reine Quinte /, p.id);
+  // die zweite Überschrift: jedes Intervall ihrer Plätze kommt vor (Mehrzahl wie im Text), in der Reihenfolge der Halbtöne
+  const [, liste] = TEXTE.gruppeWeiter.match(/^[^:]+:\s*(.+)$/) || [];
+  assert.ok(liste, TEXTE.gruppeWeiter);
+  const woerter = liste.split(/,\s*/);
+  const MEHRZAHL = { Tritonus: "Tritonus", Sekunde: "Sekunden", Terz: "Terzen", Quarte: "Quarten", Quinte: "Quinten", Sexte: "Sexten", Septime: "Septimen", Oktave: "Oktave" };
+  const art = (p) => MEHRZAHL[p.name.replace(/ (aufwärts|abwärts)$/, "").split(" ").pop()];
+  const erwartet = [...new Set([...weiter].sort((a, b) => a.halbtoene - b.halbtoene).map(art))];
+  assert.deepEqual(woerter, erwartet);
+  // keine Ordnung „über die Quinte“, solange ein Platz der Gruppe nicht mehr als 7 Halbtöne hat (Tritonus: 6)
+  const kleinster = Math.min(...weiter.map((p) => p.halbtoene));
+  if (kleinster <= 7) assert.doesNotMatch(TEXTE.gruppeWeiter, /über die Quinte|hinaus|größer als die Quinte|nach der Quinte/i);
+  assert.equal(kleinster, 6);
 });
 
 test("Platz: Kopf mit Name (aus PLAETZE: Tritonus bei 6 Halbtönen) und „⟨n⟩ Halbtöne“ bzw. „1 Halbton“", () => {
