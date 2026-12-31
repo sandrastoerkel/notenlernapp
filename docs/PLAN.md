@@ -15531,6 +15531,18 @@ Verdrahtung (kein Feld, Meldung sofort, nach „Entfernen“ wieder auf, Satz T9
   unter bzw. hinter der Leiste.) Mit Bildschirmtastatur [OFFEN Gerät].
 - Bilder (`kap-bilder.mjs`, 320 × 640): `chromium-light-voll.png` (voller Platz nach „Eigenes Beispiel“: Meldung direkt
   unter dem Knopf), `webkit-dark-zwei.png` (Feld, „Hinzufügen“, Meldung, T11a) angesehen.
+- Nachgetragen (Läufe auf deef0cb, Chromium, Logs in `/tmp/claude-0/kap/`): `ueberlauf.mjs --selftest` in Ordnung (Code
+  0). `BREITEN=320` (dunkel): **„320 px (dunkel): 0 Treffer (davon 0 Überlappung), 0 Konsolenfehler“**, Code 0, 1462 s;
+  Hörprobe 107 Klänge vor der Antwort (40 Klangfolgen), 123 nach (23 Grundschlag, 48 Akkorde nacheinander), 1428 Töne,
+  180 Klicks. `BREITEN=420` (hell): **„420 px (hell): 0 Treffer (davon 0 Überlappung), 0 Konsolenfehler“**, Code 0, 1453
+  s; Hörprobe 107 vor (40), 124 nach (24 Grundschlag, 48 Akkorde), 1417 Töne, 184 Klicks (beide nebeneinander; die
+  Zahlen nach der Antwort hängen vom Zufall der Runden ab). Damit auch die neuen Schritte am vollen Platz (K4) ohne
+  Abweichung in `liederStates`.
+- `vorschlag.mjs` (Lehrkraft-Seite geändert): **„3 Motoren × 2 Breiten, dazu je Motor Lehrkraft-Seite und Dialoge (Welle
+  15 H), 0 Abweichungen“**, Code 0, 129 s; Lehrkraft-Seite `scrollWidth` = Fenster bei 320/360/375/390/414 px in allen drei
+  Motoren.
+- `pruefung.mjs` nicht gelaufen (Auftrag); die geänderte Szene „lieder“ ist nur über `test/screens.test.js` (Quelltext)
+  geprüft [OFFEN: nächster voller Lauf].
 
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 

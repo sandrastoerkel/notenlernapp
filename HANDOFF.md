@@ -7,7 +7,7 @@ Während Sandras Urlaub (bis 26.12.2026) arbeitet der Urlaubs-Lauf in der Cloud 
 - **Korrektur-AP** (PLAN „Umgesetzt Korrektur-AP“; Commits 815c358, bf9becc): K1 Meldezeile direkt unter Feld/„Hinzufügen“, T11a danach, Meldung rückt über die untere Leiste; K4 voller Platz: „Eigenes Beispiel“ öffnet kein Feld, Meldung „voll“ sofort, Platz ohne Lied zeigt dann nur T21 (nur vorhandene Texte). K2/K3 ohne Code → Fragen an Sandra.
 - Kontrast des grauen Textes (`--muted`, 13,6 px): hell 5,57 : 1, dunkel 6,67 : 1 auf `--surface` (aus den Tokens und im Browser) – keine Farbe geändert.
 - Entwürfe (PLAN Abschnitt 10, „Korrektur-AP“): T2 neu gefasst („– bei Stücken ohne Text die Bezeichnung –“), „Für Lehrkräfte“ ein Satz statt zwei „Ebenso …“. README-Bilder neu. Cache bleibt -30 (noch nicht live).
-- Läufe: `npm test` 1623/1623; 59 Dateien einzeln 0 rot; `vergleich.mjs 684f0bf` 16 Unterschiede nur `hoeren-5`/`hoeren-7` `helps`; Messskript K1/K4 drei Motoren × 320/420 × hell/dunkel 300 ok, 0 BAD. `ueberlauf.mjs` 320/420 und `vorschlag.mjs`: Zahlen im PLAN (eigener Commit).
+- Läufe: `npm test` 1623/1623; 59 Dateien einzeln 0 rot; `vergleich.mjs 684f0bf` 16 Unterschiede nur `hoeren-5`/`hoeren-7` `helps`; Messskript K1/K4 drei Motoren × 320/420 × hell/dunkel 300 ok, 0 BAD. `ueberlauf.mjs` 320 (dunkel) und 420 (hell) je 0 Treffer, 0 Überlappungen, 0 Konsolenfehler (1462/1453 s); `vorschlag.mjs` 3 Motoren 0 Abweichungen. `pruefung.mjs` nicht gelaufen (Szene „lieder“ geändert, [OFFEN]).
 - **Als Nächstes:** Prüfung des Korrektur-AP bzw. der ganzen Welle. Push auf `main` nur mit Sandras Ja.
 
 ## Stand (31.12.2026) – Welle „Liedanfänge“: AP 6 „Läufe, Bilder, Hörprobe“ (Zweig `welle-liedanfaenge`, nicht live)
