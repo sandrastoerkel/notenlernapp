@@ -1743,8 +1743,9 @@ seiner Voreinstellung. Auswahl Jahrgang 5 bis 13, Kästchen „Musisches Gymnasi
 anderes hängt davon ab.“ (`HOEREN_HINWEIS`; die Zusage prüft `test/hoeren-jahrgang.test.js`: keine Kante auf
 `hoeren-*`, keine fremde Stufe öffnet sich über „Hören“)), seit Welle 13 darunter „Tonarten bei
 Stufendreiklängen und Dominantseptakkord“ (`#tVz`, `vzOptions()`: „bis 2 Vorzeichen“ … „bis 7 Vorzeichen“, Hinweis
-„Gilt für die Stufen 9 bis 16 von „Dreiklänge“. Ebenso für alle Stufen von „Kadenz und Akkordsymbole“.“, der zweite
-Satz seit Welle Kadenz AP 6); ein Wechsel von Jahrgang oder Zweig setzt die Auswahl auf die
+„Gilt für die Stufen 9 bis 16 von „Dreiklänge“. Ebenso für alle Stufen von „Kadenz und Akkordsymbole“ und für die
+Stufen 5 bis 8 von „Hören 2“.“, der zweite Satz seit Welle Kadenz AP 6, um „Hören 2“ ergänzt, im Korrektur-AP der Welle
+Liedanfänge zu einem Satz zusammengezogen); ein Wechsel von Jahrgang oder Zweig setzt die Auswahl auf die
 Voreinstellung (`presetForm`, Tonarten bis 4 Vorzeichen), der Knopf „Voreinstellung für Jahrgang n“ ist nur bei
 eigener Auswahl aktiv (`isPreset`, auch bei geänderter Tonarten-Auswahl). Link: `linkFor(base, form, packs)` über `klasse.buildLink` (nur Abweichungen von der
 Voreinstellung), Basis `baseOf(location)` = `origin + pathname`; dazu `removeLinkFor(base)` (`#klasse=keine`).

@@ -15544,6 +15544,28 @@ Verdrahtung (kein Feld, Meldung sofort, nach „Entfernen“ wieder auf, Satz T9
 - `pruefung.mjs` nicht gelaufen (Auftrag); die geänderte Szene „lieder“ ist nur über `test/screens.test.js` (Quelltext)
   geprüft [OFFEN: nächster voller Lauf].
 
+### Geprüft Korrektur-AP (Fable, 31.12.2026, Urlaubs-Lauf): push-bereit A0 B0 C7
+
+Diff a082820..645f12f, eigene Läufe in einer Kopie: `npm test` 1623/1623, 0 rot; Logs des Bauers nachgelesen (Zahlen
+stimmen). Eigene Browser-Messung im ungünstigsten Fall (Bedienelement 4 px über der unteren Leiste, Klick per DOM ohne
+Rollen durch Playwright; Chromium, WebKit, Firefox × 320/420 px × 3 Plätze; Skript außerhalb des Repos): **108
+Prüfungen, alle ok** (Meldung „voll“ endet bei 568, Leiste ab 580; „Entfernt.“ sichtbar; Neuladen: T21 auf vollem
+Platz, nach „Entfernen“ T9). 19 Gegenproben (Reihenfolge, Voll-Zweig, `leerSatz`, Rollen, T11a, `aktion`, CSS,
+`aria-live`, `aria-expanded`, mebis, `#tVzNote` …): **alle rot**, kein neuer Test nötig.
+- C1 `docs/ARCHITEKTUR.md` nannte `#tVzNote` noch mit altem Wortlaut – berichtigt (Koordinator).
+- C2 Zweites Antippen von „Eigenes Beispiel“ auf vollem Platz: gleicher Text der Meldezeile, ein Screenreader sagt
+  nichts mehr an (wie schon beim wiederholten vierten Tippen) – später: Zeile kurz leeren und neu setzen, mit Test [OFFEN].
+- C3 T11a steht jetzt unter der Meldezeile; bei 320 px mit dreizeiliger Meldung halb hinter der Leiste – Frage an Sandra.
+- C4 K4: „Hier steht kein Lied.“ über drei eigenen Liedern; wird der Platz bei offenem Feld voll, bleibt das Feld offen –
+  Fragen an Sandra.
+- C5 T2 sachlich richtig, aber lang, „Bezeichnung“ für Zehnjährige abstrakt – bleibt Entwurf, Frage an Sandra.
+- C6 Messskript des Bauers ohne den ungünstigsten Fall – durch die 108 Prüfungen oben geschlossen; den Fall bei
+  Gelegenheit in `liederStates` von `ueberlauf.mjs` aufnehmen [OFFEN].
+- C7 `kap-messen.log` entstand auf dem Arbeitsbaum kurz vor Commit 815c358; kein Log des `npm test`-Laufs des Bauers
+  (Prüfer bestätigt 1623/0); `pruefung.mjs` nicht gelaufen [OFFEN]; der knappste Kontrastwert 4,92 (`--muted` auf
+  `--bg`) kommt in Tafel und Hilfen nicht vor, dort nur `--surface` (5,57 hell, 6,67 dunkel).
+- **Nächstes:** Gesamtprüfung der Welle „Liedanfänge“ (drei Perspektiven), dann Sandras Ja zum Push nach dem 03.01.2027.
+
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
 - **Kollegentest in einem echten mebis-Kurs (Lehrkraft-Check)** – erst wenn die App fertig entwickelt ist, nicht nach 15 F. [OFFEN Sandra]
