@@ -15572,7 +15572,7 @@ Platz, nach „Entfernen“ T9). 19 Gegenproben (Reihenfolge, Voll-Zweig, `leerS
 - C7 `kap-messen.log` entstand auf dem Arbeitsbaum kurz vor Commit 815c358; kein Log des `npm test`-Laufs des Bauers
   (Prüfer bestätigt 1623/0); `pruefung.mjs` nicht gelaufen [OFFEN]; der knappste Kontrastwert 4,92 (`--muted` auf
   `--bg`) kommt in Tafel und Hilfen nicht vor, dort nur `--surface` (5,57 hell, 6,67 dunkel).
-- **Nächstes:** Gesamtprüfung der Welle „Liedanfänge“ (drei Perspektiven), dann Sandras Ja zum Push nach dem 03.01.2027.
+- **Nächstes:** Gesamtprüfung der Welle „Liedanfänge“ (drei Perspektiven), dann Sandras Ja zum Push nach ihrer Rückkehr.
 
 ### Geprüft Welle „Liedanfänge“ gesamt (Fable, 31.12.2026, Urlaubs-Lauf; Bericht `URLAUB/berichte/2026-12-31_Pruefung_Fable_WelleLiedanfaenge_gesamt.md` auf Zweig `urlaub`): A0 B1 C8
 
@@ -15635,7 +15635,7 @@ Commits 5d42ea5 (Eintrag „Geprüft“), 345a3b3 (Korrektur und Tests), dazu de
   Zeilen (254 × 46 px, `scrollWidth` 320), bei 420 px hell 354 × 46 px; angesehen, nichts ragt hinaus.
 - Die README-Bilder `lernen-*.png` zeigen den ersten Reiter, nicht „Hören“ (aus `screenshots.mjs` gelesen) – kein neues
   Bild nötig. `pruefung.mjs` nicht gelaufen.
-- **Nicht von Fable nachgeprüft:** die B1-Korrektur und die beiden neuen Tests.
+- **Nachprüfung Fable 57a65be: A0 B0 C2 – push-bereit** (Bericht wie oben, Abschnitt „Nachprüfung 57a65be“): B1 richtig behoben, C1 behoben; `npm test` 1625/1625; 4 Gegenproben, 3 von beiden neuen Tests rot, „Größere Intervalle: …“ nur über Z9 rot. N-C1: der neue Test B1 kennt nur vier falsche Formulierungen, den Rest hält Z9 wörtlich (reicht). N-C2: HANDOFF ohne Datum, Nachprüfung eingetragen (dieser Commit).
 
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
