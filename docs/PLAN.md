@@ -15566,6 +15566,30 @@ Platz, nach „Entfernen“ T9). 19 Gegenproben (Reihenfolge, Voll-Zweig, `leerS
   `--bg`) kommt in Tafel und Hilfen nicht vor, dort nur `--surface` (5,57 hell, 6,67 dunkel).
 - **Nächstes:** Gesamtprüfung der Welle „Liedanfänge“ (drei Perspektiven), dann Sandras Ja zum Push nach dem 03.01.2027.
 
+### Geprüft Welle „Liedanfänge“ gesamt (Fable, 31.12.2026, Urlaubs-Lauf; Bericht `URLAUB/berichte/2026-12-31_Pruefung_Fable_WelleLiedanfaenge_gesamt.md` auf Zweig `urlaub`): A0 B1 C8
+
+Drei Perspektiven (Code und Tests, Lernende und Texte, Lehrkräfte/Datenschutz/mebis) auf `welle-liedanfaenge` 944d102
+gegen `main` 684f0bf (54 Dateien), in einem eigenen Klon. Läufe des Prüfers: `npm test` **1623 Tests, 1623 grün, 0 rot**
+(114,9 s); `node docs/screens/vergleich.mjs 684f0bf` **720 Runden, 16 Unterschiede** (8 × `hoeren-5`, 8 × `hoeren-7`,
+nur Feld `helps`); Liste gegen Code mit eigenem Ton-Parser: 36 von 36 Einträgen gleich; Versetzen 72 Fälle, 0
+Abweichungen; 6 Lieder am Permalink nachgelesen, alle Töne wie im Code; **73 Gegenproben, 72 rot, 1 grün** (N21 → C1);
+Zusagen Z1–Z14 gehalten; Wortliste über 107 Texte: 0 Treffer; mebis-Lernpaket im Browser wie in README beschrieben;
+eigener `pruefung.mjs`-Lauf der Szene „lieder“ (18 Bilder, 131 Teilbilder, keine Fehler), 11 Bilder angesehen.
+
+- **B1 (Musiktheorie):** Die Überschrift T4 „Über die Quinte hinaus: Tritonus, Sexten, Septimen, Oktave“ ordnet den
+  Tritonus (6 Halbtöne) über der Quinte (7) ein; die Tafel widerspricht sich selbst. Korrektur: „Weitere Intervalle:
+  Tritonus, Sexten, Septimen, Oktave“ (Entwurf, Frage an Sandra). Die Einteilung der Plätze bleibt.
+- C1 `overflow-wrap: anywhere` von `.lied-tafel` hat keinen Node-Test (Gegenprobe N21 blieb grün).
+- C2 „Im Märzen der Bauer“: Tafel markiert „die Röß-“, ▶ spielt acht Töne ab „Im Mär-zen“ (Paar und Platz stimmen).
+- C3 [OFFEN] bei „Bunt sind schon die Wälder“ (Verteilung der Silben) lässt sich am Permalink schließen.
+- C4 „Sicherung laden“ ersetzt auch die eigenen Beispiele; der Dialog sagt das nicht (Text-Frage an Sandra).
+- C5 „Gespeichert.“ erscheint auch, wenn `store.save` ein Speicherproblem schluckt (wie bei den Merksprüchen).
+- C6 Eigene Merksprüche gehen seit Welle 15 F mit dem Stand nach mebis; die vorsichtige Variante für `lieder` ist
+  strenger als der Bestand (zur offenen mebis-Frage).
+- C7 „Für Lehrkräfte“ nennt nicht, dass das Lernpaket keine eigenen Liedbeispiele anbietet (Lücke, kein falscher Satz).
+- C8 Vorbestehend: im mebis-Modus mit Warnleiste liegt „Fortschritt zurücksetzen“ bei 420 × 900 hinter der unteren
+  Leiste (eigenes kleines Paket).
+
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 
 - **Kollegentest in einem echten mebis-Kurs (Lehrkraft-Check)** – erst wenn die App fertig entwickelt ist, nicht nach 15 F. [OFFEN Sandra]
