@@ -14292,6 +14292,12 @@ seine Texte mit `test/texte.test.js` und `test/glyphen.test.js` erneut (deshalb 
 | T55 (zusammengezogen) | „Für Lehrkräfte“, Satz unter der Tonarten-Auswahl (`#tVzNote`, `index.html`) | „Gilt für die Stufen 9 bis 16 von „Dreiklänge“. Ebenso für alle Stufen von „Kadenz und Akkordsymbole“ und für die Stufen 5 bis 8 von „Hören 2“.“ (vorher zwei Sätze „Ebenso …“; Paketnamen = `title` aus `PACKS`, von `test/views/lehrkraft.test.js` geprüft; kein „Dominantseptakkord“ im Satz) |
 | – (K4, nur vorhandene Texte an neuer Stelle) | voller Platz (3 eigene Beispiele) | Platz ohne Lied: T21 „Hier steht kein Lied.“ statt T9 (keine Einladung „Trag es ein.“); „Eigenes Beispiel“ klappt dort kein Feld auf, die Meldezeile zeigt sofort T12 „Hier ist Platz für 3 Beispiele. Entferne eins, dann passt ein neues.“. Kein neuer Wortlaut; zurückzunehmen über `leerSatz` und `aktion` „auf“ in `src/packs/hoeren-lieder.js`. |
 
+**Nach der Gesamtprüfung (31.12.2026, Opus-Bauer ohne Sandra; Fable B1) – Entwurf, nach Rückkehr von Sandra prüfen:**
+
+| Nr. | Wo | Text bzw. Muster |
+|---|---|---|
+| T4 (neu gefasst) | Lerntafel: Zeile zum Aufklappen der zweiten Gruppe | „Weitere Intervalle: Tritonus, Sexten, Septimen, Oktave“ (vorher „Über die Quinte hinaus: …“; der Tritonus hat 6 Halbtöne, die Quinte 7) |
+
 ### 11. Arbeitspakete (nacheinander, je ein Lauf von etwa 1 Stunde für einen Opus-Bauer)
 
 Reihenfolge **AP 1 → AP 2 → AP 3 → AP 4 → AP 5 → AP 6** (sechs Läufe), keine parallelen Schritte. Jede Datei gehört
@@ -15591,6 +15597,45 @@ eigener `pruefung.mjs`-Lauf der Szene „lieder“ (18 Bilder, 131 Teilbilder, k
 - C7 „Für Lehrkräfte“ nennt nicht, dass das Lernpaket keine eigenen Liedbeispiele anbietet (Lücke, kein falscher Satz).
 - C8 Vorbestehend: im mebis-Modus mit Warnleiste liegt „Fortschritt zurücksetzen“ bei 420 × 900 hinter der unteren
   Leiste (eigenes kleines Paket).
+
+### Umgesetzt nach der Gesamtprüfung (Opus-Bauer, 31.12.2026, Urlaubs-Lauf)
+
+Commits 5d42ea5 (Eintrag „Geprüft“), 345a3b3 (Korrektur und Tests), dazu der Commit mit diesen Zahlen.
+
+- **B1:** `TEXTE.gruppeWeiter` (`src/packs/hoeren-lieder.js`) „Über die Quinte hinaus: Tritonus, Sexten, Septimen,
+  Oktave“ → **„Weitere Intervalle: Tritonus, Sexten, Septimen, Oktave“** (Entwurf, Abschnitt 10 T4; Frage an Sandra).
+  Die Einteilung der Plätze bleibt. Mitgezogen: Kommentare in `src/lieder.js`, `src/packs/hoeren-lieder.js`,
+  `test/packs/hoeren-lieder.test.js`, `docs/screens/ueberlauf.mjs` (3 Stellen), `docs/ARCHITEKTUR.md`, im PLAN
+  Abschnitte 3 und 4, T4 und die Ja/Nein-Fragen 3, 4 und 10 (Startzustand nennt jetzt „Weitere Intervalle“). Ältere
+  „Umgesetzt“-Einträge bleiben, wie sie damals galten.
+- **Geänderte Erwartung:** `test/packs/hoeren-lieder.test.js`, Test Z9: die Überschrift im `<summary>` lautet jetzt
+  „Weitere Intervalle: …“ (Grund: B1).
+- **Neuer Test** (`test/packs/hoeren-lieder.test.js`, „Gesamtprüfung B1“): „Bis zur Quinte“ endet bei 7 Halbtönen mit
+  der reinen Quinte; die zweite Überschrift nennt nach dem Doppelpunkt genau die Intervalle ihrer Plätze (aus
+  `PLAETZE`, Mehrzahl wie im Text) in der Reihenfolge der Halbtöne; solange ein Platz der Gruppe höchstens 7 Halbtöne
+  hat (Tritonus 6), steht in ihr weder „über die Quinte“ noch „hinaus“.
+- **C1:** neuer Test in `test/css.test.js`: `.lied-tafel` und `.lied-block` tragen `overflow-wrap: anywhere`, und keine
+  Regel mit einer Klasse `.lied-…` (auch in `@media`) setzt `overflow-wrap`, `word-wrap` oder `word-break` anders.
+- **Gegenproben (Kopien des Repos, nicht im Arbeitsbaum), alle rot:** `overflow-wrap` aus `.lied-tafel` entfernt → css
+  1 rot (26/27 grün); aus `.lied-block` entfernt → 1 rot; zusätzliche Regel `@media (max-width: 400px) { .lied-tafel
+  .lied-text { overflow-wrap: normal; } }` → 1 rot; alte Überschrift „Über die Quinte hinaus: …“ → hoeren-lieder 2 rot
+  (Z9 und der neue Test); Reihenfolge „Sexten, Tritonus, …“ → 2 rot (Z9 und der neue Test).
+- **C2–C8:** kein Code geändert (Fragen an Sandra bzw. eigenes kleines Paket, siehe „Geprüft Welle „Liedanfänge“
+  gesamt“).
+
+**Läufe (auf 345a3b3):**
+
+- `npm test`: **1625 Tests, 1625 grün, 0 rot** (98,2 s; +2 neue Tests gegenüber 1623).
+- 59 Testdateien einzeln mit `timeout 600`: alle Code 0, zusammen 1625 Tests, 0 rot.
+- `node docs/screens/vergleich.mjs 684f0bf`: **720 Runden, 30698 Zustände je Seite, nicht fertig 0; 16 mit
+  Unterschieden** (8 × `hoeren-5`, 8 × `hoeren-7`, alle nur Feld `helps`) – wie vor der Korrektur.
+- `ueberlauf.mjs` mit `NUR_LIEDER=1` (eigener Server, Port 8091; Selbsttest vorab „in Ordnung“): **320 px (dunkel) 0
+  Treffer, 0 Überlappung, 0 Konsolenfehler; 420 px (hell) 0 Treffer, 0 Überlappung, 0 Konsolenfehler**; je Code 0, 13 s.
+- Bild im Browser (Chromium, eigenes kurzes Skript außerhalb des Repos): die Überschrift bricht bei 320 px dunkel in zwei
+  Zeilen (254 × 46 px, `scrollWidth` 320), bei 420 px hell 354 × 46 px; angesehen, nichts ragt hinaus.
+- Die README-Bilder `lernen-*.png` zeigen den ersten Reiter, nicht „Hören“ (aus `screenshots.mjs` gelesen) – kein neues
+  Bild nötig. `pruefung.mjs` nicht gelaufen.
+- **Nicht von Fable nachgeprüft:** die B1-Korrektur und die beiden neuen Tests.
 
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 

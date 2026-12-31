@@ -3,6 +3,13 @@
 **Sandra öffnet Claude Code im Repo `notenlernapp` und schreibt „weiter“. Dann gilt dieser Ablauf.**
 Während Sandras Urlaub (bis 26.12.2026) arbeitet der Urlaubs-Lauf in der Cloud nach `URLAUB/AUFTRAG.md` auf dem Zweig `urlaub`; Pfade wie `~/Documents/Sandra-Cowork/…` gibt es dort nicht – die Kopien der Unterlagen liegen in `URLAUB/unterlagen/` (Zweig `urlaub`), Status in `URLAUB/STATUS.md`.
 
+## Stand (31.12.2026, abends) – Welle „Liedanfänge“: Gesamtprüfung und Nacharbeit (Zweig `welle-liedanfaenge`, nicht live)
+- **Gesamtprüfung (Fable, 31.12.2026): A0 B1 C8** (PLAN „Geprüft Welle „Liedanfänge“ gesamt“; Bericht `URLAUB/berichte/2026-12-31_Pruefung_Fable_WelleLiedanfaenge_gesamt.md` auf Zweig `urlaub`). B1: die Überschrift der zweiten Gruppe stellte den Tritonus (6 Halbtöne) „über die Quinte“ (7).
+- **Nacharbeit** (PLAN „Umgesetzt nach der Gesamtprüfung“; Commit 345a3b3): T4 jetzt „Weitere Intervalle: Tritonus, Sexten, Septimen, Oktave“ (Entwurf → Frage an Sandra); geänderte Erwartung Z9 in `test/packs/hoeren-lieder.test.js` (Grund B1); neuer Test „Überschriften passen zu den Halbtönen“; C1: neuer Test in `test/css.test.js` für `overflow-wrap: anywhere` von `.lied-tafel`/`.lied-block`. Gegenproben in Kopien: 5/5 rot.
+- Läufe auf 345a3b3: `npm test` 1625/1625; 59 Dateien einzeln 0 rot; `vergleich.mjs 684f0bf` 720 Runden, 16 Unterschiede nur `hoeren-5`/`hoeren-7` `helps`; `ueberlauf.mjs` `NUR_LIEDER=1` 320 (dunkel) und 420 (hell) je 0 Treffer, 0 Überlappung, 0 Konsolenfehler.
+- **Die B1-Korrektur ist nicht von Fable nachgeprüft.** C2–C8 offen (C2/C3 Liste und Quellen-Doku, C4/C6/C7 Fragen an Sandra zu Sicherung und mebis, C5 Rückmeldung des Speichers, C8 vorbestehend: „Fortschritt zurücksetzen“ im mebis-Modus mit Warnleiste hinter der unteren Leiste – eigenes kleines Paket).
+- **Als Nächstes:** Push auf `main` nur mit Sandras Ja nach dem 03.01.2027 (vorher offen: `LIEDER_IN_MEBIS`, `ZURUECKGESTELLT`, Entwürfe der Texte inkl. T4).
+
 ## Stand (31.12.2026, später) – Welle „Liedanfänge“: Korrektur-AP gebaut (Zweig `welle-liedanfaenge`, nicht live)
 - **Korrektur-AP** (PLAN „Umgesetzt Korrektur-AP“; Commits 815c358, bf9becc): K1 Meldezeile direkt unter Feld/„Hinzufügen“, T11a danach, Meldung rückt über die untere Leiste; K4 voller Platz: „Eigenes Beispiel“ öffnet kein Feld, Meldung „voll“ sofort, Platz ohne Lied zeigt dann nur T21 (nur vorhandene Texte). K2/K3 ohne Code → Fragen an Sandra.
 - Kontrast des grauen Textes (`--muted`, 13,6 px): hell 5,57 : 1, dunkel 6,67 : 1 auf `--surface` (aus den Tokens und im Browser) – keine Farbe geändert.
