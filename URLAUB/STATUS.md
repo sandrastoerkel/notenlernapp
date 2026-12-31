@@ -1,7 +1,7 @@
 # Notenheld – Status Urlaubs-Lauf
 
 ## Sperre
-keine (Fortsetzung bis 01.01.2027 20:00 KL; Lauf 31.12. 02:20 KL beendet)
+Lauf 2026-12-31 08:20 KL (00:20 UTC), Cloud, Opus koordiniert – Korrektur-AP Welle „Liedanfänge“
 
 ## Jetzt dran (höchstens 5 Zeilen)
 - **Fortsetzung bis Fr 01.01.2027 20:00 KL, nichts live.** Live unverändert `main` 684f0bf (Hören 2, Cache -29). Arbeitszweig `welle-liedanfaenge` a082820 (gepusht): AP 1–6 fertig, vorsichtige Variante (`LIEDER_IN_MEBIS` false, `ZURUECKGESTELLT`); AP 6 Fable A0 B1 C8
