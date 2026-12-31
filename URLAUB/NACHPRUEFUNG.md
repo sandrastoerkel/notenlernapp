@@ -301,3 +301,9 @@ Regeln für jeden Eintrag: Ja/Nein-Frage mit eigenem Startzustand; nennt Welle, 
 - **Startzustand: Seite „Für Lehrkräfte“, unter der Tonarten-Auswahl.** „Gibst du den Satz „Gilt für die Stufen 9 bis 16 von „Dreiklänge“. Ebenso für alle Stufen von „Kadenz und Akkordsymbole“ und für die Stufen 5 bis 8 von „Hören 2“.“ frei?“
 - **Startzustand: README auf GitHub (Zweig `welle-liedanfaenge`).** „Sind die 12 neuen README-Bilder (bf9becc, mit `screenshots.mjs`, Probe-Stand) in Ordnung?“
 - Kontrast `--muted` (grauer Vermerk, graue eigene Beispiele), aus den Tokens berechnet und im Browser nachgemessen: hell 5,57 : 1, dunkel 6,67 : 1 auf `--surface` (über 4,5) – Augenschein am Gerät [OFFEN Sandra].
+
+## Welle Liedanfänge – Gesamtprüfung und Nacharbeit (Zweig `welle-liedanfaenge` ad5545f, 31.12.2026, nicht live; Fable A0 B1 C8 → B1 behoben, Nachprüfung Fable A0 B0 C2)
+- **Startzustand: Lernen → Hören → „Liedanfänge als Merkhilfe“, beide Gruppen aufgeklappt.** „Gibst du die Überschrift der zweiten Gruppe „Weitere Intervalle: Tritonus, Sexten, Septimen, Oktave“ (Entwurf T4, ersetzt „Über die Quinte hinaus: …“) so frei?“
+- **Startzustand: Gerät mit drei eigenen Liedbeispielen, Reiter „Sichern“, eine Sicherung ohne Liedbeispiele zum Laden bereit.** „Ist es für dich in Ordnung, dass nach „Laden“ die drei Beispiele weg sind, obwohl der Dialog nur den Fortschritt nennt?“ (C4)
+- **Startzustand: Lerntafel „Liedanfänge als Merkhilfe“, Platz „Im Märzen der Bauer“.** „Ist es für dich in Ordnung, dass die Zeile die Stelle „der Bau-er die Röß-lein“ zeigt, ▶ aber ab „Im Mär-zen“ spielt?“ (C2)
+

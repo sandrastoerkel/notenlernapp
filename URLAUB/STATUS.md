@@ -1,13 +1,13 @@
 # Notenheld – Status Urlaubs-Lauf
 
 ## Sperre
-**gesperrt** – Lauf 2026-12-31 14:20 KL (Cloud, Opus koordiniert), Gesamtprüfung Welle „Liedanfänge“
+keine (Fortsetzung bis 01.01.2027 20:00 KL; Lauf 31.12. 14:20 KL beendet)
 
 ## Jetzt dran (höchstens 5 Zeilen)
-- **Fortsetzung bis Fr 01.01.2027 20:00 KL, nichts live.** Live unverändert `main` 684f0bf (Hören 2, Cache -29). Arbeitszweig `welle-liedanfaenge` 944d102 (gepusht): AP 1–6 + Korrektur-AP fertig (K1, K4 vorsichtig, „Ebenso“-Satz, T2, README-Bilder; Fable A0 B0 C7), vorsichtige Variante bleibt
-- **Nächstes und letztes Paket der Welle: Gesamtprüfung „Liedanfänge“** (Fable, drei Perspektiven, Diff 684f0bf..944d102) mit `pruefung.mjs` (~45 min) und ggf. Nacharbeit; danach Push auf `main` nur mit Sandras Ja nach dem 03.01.
-- Browser: `NODE_PATH=/opt/node-tools/node_modules`, `CHROME=/usr/bin/google-chrome`; WebKit/Firefox per `node /opt/node-tools/node_modules/playwright/cli.js install webkit firefox`; `ueberlauf` 320/420 je ~25 min parallel; `npm test` ~2 min; Ausgaben einmaliger Skripte als Log ablegen
-- Offen: FRAGEN (mebis-Beispiele, zwei Lieder, T22/T23, C4/C5-Sätze, neu K2/K3/K4/T11a/T2/„Ebenso“); NACHPRUEFUNG (AP 6, Korrektur-AP); C2 Screenreader-Ansage bei gleicher Meldung [OFFEN]; Wackel-Test `test/mebis-modus.test.js:319` [OFFEN]; Fable prüft nach: Nacharbeit AP 3, AP 4, AP 5, 15 H, Kadenz-APs; [OFFEN] alte Zweige löschen (API 403)
+- **Welle „Liedanfänge“ fertig gebaut und geprüft – nichts mehr zu bauen in dieser Fortsetzung.** Live unverändert `main` 684f0bf (Hören 2, Cache -29). Arbeitszweig `welle-liedanfaenge` ad5545f (gepusht): Gesamtprüfung Fable A0 B1 C8 → B1 behoben, Nachprüfung Fable **A0 B0 C2 – push-bereit**
+- **Nächstes (nur mit Sandras Ja nach ihrer Rückkehr):** ihre Entscheidungen zu `LIEDER_IN_MEBIS`, `ZURUECKGESTELLT` und den Text-Entwürfen (inkl. T4), dann Push auf `main` nach Auftrag (vorher `ueberlauf.mjs` voll 320/420 und WebKit/Gecko auf ad5545f)
+- Browser: `NODE_PATH=/opt/node-tools/node_modules`, `CHROME=/usr/bin/google-chrome`; `ueberlauf` 320/420 je ~25 min parallel; `pruefung.mjs` ~45 min; `npm test` ~2 min
+- Offen: FRAGEN (mebis-Beispiele, zwei Lieder, T22/T23, C4/C5-Sätze, K2/K3/K4/T11a/T2/„Ebenso“, neu T4/C4/C6/C7); NACHPRUEFUNG (AP 6, Korrektur-AP, Gesamtprüfung); C2/C3/C5/C8 (C8 vorbestehend: mebis-Warnleiste verdeckt „Fortschritt zurücksetzen“ bei 420 × 900, eigenes Paket); C2 Screenreader-Ansage [OFFEN]; Wackel-Test `test/mebis-modus.test.js:319` [OFFEN]; Fable prüft nach: Nacharbeit AP 3, AP 4, AP 5, 15 H, Kadenz-APs; [OFFEN] alte Zweige löschen (API 403)
 
 ## Einträge (ein Eintrag je Lauf, höchstens ca. 500 Zeichen)
 
@@ -106,3 +106,5 @@
 **Lauf 2026-12-31 02:20 – 2026-12-31 03:27 KL (Cloud, Opus koordiniert) – Welle „Liedanfänge“ AP 6 „Läufe, Bilder, Hörprobe“** – 19a7df7, 1658263, 30c8d07, a082820 (nur PLAN/HANDOFF). `npm test` 1617/0, 59 Dateien einzeln 0 rot, `vergleich 684f0bf` 720/16 (hoeren); `ueberlauf` 320/420 je 0/0/0; `mebis`/`vorschlag` in Chromium, WebKit, Gecko grün; `pruefung.mjs` 2094 Bilder; Hörprobe-Ersatz 0 Abweichungen. **Fable A0 B1 C8** (K1 Meldezeile → B, K4 neu, Zahlen berichtigt). Nur Arbeitszweig gepusht. Wochenzählung bei Start: 19. Bericht `berichte/2026-12-31_Lauf_WelleLiedanfaenge_AP6.md`.
 
 **Lauf 2026-12-31 08:20 – 2026-12-31 09:25 KL (Cloud, Opus koordiniert) – Welle „Liedanfänge“ Korrektur-AP + drei kleine Änderungen** – Opus-Bau 815c358 (K1 Meldezeile unter Feld, K4 voller Platz nur mit vorhandenen Texten, ein „Ebenso“-Satz, T2 Entwurf), bf9becc (README-Bilder), deef0cb, 645f12f; Koordinator 944d102. **Fable A0 B0 C7** (108 Prüfungen ungünstigster Fall ok, 19 Gegenproben rot; C1 behoben, C3–C5 → FRAGEN). `npm test` 1617 → 1623/0, 59 Dateien einzeln 0 rot, `vergleich 684f0bf` 720/16 (hoeren); `ueberlauf` 320/420 je 0/0/0; `vorschlag` 0; Kontrast `--muted` ≥ 4,92. Nur Arbeitszweig gepusht. Wochenzählung bei Start: 23. Bericht `berichte/2026-12-31_Lauf_WelleLiedanfaenge_Korrektur-AP.md`.
+
+**Lauf 2026-12-31 14:20 – 2026-12-31 15:08 KL (Cloud, Opus koordiniert) – Welle „Liedanfänge“ Gesamtprüfung + Nacharbeit** – **Fable lief: A0 B1 C8** (B1 Überschrift „Über die Quinte hinaus: Tritonus …“; 73 Gegenproben, 72 rot; 36/36 Lieder gegen Liste). Opus-Bau 5d42ea5, 345a3b3, 57a65be („Weitere Intervalle: …“ Entwurf T4, Tests B1/C1; Z9 geändert, Grund B1; 5/5 Gegenproben rot). **Nachprüfung Fable A0 B0 C2 – push-bereit** → ad5545f. `npm test` 1623 → 1625/0, 59 Dateien einzeln 0 rot, `vergleich 684f0bf` 720/16 (hoeren); `ueberlauf` `NUR_LIEDER` 320/420 je 0/0/0; `pruefung.mjs` (944d102) 2096 Bilder, 0 Fehler. Nur Arbeitszweig gepusht. Wochenzählung bei Start: 26. Bericht `berichte/2026-12-31_Lauf_WelleLiedanfaenge_Gesamtpruefung.md`.
