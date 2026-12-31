@@ -267,13 +267,15 @@ test("Seite „Für Lehrkräfte“: der Satz steht unter den Zeilen der Pakete i
 
 /* ---------- Welle Kadenz, AP 6: Satz unter den Tonarten und Zeile „Kadenz und Akkordsymbole“ (neue Fälle) ---------- */
 // Titel geändert (Welle Hören 2, AP 5b; Prüfung AP 5b, C4): der Test prüft drei Sätze
-test("Welle Kadenz und Hören 2: #tVzNote – erste zwei Sätze unverändert, dritter Satz „Ebenso für die Stufen 5 bis 8 von „Hören 2“.“", () => {
+test("Welle Kadenz, Hören 2 und Liedanfänge (Korrektur-AP): #tVzNote – erster Satz unverändert, ein Satz „Ebenso …“ für „Kadenz und Akkordsymbole“ und die Stufen 5 bis 8 von „Hören 2“", () => {
   const note = html.match(/<p class="small muted lk-vz-note" id="tVzNote">([\s\S]*?)<\/p>/);
   assert.ok(note, "#tVzNote mit den Klassen wie bisher");
   // geändert (Welle Hören 2, AP 5b; PLAN Welle „Hören 2“, Abschnitt 7, F16, T55, Z12): dritter Satz „Ebenso für die
   // Stufen 5 bis 8 von „Hören 2“.“ – die Stufen 5 bis 8 von „Hören 2“ hängen ebenso von der Tonarten-Auswahl ab; die
   // ersten zwei Sätze bleiben Zeichen für Zeichen
-  assert.equal(plainText(note[1]), "Gilt für die Stufen 9 bis 16 von „Dreiklänge“. Ebenso für alle Stufen von „Kadenz und Akkordsymbole“. Ebenso für die Stufen 5 bis 8 von „Hören 2“.");
+  // geändert (Welle Liedanfänge, Korrektur-AP, 31.12.2026, Entwurf): die zwei „Ebenso …“-Sätze zu einem zusammengezogen
+  // („… „Kadenz und Akkordsymbole“ und für die Stufen 5 bis 8 von „Hören 2“.“); der erste Satz bleibt Zeichen für Zeichen
+  assert.equal(plainText(note[1]), "Gilt für die Stufen 9 bis 16 von „Dreiklänge“. Ebenso für alle Stufen von „Kadenz und Akkordsymbole“ und für die Stufen 5 bis 8 von „Hören 2“.");
   // der Paketname im Satz ist der Titel des Pakets (kein eigener Text)
   assert.ok(note[1].includes(`„${PACKS.find((p) => p.id === "kadenz").title}“`));
   // genau einmal auf der Seite, in der Karte „Was ist dran?“ unter der Auswahl #tVz
@@ -1167,12 +1169,16 @@ function haengtVonVzAb(level) {
   return haengt;
 }
 
-test("Welle Hören 2, Z12: der dritte Satz von #tVzNote nennt genau die Stufen von „Hören 2“, die von der Tonarten-Auswahl abhängen (aus question gemessen)", () => {
+test("Welle Hören 2, Z12: der Satz von #tVzNote zu „Hören 2“ nennt genau die Stufen von „Hören 2“, die von der Tonarten-Auswahl abhängen (aus question gemessen)", () => {
   const note = plainText(html.match(/<p class="small muted lk-vz-note" id="tVzNote">([\s\S]*?)<\/p>/)[1]);
   const saetze = note.split(/(?<=\.) /);
-  assert.equal(saetze.length, 3, note);
-  const m = saetze[2].match(/^Ebenso für die Stufen (\d+) bis (\d+) von „([^“]+)“\.$/);
-  assert.ok(m, saetze[2]);
+  // geändert (Welle Liedanfänge, Korrektur-AP, 31.12.2026): zwei Sätze, die Stufen von „Hören 2“ stehen im zweiten hinter
+  // „… „Kadenz und Akkordsymbole“ und“ (vorher drei Sätze, eigener dritter Satz „Ebenso für die Stufen …“)
+  assert.equal(saetze.length, 2, note);
+  const m = saetze[1].match(/^Ebenso für alle Stufen von „([^“]+)“ und für die Stufen (\d+) bis (\d+) von „([^“]+)“\.$/);
+  assert.ok(m, saetze[1]);
+  assert.equal(m[1], PACKS.find((p) => p.id === "kadenz").title);
+  m.splice(1, 1);
   // der Paketname im Satz ist der Titel des Pakets (kein eigener Text), das Paket steht in PACKS
   const pack = PACKS.find((p) => p.title === m[3]);
   assert.ok(pack, m[3]);

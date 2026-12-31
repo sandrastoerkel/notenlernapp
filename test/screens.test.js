@@ -1355,3 +1355,19 @@ test("Skripte: Liedanfänge in ueberlauf (liederStates, NUR_LIEDER) und pruefung
     assert.doesNotMatch(c, /["'`](?:[1-9]|1[0-2])-(?:auf|ab)["'`]/, `${f}: Platz von Hand`);
   }
 });
+
+test("Korrektur-AP (K4): ueberlauf und pruefung prüfen am vollen Platz „Eigenes Beispiel“ ohne Feld mit Meldung „voll“, dann Entfernen, ein neuer Text, ein vierter mit Enter", () => {
+  const P = liederProbe();
+  assert.equal(P.expect.nachEntfernen, MELDUNG_EIGEN.gespeichert);
+  assert.equal(P.expect.voll, MELDUNG_EIGEN.voll);
+  const u = code(src("ueberlauf.mjs")), p = code(src("pruefung.mjs"));
+  const ls = u.slice(u.indexOf("async function liederStates"), u.indexOf("\nconst browser"));
+  const lied = p.slice(p.indexOf('["lieder", async'));
+  for (const [teil, loc] of [[ls, "platz"], [lied, "loc"]]) {
+    const auf = teil.indexOf(`await ${loc}.locator("[data-lied-auf]").click();`, teil.indexOf("if (voll)") >= 0 ? teil.indexOf("if (voll)") : teil.indexOf("} else {"));
+    const sichtbar = teil.indexOf(`await ${loc}.locator("[data-lied-feld]").isVisible()`, auf);
+    const weg = teil.indexOf(`await ${loc}.locator('[data-lied-weg="0"]').click();`, sichtbar);
+    const enter = teil.indexOf(`await ${loc}.locator("[data-lied-feld]").press("Enter");`, weg);
+    assert.ok(auf > 0 && sichtbar > auf && weg > sichtbar && enter > weg, loc);
+  }
+});

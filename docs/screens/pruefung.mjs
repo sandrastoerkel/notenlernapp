@@ -1228,16 +1228,27 @@ const SCENES = [
         await loc.scrollIntoViewIfNeeded();
         await shot(pg, `lieder-platz-${platz.id}-gespeichert`, `Lerntafel „${P.expect.titel}“: Platz „${platz.name}“ ohne Lied, Feld aufgeklappt, „${text}“ hinzugefügt, Meldung „${soll}“`);
       } else {
-        // letzter Platz: Feld aufklappen, ein vierter Text → Meldung „voll“
+        // letzter Platz, voll: „Eigenes Beispiel“ klappt kein Feld auf, gleich die Meldung „voll“ (Korrektur-AP, K4)
         const platz = PLAETZE[PLAETZE.length - 1];
         const loc = pg.locator(`#view-learn [data-lied-platz="${platz.id}"]`);
         await loc.locator("[data-lied-auf]").click(); await pg.waitForTimeout(150);
-        await loc.locator("[data-lied-feld]").fill("Ein viertes Beispiel");
+        if (await loc.locator("[data-lied-feld]").isVisible()) errors.push(`lieder voll ${platz.id}: „Eigenes Beispiel“ klappt das Feld auf`);
+        let msg = await loc.locator("[data-lied-msg]").textContent();
+        if (msg !== P.expect.voll) errors.push(`lieder voll ${platz.id}: Meldung „${msg}“ statt „${P.expect.voll}“`);
+        await pruefe({ ort: "tafel" }, P.tafelTitel, `voll ${platz.id}`);
+        await loc.scrollIntoViewIfNeeded();
+        await shot(pg, `lieder-platz-${platz.id}-voll-ohne-feld`, `Lerntafel „${P.expect.titel}“: Platz „${platz.name}“ mit 3 eigenen Beispielen, „Eigenes Beispiel“ angetippt: kein Feld, Meldung „${P.expect.voll}“`);
+        // eins entfernen, Feld aufklappen, ein neuer Text passt; ein vierter (Enter) wird abgelehnt
+        await loc.locator('[data-lied-weg="0"]').click(); await pg.waitForTimeout(150);
+        await loc.locator("[data-lied-auf]").click(); await pg.waitForTimeout(150);
+        await loc.locator("[data-lied-feld]").fill(P.expect.neuText);
         await loc.locator("[data-lied-dazu]").click(); await pg.waitForTimeout(200);
-        const msg = await loc.locator("[data-lied-msg]").textContent();
+        await loc.locator("[data-lied-feld]").fill("Ein viertes Beispiel");
+        await loc.locator("[data-lied-feld]").press("Enter"); await pg.waitForTimeout(200);
+        msg = await loc.locator("[data-lied-msg]").textContent();
         if (msg !== P.expect.voll) errors.push(`lieder voll ${platz.id}: Meldung „${msg}“ statt „${P.expect.voll}“`);
         await pruefe({ ort: "tafel" }, P.tafelTitel, `Feld ${platz.id}`);
-        await shot(pg, `lieder-platz-${platz.id}-voll`, `Lerntafel „${P.expect.titel}“: Platz „${platz.name}“ mit 3 eigenen Beispielen, Feld aufgeklappt, vierter Text abgelehnt: „${P.expect.voll}“`);
+        await shot(pg, `lieder-platz-${platz.id}-voll`, `Lerntafel „${P.expect.titel}“: Platz „${platz.name}“ mit 3 eigenen Beispielen (eins entfernt, „${P.expect.neuText}“ dazu), Feld aufgeklappt, vierter Text abgelehnt: „${P.expect.voll}“`);
       }
       // Hilfen der Stufen aus LIED_STUFEN (aus PACKS über liederProbe)
       for (const lid of P.stufen) {

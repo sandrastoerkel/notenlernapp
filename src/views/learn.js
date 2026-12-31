@@ -6,7 +6,7 @@ import { play } from "../audio.js";
 import { findLevel, playButton } from "../engine.js";
 import { stopDemos } from "../demo.js";
 import { MERKHILFEN, waehle, setzeEigen, checkSpruch, meldung, aktiv, spruch } from "../sprueche.js";
-import { aktion, eigeneHtml, meldeZeile, tafelKontext } from "../packs/hoeren-lieder.js";
+import { aktion, eigeneHtml, leerSatz, meldeZeile, tafelKontext } from "../packs/hoeren-lieder.js";
 
 const $ = (s) => document.querySelector(s);
 let ctx = null;
@@ -152,15 +152,27 @@ export function wireSprueche(root, c) {
   });
 }
 // Eigene Liedbeispiele (Welle Liedanfänge, AP 4; HTML aus hoeren-lieder.js): Delegation am Bereich der Lerntafeln für
-// Klick und Enter. „Eigenes Beispiel“ klappt Feld und „Hinzufügen“ auf (Fokus ins Feld); „Hinzufügen“ oder Enter im Feld
+// Klick und Enter. „Eigenes Beispiel“ klappt Feld, „Hinzufügen“ und T11a auf (Fokus ins Feld) – auf einem vollen Platz
+// nicht, dort setzt es gleich die Meldung „voll“ (Korrektur-AP, K4); nach jeder Änderung auch den Satz eines Platzes ohne
+// Lied neu (leerSatz: T9 bzw. auf einem vollen Platz T21); „Hinzufügen“ oder Enter im Feld
 // → aktion "dazu", „Entfernen“ → aktion "weg". Nach einer Änderung c.save() und nur die Liste des Platzes neu
 // (eigeneHtml; kein Neuaufbau der Tafel, eine Vorführung daneben bleibt stehen). Die Meldezeile wird nur gesetzt, wenn
 // es etwas zu melden gibt (meldeZeile, Prüfung Fable AP 2, C6). Fokus: nach „Hinzufügen“ im Feld; nach „Entfernen“ auf
 // dem nächsten „Entfernen“ des Platzes, sonst auf „Eigenes Beispiel“ – nie auf <body>.
 export function wireLieder(root, c) {
   const platzVonEl = (el) => el.closest("[data-lied-platz]");
-  const melde = (platz, r) => { const m = platz.querySelector("[data-lied-msg]"); if (m) m.textContent = meldeZeile(m.textContent, r); };
-  const neu = (platz) => { const box = platz.querySelector("[data-lied-eigen]"); if (box) box.innerHTML = eigeneHtml(c.state, platz.dataset.liedPlatz); };
+  // Meldezeile setzen; gibt es etwas zu melden, rückt sie ins Bild, über die untere Leiste (scroll-margin-bottom von
+  // .lied-msg in style.css, wie #pNext; Korrektur-AP, K1: sie lag sonst oft hinter der Leiste)
+  const melde = (platz, r) => {
+    const m = platz.querySelector("[data-lied-msg]");
+    if (!m) return;
+    m.textContent = meldeZeile(m.textContent, r);
+    if (r && r.melden && typeof m.scrollIntoView === "function") m.scrollIntoView({ block: "nearest" });
+  };
+  const neu = (platz) => {
+    const box = platz.querySelector("[data-lied-eigen]"); if (box) box.innerHTML = eigeneHtml(c.state, platz.dataset.liedPlatz);
+    const leer = platz.querySelector("[data-lied-leer]"); if (leer) leer.textContent = leerSatz(c.state, platz.dataset.liedPlatz);
+  };
   const dazu = (platz) => {
     const feld = platz.querySelector("[data-lied-feld]");
     if (!feld) return;
@@ -175,7 +187,13 @@ export function wireLieder(root, c) {
     if (!platz) return;
     if (auf) {
       const form = platz.querySelector(".lied-form"), offen = form.hidden;
+      // voller Platz (K4): kein Feld aufklappen, gleich die Meldung „voll“ (Fokus bleibt auf dem Knopf)
+      if (offen) {
+        const r = aktion(c.state, { art: "auf", platz: platz.dataset.liedPlatz });
+        if (!r.ok) { melde(platz, r); return; }
+      }
       form.hidden = !offen;
+      const regel = platz.querySelector("[data-lied-regel]"); if (regel) regel.hidden = !offen;
       auf.setAttribute("aria-expanded", String(offen));
       if (offen) platz.querySelector("[data-lied-feld]").focus();
     } else if (dazuBtn) dazu(platz);

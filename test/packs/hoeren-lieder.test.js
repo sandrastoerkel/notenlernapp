@@ -120,7 +120,10 @@ test("Z9: 24 Plätze je Gruppe in der Reihenfolge von PLAETZE; 12 „Bis zur Qui
       const leer = LEERE.includes(id);
       assert.equal(z.length, erwartet.length, id);
       assert.equal(leer, erwartet.length === 0, id);
-      assert.equal(inner.split(TEXTE.leer).length - 1, leer ? 1 : 0, `${id}: T9`);
+      // geändert (Korrektur-AP, K4, 31.12.2026): auf einem vollen Platz (VOLL) ohne Lied steht nur der erste Satz von T9
+      // (T21, keine Einladung zum Eintragen); vorher T9 in beiden Ständen
+      assert.equal(inner.split(TEXTE.leer).length - 1, leer && state !== VOLL ? 1 : 0, `${id}: T9`);
+      assert.equal(inner.split(`<p class="lied-leer" data-lied-leer>${TEXTE.leerOhneEigene}</p>`).length - 1, leer && state === VOLL ? 1 : 0, `${id}: T21`);
       assert.equal(TEXTE.leer, "Hier steht kein Lied. Kennst du eins, das so beginnt? Trag es ein.");
       assert.deepEqual(z.map((x) => unesc(/<span class="lied-titel">([^<]*)<\/span>/.exec(x)[1])), erwartet.map((l) => l.titel), id);
       assert.ok(z.length <= 3, id);
@@ -240,7 +243,9 @@ test("Z3: die Tafel nennt nur Lieder aus LIEDER (Titel, aria-label), je Platz h�
   // kein Satz der Tafel und des Blocks nennt einen Titel
   for (const v of Object.values(TEXTE)) for (const t of titel) assert.ok(!v.includes(t), `${t} in ${v}`);
   assert.ok(!/\bzwei\b|\bbeide/i.test(TEXTE.intro), "T2");
-  assert.equal(TEXTE.intro, "Ein Lied, das du kennst, hilft dir, ein Intervall wiederzuerkennen. Sing den Anfang in Gedanken. Die fett gedruckte Stelle und das Tonpaar zeigen, wo das Intervall liegt.");
+  // geändert (Korrektur-AP, 31.12.2026, Entwurf): die Stücke ohne Text zeigen statt einer fett gedruckten Stelle ihre
+  // Bezeichnung (stelleHtml) – vorher „Die fett gedruckte Stelle und das Tonpaar zeigen, …“
+  assert.equal(TEXTE.intro, "Ein Lied, das du kennst, hilft dir, ein Intervall wiederzuerkennen. Sing den Anfang in Gedanken. Die fett gedruckte Stelle – bei Stücken ohne Text die Bezeichnung – und das Tonpaar zeigen, wo das Intervall liegt.");
   // markierte Stellen: genau eine je Eintrag mit Text, keine bei den Stücken ohne Text, nie eine vom Kind
   for (const state of [undefined, mitBeispielen(3, (p, i) => ["<b>fett</b>", "x </b> y", "& <b"][i])]) {
     const html = tafelHtml(state);
@@ -273,7 +278,9 @@ test("Feld je Platz: maxlength = LIED_MAX, autocomplete aus, Platzhalter, aria-l
       assert.equal(/aria-label="([^"]*)"/.exec(feld)[1], `Eigenes Beispiel: ${p.name}`);
       const desc = /aria-describedby="([^"]*)"/.exec(feld)[1].split(" ");
       assert.equal(desc.length, 2);
-      const regel = new RegExp(`<p class="lied-regel" id="${desc[0]}">([^<]*)</p>`).exec(inner);
+      // geändert (Korrektur-AP, K1, 31.12.2026): T11a steht hinter der Meldezeile, außerhalb des Formulars, und trägt
+      // data-lied-regel und hidden (views/learn.js schaltet es mit dem Formular); vorher im Formular ohne diese Angaben
+      const regel = new RegExp(`<p class="lied-regel" id="${desc[0]}" data-lied-regel hidden>([^<]*)</p>`).exec(inner);
       assert.equal(regel[1], "Schreib nur ein Lied hinein – nichts über dich oder andere.");
       const msg = new RegExp(`<p class="lied-msg" id="${desc[1]}"([^>]*)></p>`).exec(inner);
       assert.ok(msg, `${id}: Meldezeile leer`);
@@ -292,6 +299,13 @@ test("Feld je Platz: maxlength = LIED_MAX, autocomplete aus, Platzhalter, aria-l
       assert.match(inner, new RegExp(`<h4 class="lied-name" id="lied-name-${id}">`));
       // die Meldezeile steht außerhalb des versteckten Teils: eine Meldung nach „Entfernen“ ist auch bei zugeklapptem Feld da
       assert.ok(inner.indexOf("data-lied-msg") > inner.indexOf("</div>", inner.indexOf(`id="${form}"`)));
+      // Korrektur-AP, K1 (Prüfung Fable AP 6, B1): die Meldezeile folgt direkt auf Feld und „Hinzufügen“ (das Formular
+      // endet unmittelbar davor), T11a erst danach
+      const formEnde = inner.indexOf("</div>", inner.indexOf(`id="${form}"`)) + "</div>".length;
+      assert.equal(inner.indexOf('<p class="lied-msg"'), formEnde, `${id}: Meldezeile direkt nach dem Formular`);
+      assert.ok(inner.indexOf("data-lied-dazu") < formEnde && inner.indexOf("<input") < formEnde);
+      assert.ok(inner.indexOf('<p class="lied-regel"') > inner.indexOf('<p class="lied-msg"'), `${id}: T11a nach der Meldezeile`);
+      assert.equal(inner.indexOf('<p class="lied-regel"'), inner.indexOf("</p>", inner.indexOf('<p class="lied-msg"')) + 4, `${id}: T11a direkt nach der Meldezeile`);
     }
   }
 });
@@ -790,4 +804,43 @@ test("B1: im mebis-Modus mit LIEDER_IN_MEBIS false nennen weder Block (jede Aufg
   // ohne mebis-Modus unverändert: eigene Beispiele und T18
   assert.ok(ohneMebis.every((h) => h.includes(TEXTE.blockFuss) && h.includes("Beispiel 1") && !h.includes(TEXTE.blockFussOhneEigene)));
   assert.deepEqual(blocks(VOLL), ohneMebis);
+});
+
+/* ---------- Korrektur-AP (31.12.2026): K4 – voller Platz lädt nicht mehr zum Eintragen ein ---------- */
+import { platzVoll, leerSatz } from "../../src/packs/hoeren-lieder.js";
+
+test("Korrektur-AP, K4: platzVoll und leerSatz je Zahl eigener Beispiele (0 bis LIED_JE_PLATZ) und Platz; nur vorhandene Texte (T9, T21)", () => {
+  for (const p of PLAETZE) {
+    for (let n = 0; n <= LIED_JE_PLATZ; n++) {
+      const s = fresh();
+      for (let i = 0; i < n; i++) assert.equal(fuegeHinzu(s, p.id, `Lied ${i}`).ok, true);
+      assert.equal(platzVoll(s, p.id), n === LIED_JE_PLATZ, `${p.id} ${n}`);
+      assert.equal(leerSatz(s, p.id), n === LIED_JE_PLATZ ? TEXTE.leerOhneEigene : TEXTE.leer, `${p.id} ${n}`);
+      // die anderen Plätze bleiben leer und laden weiter ein
+      for (const q of PLAETZE) if (q.id !== p.id) assert.equal(leerSatz(s, q.id), TEXTE.leer);
+    }
+  }
+  for (const st of [undefined, null, {}, fresh(), { ...fresh(), lieder: "x" }]) assert.equal(platzVoll(st, "6-auf"), false);
+  // nur die zwei vorhandenen Sätze, kein neuer Wortlaut
+  assert.deepEqual(new Set(PLAETZE.flatMap((p) => [leerSatz(VOLL, p.id), leerSatz(fresh(), p.id)])), new Set([TEXTE.leer, TEXTE.leerOhneEigene]));
+});
+
+test("Korrektur-AP, K4: aktion „auf“ – voller Platz: ok false und die Meldung „voll“ aus T12 (melden), sonst ok ohne Meldung; der Stand bleibt unverändert", () => {
+  const s = fresh();
+  const p = "6-auf";
+  for (let n = 0; n <= LIED_JE_PLATZ; n++) {
+    const alt = JSON.stringify(s);
+    const r = aktion(s, { art: "auf", platz: p });
+    assert.equal(JSON.stringify(s), alt, `${n}: Stand unverändert`);
+    if (n === LIED_JE_PLATZ) assert.deepEqual(r, { ok: false, meldung: MELDUNG_EIGEN.voll, melden: true });
+    else assert.deepEqual(r, { ok: true, meldung: "", melden: false });
+    assert.equal(meldeZeile("stehend", r), n === LIED_JE_PLATZ ? MELDUNG_EIGEN.voll : "stehend");
+    if (n < LIED_JE_PLATZ) assert.equal(fuegeHinzu(s, p, `Lied ${n}`).ok, true);
+  }
+  // dieselbe Meldung wie nach einem vierten getippten Text
+  assert.equal(aktion(s, { art: "auf", platz: p }).meldung, aktion(structuredClone(s), { art: "dazu", platz: p, text: "Viertes" }).meldung);
+  // unbekannter Platz: wie ein leerer (nichts zu melden)
+  for (const platz of ["13-auf", "", undefined]) assert.deepEqual(aktion(s, { art: "auf", platz }), { ok: true, meldung: "", melden: false });
+  // jeder volle Platz der Probe
+  for (const q of PLAETZE) assert.equal(aktion(VOLL, { art: "auf", platz: q.id }).ok, false, q.id);
 });

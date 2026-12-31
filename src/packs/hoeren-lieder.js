@@ -9,6 +9,7 @@
 import { N, spell } from "../music.js";
 import {
   PLAETZE, liederVon, erstesLied, platzVon, paarVon, toeneAb, eigeneOf, fuegeHinzu, entferne, meldungEigen, LIED_MAX,
+  LIED_JE_PLATZ, MELDUNG_EIGEN,
 } from "../lieder.js";
 import { playBtn, ariaOf, bisText, beispielStart, PLAY, GROSS_REIN } from "./hoeren-hilfen.js";
 import { IV, IV_KEYS, paarText, halbtoeneText } from "./hoeren-kern.js";
@@ -22,7 +23,7 @@ export const LIED_SCHLAG = 1;
 
 export const TEXTE = Object.freeze({
   titel: "Liedanfänge als Merkhilfe", // T1
-  intro: "Ein Lied, das du kennst, hilft dir, ein Intervall wiederzuerkennen. Sing den Anfang in Gedanken. Die fett gedruckte Stelle und das Tonpaar zeigen, wo das Intervall liegt.", // T2
+  intro: "Ein Lied, das du kennst, hilft dir, ein Intervall wiederzuerkennen. Sing den Anfang in Gedanken. Die fett gedruckte Stelle – bei Stücken ohne Text die Bezeichnung – und das Tonpaar zeigen, wo das Intervall liegt.", // T2 (Korrektur-AP 31.12.2026: Stücke ohne Text, Entwurf)
   klang: "▶ spielt die Töne nacheinander, alle gleich lang. Den Rhythmus kennst du vom Singen.", // T3
   gruppeQuinte: "Bis zur Quinte", // T4
   gruppeWeiter: "Über die Quinte hinaus: Tritonus, Sexten, Septimen, Oktave", // T4
@@ -94,8 +95,17 @@ export function eigeneHtml(state, platz) {
     + `<button type="button" class="btn lied-weg" data-lied-weg="${i}" aria-label="${esc(ariaEntfernen(t))}">${TEXTE.entfernen}</button></li>`).join("")}</ul>`;
 }
 
+// Ist der Platz voll (LIED_JE_PLATZ eigene Beispiele)? Gelesen nur über eigeneOf.
+export const platzVoll = (state, platz) => eigeneOf(state, platz).length >= LIED_JE_PLATZ;
+// Satz eines Platzes ohne Lied (Korrektur-AP, K4): T9 lädt zum Eintragen ein – auf einem vollen Platz nur dessen erster
+// Satz (T21, schon vorhandener Text), denn dort passt kein neues Beispiel. Die Ansicht setzt ihn nach jeder Änderung neu.
+export const leerSatz = (state, platz) => (platzVoll(state, platz) ? TEXTE.leerOhneEigene : TEXTE.leer);
+
 // Ein Platz der Tafel: Kopf (Name, Halbtöne, Vergleichsknopf), Lieder oder T9, „Deine Beispiele“ mit Knopf und Feld.
 // eigene false (mebis-Lernpaket ohne eigene Beispiele, AP 4): kein Bereich „Deine Beispiele“, ein leerer Platz nur mit T21.
+// Reihenfolge unter „Eigenes Beispiel“ (Korrektur-AP, K1): Feld und „Hinzufügen“ (verborgen bis zum Antippen), direkt
+// darunter die Meldezeile (außerhalb des verborgenen Teils: „Entfernt.“ und „voll“ stehen auch bei zugeklapptem Feld),
+// danach T11a – verborgen wie das Feld (views/learn.js schaltet beide zusammen).
 function platzHtml(state, platz, eigene = true) {
   const id = platz.id, [a, b] = vergleichOf(platz), lieder = liederVon(id);
   const kopf = `<div class="lied-kopf"><h4 class="lied-name" id="lied-name-${id}">${platz.name}</h4>`
@@ -103,7 +113,7 @@ function platzHtml(state, platz, eigene = true) {
     + `${playBtn(`${PLAY} ${paarText(a, b)}`, ariaVergleich(platz, a, b), [a, b])}</div>`;
   const inhalt = lieder.length
     ? `<ul class="lied-liste">${lieder.map(liedZeile).join("")}</ul>`
-    : `<p class="lied-leer">${eigene ? TEXTE.leer : TEXTE.leerOhneEigene}</p>`;
+    : eigene ? `<p class="lied-leer" data-lied-leer>${leerSatz(state, id)}</p>` : `<p class="lied-leer">${TEXTE.leerOhneEigene}</p>`;
   if (!eigene) return `<section class="lied-platz" data-lied-platz="${id}" aria-labelledby="lied-name-${id}">${kopf}${inhalt}</section>`;
   const eigen = `<div class="lied-eigen-bereich"><p class="lied-eigen-titel">${TEXTE.eigeneTitel}</p>`
     + `<div class="lied-eigen" data-lied-eigen="${id}">${eigeneHtml(state, id)}</div>`
@@ -111,9 +121,9 @@ function platzHtml(state, platz, eigene = true) {
     + `<div class="lied-form" id="lied-form-${id}" hidden>`
     + `<input type="text" class="lied-feld" id="lied-feld-${id}" data-lied-feld maxlength="${LIED_MAX}" autocomplete="off" `
     + `placeholder="${TEXTE.platzhalter}" aria-label="${ariaFeld(platz)}" aria-describedby="lied-regel-${id} lied-msg-${id}">`
-    + `<button type="button" class="btn lied-dazu" data-lied-dazu aria-describedby="lied-name-${id}">${TEXTE.hinzufuegen}</button>`
-    + `<p class="lied-regel" id="lied-regel-${id}">${TEXTE.regel}</p></div>`
-    + `<p class="lied-msg" id="lied-msg-${id}" data-lied-msg aria-live="polite"></p></div>`;
+    + `<button type="button" class="btn lied-dazu" data-lied-dazu aria-describedby="lied-name-${id}">${TEXTE.hinzufuegen}</button></div>`
+    + `<p class="lied-msg" id="lied-msg-${id}" data-lied-msg aria-live="polite"></p>`
+    + `<p class="lied-regel" id="lied-regel-${id}" data-lied-regel hidden>${TEXTE.regel}</p></div>`;
   return `<section class="lied-platz" data-lied-platz="${id}" aria-labelledby="lied-name-${id}">${kopf}${inhalt}${eigen}</section>`;
 }
 
@@ -205,7 +215,7 @@ export function liedBlock(no, item, state, eigene = eigeneAn(mebisModus)) {
 
 /* ---------- Ablauf ohne Browser: Hinzufügen und Entfernen ---------- */
 
-// aktion(state, { art: "dazu" | "weg", platz, text, index }) → { ok, meldung, melden }. Ruft fuegeHinzu bzw. entferne
+// aktion(state, { art: "dazu" | "weg" | "auf", platz, text, index }) → { ok, meldung, melden }. Ruft fuegeHinzu bzw. entferne
 // (index als Zahl oder Ziffernfolge aus data-lied-weg). meldung: Satz aus T12 (meldungEigen) oder "". melden: ob die
 // Ansicht die Meldezeile setzt – false genau bei meldung "" (Grund "platz", entferne false, unbekannte art: nur bei einer
 // veralteten Ansicht); dann bleibt eine stehende Meldung stehen und nichts Leeres wird angesagt (Prüfung Fable AP 2, C6).
@@ -215,7 +225,11 @@ export function aktion(state, a) {
   let r;
   if (a.art === "dazu") r = fuegeHinzu(state, a.platz, a.text);
   else if (a.art === "weg") r = entferne(state, a.platz, typeof a.index === "string" && /^\d+$/.test(a.index) ? Number(a.index) : a.index);
-  else return { ok: false, meldung: "", melden: false };
+  else if (a.art === "auf") {
+    // „Eigenes Beispiel“ (Korrektur-AP, K4): auf einem vollen Platz klappt kein Feld auf, die Meldezeile sagt gleich die
+    // Meldung „voll“ aus T12 (vorher erst nach dem Tippen); sonst ok ohne Meldung. Der Stand bleibt unverändert.
+    return platzVoll(state, a.platz) ? { ok: false, meldung: MELDUNG_EIGEN.voll, melden: true } : { ok: true, meldung: "", melden: false };
+  } else return { ok: false, meldung: "", melden: false };
   const meldung = meldungEigen(r);
   return { ok: r === true || (r && r.ok === true), meldung, melden: meldung !== "" };
 }

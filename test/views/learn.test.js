@@ -327,6 +327,8 @@ function ersatzPlatz(id) {
   };
   const feld = mk("[data-lied-feld]", { value: "" }), form = mk(".lied-form", { hidden: true }), auf = mk("[data-lied-auf]");
   const dazu = mk("[data-lied-dazu]"), msg = mk("[data-lied-msg]", { textContent: "" }), box = mk("[data-lied-eigen]", { innerHTML: "" });
+  // Korrektur-AP (K1, K4): T11a (verborgen wie das Formular) und der Satz eines Platzes ohne Lied
+  const regel = mk("[data-lied-regel]", { hidden: true }), leer = mk("[data-lied-leer]", { textContent: "" });
   let wegKnoepfe = [], stand = null;
   const weg = () => {
     if (stand !== box.innerHTML) {
@@ -335,10 +337,11 @@ function ersatzPlatz(id) {
     }
     return wegKnoepfe;
   };
-  const eins = { "[data-lied-feld]": feld, ".lied-form": form, "[data-lied-auf]": auf, "[data-lied-dazu]": dazu, "[data-lied-msg]": msg, "[data-lied-eigen]": box };
+  const eins = { "[data-lied-feld]": feld, ".lied-form": form, "[data-lied-auf]": auf, "[data-lied-dazu]": dazu, "[data-lied-msg]": msg, "[data-lied-eigen]": box,
+    "[data-lied-regel]": regel, "[data-lied-leer]": leer };
   platz.querySelector = (s) => eins[s] || null;
   platz.querySelectorAll = (s) => (s === "[data-lied-weg]" ? weg() : []);
-  return { platz, feld, form, auf, dazu, msg, box, weg, fokus };
+  return { platz, feld, form, auf, dazu, msg, box, weg, fokus, regel, leer };
 }
 
 test("Welle Liedanfänge, AP 4: wireLieder – aufklappen, hinzufügen (Knopf und Enter), ablehnen, entfernen; Fokus bleibt im Feld bzw. geht auf den nächsten Knopf, nie ins Leere; Meldung nur, wenn es etwas zu melden gibt", () => {
@@ -497,4 +500,80 @@ test("Prüfung Fable AP 4, C3: drei Beispiele, das mittlere entfernen – der Fo
   // das letzte (Stelle 1 von 2) entfernen → Fokus auf den Knopf davor
   h.click.forEach((fn) => fn({ target: p.weg()[1] }));
   assert.equal(p.fokus.el, p.weg()[0]);
+});
+
+/* ---------- Korrektur-AP (31.12.2026): K1 T11a mit dem Formular, K4 voller Platz ---------- */
+import { leerSatz as leerSatzK, TEXTE as LIED_TEXTE_K } from "../../src/packs/hoeren-lieder.js";
+import { MELDUNG_EIGEN as MELDUNG_K, LIED_JE_PLATZ as LIED_JE_K } from "../../src/lieder.js";
+
+test("Korrektur-AP, K1: „Eigenes Beispiel“ klappt T11a zusammen mit dem Formular auf und zu", () => {
+  const h = {};
+  const c = { state: fresh(), save() {} };
+  wireLieder({ addEventListener: (t, fn) => { (h[t] = h[t] || []).push(fn); } }, c);
+  const p = ersatzPlatz("8-auf");
+  for (let i = 0; i < 4; i++) {
+    h.click.forEach((fn) => fn({ target: p.auf }));
+    assert.equal(p.form.hidden, i % 2 === 1, `${i}: Formular`);
+    assert.equal(p.regel.hidden, p.form.hidden, `${i}: T11a wie das Formular`);
+  }
+});
+
+test("Korrektur-AP, K4: voller Platz – „Eigenes Beispiel“ klappt kein Feld auf und meldet gleich „voll“; nach „Entfernen“ wieder auf; der Satz ohne Lied folgt dem Stand (T9 ↔ T21)", () => {
+  const h = {};
+  let saves = 0;
+  const c = { state: fresh(), save() { saves++; } };
+  wireLieder({ addEventListener: (t, fn) => { (h[t] = h[t] || []).push(fn); } }, c);
+  const klick = (el) => h.click.forEach((fn) => fn({ target: el }));
+  const p = ersatzPlatz("6-auf");
+  klick(p.auf);
+  assert.equal(p.form.hidden, false);
+  for (let i = 0; i < LIED_JE_K; i++) {
+    p.feld.value = `Lied ${i}`; klick(p.dazu);
+    assert.equal(p.leer.textContent, i === LIED_JE_K - 1 ? LIED_TEXTE_K.leerOhneEigene : LIED_TEXTE_K.leer, `${i}: Satz ohne Lied`);
+  }
+  assert.equal(c.state.lieder["6-auf"].length, LIED_JE_K);
+  assert.equal(p.leer.textContent, leerSatzK(c.state, "6-auf"));
+  // das Feld war offen: zuklappen geht wie immer
+  klick(p.auf);
+  assert.equal(p.form.hidden, true); assert.equal(p.regel.hidden, true); assert.equal(p.auf.attrs["aria-expanded"], "false");
+  // voll: kein Feld, gleich die Meldung, Fokus bleibt (kein Sprung ins verborgene Feld), nichts gespeichert
+  p.msg.textContent = "";
+  p.fokus.el = p.auf;
+  const vorher = saves;
+  klick(p.auf);
+  assert.equal(p.form.hidden, true); assert.equal(p.regel.hidden, true);
+  assert.equal(p.auf.attrs["aria-expanded"], "false");
+  assert.equal(p.msg.textContent, MELDUNG_K.voll);
+  assert.equal(p.fokus.el, p.auf);
+  assert.equal(saves, vorher);
+  // eins entfernen: Satz wieder T9, „Eigenes Beispiel“ klappt auf, Fokus ins Feld
+  klick(p.weg()[0]);
+  assert.equal(p.msg.textContent, MELDUNG_K.entfernt);
+  assert.equal(p.leer.textContent, LIED_TEXTE_K.leer);
+  klick(p.auf);
+  assert.equal(p.form.hidden, false); assert.equal(p.regel.hidden, false); assert.equal(p.fokus.el, p.feld);
+});
+
+test("Korrektur-AP, K1: gibt es etwas zu melden, rückt die Meldezeile ins Bild (scrollIntoView nearest); ohne Meldung nicht", () => {
+  const h = {};
+  const c = { state: fresh(), save() {} };
+  wireLieder({ addEventListener: (t, fn) => { (h[t] = h[t] || []).push(fn); } }, c);
+  const p = ersatzPlatz("10-auf");
+  const rufe = [];
+  p.msg.scrollIntoView = (o) => rufe.push(o);
+  const klick = (el) => h.click.forEach((fn) => fn({ target: el }));
+  klick(p.auf);
+  assert.equal(rufe.length, 0, "aufklappen ohne Meldung");
+  p.feld.value = "Eins"; klick(p.dazu);
+  assert.deepEqual(rufe, [{ block: "nearest" }]);
+  p.feld.value = "eins"; klick(p.dazu);
+  assert.equal(rufe.length, 2, "Ablehnung");
+  const alt = { dataset: { liedWeg: "7" }, focus() {} };
+  alt.closest = (s) => (s === "[data-lied-weg]" ? alt : s === "[data-lied-platz]" ? p.platz : null);
+  klick(alt);
+  assert.equal(rufe.length, 2, "veralteter Knopf: nichts zu melden, kein Rollen");
+  // die Regel in style.css: Abstand zur unteren Leiste wie #pNext
+  const css = readFileSync(new URL("../../css/style.css", import.meta.url), "utf8");
+  assert.match(css, /\.lied-msg \{[^}]*scroll-margin-bottom: calc\(72px \+ env\(safe-area-inset-bottom, 0px\)\);/);
+  assert.match(css, /#pNext \{ scroll-margin-bottom: calc\(72px \+ env\(safe-area-inset-bottom, 0px\)\); \}/);
 });

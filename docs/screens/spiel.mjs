@@ -888,6 +888,8 @@ export function liederProbe() {
       titel: LIED_TEXTE.titel, plaetze: PLAETZE.length, felder: PLAETZE.length, eigene: PLAETZE.length * LIED_JE_PLATZ,
       leerePlaetze: PLAETZE.filter((p) => !liederVon(p.id).length).length, lieder: LIEDER.length,
       voll: meldungEigen(vierter), speicher: LIED_TEXTE.speicherGeraet,
+      // Korrektur-AP (K4): nach „Entfernen“ passt wieder ein Text („Gespeichert.“); der Text dafür
+      nachEntfernen: meldungEigen(fuegeHinzu(structuredClone(leer), PLAETZE[0].id, "Ein neues Beispiel")), neuText: "Ein neues Beispiel",
       block: Object.fromEntries(Object.entries(block).map(([id, b]) => [id, { zeilen: b.length, titel: b.map((l) => l.titel) }])),
     },
   };

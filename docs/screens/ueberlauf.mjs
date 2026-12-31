@@ -1352,12 +1352,24 @@ async function liederStates(browser, width, scheme) {
     }
     await chk("Tafel, beide Gruppen offen", { ort: "tafel" }, P.tafelTitel);
     if (voll) {
-      // aufgeklapptes Feld am letzten Platz aus PLAETZE (Gruppe „Über die Quinte hinaus“), ein vierter Text → Meldung „voll“
+      // letzter Platz aus PLAETZE (Gruppe „Über die Quinte hinaus“), voll: „Eigenes Beispiel“ klappt kein Feld auf, die
+      // Meldezeile sagt gleich „voll“ (Korrektur-AP, K4)
       const platz = pg.locator(`#view-learn [data-lied-platz="${PLAETZE[PLAETZE.length - 1].id}"]`);
       await platz.locator("[data-lied-auf]").click(); await pg.waitForTimeout(150);
-      await platz.locator("[data-lied-feld]").fill("Ein viertes Beispiel");
+      if (await platz.locator("[data-lied-feld]").isVisible()) errs.push("Liedanfänge voll: „Eigenes Beispiel“ klappt am vollen Platz das Feld auf");
+      let msg = await platz.locator("[data-lied-msg]").textContent();
+      if (msg !== P.expect.voll) errs.push(`Liedanfänge voll: Meldung nach „Eigenes Beispiel“ „${msg}“ statt „${P.expect.voll}“`);
+      await chk("Tafel, voller Platz mit Meldung „voll“ ohne Feld", { ort: "tafel" }, P.tafelTitel);
+      // eins entfernen (der erste Text), Feld aufklappen, ein neuer Text passt; ein vierter (Enter) → Meldung „voll“
+      await platz.locator('[data-lied-weg="0"]').click(); await pg.waitForTimeout(150);
+      await platz.locator("[data-lied-auf]").click(); await pg.waitForTimeout(150);
+      await platz.locator("[data-lied-feld]").fill(P.expect.neuText);
       await platz.locator("[data-lied-dazu]").click(); await pg.waitForTimeout(150);
-      const msg = await platz.locator("[data-lied-msg]").textContent();
+      msg = await platz.locator("[data-lied-msg]").textContent();
+      if (msg !== P.expect.nachEntfernen) errs.push(`Liedanfänge voll: Meldung „${msg}“ statt „${P.expect.nachEntfernen}“`);
+      await platz.locator("[data-lied-feld]").fill("Ein viertes Beispiel");
+      await platz.locator("[data-lied-feld]").press("Enter"); await pg.waitForTimeout(150);
+      msg = await platz.locator("[data-lied-msg]").textContent();
       if (msg !== P.expect.voll) errs.push(`Liedanfänge voll: Meldung „${msg}“ statt „${P.expect.voll}“`);
       await chk("Tafel, Feld aufgeklappt mit Meldung „voll“", { ort: "tafel" }, P.tafelTitel);
     }
