@@ -14282,6 +14282,14 @@ seine Texte mit `test/texte.test.js` und `test/glyphen.test.js` erneut (deshalb 
 (Entwurf, 30.12.2026, Opus-Bauer ohne Sandra; T24 aus der Nacharbeit nach der Prüfung) – 26 Einträge.** Die Hilfetexte von „Hören“ 5 und 7 (`helpText`,
 `helpsTitle`) bleiben wörtlich.
 
+**Korrektur-AP (31.12.2026, Opus-Bauer ohne Sandra) – Entwurf, nach Rückkehr von Sandra prüfen:**
+
+| Nr. | Wo | Text bzw. Muster |
+|---|---|---|
+| T2 (neu gefasst) | Lerntafel: Einleitung | „Ein Lied, das du kennst, hilft dir, ein Intervall wiederzuerkennen. Sing den Anfang in Gedanken. Die fett gedruckte Stelle – bei Stücken ohne Text die Bezeichnung – und das Tonpaar zeigen, wo das Intervall liegt.“ (vorher „Die fett gedruckte Stelle und das Tonpaar zeigen, …“; in der App zeigen „Für Elise“ und „Eine kleine Nachtmusik“ statt fetter Silben die Bezeichnung „Wechselnote am Anfang“ bzw. „Hauptthema“, `stelleHtml`; Nr. 29 „Zarathustra“ steht in `ZURUECKGESTELLT` und wird nicht gezeigt) |
+| T55 (zusammengezogen) | „Für Lehrkräfte“, Satz unter der Tonarten-Auswahl (`#tVzNote`, `index.html`) | „Gilt für die Stufen 9 bis 16 von „Dreiklänge“. Ebenso für alle Stufen von „Kadenz und Akkordsymbole“ und für die Stufen 5 bis 8 von „Hören 2“.“ (vorher zwei Sätze „Ebenso …“; Paketnamen = `title` aus `PACKS`, von `test/views/lehrkraft.test.js` geprüft; kein „Dominantseptakkord“ im Satz) |
+| – (K4, nur vorhandene Texte an neuer Stelle) | voller Platz (3 eigene Beispiele) | Platz ohne Lied: T21 „Hier steht kein Lied.“ statt T9 (keine Einladung „Trag es ein.“); „Eigenes Beispiel“ klappt dort kein Feld auf, die Meldezeile zeigt sofort T12 „Hier ist Platz für 3 Beispiele. Entferne eins, dann passt ein neues.“. Kein neuer Wortlaut; zurückzunehmen über `leerSatz` und `aktion` „auf“ in `src/packs/hoeren-lieder.js`. |
+
 ### 11. Arbeitspakete (nacheinander, je ein Lauf von etwa 1 Stunde für einen Opus-Bauer)
 
 Reihenfolge **AP 1 → AP 2 → AP 3 → AP 4 → AP 5 → AP 6** (sechs Läufe), keine parallelen Schritte. Jede Datei gehört
@@ -15443,6 +15451,86 @@ Blöcke: 142 Aufgaben aus `vorrat(5)` und `vorrat(7)`, 710 Liedknöpfe – jeder
 - C6: WebKit hell zeigt die Meldezeile bei 7894 px (Rollen des Skripts) – stützt B1.
 - C7 → K4 oben. C8: „lesbar“ ist Augenschein, kein gemessener Kontrast; dunkle Bilder nur aus Chromium; grauer Vermerk und graue eigene Beispiele im dunklen Schema klein und blass [OFFEN Kontrast messen]. Nachprüf-Punkte stehen auf `URLAUB/NACHPRUEFUNG.md` (Zweig `urlaub`).
 - **Nächstes AP: Korrektur-AP 6a** (K1 als B, K4, K2/K3 nach Plan bzw. vorsichtig), Kontrast des grauen Vermerks messen, dann die drei kleinen Änderungen (zwei „Ebenso …“-Sätze, Satz T2 „fett gedruckte Stelle“, README-Bilder).
+
+### Umgesetzt Korrektur-AP (Opus-Bauer, 31.12.2026)
+
+Commits **815c358** (App, Tests, Skripte), **bf9becc** (README-Bilder) und der Commit mit diesem Eintrag (PLAN, HANDOFF,
+ARCHITEKTUR). Vorsichtige Variante unverändert: `LIEDER_IN_MEBIS` false, `ZURUECKGESTELLT` (Happy Birthday,
+Zarathustra) bleibt draußen. Cache bleibt **`notenheld-v0.2.0-30`**: -30 ist noch nicht live (`main` hat -29), keine
+neue Datei, `PRECACHE` unverändert; die Nummer gilt für das Release der ganzen Welle (wie AP 5 sie gesetzt hat).
+
+1. **K1 (B)** – `src/packs/hoeren-lieder.js` `platzHtml`: Reihenfolge jetzt Formular (Feld, „Hinzufügen“) → **Meldezeile**
+   (außerhalb des versteckten Teils, wie bisher) → T11a. T11a liegt deshalb nicht mehr im Formular: `<p class="lied-regel"
+   id="lied-regel-…" data-lied-regel hidden>`, `views/learn.js` `wireLieder` schaltet es mit dem Formular. `aria-describedby`
+   des Felds unverändert (`lied-regel-… lied-msg-…`), `aria-controls` nennt weiter nur das Formular. Dazu: Gibt es etwas zu
+   melden, rückt die Meldezeile ins Bild (`scrollIntoView({ block: "nearest" })`), mit `scroll-margin-bottom: calc(72px +
+   env(safe-area-inset-bottom, 0px))` auf `.lied-msg` (wie `#pNext`) über die untere Leiste. CSS: `.lied-regel { flex: 1 1
+   100%; }` entfällt (T11a ist kein Kind des Flex-Formulars mehr).
+2. **K4 (C)** – Plan Abschnitt 3 sagt nur „Platz ohne Lied: der Satz T9“ und „höchstens 3 je Platz“; was ein voller Platz
+   zeigt, legt er nicht fest. Gebaut (vorsichtig, nur vorhandene Texte, leicht zurückzunehmen): `platzVoll(state, platz)`,
+   `leerSatz(state, platz)` (T9, auf einem vollen Platz T21 „Hier steht kein Lied.“), `aktion` mit `art: "auf"` (voll →
+   `{ ok: false, meldung: MELDUNG_EIGEN.voll, melden: true }`, sonst `{ ok: true, meldung: "", melden: false }`, Stand
+   unverändert). `wireLieder`: „Eigenes Beispiel“ klappt auf einem vollen Platz kein Feld auf, setzt die Meldung, der Fokus
+   bleibt auf dem Knopf; nach jeder Änderung `leerSatz` neu (`[data-lied-leer]`). Wird der Platz bei offenem Feld voll (drittes
+   Beispiel), bleibt das Feld offen (Plan: „Feld behält den Fokus“); ein viertes Tippen meldet „voll“ wie bisher. Im
+   mebis-Lernpaket (ohne eigene Beispiele) unverändert T21.
+3. **K2, K3:** kein Code – gehen als Fragen an Sandra nach `URLAUB/FRAGEN.md` (schreibt der Koordinator).
+4. **Kontrast** (grauer Vermerk „(das zweite Intervall im Lied)“ `.lied-vermerk` und graue eigene Beispiele im Block
+   `.lied-block-eigen`, beide `color: var(--muted)`, `.85rem` = 13,6 px, normale Stärke → Grenze 4,5 : 1). Aus den Tokens
+   (`css/style.css` `:root` bzw. `:root[data-theme="dark"]`, gleich dem Block in `prefers-color-scheme: dark`), WCAG-2-Formel
+   (relative Leuchtdichte, sRGB linearisiert), Skript `/tmp/claude-0/kap/kontrast.mjs`, Log `kontrast.log`:
+   hell `--muted` #5f6786 auf `--surface` #ffffff **5,57 : 1**, auf `--bg` #eef1f7 4,92 : 1, auf `--surface-2` #f6f8fc
+   5,24 : 1; dunkel #9ba3c6 auf `--surface` #191d34 **6,67 : 1**, auf `--bg` #0f1222 7,48 : 1, auf `--surface-2` #20253f
+   6,04 : 1. Tafel und Hilfen stehen auf `.card` = `--surface`; im Browser nachgemessen (berechnete Farben von
+   `.lied-vermerk`, dazu `.lied-halbtoene`, `.lied-regel`, `.lied-klang`, Hintergrund der nächsten Fläche „card stack“): in
+   Chromium, WebKit, Firefox je 320/420 px **hell 5,57 : 1, dunkel 6,67 : 1** (`kap-messen.log`). Alle Werte ≥ 4,5 : 1 →
+   keine Farbe geändert. `.lied-block-eigen` nicht im Browser gemessen (gleiche Regel `color: var(--muted)`, Block in
+   `details.card` = `--surface`, also dieselben Werte aus den Tokens).
+5. **„Für Lehrkräfte“:** `index.html` `#tVzNote` – zwei „Ebenso …“-Sätze zu einem (Entwurf, Abschnitt 10 „Korrektur-AP“).
+6. **T2:** neu gefasst (Entwurf, Abschnitt 10 „Korrektur-AP“). Geprüft am Code: `stelleHtml` zeigt ohne `text` die
+   Bezeichnung ohne `<b>`; in der App sind das 2 Einträge (Für Elise 1-ab, Eine kleine Nachtmusik 5-ab), Nr. 29 ist
+   zurückgestellt.
+7. **README-Bilder:** `node docs/screens/screenshots.mjs` (Chromium, Server `python3 -m http.server 8080`), Code 0, 12
+   Bilder (je 840 × 1720) neu; alle angesehen (Start, Üben, Lernen, Blitz, Statistik, Sichern, hell und dunkel; Sterne
+   „16 / 270“ = 90 Stufen × 3).
+8. **Cache:** siehe oben, keine neue Nummer.
+
+**Skripte:** `ueberlauf.mjs` (`liederStates`, voll) und `pruefung.mjs` (Szene „lieder“, voll) tippen am vollen Platz
+zuerst „Eigenes Beispiel“ (Feld muss verborgen bleiben, Meldung „voll“), dann „Entfernen“ (Index 0), Feld auf, neuer Text
+(`P.expect.neuText`, Meldung `P.expect.nachEntfernen` = „Gespeichert.“), vierter Text mit Enter → „voll“. `pruefung.mjs`
+macht dafür ein Bild mehr (`lieder-platz-12-ab-voll-ohne-feld`). `spiel.mjs` `liederProbe().expect` um `nachEntfernen`
+und `neuText` ergänzt.
+
+**Geänderte Testerwartungen (je mit Grund im Test vermerkt):**
+- `test/packs/hoeren-lieder.test.js` „Z9 …“: auf vollen Plätzen ohne Lied (Stand `VOLL`) steht T21 statt T9 (K4); neu
+  zusätzlich geprüft, dass dort genau T21 mit `data-lied-leer` steht.
+- `test/packs/hoeren-lieder.test.js` „Feld …“: T11a als `<p class="lied-regel" id="…" data-lied-regel hidden>` (K1; vorher im
+  Formular ohne diese Angaben).
+- `test/packs/hoeren-lieder.test.js` T2: neuer Wortlaut (Entwurf).
+- `test/views/lehrkraft.test.js` „#tVzNote“: ein Satz statt zwei „Ebenso …“ (Titel des Tests angepasst); „Z12“: zwei statt
+  drei Sätze, die Stufen von „Hören 2“ aus dem zweiten Satz, dazu der Kadenz-Titel aus `PACKS` geprüft.
+- `test/views/learn.test.js` `ersatzPlatz`: zusätzlich `[data-lied-regel]` und `[data-lied-leer]` (keine Erwartung geändert).
+**Neue Tests:** K1 Reihenfolge Formular → Meldezeile → T11a (je Platz, unmittelbar), K1 T11a mit dem Formular auf/zu, K1
+Rollen nur bei Meldung (und die CSS-Regel), K4 `platzVoll`/`leerSatz` je 0–3 Beispiele und Platz, K4 `aktion` „auf“, K4
+Verdrahtung (kein Feld, Meldung sofort, nach „Entfernen“ wieder auf, Satz T9 ↔ T21), Skripte prüfen den vollen Platz (K4).
+
+**Läufe (auf 815c358/bf9becc; Zahlen aus den Läufen):**
+- `timeout 600 npm test`: **1623/1623**, 0 rot (vorher 1617; +6 neue Tests).
+- 59 Testdateien einzeln (`timeout 300 node --test <Datei>`): **0 rot**, zusammen 1623 `# pass`, 113 s.
+- `node docs/screens/vergleich.mjs 684f0bf`: „720 Runden verglichen (684f0bf gegen den Arbeitsbaum): 16 mit
+  Unterschieden“, nur `hoeren-5` (8) und `hoeren-7` (8), je „ab Schritt 0, Felder helps“, „je Paket: hoeren 16“ (Code 1,
+  wie AP 6).
+- Einmaliges Messskript `/tmp/claude-0/kap/kap-messen.mjs` (Log `kap-messen.log`, nicht im Repo): Chromium, WebKit 26.6
+  (v2359), Firefox 155.0 (v1543), je 320 × 640 und 420 × 640, hell und dunkel – **300 × ok, 0 BAD**, Code 0. Voller Platz
+  `6-auf`: T21 steht, „Eigenes Beispiel“ → Feld und T11a verborgen, `aria-expanded` false, Meldung „voll“ sofort, Fokus auf
+  dem Knopf, Meldezeile **6 px** unter dem Knopf (z. B. 320 px: Knopf 297–343, Meldezeile 349–418, Leiste ab 580). Platz mit
+  zwei Beispielen, drittes (Enter) → „Gespeichert.“ und T21, viertes (Enter) → „voll“, Fokus im Feld: Meldezeile **6 px**
+  unter „Hinzufügen“, T11a direkt darunter, ganz im Fenster über der Leiste – ohne eigenes Hinlegen („knapp“, z. B. 320 px:
+  Feld 375–416, „Hinzufügen“ 422–467, Meldezeile 473–543) und mit dem Feld in der Mitte (Meldezeile 397–467), in allen 3
+  Motoren × 2 Breiten × 2 Farben; 0 Konsolenfehler. (AP 6 vorher: 102 px unter dem Feld, „knapp“ in 8 von 10 Messungen
+  unter bzw. hinter der Leiste.) Mit Bildschirmtastatur [OFFEN Gerät].
+- Bilder (`kap-bilder.mjs`, 320 × 640): `chromium-light-voll.png` (voller Platz nach „Eigenes Beispiel“: Meldung direkt
+  unter dem Knopf), `webkit-dark-zwei.png` (Feld, „Hinzufügen“, Meldung, T11a) angesehen.
 
 ## Ganz am Ende der Entwicklung (Sandra, 09.12.2026)
 

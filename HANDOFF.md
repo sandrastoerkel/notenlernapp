@@ -3,6 +3,13 @@
 **Sandra öffnet Claude Code im Repo `notenlernapp` und schreibt „weiter“. Dann gilt dieser Ablauf.**
 Während Sandras Urlaub (bis 26.12.2026) arbeitet der Urlaubs-Lauf in der Cloud nach `URLAUB/AUFTRAG.md` auf dem Zweig `urlaub`; Pfade wie `~/Documents/Sandra-Cowork/…` gibt es dort nicht – die Kopien der Unterlagen liegen in `URLAUB/unterlagen/` (Zweig `urlaub`), Status in `URLAUB/STATUS.md`.
 
+## Stand (31.12.2026, später) – Welle „Liedanfänge“: Korrektur-AP gebaut (Zweig `welle-liedanfaenge`, nicht live)
+- **Korrektur-AP** (PLAN „Umgesetzt Korrektur-AP“; Commits 815c358, bf9becc): K1 Meldezeile direkt unter Feld/„Hinzufügen“, T11a danach, Meldung rückt über die untere Leiste; K4 voller Platz: „Eigenes Beispiel“ öffnet kein Feld, Meldung „voll“ sofort, Platz ohne Lied zeigt dann nur T21 (nur vorhandene Texte). K2/K3 ohne Code → Fragen an Sandra.
+- Kontrast des grauen Textes (`--muted`, 13,6 px): hell 5,57 : 1, dunkel 6,67 : 1 auf `--surface` (aus den Tokens und im Browser) – keine Farbe geändert.
+- Entwürfe (PLAN Abschnitt 10, „Korrektur-AP“): T2 neu gefasst („– bei Stücken ohne Text die Bezeichnung –“), „Für Lehrkräfte“ ein Satz statt zwei „Ebenso …“. README-Bilder neu. Cache bleibt -30 (noch nicht live).
+- Läufe: `npm test` 1623/1623; 59 Dateien einzeln 0 rot; `vergleich.mjs 684f0bf` 16 Unterschiede nur `hoeren-5`/`hoeren-7` `helps`; Messskript K1/K4 drei Motoren × 320/420 × hell/dunkel 300 ok, 0 BAD. `ueberlauf.mjs` 320/420 und `vorschlag.mjs`: Zahlen im PLAN (eigener Commit).
+- **Als Nächstes:** Prüfung des Korrektur-AP bzw. der ganzen Welle. Push auf `main` nur mit Sandras Ja.
+
 ## Stand (31.12.2026) – Welle „Liedanfänge“: AP 6 „Läufe, Bilder, Hörprobe“ (Zweig `welle-liedanfaenge`, nicht live)
 - **AP 6 gelaufen** (PLAN „Umgesetzt AP 6“; keine Datei der App geändert, alle Läufe auf 0ea8fad): `npm test` 1617/1617; 59 Dateien einzeln 0 rot; `vergleich.mjs 684f0bf` 720 Runden, 16 Unterschiede nur `hoeren-5`/`hoeren-7` `helps`; `mebis.mjs` chromium/webkit/firefox je 105 ok, 0 Fehler (Format 4 im Rahmen); `vorschlag.mjs` 3 Motoren 0 Abweichungen; Sicherung mit 72 eigenen Beispielen lädt in drei Motoren.
 - WebKit und Gecko (und Chromium) bei 320 px: Tafel und Hilfen `scrollWidth` = Fenster, Feld 16px, Tab-Reihenfolge ▶ → „Eigenes Beispiel“ → Feld → „Hinzufügen“. Meldezeile 102 px unter dem Feld (über der Leiste, wenn das Feld in der Mitte liegt; mit Tastatur [OFFEN Gerät]).

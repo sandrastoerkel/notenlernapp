@@ -1166,9 +1166,12 @@ vierter Stelle, nach „So hörst du ein Intervall“) und `helpsOf` (`helpTable
   Vermerk (`VERMERK`, T8), Knopf „▶“ mit allen Tönen der Liste in der Tonart der Quelle; ohne Lied T9. Bereich „Deine
   Beispiele“: Container `[data-lied-eigen]` mit `eigeneHtml`, Knopf „Eigenes Beispiel“ (`data-lied-auf`,
   `aria-expanded`, `aria-controls`), verstecktes Formular (Feld `data-lied-feld`, `maxlength` = `LIED_MAX`, Platzhalter
-  „Titel oder Liedzeile“, `aria-describedby` auf T11a und die Meldezeile; „Hinzufügen“ `data-lied-dazu`), Meldezeile
-  `data-lied-msg` (`aria-live="polite"`, leer, außerhalb des versteckten Teils). ids `lied-name-…`, `lied-form-…`,
-  `lied-feld-…`, `lied-regel-…`, `lied-msg-…` je Platz eindeutig.
+  „Titel oder Liedzeile“, `aria-describedby` auf T11a und die Meldezeile; „Hinzufügen“ `data-lied-dazu`), direkt
+  darunter die Meldezeile `data-lied-msg` (`aria-live="polite"`, leer, außerhalb des versteckten Teils), danach T11a
+  (`data-lied-regel`, `hidden` wie das Formular; Korrektur-AP 31.12.2026, K1). ids `lied-name-…`, `lied-form-…`,
+  `lied-feld-…`, `lied-regel-…`, `lied-msg-…` je Platz eindeutig. Platz ohne Lied: `<p class="lied-leer"
+  data-lied-leer>` mit `leerSatz(state, platz)` – T9, auf einem vollen Platz (`platzVoll`: `LIED_JE_PLATZ` Beispiele)
+  nur T21 (K4).
 - `eigeneHtml(state, platz)`: Liste der eigenen Beispiele (über `eigeneOf`), je Eintrag Text (maskiert) und Knopf
   „Entfernen“ (`data-lied-weg="<Index>"`, `aria-label` „Beispiel ⟨Text⟩ entfernen“); ohne Beispiele `""`.
 - `liedBlock(no, item, state)`: für `no` aus `LIED_STUFEN` (`[5, 7]`) der Block „Merkhilfe: Liedanfänge“ (Stufe 5:
@@ -1178,8 +1181,9 @@ vierter Stelle, nach „So hörst du ein Intervall“) und `helpsOf` (`helpTable
   ohne Lied oder bei `toeneAb` `null`, ohne jede Zeile ist der Block `""` (Prüfung Fable AP 3, C7).
 - Alle Liedknöpfe über `playBtn` mit `data-beats` aus lauter `LIED_SCHLAG` (1 Schlag = 600 ms), kein Vorzähler, kein
   Grundschlag; `aria-label` „Hörbeispiel Liedanfang ⟨Titel⟩ abspielen“.
-- `aktion(state, { art: "dazu" | "weg", platz, text, index })` → `{ ok, meldung, melden }` (ruft `fuegeHinzu` bzw.
-  `entferne`; `index` als Zahl oder Ziffernfolge). `melden` ist genau dann falsch, wenn `meldung` `""` ist (Grund
+- `aktion(state, { art: "dazu" | "weg" | "auf", platz, text, index })` → `{ ok, meldung, melden }` (ruft `fuegeHinzu` bzw.
+  `entferne`; `index` als Zahl oder Ziffernfolge; „auf“ seit dem Korrektur-AP, K4: auf einem vollen Platz `ok` false mit
+  der Meldung „voll“, sonst `ok` ohne Meldung, der Stand bleibt). `melden` ist genau dann falsch, wenn `meldung` `""` ist (Grund
   „platz“, `entferne` false, unbekannte `art`, `a` fehlt oder `null`); dann lässt die Ansicht eine stehende Meldung stehen und sagt nichts
   Leeres an – `meldeZeile(alt, ergebnis)` liefert den Text der Meldezeile.
 - `speicherVon(mebisModus, status)` → `"geraet"` ohne mebis-Modus, `"mebis"` bei `schreibbar(status)`, sonst
@@ -1720,7 +1724,10 @@ Lernen (`src/views/learn.js`, seit Welle 11, Schritt 2, W3; reine Teile getestet
   (`tabHasClef`). Der gewählte Reiter bleibt für die Sitzung (`lTab`); `render({ tab })` öffnet einen Reiter
   („Theorie lernen“, `learnTabOf(packs, levelId)`: `level.learnTab`, sonst die `id` des Pakets).
 - Seit Welle „Liedanfänge“, AP 4: `wireLieder(root, c)` (neben `wireSprueche`, Delegation am Bereich `#lLegend`; `c` =
-  `{ get state, save }`): „Eigenes Beispiel“ klappt das Formular auf (Fokus ins Feld), „Hinzufügen“ oder Enter im Feld
+  `{ get state, save }`): „Eigenes Beispiel“ klappt das Formular und T11a auf (Fokus ins Feld) – auf einem vollen Platz
+  nicht, dort setzt es gleich die Meldung „voll“ (`aktion` „auf“, Korrektur-AP, K4); nach jeder Änderung auch
+  `leerSatz` neu; eine Meldung rückt über die untere Leiste ins Bild (`scrollIntoView` „nearest“,
+  `scroll-margin-bottom` von `.lied-msg` wie `#pNext`, K1); „Hinzufügen“ oder Enter im Feld
   (nicht beim Zusammensetzen, `isComposing`) → `aktion` „dazu“, „Entfernen“ → `aktion` „weg“; bei `ok` `c.save()` und nur
   die Liste des Platzes neu (`eigeneHtml`), die Meldezeile über `meldeZeile` (nur bei `melden`). Fokus: nach „Hinzufügen“
   im Feld, nach „Entfernen“ auf dem nächsten „Entfernen“ des Platzes, sonst auf „Eigenes Beispiel“. Der Kontext der
