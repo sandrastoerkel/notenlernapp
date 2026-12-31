@@ -288,6 +288,16 @@ Regeln für jeden Eintrag: Ja/Nein-Frage mit eigenem Startzustand; nennt Welle, 
 - **Startzustand: iPhone, ein Platz mit 3 eigenen Beispielen, Feld offen, viertes Beispiel getippt, „Hinzufügen“.** „Siehst du die Meldung „Hier ist Platz für 3 Beispiele …“, ohne zu rollen?“ (Messung im Browser: meist nicht – Befund K1, wird im Korrektur-AP verschoben)
 - **Startzustand: Tafel bei 320 px, ein Platz ohne eigenes Beispiel.** „Soll die Überschrift „Deine Beispiele“ dort stehen bleiben?“
 - **Startzustand: „Hören“ 7, Hilfen offen, Spielstand mit je 3 langen eigenen Beispielen.** „Ist der Block in dieser Länge in Ordnung?“
-- **Startzustand: Platz mit 3 eigenen Beispielen.** „Ist es in Ordnung, dass dort weiter „Hier steht kein Lied … Trag es ein.“ steht und „Eigenes Beispiel“ das Feld öffnet?“ (K4)
+- ~~K4 alte Frage~~ – seit dem Korrektur-AP (944d102) anders gebaut, siehe Abschnitt „Welle Liedanfänge – Korrektur-AP“ unten.
 - **Startzustand: Lernen → Hören, Tafel offen, Ton an.** „Erkennst du „Alle meine Entchen“ am ▶ mit gleich langen Tönen?“ (gleiche Frage für jeden der 34 Liedknöpfe; geprüft ist nur, dass Zahl, Höhe und Beginn der Töne zu den Daten passen)
 - **Startzustand: iPhone mit VoiceOver, Lernen → Hören, Tafel offen.** „Stören die 24 Plätze als eigene Regionen in der Landmarken-Liste nicht?“
+
+## Welle Liedanfänge – Korrektur-AP (Zweig `welle-liedanfaenge` 944d102, 31.12.2026, nicht live; Opus-Bau, Fable A0 B0 C7)
+- **Startzustand: Lernen → Hören → „Liedanfänge als Merkhilfe“, Platz „Tritonus aufwärts“ (ohne Lied) mit drei eigenen Beispielen, Feld zugeklappt.** „Du tippst „Eigenes Beispiel“: Es klappt kein Feld auf, darunter steht sofort „Hier ist Platz für 3 Beispiele. Entferne eins, dann passt ein neues.“ – Soll das so bleiben?“ (K4)
+- **Startzustand: derselbe Platz mit drei eigenen Beispielen, Seite frisch geladen.** „Über „Deine Beispiele“ steht nur „Hier steht kein Lied.“ (ohne „Trag es ein.“) – ist der Satz dort in Ordnung?“ (K4)
+- **Startzustand: Platz mit zwei eigenen Beispielen, Feld offen, 320 px; drittes und viertes Beispiel mit Enter.** „Ist die Reihenfolge Feld, „Hinzufügen“, Meldung, darunter „Schreib nur ein Lied hinein – nichts über dich oder andere.“ in Ordnung?“ (K1; Browser: Meldung in Chromium, WebKit, Firefox über der Leiste, 300 + 108 Prüfungen ok)
+- **Startzustand: iPhone oder iPad, Platz mit drei eigenen Beispielen, ein Beispiel entfernt, Feld offen, Bildschirmtastatur offen, viertes Beispiel mit Enter.** „Siehst du die Meldung „Hier ist Platz für 3 Beispiele …“, ohne zu rollen?“ [OFFEN Gerät]
+- **Startzustand: Lerntafel „Liedanfänge als Merkhilfe“ oben, ohne eigene Beispiele.** „Gibst du den Entwurf T2 „… Die fett gedruckte Stelle – bei Stücken ohne Text die Bezeichnung – und das Tonpaar zeigen, wo das Intervall liegt.“ frei?“
+- **Startzustand: Seite „Für Lehrkräfte“, unter der Tonarten-Auswahl.** „Gibst du den Satz „Gilt für die Stufen 9 bis 16 von „Dreiklänge“. Ebenso für alle Stufen von „Kadenz und Akkordsymbole“ und für die Stufen 5 bis 8 von „Hören 2“.“ frei?“
+- **Startzustand: README auf GitHub (Zweig `welle-liedanfaenge`).** „Sind die 12 neuen README-Bilder (bf9becc, mit `screenshots.mjs`, Probe-Stand) in Ordnung?“
+- Kontrast `--muted` (grauer Vermerk, graue eigene Beispiele), aus den Tokens berechnet und im Browser nachgemessen: hell 5,57 : 1, dunkel 6,67 : 1 auf `--surface` (über 4,5) – Augenschein am Gerät [OFFEN Sandra].

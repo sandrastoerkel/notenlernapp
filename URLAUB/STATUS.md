@@ -1,13 +1,13 @@
 # Notenheld – Status Urlaubs-Lauf
 
 ## Sperre
-Lauf 2026-12-31 08:20 KL (00:20 UTC), Cloud, Opus koordiniert – Korrektur-AP Welle „Liedanfänge“
+keine (Fortsetzung bis 01.01.2027 20:00 KL; Lauf 31.12. 08:20 KL beendet)
 
 ## Jetzt dran (höchstens 5 Zeilen)
-- **Fortsetzung bis Fr 01.01.2027 20:00 KL, nichts live.** Live unverändert `main` 684f0bf (Hören 2, Cache -29). Arbeitszweig `welle-liedanfaenge` a082820 (gepusht): AP 1–6 fertig, vorsichtige Variante (`LIEDER_IN_MEBIS` false, `ZURUECKGESTELLT`); AP 6 Fable A0 B1 C8
-- **Nächstes Paket: Korrektur-AP** (PLAN „Geprüft AP 6“): K1 (B) Meldezeile direkt unter Feld/„Hinzufügen“ (`src/packs/hoeren-lieder.js:110–116`), K4 voller Platz (T9/Feld, vorsichtig, Wortlaut Entwurf), K2/K3 nur vorsichtig oder als Frage; Kontrast grauer Vermerk dunkel messen; dazu die drei kleinen Änderungen (zwei „Ebenso …“-Sätze, Satz T2 „fett gedruckte Stelle“, README-Bilder); danach `ueberlauf` 320/420 und Prüfung der ganzen Welle
-- Browser: `NODE_PATH=/home/claude/.npm-global/lib/node_modules CHROME=/usr/bin/google-chrome`; WebKit/Firefox per `playwright/cli.js install webkit firefox` (ging am 31.12.); `ueberlauf` 320/420 je ~25 min parallel; `npm test` ~2 min; Ausgaben einmaliger Skripte als Log ablegen (Fable C5)
-- Offen: FRAGEN (mebis-Beispiele, zwei Lieder, T22/T23, C4/C5-Sätze); NACHPRUEFUNG AP 6 (Gerät, Hörprobe, VoiceOver); Wackel-Test `test/mebis-modus.test.js:319` [OFFEN]; Fable prüft nach: Nacharbeit AP 3, AP 4, AP 5, 15 H, Kadenz-APs; [OFFEN] alte Zweige löschen (API 403)
+- **Fortsetzung bis Fr 01.01.2027 20:00 KL, nichts live.** Live unverändert `main` 684f0bf (Hören 2, Cache -29). Arbeitszweig `welle-liedanfaenge` 944d102 (gepusht): AP 1–6 + Korrektur-AP fertig (K1, K4 vorsichtig, „Ebenso“-Satz, T2, README-Bilder; Fable A0 B0 C7), vorsichtige Variante bleibt
+- **Nächstes und letztes Paket der Welle: Gesamtprüfung „Liedanfänge“** (Fable, drei Perspektiven, Diff 684f0bf..944d102) mit `pruefung.mjs` (~45 min) und ggf. Nacharbeit; danach Push auf `main` nur mit Sandras Ja nach dem 03.01.
+- Browser: `NODE_PATH=/opt/node-tools/node_modules`, `CHROME=/usr/bin/google-chrome`; WebKit/Firefox per `node /opt/node-tools/node_modules/playwright/cli.js install webkit firefox`; `ueberlauf` 320/420 je ~25 min parallel; `npm test` ~2 min; Ausgaben einmaliger Skripte als Log ablegen
+- Offen: FRAGEN (mebis-Beispiele, zwei Lieder, T22/T23, C4/C5-Sätze, neu K2/K3/K4/T11a/T2/„Ebenso“); NACHPRUEFUNG (AP 6, Korrektur-AP); C2 Screenreader-Ansage bei gleicher Meldung [OFFEN]; Wackel-Test `test/mebis-modus.test.js:319` [OFFEN]; Fable prüft nach: Nacharbeit AP 3, AP 4, AP 5, 15 H, Kadenz-APs; [OFFEN] alte Zweige löschen (API 403)
 
 ## Einträge (ein Eintrag je Lauf, höchstens ca. 500 Zeichen)
 
@@ -104,3 +104,5 @@ Lauf 2026-12-31 08:20 KL (00:20 UTC), Cloud, Opus koordiniert – Korrektur-AP W
 **Lauf 2026-12-30 20:20 – 2026-12-30 21:35 KL (Cloud, Opus koordiniert) – Welle „Liedanfänge“ AP 5 „Skripte, Cache, Doku“** – 749b412 (CLAUDE „Stand“-Zeile, Koordinator), Opus-Bau ca51444, 54f05bb, 6b77f90, 2d28f7b, abc1eac (Cache -30, Doku an vorsichtige Variante angepasst = Fable C8, Skripte, Tests). **Fable A0 B1 C6** (Probe-Text brach an Bindestrichen) → b124056, 0ea8fad; Gegenproben 21 + 10 rot. `npm test` 1606 → 1617/0, 59 Dateien einzeln 0 rot, `vergleich 684f0bf` 720/16 (hoeren); `NUR_LIEDER` 320/420 je 0; `pruefung.mjs` voll 2094 Bilder (vor B1). Nur Arbeitszweig gepusht. Wochenzählung bei Start: 17.
 
 **Lauf 2026-12-31 02:20 – 2026-12-31 03:27 KL (Cloud, Opus koordiniert) – Welle „Liedanfänge“ AP 6 „Läufe, Bilder, Hörprobe“** – 19a7df7, 1658263, 30c8d07, a082820 (nur PLAN/HANDOFF). `npm test` 1617/0, 59 Dateien einzeln 0 rot, `vergleich 684f0bf` 720/16 (hoeren); `ueberlauf` 320/420 je 0/0/0; `mebis`/`vorschlag` in Chromium, WebKit, Gecko grün; `pruefung.mjs` 2094 Bilder; Hörprobe-Ersatz 0 Abweichungen. **Fable A0 B1 C8** (K1 Meldezeile → B, K4 neu, Zahlen berichtigt). Nur Arbeitszweig gepusht. Wochenzählung bei Start: 19. Bericht `berichte/2026-12-31_Lauf_WelleLiedanfaenge_AP6.md`.
+
+**Lauf 2026-12-31 08:20 – 2026-12-31 09:25 KL (Cloud, Opus koordiniert) – Welle „Liedanfänge“ Korrektur-AP + drei kleine Änderungen** – Opus-Bau 815c358 (K1 Meldezeile unter Feld, K4 voller Platz nur mit vorhandenen Texten, ein „Ebenso“-Satz, T2 Entwurf), bf9becc (README-Bilder), deef0cb, 645f12f; Koordinator 944d102. **Fable A0 B0 C7** (108 Prüfungen ungünstigster Fall ok, 19 Gegenproben rot; C1 behoben, C3–C5 → FRAGEN). `npm test` 1617 → 1623/0, 59 Dateien einzeln 0 rot, `vergleich 684f0bf` 720/16 (hoeren); `ueberlauf` 320/420 je 0/0/0; `vorschlag` 0; Kontrast `--muted` ≥ 4,92. Nur Arbeitszweig gepusht. Wochenzählung bei Start: 23. Bericht `berichte/2026-12-31_Lauf_WelleLiedanfaenge_Korrektur-AP.md`.
